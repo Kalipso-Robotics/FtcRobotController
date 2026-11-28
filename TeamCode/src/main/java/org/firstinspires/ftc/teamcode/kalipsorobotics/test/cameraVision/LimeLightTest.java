@@ -3,6 +3,10 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ShootSecondAuto;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSoloAuto;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -12,6 +16,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
 
@@ -19,15 +24,17 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Limelight check through the real code path (LimelightAprilTagCamera -> AprilTagDetectionAction -> SharedData).
- * Shows the tag IDs and ranges seen, the age of the last position fix and the Hive state (which Cell is up).
- * GP1 A: re-zero odometry to the Limelight fix (ResetOdometryToLimelight) and show the pose before and after.
- * The camera starts once, in init. Odometry starts at (0,0,0).
- * NOTE: until the real HiveTagLocalizer is pushed (placeholder now), there is no fix and no Hive state.
+ * Limelight check through the real code path (LimelightAprilTagCamera -> AprilTagDetectionAction -> SharedData):
+ * AprilTag re-zero and Hive goal state (which Cell is up).
+ * INIT: pick the start pose on GP1 (X keep auto pose / corner, dpad up near corner, right far corner,
+ * left ThreeTipSoloAuto start, down ShootSecondAuto start). Odometry starts there when you press play.
+ * RUN: GP1 A re-zeroes odometry to the Limelight fix and shows the move (or why it was skipped).
+ * Logcat tag Vision_Limelight: event=init/start/reset/upCell/tags, plus a state line every STATE_LOG_MS.
  */
 @TeleOp(name = "LimeLightTest", group = "Test")
 public class LimeLightTest extends KOpMode {
     public static final String TAG = "Vision_Limelight";
+    static final long STATE_LOG_MS = 250;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -38,48 +45,108 @@ public class LimeLightTest extends KOpMode {
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         Turret.setInstanceNull();
         Turret turret = Turret.getInstance(opModeUtilities);
-        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, new Position(0, 0, 0));
 
         LimelightAprilTagCamera camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
         AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, turret, allianceColor, camera); // starts the camera once
         detection.setName("limelightTest");
         KLog.d(TAG, () -> "event=init alliance=" + allianceColor);
 
+        // null = same as TeleOp: keep the pose from the last auto, else CORNER_ZERO_POSITION.
+        Position start = null;
+        String startName = "auto pose / corner (like TeleOp)";
+        while (opModeInInit()) {
+            if (kGamePad1.isButtonXFirstPressed()) { start = null; startName = "auto pose / corner (like TeleOp)"; }
+            if (kGamePad1.isDpadUpFirstPressed()) { start = FieldConfig.CORNER_ZERO_POSITION; startName = "near corner"; }
+            if (kGamePad1.isDpadRightFirstPressed()) { start = FieldConfig.FAR_CORNER_ZERO_POSITION; startName = "far corner"; }
+            if (kGamePad1.isDpadLeftFirstPressed()) { start = ThreeTipSoloAuto.ROBOT_START_POS; startName = "ThreeTipSoloAuto start"; }
+            if (kGamePad1.isDpadDownFirstPressed()) { start = ShootSecondAuto.ROBOT_START_POS; startName = "ShootSecondAuto start"; }
+            detection.updateCheckDone(); // the camera can be checked before play (no odometry yet, so no fix)
+            telemetry.addLine("Pick start pose, then press play:");
+            telemetry.addLine("  X auto pose/corner  ^ near corner  > far corner");
+            telemetry.addLine("  < ThreeTip start  v ShootSecond start");
+            telemetry.addData("start", "%s %s", startName, start == null ? "" : fmt(start));
+            telemetry.addData("alliance", allianceColor);
+            telemetry.addData("tags seen", camera.getLatestObservations().size());
+            telemetry.update();
+        }
+        if (isStopRequested()) { camera.stop(); cleanupRobot(); return; }
+
+        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule,
+                start == null ? null : new Position(start));
+        String startLog = startName;
+        KLog.d(TAG, () -> "event=start startPose=" + startLog + " odometry=" + fmt(SharedData.getOdometryWheelIMUPosition()));
+
         String lastReset = "none yet";
-        waitForStart();
+        HiveTagLocalizer.Cell lastUpCell = null;
+        int lastTagCount = -1;
+        long lastStateLog = 0;
         while (opModeIsActive()) {
             detection.updateCheckDone();
             List<TagObservation> observations = camera.getLatestObservations();
+            double fixAgeMs = SharedData.getLimelightFixAgeMs();
+            boolean fixFresh = fixAgeMs <= AprilTagConfig.MAX_FIX_AGE_MS;
+            double[] offset = SharedData.getLimelightOffset();
+            HiveTagLocalizer.Cell upCell = SharedData.getHiveUpCell();
+            double upAgeMs = SharedData.getHiveUpCellAgeMs();
+            Position odo = SharedData.getOdometryWheelIMUPosition();
 
             if (kGamePad1.isButtonAFirstPressed()) {
-                Position before = SharedData.getOdometryWheelIMUPosition();
-                ResetOdometryToLimelight reset = new ResetOdometryToLimelight(turret);
-                reset.updateCheckDone();
+                // ResetOdometryToLimelight skips quietly; say why here so the driver sees it.
+                String skip = !fixFresh ? String.format(Locale.US, "no fresh fix (%s > %.0f ms)", ms(fixAgeMs), AprilTagConfig.MAX_FIX_AGE_MS)
+                        : turret.isMoving() ? "turret moving" : null;
+                Position before = odo;
+                new ResetOdometryToLimelight(turret).updateCheckDone();
                 Position after = SharedData.getOdometryWheelIMUPosition();
-                lastReset = "before " + fmt(before) + " -> after " + fmt(after);
+                lastReset = skip != null ? "SKIPPED: " + skip
+                        : String.format(Locale.US, "moved %.0f mm: %s -> %s", Math.hypot(after.getX() - before.getX(), after.getY() - before.getY()), fmt(before), fmt(after));
                 String logged = lastReset;
-                KLog.d(TAG, () -> "event=reset " + logged);
+                KLog.d(TAG, () -> "event=reset " + logged + " before=" + fmt(before) + " after=" + fmt(after));
+            }
+            if (upCell != lastUpCell) {
+                HiveTagLocalizer.Cell from = lastUpCell;
+                KLog.d(TAG, () -> "event=upCell from=" + from + " to=" + upCell + " odometry=" + fmt(odo));
+                lastUpCell = upCell;
+            }
+            if (observations.size() != lastTagCount) {
+                KLog.d(TAG, () -> "event=tags count=" + observations.size() + " " + observations);
+                lastTagCount = observations.size();
             }
 
             telemetry.addLine("GP1 A = re-zero odometry to the Limelight fix");
-            telemetry.addData("tags seen", observations.size());
-            for (TagObservation o : observations) {
-                telemetry.addData("  tag " + o.getTagId(), "range %.0f mm", o.getGroundRangeMM());
-            }
-            double ageMs = SharedData.getLimelightFixAgeMs();
-            telemetry.addData("fix age", "%.0f ms", ageMs);
-            telemetry.addData("fix", fmt(SharedData.getLimelightGlobalPosition()));
-            telemetry.addData("Hive up cell", SharedData.getHiveUpCell() == null ? "not seen" : SharedData.getHiveUpCell());
-            telemetry.addData("Hive tipping", SharedData.isHiveTipping());
-            telemetry.addData("odometry", fmt(SharedData.getOdometryWheelIMUPosition()));
+            telemetry.addData("start", startName);
+            telemetry.addData("odometry", fmt(odo));
+            telemetry.addData("turret", "%.1f deg %s", turret.getAngleDeg(), turret.isMoving() ? "MOVING (rezero skips)" : "still");
+            telemetry.addLine("--- re-zero ---");
+            telemetry.addData("fix", "%s, %s", fixFresh ? "FRESH" : "stale", ms(fixAgeMs));
+            telemetry.addData("fix pose", fmt(SharedData.getLimelightGlobalPosition()));
+            telemetry.addData("rezero would move", "x=%.0f y=%.0f (%.0f mm)", offset[0], offset[1], Math.hypot(offset[0], offset[1]));
             telemetry.addData("last reset", lastReset);
+            telemetry.addLine("--- goal state ---");
+            telemetry.addData("Hive up cell", upCell == null ? "not seen" : String.format(Locale.US, "%s, %s%s", upCell, ms(upAgeMs),
+                    upAgeMs > AprilTagConfig.HIVE_STATE_MAX_AGE_MS ? " (STALE for auto)" : ""));
+            telemetry.addData("Hive tipping", SharedData.isHiveTipping());
+            telemetry.addLine("--- tags (" + observations.size() + ") ---");
+            for (TagObservation o : observations) {
+                telemetry.addData("  tag " + o.getTagId(), "range %.0f  cam x=%.0f y=%.0f z=%.0f mm",
+                        o.getGroundRangeMM(), o.getTagRelCamXMM(), o.getTagRelCamYMM(), o.getTagRelCamZMM());
+            }
             telemetry.update();
-            if (KLog.isDebug()) {
-                KLog.d(TAG, () -> "tags=" + observations.size() + " fixAgeMs=" + ageMs + " upCell=" + SharedData.getHiveUpCell());
+
+            long now = System.currentTimeMillis();
+            if (now - lastStateLog >= STATE_LOG_MS) {
+                lastStateLog = now;
+                KLog.d(TAG, () -> String.format(Locale.US,
+                        "event=state odo=%s turretDeg=%.1f moving=%b tags=%d fixAgeMs=%.0f fix=%s offX=%.0f offY=%.0f upCell=%s upAgeMs=%.0f tipping=%b",
+                        fmt(odo), turret.getAngleDeg(), turret.isMoving(), observations.size(), fixAgeMs,
+                        fmt(SharedData.getLimelightGlobalPosition()), offset[0], offset[1], upCell, upAgeMs, SharedData.isHiveTipping()));
             }
         }
         camera.stop();
         cleanupRobot();
+    }
+
+    private static String ms(double ageMs) {
+        return Double.isInfinite(ageMs) ? "never" : String.format(Locale.US, "%.0f ms ago", ageMs);
     }
 
     private static String fmt(Position p) {
