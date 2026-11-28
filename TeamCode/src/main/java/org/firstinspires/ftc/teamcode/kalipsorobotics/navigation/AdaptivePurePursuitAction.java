@@ -60,7 +60,9 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private double startTimeMS = System.currentTimeMillis(); // when driving started; the timeout counts from here
     private boolean driveStarted = false;
     private double actionStartTimeMS = -1; // first update(), for logging how long match-time planning took
-    private double maxTimeOutMS = 1000000000;
+    // Safety net so a move that never meets its finish conditions can't hang the auto forever.
+    // Longer than any real move (longest explicit timeout is 11000 in ShootSecondAuto); override per move.
+    private double maxTimeOutMS = 15000;
 
     private Position lastPosition;
     private double lastMilli = 0;
@@ -116,6 +118,16 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private int progressIndex = 0;
     private int lookaheadBarrierIndex = -1;
     private boolean barrierSatisfied = false;
+    // In-place-turn waypoint ("barrier") tolerances. The robot often ends its turn a few cm off the
+    // barrier point and can't close the gap: the braking speed sqrt(2*a*d) gives too little power to
+    // strafe from a standstill, so it sat there until the move's timeout (ShootSecondAuto 2026-11-28:
+    // stalled 40.8 mm away for 10 s). Accept the barrier when close enough, or when the heading is
+    // right and the robot has stopped moving near it.
+    private static final double BARRIER_POSITION_TOLERANCE_MM = 50;
+    private static final double BARRIER_STALL_DISTANCE_MM = 100;  // stall fallback only applies this close
+    private static final double BARRIER_STALL_MOVE_MM = 1.0;      // moved less than this in a loop = not moving
+    private static final double BARRIER_STALL_TIME_MS = 300;
+    private double barrierStallStartMs = -1;
 
 //    //TUNING NUMBERS: USE DATA ABOUT ROBOT old
 //    private final double PATH_MAX_VELOCITY = 2100; // If the robot overshoots or skids in curves → lower it, if the robot is slow or choppy in straightaways → raise it
@@ -349,6 +361,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         lastPosition = null; // or new Position(...)
         lookaheadBarrierIndex = -1;
         barrierSatisfied = false;
+        barrierStallStartMs = -1;
 
         // Reset timers
         timeoutTimer.reset();
@@ -659,10 +672,12 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                     distanceMm, finalDtSeconds));
             }
 
-            if (Math.abs(currentVelocityMmPerS) > VELOCITY_DEADBAND) {
-                filteredVelocityMmPerS = (FILTER_SMOOTHING_FACTOR * filteredVelocityMmPerS) +
-                        ((1 - FILTER_SMOOTHING_FACTOR) * currentVelocityMmPerS);
-            }
+            // Under the deadband counts as 0, not "skip": skipping froze the filter at its last value
+            // when the robot stopped suddenly (e.g. hit something), so slowEnough never became true.
+            double deadbandedVelocityMmPerS =
+                    Math.abs(currentVelocityMmPerS) > VELOCITY_DEADBAND ? currentVelocityMmPerS : 0;
+            filteredVelocityMmPerS = (FILTER_SMOOTHING_FACTOR * filteredVelocityMmPerS) +
+                    ((1 - FILTER_SMOOTHING_FACTOR) * deadbandedVelocityMmPerS);
 
             currentLookAheadRadius = LOOK_AHEAD_RADIUS_MM;
 
@@ -689,7 +704,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                     double barrierAngleError = MathFunctions.angleWrapRad(
                             barrierPoint.getTheta() - currentPosition.getTheta()
                     );
-                    boolean barrierPositionReached = barrierDist < lastSearchRadius;
+                    boolean barrierPositionReached = barrierDist < Math.max(lastSearchRadius, BARRIER_POSITION_TOLERANCE_MM);
 
                     boolean barrierAngleReached;
                     if (barrierPoint.isFollowAngleTight()) {
@@ -698,8 +713,22 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                         barrierAngleReached = Math.abs(barrierAngleError) <= Math.toRadians(looseAngleLockingThresholdDeg);
                     }
 
-                    if (barrierPositionReached && barrierAngleReached) {
+                    // Stall fallback: heading is right and the robot has stopped short of the barrier.
+                    boolean barrierStalled = false;
+                    if (barrierAngleReached && barrierDist < BARRIER_STALL_DISTANCE_MM && distanceMm < BARRIER_STALL_MOVE_MM) {
+                        if (barrierStallStartMs < 0) {
+                            barrierStallStartMs = elapsedTime;
+                        }
+                        barrierStalled = elapsedTime - barrierStallStartMs >= BARRIER_STALL_TIME_MS;
+                    } else {
+                        barrierStallStartMs = -1;
+                    }
+
+                    if ((barrierPositionReached || barrierStalled) && barrierAngleReached) {
                         barrierSatisfied = true;
+                        if (barrierStalled && !barrierPositionReached) {
+                            KLog.d("ppDebug", () -> String.format("barrier stalled %.1fmm away, accepting it", barrierDist));
+                        }
                         // The point before an in-place turn sits at the same (x,y) with ~0 velocity,
                         // and updateProgressIndex() can't pick the barrier over it (equal distance),
                         // so progress would stay there and the robot would get 0 drive velocity.

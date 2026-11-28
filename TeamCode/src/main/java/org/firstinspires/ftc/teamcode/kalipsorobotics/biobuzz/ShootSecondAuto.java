@@ -130,7 +130,7 @@ public class ShootSecondAuto extends KOpMode {
 
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
-        trip0Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_2); // Cell A
+        trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_2.getX(), ShooterConfig.TARGET_POINT_2.getY())); // Cell A
         trip0Shoot.setDependentActions(delayBeforeStart);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         shootSecondAuto.addAction(trip0Shoot);
@@ -185,12 +185,11 @@ public class ShootSecondAuto extends KOpMode {
         IPurePursuitAction trip2GoToGarden = new AdaptivePurePursuitAction(driveTrain);
         trip2GoToGarden.setMaxTimeOutMS(11000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip2GoToGarden.setName("trip2GoToGarden");
-        trip2GoToGarden.addPosition(1500,900,180);
+//        trip2GoToGarden.addPosition(1500,900,180);
         trip2GoToGarden.addPosition(1500,900,270);
         trip2GoToGarden.addPosition(1500,2650,270);
         trip2GoToGarden.addPosition(600,3426,0);
         trip2GoToGarden.addPosition(270,3426,0);
-
         trip2GoToGarden.setDependentActions(trip1Shoot);
         shootSecondAuto.addAction(trip2GoToGarden);
 
