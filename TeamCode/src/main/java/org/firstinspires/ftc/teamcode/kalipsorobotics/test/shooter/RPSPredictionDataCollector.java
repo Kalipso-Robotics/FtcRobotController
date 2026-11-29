@@ -28,9 +28,9 @@
  *    The trim stays when you drive to a new spot: reset it (L-stick click) when you move.
  *
  *  AIM
- *    LT + dpad left / right   aim spot -/+ AIM_SHIFT_STEP_MM along the Cell width (driver's view), on top of the
- *                             bearing slide TeleOp / auto use. Only the turret moves; distance / RPS / hood stay on center.
- *    LT + R-stick click       aim spot back to the plain slide point (= what TeleOp / auto aim at)
+ *    LT + dpad left / right   turret trim -/+ AIM_TRIM_STEP_DEG (TurretConfig.TURRET_OFFSET_DEG, + = right), on top of
+ *                             the Cell aim point TeleOp / auto use (ShooterConfig AIM_OFFSET_*). Distance / RPS / hood stay on center.
+ *    LT + R-stick click       trim back to 0 (= what TeleOp / auto aim at)
  *
  *  OTHER
  *    LT + Y / LT + X          transfer RPS +/- 1 (IntakeConfig.FEED_RPS, reset at Stop: copy by hand)
@@ -91,9 +91,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  * (the same loop TeleOp uses: goToRPS = kF * target + kP * error, voltage compensated, plus bang-bang and hood
  * compensation), so ShooterConfig.kf / kp are live. Dashboard edits apply next loop.
  * Output: RobotLogs/RPSPredictionData_*.csv with CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,
- * TargetX,TargetY (the Hive Cell center), TurretOffsetDeg, AimX,AimY (the spot the turret actually aimed at: the Cell center
- * moved AimShiftMm along the Cell's width, then swung around the pivot by TurretOffsetDeg if the Dashboard set one),
- * AimShiftMm (+ = to the right as the driver faces the Cell), BearingDeg (pivot vs the Cell's outward centerline, + = robot at higher x),
+ * TargetX,TargetY (the Hive Cell center), TurretOffsetDeg (your trim), AimX,AimY (the spot the turret actually aimed at:
+ * the Cell center swung around the pivot by AimCorrectionDeg + TurretOffsetDeg), AimCorrectionDeg (turret degrees from the Cell center to the Cell + ShooterConfig AIM_OFFSET_* point
+ * interpolated at this bearing), BearingDeg (pivot vs the Cell's outward centerline, + = robot at higher x),
  * FeedRPS (PushBall's closed-loop transfer target, both sides, IntakeConfig.FEED_RPS), TargetRPS,
  * FeedRpsComp (1 = shooter-RPS compensation on, 0 = the transfer holds FeedRPS), TransferTimedOut (1 = TransferReady gave
  * up after IntakeConfig.FEED_GATE_TIMEOUT_MS and the shot went on with the transfer out of tolerance: suspect row; filled in
@@ -141,8 +141,8 @@ public class RPSPredictionDataCollector extends KOpMode {
     private static final double RPS_STEP_SMALL = 0.5;
     private static final double HOOD_STEP = 0.005;
     private static final double HOOD_STEP_FINE = 0.001;
-    public static double AIM_SHIFT_STEP_MM = 10;
-    private static final double AIM_SHIFT_MAX_MM = 254; // half the Cell opening's 20 in width
+    // Degrees, not mm along the Cell: a mm shift is seen edge-on from a corner, so it ran out of turret there.
+    public static double AIM_TRIM_STEP_DEG = 0.5;
     private static final double TRANSFER_RPS_STEP = 1; // ~4% of the transfer's ~27 RPS free speed
     private static final long TURRET_LOG_MS = 250;
     private static final long SHOOTER_LOG_MS = 100; // faster than the turret: shows the RPS dip during a feed
@@ -173,7 +173,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             "LB: shoot / cancel (waits for shooter + turret + transfer; saves the previous shot)   Y: save now (optional)",
             "LT hold + RB / Back: last shot made +1 / -1   LT hold + dpad up/down: last shot too HIGH / too LOW",
             "RB: rezero odometry (loading-zone corner, facing +x)   Back: far corner, facing +x",
-            "LT hold + dpad left/right: aim spot -/+" + AIM_SHIFT_STEP_MM + " mm (driver's view)   LT hold + R-stick click: back to slide",
+            "LT hold + dpad left/right: turret trim -/+" + AIM_TRIM_STEP_DEG + " deg (+ = right)   LT hold + R-stick click: trim to 0",
             "LT hold + Y/X: transfer RPS +/-" + TRANSFER_RPS_STEP + "   feed RPS comp: Dashboard IntakeConfig.FEED_RPS_COMP_ON",
             "R-stick click: LUT tune mode (track the table + fine trim)",
             "LT hold + L-stick click: flower down/up (intake side must be down: RT)   GP2 left stick: flower",
@@ -210,7 +210,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         long lastShooterLogMs = 0;
 
         KFileWriter fileWriter = new KFileWriter("RPSPredictionData", opModeUtilities);
-        fileWriter.writeLine("CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,TargetX,TargetY,TurretOffsetDeg,AimX,AimY,AimShiftMm,BearingDeg,FeedRPS,TargetRPS,FeedRpsComp,TransferTimedOut,LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,RobotX,RobotY,HeadingDeg,TurretDeg,Cell,PivotX,PivotY,AimDistMM,FieldAngleToCenterDeg,FieldAngleToAimDeg,AimAngleOffsetDeg,LateralAimMm,TurretWantDeg,TurretDeltaDeg,TurretClamped,TurretAligned,TurretMoving,VelX,VelY,VelTheta,HiveUpCell,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort");
+        fileWriter.writeLine("CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,TargetX,TargetY,TurretOffsetDeg,AimX,AimY,AimCorrectionDeg,BearingDeg,FeedRPS,TargetRPS,FeedRpsComp,TransferTimedOut,LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,RobotX,RobotY,HeadingDeg,TurretDeg,Cell,PivotX,PivotY,AimDistMM,FieldAngleToCenterDeg,FieldAngleToAimDeg,AimAngleOffsetDeg,LateralAimMm,TurretWantDeg,TurretDeltaDeg,TurretClamped,TurretAligned,TurretMoving,VelX,VelY,VelTheta,HiveUpCell,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort");
         flush(fileWriter);
         KFileWriter lutRowWriter = new KFileWriter("LUTRows", opModeUtilities);
         lutRowWriter.writeLine("// paste into ShooterInterpolationConfig.shooterData (distanceMM, rps, hood, intakeRPS); keep sorted by distance");
@@ -218,7 +218,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         // Every shot, automatically (no Y): one line when it ends, one per LT + RB / Back mark (the last line per n wins).
         // Survives logcat rotation, unlike the KLog lines.
         KFileWriter shotLogWriter = new KFileWriter("ShotLog", opModeUtilities);
-        shotLogWriter.writeLine("n,event,ShooterTimedOut,CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,TargetX,TargetY,TurretOffsetDeg,AimX,AimY,AimShiftMm,BearingDeg,FeedRPS,TargetRPS,FeedRpsComp,TransferTimedOut,LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,RobotX,RobotY,HeadingDeg,TurretDeg,Cell,PivotX,PivotY,AimDistMM,FieldAngleToCenterDeg,FieldAngleToAimDeg,AimAngleOffsetDeg,LateralAimMm,TurretWantDeg,TurretDeltaDeg,TurretClamped,TurretAligned,TurretMoving,VelX,VelY,VelTheta,HiveUpCell,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort,LutRow");
+        shotLogWriter.writeLine("n,event,ShooterTimedOut,CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,TargetX,TargetY,TurretOffsetDeg,AimX,AimY,AimCorrectionDeg,BearingDeg,FeedRPS,TargetRPS,FeedRpsComp,TransferTimedOut,LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,RobotX,RobotY,HeadingDeg,TurretDeg,Cell,PivotX,PivotY,AimDistMM,FieldAngleToCenterDeg,FieldAngleToAimDeg,AimAngleOffsetDeg,LateralAimMm,TurretWantDeg,TurretDeltaDeg,TurretClamped,TurretAligned,TurretMoving,VelX,VelY,VelTheta,HiveUpCell,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort,LutRow");
         flush(shotLogWriter);
         boolean lastShooterTimedOut = false;
 
@@ -230,7 +230,6 @@ public class RPSPredictionDataCollector extends KOpMode {
         rpsLoop.stop();
         shooterRun = rpsLoop;
         Point hiveTarget = null;
-        double aimShiftMm = 0; // + = right as the driver faces the Cell
         String lastShot = null; // complete row, ready for Y
         String pendingShot = null; // row of the shot being fed: TransferTimedOut is added when the shot ends
         String lastTransferGate = "none yet";
@@ -266,8 +265,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             opModeUtilities.clearBulkCache();
             hiveTarget = SharedData.getTargetPoint();
             double distanceMM = ShooterRun.getDistanceToTargetFromCurrentPos(hiveTarget); // turret pivot to Cell, same call that reads the table
-            Point aimPoint = aimPoint(hiveTarget, aimShiftMm, SharedData.getOdometryWheelIMUPosition());
-            turretAutoAlignTeleOp.setTargetPoint(aimPoint); // turret only: distance / RPS / hood stay on the Cell center
+            turretAutoAlignTeleOp.setTargetPoint(hiveTarget); // the Cell center: TurretAutoAlign aims at the Cell + AIM_OFFSET_* point + trim
             boolean ltHeld = gamepad1.left_trigger > 0.1;
             boolean rightBumper = kGamePad1.isRightBumperFirstPressed();
             boolean backButton = kGamePad1.isBackButtonFirstPressed();
@@ -381,27 +379,24 @@ public class RPSPredictionDataCollector extends KOpMode {
                 KLog.d(TAG, () -> String.format("event=lutModeToggle on=%b distanceMm=%.0f lutRps=%.2f lutHood=%.4f",
                         on, distanceMM, lut.shooterRPS, lut.hoodPosition));
             }
-            double shiftBefore = aimShiftMm;
+            double trimBefore = TurretConfig.TURRET_OFFSET_DEG;
             if (trimTurret && dpadLeft) {
-                aimShiftMm -= AIM_SHIFT_STEP_MM;
+                TurretConfig.TURRET_OFFSET_DEG -= AIM_TRIM_STEP_DEG;
             }
             if (trimTurret && dpadRight) {
-                aimShiftMm += AIM_SHIFT_STEP_MM;
+                TurretConfig.TURRET_OFFSET_DEG += AIM_TRIM_STEP_DEG;
             }
             if (ltHeld && rightStickClick) {
-                aimShiftMm = 0;
+                TurretConfig.TURRET_OFFSET_DEG = 0;
             }
-            aimShiftMm = MathFunctions.clamp(Math.round(aimShiftMm * 10) / 10.0, -AIM_SHIFT_MAX_MM, AIM_SHIFT_MAX_MM);
-            if (aimShiftMm != shiftBefore) {
-                Position shiftPose = SharedData.getOdometryWheelIMUPosition();
-                aimPoint = aimPoint(hiveTarget, aimShiftMm, shiftPose);
-                turretAutoAlignTeleOp.setTargetPoint(aimPoint);
-                Point a = aimPoint;
-                double sh = aimShiftMm;
-                double b = bearingDeg(hiveTarget, shiftPose);
-                double slide = TurretAutoAlign.hiveAimPoint(hiveTarget, shiftPose.toPoint()).getX() - hiveTarget.getX();
-                KLog.d(TAG, () -> String.format("event=aimShiftSet shiftMm=%.1f slideDxMm=%.1f aim=(%.1f,%.1f) bearingDeg=%.1f",
-                        sh, slide, a.getX(), a.getY(), b));
+            TurretConfig.TURRET_OFFSET_DEG = Math.round(TurretConfig.TURRET_OFFSET_DEG * 100) / 100.0;
+            if (TurretConfig.TURRET_OFFSET_DEG != trimBefore) {
+                Position trimPose = SharedData.getOdometryWheelIMUPosition();
+                double trim = TurretConfig.TURRET_OFFSET_DEG;
+                double corr = TurretAutoAlign.hiveAimCorrectionDeg(hiveTarget, trimPose);
+                double b = bearingDeg(hiveTarget, trimPose);
+                KLog.d(TAG, () -> String.format("event=aimTrimSet trimDeg=%.2f correctionDeg=%.2f totalDeg=%.2f bearingDeg=%.1f",
+                        trim, corr, trim + corr, b));
             }
             if (trimTurret && (buttonX || buttonY)) {
                 // floor at one step: <= 0 would drop PushBall back to open loop
@@ -525,11 +520,12 @@ public class RPSPredictionDataCollector extends KOpMode {
             // Record the row the moment the stopper starts opening: shooter, turret and transfer were all ready.
             if (shooting && pendingShot == null && shot.getOpenStopper().getHasStarted()) {
                 Position shotPose = SharedData.getOdometryWheelIMUPosition();
-                Point aim = TurretAutoAlign.offsetTargetPoint(turretAutoAlignTeleOp.getTargetPoint(), shotPose, TurretConfig.TURRET_OFFSET_DEG);
-                pendingShot = String.format("%.2f,%.3f,%.2f,%.4f,%.2f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.2f,%.2f,%d",
+                double shotCorrDeg = TurretAutoAlign.hiveAimCorrectionDeg(hiveTarget, shotPose);
+                Point aim = TurretAutoAlign.offsetTargetPoint(hiveTarget, shotPose, shotCorrDeg + TurretConfig.TURRET_OFFSET_DEG);
+                pendingShot = String.format("%.2f,%.3f,%.2f,%.4f,%.2f,%.1f,%.1f,%.2f,%.1f,%.1f,%.2f,%.1f,%.2f,%.2f,%d",
                         shooter.getRPS(), shooter.getShooterMotor().getPower(), getBatteryVoltage(), shotHood, distanceMM,
                         hiveTarget.getX(), hiveTarget.getY(), TurretConfig.TURRET_OFFSET_DEG, aim.getX(), aim.getY(),
-                        aimShiftMm, bearingDeg(hiveTarget, shotPose), IntakeConfig.FEED_RPS, shotTargetRPS,
+                        shotCorrDeg, bearingDeg(hiveTarget, shotPose), IntakeConfig.FEED_RPS, shotTargetRPS,
                         IntakeConfig.FEED_RPS_COMP_ON ? 1 : 0);
                 Position pose = SharedData.getOdometryWheelIMUPosition(); // pose + turret: separate odometry drift from turret calibration on aim misses
                 pendingLutCols = String.format("%d,%.2f,%.4f,%.2f,%.4f,%.0f,%.0f,%.1f,%.1f", shotLutMode ? 1 : 0, shotLutRPS, shotLutHood, shotRpsTrim, shotHoodTrim,
@@ -538,7 +534,7 @@ public class RPSPredictionDataCollector extends KOpMode {
                 lastLutRow = String.format("%.0f, %.2f, %.4f, FEED_RPS,", distanceMM,
                         shotTargetRPS - ShooterInterpolationConfig.rpsOffset,
                         shotHood - ShooterInterpolationConfig.hoodOffset - ShooterInterpolationConfig.HOOD_INIT_OFFSET);
-                pendingAimCols = aimColumns(hiveTarget, turretAutoAlignTeleOp.getTargetPoint(), shotPose, turretAutoAlignTeleOp, turret);
+                pendingAimCols = aimColumns(hiveTarget, aim, shotPose, turretAutoAlignTeleOp, turret);
                 String s = pendingShot + " lut=" + pendingLutCols + " aim=" + pendingAimCols;
                 KLog.d(TAG, () -> "event=shotRecorded row=" + s);
             }
@@ -720,13 +716,9 @@ public class RPSPredictionDataCollector extends KOpMode {
             telemetry.addData("Turret target / delta", "%.1f / %.1f deg",
                     Math.toDegrees(turretAutoAlignTeleOp.getTargetAngleRad()), turretAutoAlignTeleOp.getDeltaAngleDeg());
             Position telePose = SharedData.getOdometryWheelIMUPosition();
-            telemetry.addData("Aim spot (LT + dpad L/R)", "%+.0f mm %s on top of slide x%+.1f -> (%.0f, %.0f)   bearing %.1f deg",
-                    aimShiftMm, aimShiftMm > 0 ? "right" : aimShiftMm < 0 ? "left" : "(slide only)",
-                    TurretAutoAlign.hiveAimPoint(hiveTarget, telePose.toPoint()).getX() - hiveTarget.getX(),
-                    aimPoint.getX(), aimPoint.getY(), bearingDeg(hiveTarget, telePose));
-            if (TurretConfig.TURRET_OFFSET_DEG != 0) {
-                telemetry.addData("Turret offset (Dashboard)", "%.1f deg", TurretConfig.TURRET_OFFSET_DEG);
-            }
+            double teleCorr = TurretAutoAlign.hiveAimCorrectionDeg(hiveTarget, telePose);
+            telemetry.addData("Aim (LT + dpad L/R trims)", "correction %+.2f + trim %+.2f = %+.2f deg   bearing %.1f deg",
+                    teleCorr, TurretConfig.TURRET_OFFSET_DEG, teleCorr + TurretConfig.TURRET_OFFSET_DEG, bearingDeg(hiveTarget, telePose));
             telemetry.addData("Turret cmd / servo / clamped", "%.1f deg / %.4f / %b",
                     turret.getAngleDeg(), Turret.servoPosFromTurretDeg(turret.getAngleDeg()), turret.isClamped());
             telemetry.addData("Odometry pose", SharedData.getOdometryWheelIMUPosition());
@@ -803,20 +795,9 @@ public class RPSPredictionDataCollector extends KOpMode {
         return cell.getY() >= FieldConfig.FIELD_MM / 2 ? 1 : -1;
     }
 
-    /**
-     * The Cell's bearing-slid aim point (TurretAutoAlign.hiveAimPoint, same as TeleOp / auto) moved a further shiftMm along
-     * the Cell's width (x), + = to the driver's right while facing the Cell. Facing Cell B (+y) right is +x; facing Cell A
-     * (-y) right is -x. shiftMm = 0 aims exactly where TeleOp / auto would.
-     */
-    static Point aimPoint(Point cell, double shiftMm, Position robot) {
-        Point slid = TurretAutoAlign.hiveAimPoint(cell, robot.toPoint());
-        return new Point(slid.getX() - cellFacing(cell) * shiftMm, cell.getY());
-    }
-
     /** Turret pivot's angle off the Cell's outward centerline, degrees; + = robot at higher x than the Cell. */
     static double bearingDeg(Point cell, Position pose) {
-        Point launcher = Turret.launcherPoint(pose);
-        return Math.toDegrees(Math.atan2(launcher.getX() - cell.getX(), (launcher.getY() - cell.getY()) * cellFacing(cell)));
+        return TurretAutoAlign.hiveBearingDeg(cell, Turret.launcherPoint(pose));
     }
 
     /** A CSV row: the shot's columns plus its marks. */

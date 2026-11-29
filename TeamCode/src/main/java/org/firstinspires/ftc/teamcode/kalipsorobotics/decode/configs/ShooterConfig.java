@@ -5,7 +5,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 
@@ -21,19 +20,22 @@ public class ShooterConfig {
     /** Old DECODE goal, fixed. Only the decode/ OpModes use it; BioBuzz aims at SharedData.getTargetPoint(). */
     public static final Point TARGET_POINT = TARGET_POINT_1;
 
-    // ---- Hive Cell aim slide (TurretAutoAlign.hiveAimPoint) ----
-    // Static aim only; SOTM keeps aiming at the Cell center. The aim x slides from the Cell center (robot straight out of
-    // the opening) to center + DX (robot at the corner bearing), linear in bearing, held past the corner. - = toward low x.
-    // Offsets, not absolute x, so they follow FIELD_MM. 2026-11-28: from aim x 1474.8 / 1449.8 at center x 1479.8.
-    public static double AIM_A_LOW_DX_MM = -5;   // robot on the low-x side, full slide at AIM_CORNER_LOW_DEG
-    public static double AIM_A_HIGH_DX_MM = -30; // robot on the high-x side, full slide at AIM_CORNER_HIGH_DEG
-    public static double AIM_B_LOW_DX_MM = -5;
-    public static double AIM_B_HIGH_DX_MM = -30;
-    /** Bearing from the Cell center to each corner: 0 = straight out of the opening, - = robot on the low-x side. */
-    public static final double AIM_CORNER_LOW_DEG = -44.7;
-    public static final double AIM_CORNER_HIGH_DEG = 56.6;
-    /** Cap on any slide: the ball center stays one ball radius inside the 20 in (508 mm) wide opening. */
-    public static final double AIM_MAX_DX_MM = 254 - RobotFootprint.BALL_RADIUS_MM;
+    // ---- Hive Cell aim points (TurretAutoAlign.hiveAimPoint) ----
+    // The turret aims at a field point next to the Cell center, not the center itself. The same three offsets serve both
+    // Cells (field mm, added to whichever Cell is targeted), one per robot position, interpolated by "bearing" = the
+    // robot's angle off that Cell's outward centerline: 0 = straight out of the opening, - = toward the NEAR corner (low x,
+    // ~1.5 m from the Cell), + = toward the FAR corner (high x, ~2.1 m). Linear from AIM_OFFSET_CENTER at bearing 0 to
+    // AIM_OFFSET_NEAR_CORNER at NEAR_CORNER_BEARING_DEG or AIM_OFFSET_FAR_CORNER at FAR_CORNER_BEARING_DEG, held past the
+    // corner. Near and far are separate because the corners aren't mirror images.
+    // Aim only: shot distance / LUT and SOTM's solve use the Cell center; SOTM turns by the same angle the point adds.
+    public static final double NEAR_CORNER_BEARING_DEG = -44.7;
+    public static final double FAR_CORNER_BEARING_DEG = 56.6;
+    // 2026-11-29 collector sessions (11:20 + 11:50 Cell A by made count, 12:42 Cell B by eye), one least-squares fit over
+    // both Cells (18 spots): sideways error 55 mm rms, was ~190 mm aiming at the center. All three sit at lower x: the
+    // Hive on our practice field, or odometry x, is off from the map. Tape-measure it before trusting these at an event.
+    public static final Point AIM_OFFSET_NEAR_CORNER = new Point(-180, 0);
+    public static final Point AIM_OFFSET_CENTER = new Point(-110, 0);
+    public static final Point AIM_OFFSET_FAR_CORNER = new Point(-65, 0);
 
     /** A Cell's aim point: TARGET_POINT_1 for Cell A, TARGET_POINT_2 for Cell B. */
     public static Point targetPoint(HiveTagLocalizer.Cell cell) {
