@@ -8,10 +8,12 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.Collections;
@@ -89,5 +91,125 @@ public class AprilTagDetectionActionWindowTest {
         org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData.noteOdometryJump();
         action.update();
         assertNull(action.windowPosition(now, new Position(300, 0, 0)));
+    }
+
+    // ---- Goal state (updateHiveState sets it on SharedData) ----
+
+    private static final Position ODO = new Position(0, 0, 0);
+    private static final HiveTagLocalizer.Cell A = HiveTagLocalizer.Cell.A;
+    private static final HiveTagLocalizer.Cell B = HiveTagLocalizer.Cell.B;
+
+    private static void frames(AprilTagDetectionAction action, HiveTagLocalizer.Cell upCell, boolean tipping, long... atNanos) {
+        for (long t : atNanos) action.addToWindow(fix(0, 0, upCell, tipping), false, t, ODO);
+    }
+
+    @Before
+    public void resetSharedHiveState() {
+        SharedData.resetHiveState();
+    }
+
+    @Test
+    public void agreeingFrames_setTheSeenCell() {
+        AprilTagDetectionAction action = newAction();
+        frames(action, A, false, 0, 30 * MS, 60 * MS);
+        action.updateHiveState(60 * MS, true, true, false);
+
+        assertEquals(A, SharedData.getHiveUpCell());
+        assertEquals(SharedData.HiveUpCellSource.SEEN, SharedData.getHiveUpCellSource());
+        assertFalse(SharedData.isHiveTipping());
+        assertEquals(60 * MS, SharedData.getHiveReadingNanos());
+    }
+
+    @Test
+    public void tipStart_upCellIsAlreadyWhereTheSwingEnds() {
+        AprilTagDetectionAction action = newAction();
+        frames(action, A, false, 0, 30 * MS, 60 * MS);
+        action.updateHiveState(60 * MS, true, true, false);
+
+        frames(action, null, true, 400 * MS, 430 * MS); // the A frames are too old by now
+        action.updateHiveState(430 * MS, true, true, false);
+
+        assertTrue(SharedData.isHiveTipping());
+        assertEquals(B, SharedData.getHiveUpCell());
+        assertEquals(SharedData.HiveUpCellSource.TIP, SharedData.getHiveUpCellSource());
+        assertEquals("a tip is not a reading of the up Cell", 60 * MS, SharedData.getHiveReadingNanos());
+    }
+
+    @Test
+    public void tipEndsUnseen_keepsTheDestination() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(A);
+        frames(action, null, true, 0, 30 * MS);
+        action.updateHiveState(30 * MS, true, true, false);
+
+        action.updateHiveState(1000 * MS, true, false, false); // tipping frames aged out, nothing seen
+        assertFalse(SharedData.isHiveTipping());
+        assertEquals(B, SharedData.getHiveUpCell());
+    }
+
+    @Test
+    public void falseTip_isCorrectedByTheNextSighting() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(A);
+        frames(action, null, true, 0, 30 * MS);
+        action.updateHiveState(30 * MS, true, true, false);
+        assertEquals(B, SharedData.getHiveUpCell());
+
+        frames(action, A, false, 500 * MS, 530 * MS, 560 * MS);
+        action.updateHiveState(560 * MS, true, true, false);
+        assertEquals(A, SharedData.getHiveUpCell());
+        assertEquals(SharedData.HiveUpCellSource.SEEN, SharedData.getHiveUpCellSource());
+    }
+
+    @Test
+    public void noTagsDuringALook_meansTheLookedAtCellIsDown() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(B);
+        SharedData.startHiveLook(B);
+        long lookStart = SharedData.getHiveLookStartNanos();
+
+        action.updateHiveState(lookStart + 500 * MS, true, false, false);
+        assertEquals("not quiet long enough yet", SharedData.HiveUpCellSource.ASSUMED, SharedData.getHiveUpCellSource());
+        assertEquals(0, SharedData.getHiveReadingNanos());
+
+        action.updateHiveState(lookStart + 1100 * MS, true, false, false);
+        assertEquals(A, SharedData.getHiveUpCell());
+        assertEquals(SharedData.HiveUpCellSource.NO_TAGS, SharedData.getHiveUpCellSource());
+        assertTrue(SharedData.getHiveReadingNanos() > lookStart);
+    }
+
+    @Test
+    public void noTagsWithoutALook_changesNothing() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(B);
+
+        action.updateHiveState(System.nanoTime() + 5000 * MS, true, false, false);
+        assertEquals(B, SharedData.getHiveUpCell());
+        assertEquals(SharedData.HiveUpCellSource.ASSUMED, SharedData.getHiveUpCellSource());
+    }
+
+    @Test
+    public void turretMoving_restartsTheQuietTime() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(B);
+        SharedData.startHiveLook(B);
+        long lookStart = SharedData.getHiveLookStartNanos();
+
+        action.updateHiveState(lookStart + 900 * MS, true, false, true); // still swinging onto the Cell
+        action.updateHiveState(lookStart + 1500 * MS, true, false, false);
+        assertEquals(SharedData.HiveUpCellSource.ASSUMED, SharedData.getHiveUpCellSource());
+        action.updateHiveState(lookStart + 2000 * MS, true, false, false);
+        assertEquals(SharedData.HiveUpCellSource.NO_TAGS, SharedData.getHiveUpCellSource());
+    }
+
+    @Test
+    public void cameraWithoutFrameIds_neverReadsNoTags() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(B);
+        SharedData.startHiveLook(B);
+        long lookStart = SharedData.getHiveLookStartNanos();
+
+        action.updateHiveState(lookStart + 3000 * MS, false, false, false); // could be a dead camera
+        assertEquals(SharedData.HiveUpCellSource.ASSUMED, SharedData.getHiveUpCellSource());
     }
 }

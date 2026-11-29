@@ -52,9 +52,11 @@ public class ShootAllAction extends KActionSet {
 
     private ResetOdometryToLimelight resetOdometryToPosition;
 
-    // Turret mode when the shot started: the turret is stopped during the feed and put back to this once the
-    // stopper closes (or the shot is cancelled), so callers that never turn it back on (autos) keep aiming.
+    // Turret mode and target when the shot started: the turret is stopped during the feed (and aimed at this shot's
+    // target) and put back to both once the stopper closes (or the shot is cancelled), so callers that never turn it
+    // back on (autos) keep aiming, at what they aimed at before (null = SharedData.getTargetPoint(), the near Cell).
     private TurretRunMode turretModeBeforeShot = null;
+    private Point turretTargetBeforeShot = null;
     private boolean turretRestored = false;
 
     // Hive Cell this shot aims at (e.g. ShooterConfig.TARGET_POINT_1 = Cell A, TARGET_POINT_2 = Cell B); null = leave
@@ -106,7 +108,9 @@ public class ShootAllAction extends KActionSet {
     /**
      * Picks the Hive Cell this shot aims at (ShooterConfig.TARGET_POINT_1 = Cell A, TARGET_POINT_2 = Cell B).
      * When the shot starts, the shared ShooterRun (RPS / hood), the TurretAutoAlign and this shot's IntakeRun all
-     * switch to it, and they keep it after the shot until another shot picks a different one.
+     * switch to it. After the shot the ShooterRun keeps it, but the turret goes back to the target it had before
+     * (usually null = follow SharedData.getTargetPoint(), the Cell on the robot's end), so the camera on it looks at
+     * the near Cell again for the next Hive check.
      * Not set (null) = the shooter keeps its own target and the turret keeps whatever it was following.
      */
     public void setTargetPoint(Point targetPoint) {
@@ -216,6 +220,7 @@ public class ShootAllAction extends KActionSet {
             return;
         }
         if (!hasStarted) {
+            turretTargetBeforeShot = turretAutoAlign.getFixedTargetPoint();
             if (targetPoint != null) {
                 shooterRun.setTargetPoint(targetPoint);
                 turretAutoAlign.setTargetPoint(targetPoint);
@@ -264,14 +269,21 @@ public class ShootAllAction extends KActionSet {
         }
     }
 
-    /** Once per shot: put the turret back in the mode it had before the shot (stop() above left it in STOP). */
+    /**
+     * Once per shot: put the turret back in the mode it had before the shot (stop() above left it in STOP) and, if
+     * this shot picked its own target, back on the target it had before.
+     */
     private void restoreTurretMode() {
         if (turretRestored || turretModeBeforeShot == null) {
             return;
         }
         turretRestored = true;
+        if (targetPoint != null) {
+            turretAutoAlign.setTargetPoint(turretTargetBeforeShot);
+        }
         turretAutoAlign.setTurretRunMode(turretModeBeforeShot);
-        KLog.d(TAG, () -> "event=turretRestored mode=" + turretModeBeforeShot);
+        KLog.d(TAG, () -> "event=turretRestored mode=" + turretModeBeforeShot
+                + " target=" + (turretTargetBeforeShot == null ? "nearCell" : turretTargetBeforeShot));
     }
 
     public void setTurretReady(boolean isDone) {

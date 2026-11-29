@@ -9,7 +9,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KS
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.PickBySideAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.CheckHiveThenShootAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.PickByHiveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.WaitForHiveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
@@ -19,6 +20,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
@@ -42,13 +44,15 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceCo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer.Cell;
 
 /**
- * ShootSecondAuto, but every shot after the preload first checks the Hive (CheckHiveThenShootAction):
- * look at the near Cell (in place, or from the check spot under it); near Cell up -> shoot it (in place, or from the
- * near wall); otherwise cross under the Hive, wait out any swing, and shoot the far Cell from the far wall.
- * Same intake trips as ShootSecondAuto. Moves keep the robot's heading except the cross (see CheckHiveThenShootAction).
+ * ShootSecondAuto, but every shot checks the Hive first. Vision and movement are separate:
+ *   - vision (AprilTagDetectionAction, its own thread) keeps SharedData.getHiveUpCell() at its best answer;
+ *   - WaitForHiveAction waits until vision has looked (or times out), moving nothing;
+ *   - PickByHiveAction reads SharedData and runs one of two plain action sets built here.
+ * One check = wait (the turret, and the camera on it, already follows the near Cell) -> near Cell up ? shoot it : go
+ * shoot the far Cell.
  *
- * Assumes the alliance partner shoots first and tips Cell A, so Cell B is up for the preload (no check).
- * A check can end at either wall, so every move after one is built from both walls (PickBySideAction).
+ * Trip 0 waits for the partner to tip Cell A (Cell B up), or times out, then shoots Cell B.
+ * A check can end at either end of the Hive, so every move after one is built from both (PickBySideAction).
  */
 @Autonomous
 public class ShootSecondCheckAuto extends KOpMode {
@@ -60,6 +64,7 @@ public class ShootSecondCheckAuto extends KOpMode {
     Turret turret = null;
     FlowerMech flowerMech = null;
     TurretAutoAlign turretAutoAlign = null;
+    ShooterRun shooterRun = null;
     BallVision ballVision = null;
 
     final double flowerIntakeMS = 2500;            // TODO-measure: longest the intake runs on a flower trip (it also stops once backed out)
@@ -67,40 +72,47 @@ public class ShootSecondCheckAuto extends KOpMode {
     public static final Position ROBOT_START_POS = ShootSecondAuto.ROBOT_START_POS;
     final Point PARK_POINT = new Point(275, 775);
     final double AUTO_LENGTH_MS = 30000;
-    static final boolean USE_LIMELIGHT = true; // the checks need it; with it off every check falls back to the last known state
+    static final boolean USE_LIMELIGHT = true; // the checks need it; with it off every check goes by the start assumption
     final double FORCE_PARK_MS_LEFT = 3000;   // TODO-check: enough time to drive to PARK_POINT from anywhere?
-    /** Partner shoots first and tips Cell A: Cell B is up when we start. */
-    static final Cell UP_AT_START = Cell.B;
+
+    // ===================== HIVE WAITS (tune these) =====================
+    /** Longest trip 0 waits for the partner to tip Cell A before shooting Cell B anyway. TODO-measure */
+    static final double TRIP0_WAIT_FOR_B_MS = 5000;
+    /** Longest a check looks at the near Cell before deciding with vision's best answer. A seen tip decides at once. TODO-measure */
+    static final double CHECK_LOOK_MS = 5000;
+    /** Longest a shot after a check waits out a swing (and lets vision look) before shooting anyway. TODO-measure */
+    static final double SETTLE_MS = 5000;
 
     // ===================== PRESET PATHS (tune these) =====================
     // Cell A is always checked (and shot) at the garden; Cell B from where flower 1 ends.
     // Keep clear of the partner, which may sit at (1479, 3286) or (865, 3294).
     private static Position p(double x, double y, double headingDeg) {
-        return CheckHiveThenShootAction.deg(x, y, headingDeg);
+        return new Position(x, y, Math.toRadians(headingDeg));
     }
-    private static final Position[] NONE = {}; // look in place
+    private static final Position[] NONE = {}; // no drive: look / shoot in place
 
     /** Cell A check spot: look at Cell A and shoot it from here. */
     static final Position GARDEN_CHECK = p(260, 3150, 100);
     /** End of the garden sweep. */
     static final Position GARDEN_END = p(200, 3300, 95);
+    /** Where the robot shoots Cell B after crossing to the B side. */
+    static final Position B_WALL_SPOT = FieldConfig.wallSpotB(Math.toRadians(270));
 
-    // Trip 1: looks in place after flower 1 (Cell B). If Cell B is down: up the lane to the garden check spot.
-    static final Position[] TRIP1_TO_LOOK = NONE;
+    // Trip 1: looks in place after flower 1 (Cell B). Cell B down: shoot Cell A from right here (TRIP1_TO_A = NONE).
+    // To cross to the garden instead, set TRIP1_TO_A = TRIP1_CROSS.
     static final Position[] TRIP1_CROSS = {p(1500, 900, 270), p(1500, 2650, 270), p(260, 2800, 105), GARDEN_CHECK};
+    static final Position[] TRIP1_TO_A = NONE;
 
-    // Trip 2 garden sweep, from where trip 1 shot: the B side (shot Cell B) or the garden check spot (shot Cell A).
+    // Trip 2 garden sweep, from where trip 1 shot: the B side (shot Cell B) or the garden check spot (crossed, shot Cell A).
     static final Position[] TRIP2_GARDEN_FROM_B = {p(1500, 900, 90), p(1500, 2650, 90), p(260, 2650, 105), p(260, 2800, 105), GARDEN_END};
     static final Position[] TRIP2_GARDEN_FROM_A = {GARDEN_END};
 
-    // Trip 2: looks in place at the end of the sweep (Cell A). If Cell A is down: back down the lane to the B side.
-    static final Position[] TRIP2_TO_LOOK = NONE;
-    static final Position[] TRIP2_CROSS = {p(260, 2800, 105), p(1500, 2650, 270), p(1500, 700, 270)};
+    // Trip 2: looks in place at the end of the sweep (Cell A). Cell A down: back down the lane to the B wall spot.
+    static final Position[] TRIP2_CROSS = {p(260, 2800, 105), p(1500, 2650, 270), p(1500, 700, 270), B_WALL_SPOT};
 
-    // Trip 3: from flower 2 to the garden check spot (Cell A). If Cell A is down: down the lane to the B side.
+    // Trip 3: from flower 2 to the garden check spot (Cell A). Cell A down: down the lane to the B wall spot.
     static final Position[] TRIP3_TO_LOOK = {p(260, 2800, 105), GARDEN_CHECK};
-    static final Position[] TRIP3_CROSS = {p(260, 2800, 105), p(1500, 2650, 270), p(1500, 700, 270)};
-    // (After a cross to the B side the robot shoots from the B wall spot, CheckHiveThenShootAction.wallSpot.)
+    static final Position[] TRIP3_CROSS = {p(260, 2800, 105), p(1500, 2650, 270), p(1500, 700, 270), B_WALL_SPOT};
     // =======================================================================
 
     @Override
@@ -127,7 +139,8 @@ public class ShootSecondCheckAuto extends KOpMode {
         Turret.setInstanceNull();
         turret = Turret.getInstance(opModeUtilities);
         turretAutoAlign = new TurretAutoAlign(opModeUtilities, turret);
-        SharedData.resetHiveState(); // statics outlive an OpMode: never start with the last match's up Cell
+        // Statics outlive an OpMode: never start with the last match's up Cell. The partner has not shot yet, so A is up.
+        SharedData.resetHiveState(Cell.A);
         if (USE_LIMELIGHT) startAprilTagDetection(turret);
 
         flowerMech.getServo().setPosition(FlowerMech.UP_POS);
@@ -148,6 +161,11 @@ public class ShootSecondCheckAuto extends KOpMode {
         return new Position(flowerIntake.getX() - back * Math.cos(h), flowerIntake.getY() - back * Math.sin(h), h);
     }
 
+    /** Last point of a drive, or where it started if there is no drive. */
+    private static Position endOf(Position from, Position[] to) {
+        return to.length == 0 ? from : to[to.length - 1];
+    }
+
     /**
      * Out of the flower (forward: the flower is behind the robot), then the Flower arm all the way up, so neither
      * catches the flower or anything else on the next drive. Returns the raise: the next move waits on it.
@@ -166,14 +184,87 @@ public class ShootSecondCheckAuto extends KOpMode {
         return raise;
     }
 
-    private CheckHiveThenShootAction checkThenShoot(String name, Cell nearCell, Position startPose, Position[] toLook,
-                                                    Position[] cross, CheckHiveThenShootAction.HiveMemory memory, ShooterRun shooterRun) {
-        return new CheckHiveThenShootAction(name, nearCell, startPose, toLook, cross, memory, driveTrain, turret, stopper,
-                intake, shooter, shooterRun, turretAutoAlign);
+    // ===================== CHECK BUILDING BLOCKS =====================
+
+    private IPurePursuitAction path(String name, Position from, double timeoutMs, Position... to) {
+        IPurePursuitAction path = new AdaptivePurePursuitAction(driveTrain);
+        path.setName(name);
+        path.setMaxTimeOutMS(timeoutMs); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        path.setPlanStartPosition(from);
+        for (Position point : to) path.addPosition(point.getX(), point.getY(), Math.toDegrees(point.getTheta()));
+        return path;
     }
 
-    private static void addPoints(IPurePursuitAction path, Position[] points) {
-        for (Position point : points) path.addPosition(point.getX(), point.getY(), Math.toDegrees(point.getTheta()));
+    private ShootAllAction shoot(String name, Cell cell) {
+        ShootAllAction shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        shoot.setName(name);
+        shoot.setTargetPoint(ShooterConfig.targetPoint(cell));
+        return shoot;
+    }
+
+    /**
+     * Optional drive, then wait out any swing (camera on lookCell, the Cell on the robot's end once there), then shoot
+     * shootCell whatever vision says (no back and forth).
+     */
+    private KActionSet settleThenShoot(String name, Position from, Position[] to, Cell lookCell, Cell shootCell) {
+        KActionSet set = new KActionSet();
+        set.setName(name);
+
+        Action arrived = null;
+        if (to.length > 0) {
+            IPurePursuitAction drive = path(name + "Drive", from, 8000, to);
+            set.addAction(drive);
+            arrived = drive;
+        }
+
+        WaitForHiveAction settle = WaitForHiveAction.untilSettled(lookCell, SETTLE_MS);
+        settle.setName(name + "Settle");
+        if (arrived != null) settle.setDependentActions(arrived);
+        set.addAction(settle);
+
+        ShootAllAction shoot = shoot(name + "Shoot", shootCell);
+        shoot.setDependentActions(settle);
+        set.addAction(shoot);
+        return set;
+    }
+
+    /**
+     * The "near Cell down" branch: shoot the far Cell.
+     *   - to = NONE: from right here, once any swing is over (the camera still points at the near Cell).
+     *   - otherwise: cross right away (even mid-swing), then on the far end, where the turret (camera) follows the far
+     *     Cell by itself, wait out any swing and shoot.
+     */
+    private KActionSet goShootFar(String name, Cell nearCell, Cell farCell, Position from, Position[] to) {
+        return settleThenShoot(name, from, to, to.length == 0 ? nearCell : farCell, farCell);
+    }
+
+    /**
+     * One check: drive to the look spot (toLook, none = look in place), look until vision knows which Cell is up
+     * (a tip counts: vision already says where it ends), then go at once: near Cell up = wait out any swing here and
+     * shoot it; down = whenDown. Returns the pick: the next move waits on it.
+     * The camera rides on the turret, which follows the Cell on the robot's end (SharedData.getTargetPoint(); a shot
+     * puts it back on that afterwards), so at a look spot it already points at nearCell.
+     */
+    private PickByHiveAction check(String name, Cell nearCell, Action after, Position from, Position[] toLook, Action whenDown) {
+        Action arrived = after;
+        if (toLook.length > 0) {
+            IPurePursuitAction drive = path(name + "ToLook", from, 5000, toLook);
+            drive.setDependentActions(after);
+            auto.addAction(drive);
+            arrived = drive;
+        }
+
+        WaitForHiveAction look = WaitForHiveAction.untilKnown(nearCell, CHECK_LOOK_MS);
+        look.setName(name + "Look");
+        look.setDependentActions(arrived);
+        auto.addAction(look);
+
+        PickByHiveAction pick = new PickByHiveAction(nearCell,
+                settleThenShoot(name + "Near", from, NONE, nearCell, nearCell), whenDown);
+        pick.setName(name + "Pick");
+        pick.setDependentActions(look);
+        auto.addAction(pick);
+        return pick;
     }
 
     private FullFlowerAction flowerTrip(String name, Position intakePos, Position exitPos, Position planStart) {
@@ -196,23 +287,28 @@ public class ShootSecondCheckAuto extends KOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         initializeRobot();
-        CheckHiveThenShootAction.HiveMemory hive = new CheckHiveThenShootAction.HiveMemory(UP_AT_START);
 
-        //============================TRIP 0: preload into Cell B, no check==========================
-        WaitAction delayBeforeStart = new WaitAction(5000);
-        delayBeforeStart.setName("delayBeforeStart");
-        auto.addAction(delayBeforeStart);
-
-        ShooterRun shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_2, ROBOT_START_POS.toPoint());
+        shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_2, ROBOT_START_POS.toPoint());
         shooterRun.setShooterRunMode(ShooterRunMode.STOP);
         shooterRun.setName("shooterRun");
         shooterRun.setDependentActions();
         auto.addAction(shooterRun);
 
+        //============================TRIP 0: preload into Cell B, once the partner has tipped Cell A==========================
+        WaitAction delayBeforeStart = new WaitAction(5000);
+        delayBeforeStart.setName("delayBeforeStart");
+        auto.addAction(delayBeforeStart);
+
+        // The turret already points at Cell B from the start pose. Timed out = shoot B anyway.
+        WaitForHiveAction trip0WaitForB = WaitForHiveAction.untilUp(Cell.B, TRIP0_WAIT_FOR_B_MS);
+        trip0WaitForB.setName("trip0WaitForB");
+        trip0WaitForB.setDependentActions(delayBeforeStart);
+        auto.addAction(trip0WaitForB);
+
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
         trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_2.getX(), ShooterConfig.TARGET_POINT_2.getY() - 50)); // Cell B
-        trip0Shoot.setDependentActions(delayBeforeStart);
+        trip0Shoot.setDependentActions(trip0WaitForB);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         auto.addAction(trip0Shoot);
 
@@ -226,7 +322,7 @@ public class ShootSecondCheckAuto extends KOpMode {
         intakeModuleLowerBack.setDependentActions(delayBeforeStart);
         auto.addAction(intakeModuleLowerBack);
 
-        //============================TRIP 1: flower 1, check from the Cell B end==========================
+        //============================TRIP 1: flower 1, check Cell B from where the flower ends==========================
         KServoAutoAction flowerLowerTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
         flowerLowerTrip1.setName("flowerLowerTrip1");
         flowerLowerTrip1.setDependentActions(trip0Shoot);
@@ -239,15 +335,16 @@ public class ShootSecondCheckAuto extends KOpMode {
         // No drive out of flower 1 and no raise here: the robot checks (and, Cell B up, shoots) right where
         // FullFlowerAction leaves it. flowerRaiseTrip2 raises the arm once the robot is on its way to the garden.
 
-        CheckHiveThenShootAction trip1Check = checkThenShoot("trip1Check", Cell.B,
-                flowerEnd(ShootSecondAuto.FLOWER_INTAKE_POSITION_1, false), TRIP1_TO_LOOK, NONE, hive, shooterRun);
-        trip1Check.setDependentActions(trip1FlowerIntake);
-        auto.addAction(trip1Check);
-//
-//        //============================TRIP 2: garden, check from the Cell A end==========================
+        Position trip1Start = flowerEnd(ShootSecondAuto.FLOWER_INTAKE_POSITION_1, false);
+        PickByHiveAction trip1 = check("trip1", Cell.B, trip1FlowerIntake, trip1Start, NONE,
+                goShootFar("trip1ToA", Cell.B, Cell.A, trip1Start, TRIP1_TO_A));
+        Position trip1EndB = trip1Start;                        // shot Cell B in place
+        Position trip1EndA = endOf(trip1Start, TRIP1_TO_A);     // shot Cell A (from here, or the garden if it crossed)
+
+//        //============================TRIP 2: garden, check Cell A from the end of the sweep==========================
 //        WaitAction waitBeforeRaise = new WaitAction(1200);
 //        waitBeforeRaise.setName("waitBeforeRaise");
-//        waitBeforeRaise.setDependentActions(trip1Check);
+//        waitBeforeRaise.setDependentActions(trip1);
 //        auto.addAction(waitBeforeRaise);
 //
 //        KServoAutoAction flowerRaiseTrip2 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
@@ -255,21 +352,12 @@ public class ShootSecondCheckAuto extends KOpMode {
 //        flowerRaiseTrip2.setDependentActions(waitBeforeRaise);
 //        auto.addAction(flowerRaiseTrip2);
 //
-//        // Trip 1 ended on the Cell B side (shot Cell B) or at the garden check spot (crossed, shot Cell A).
-//        IPurePursuitAction gardenFromB = new AdaptivePurePursuitAction(driveTrain);
-//        gardenFromB.setMaxTimeOutMS(11000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-//        gardenFromB.setName("trip2GardenFromB");
-//        gardenFromB.setPlanStartPosition(trip1Check.getNearEndPose());
-//        addPoints(gardenFromB, TRIP2_GARDEN_FROM_B);
-//        IPurePursuitAction gardenFromA = new AdaptivePurePursuitAction(driveTrain);
-//        gardenFromA.setMaxTimeOutMS(5000); // TODO-measure
-//        gardenFromA.setName("trip2GardenFromA");
-//        gardenFromA.setPlanStartPosition(trip1Check.getFarEndPose());
-//        addPoints(gardenFromA, TRIP2_GARDEN_FROM_A);
-//
-//        PickBySideAction trip2GoToGarden = new PickBySideAction(gardenFromB, gardenFromA);
+//        // Trip 1 ended on the Cell B side or (if it crossed) at the garden check spot. If TRIP1_TO_A is NONE both are low y.
+//        PickBySideAction trip2GoToGarden = new PickBySideAction(
+//                path("trip2GardenFromB", trip1EndB, 11000, TRIP2_GARDEN_FROM_B),
+//                path("trip2GardenFromA", trip1EndA, 5000, TRIP2_GARDEN_FROM_A));
 //        trip2GoToGarden.setName("trip2GoToGarden");
-//        trip2GoToGarden.setDependentActions(trip1Check);
+//        trip2GoToGarden.setDependentActions(trip1);
 //        auto.addAction(trip2GoToGarden);
 //
 //        MoveStraightPIDAction moveStraightToIntake = new MoveStraightPIDAction(driveTrain, 150); // negative = backward: at 90 deg the flower is behind the robot (lower y)
@@ -280,7 +368,7 @@ public class ShootSecondCheckAuto extends KOpMode {
 //
 //        IntakeFullAction trip2IntakeFullAction = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
 //        trip2IntakeFullAction.setName("trip2IntakeFullAction");
-//        trip2IntakeFullAction.setDependentActions(trip1Check);
+//        trip2IntakeFullAction.setDependentActions(trip1);
 //        auto.addAction(trip2IntakeFullAction);
 //
 //        IntakeStop trip2StopIntake = new IntakeStop(trip2IntakeFullAction);
@@ -288,43 +376,42 @@ public class ShootSecondCheckAuto extends KOpMode {
 //        trip2StopIntake.setDependentActions(trip2GoToGarden);
 //        auto.addAction(trip2StopIntake);
 //
-//        CheckHiveThenShootAction trip2Check = checkThenShoot("trip2Check", Cell.A, GARDEN_END, TRIP2_TO_LOOK, TRIP2_CROSS, hive, shooterRun);
-//        trip2Check.setDependentActions(moveStraightToIntake);
-//        auto.addAction(trip2Check);
+//        PickByHiveAction trip2 = check("trip2", Cell.A, moveStraightToIntake, GARDEN_END, NONE,
+//                goShootFar("trip2ToB", Cell.A, Cell.B, GARDEN_END, TRIP2_CROSS));
+//        Position trip2EndA = GARDEN_END;
+//        Position trip2EndB = endOf(GARDEN_END, TRIP2_CROSS);
 //
-//        //============================TRIP 3: flower 2, check from the Cell A end==========================
+//        //============================TRIP 3: flower 2, check Cell A from the garden check spot==========================
 //        KServoAutoAction flowerLowerTrip3 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
 //        flowerLowerTrip3.setName("flowerLowerTrip3");
-//        flowerLowerTrip3.setDependentActions(trip2Check);
+//        flowerLowerTrip3.setDependentActions(trip2);
 //        auto.addAction(flowerLowerTrip3);
 //
-//        FullFlowerAction flower2FromA = flowerTrip("trip3FlowerFromA", ShootSecondAuto.FLOWER_INTAKE_POSITION_2,
-//                ShootSecondAuto.FLOWER_EXIT_POSITION_2, trip2Check.getNearEndPose()); // trip 2 ended on the Cell A side
-//        FullFlowerAction flower2FromB = flowerTrip("trip3FlowerFromB", ShootSecondAuto.FLOWER_INTAKE_POSITION_2,
-//                ShootSecondAuto.FLOWER_EXIT_POSITION_2, trip2Check.getFarEndPose());  // trip 2 crossed to the Cell B side
-//        PickBySideAction trip3FlowerIntake = new PickBySideAction(flower2FromB, flower2FromA);
+//        PickBySideAction trip3FlowerIntake = new PickBySideAction(
+//                flowerTrip("trip3FlowerFromB", ShootSecondAuto.FLOWER_INTAKE_POSITION_2, ShootSecondAuto.FLOWER_EXIT_POSITION_2, trip2EndB),
+//                flowerTrip("trip3FlowerFromA", ShootSecondAuto.FLOWER_INTAKE_POSITION_2, ShootSecondAuto.FLOWER_EXIT_POSITION_2, trip2EndA));
 //        trip3FlowerIntake.setName("trip3FlowerIntake");
-//        trip3FlowerIntake.setDependentActions(trip2Check);
+//        trip3FlowerIntake.setDependentActions(trip2);
 //        auto.addAction(trip3FlowerIntake);
 //        Action trip3FlowerOut = exitAndRaise("trip3Flower", trip3FlowerIntake);
 //
-//        CheckHiveThenShootAction trip3Check = checkThenShoot("trip3Check", Cell.A,
-//                flowerEnd(ShootSecondAuto.FLOWER_INTAKE_POSITION_2, true), TRIP3_TO_LOOK, TRIP3_CROSS, hive, shooterRun);
-//        trip3Check.setDependentActions(trip3FlowerOut);
-//        auto.addAction(trip3Check);
+//        Position trip3Start = flowerEnd(ShootSecondAuto.FLOWER_INTAKE_POSITION_2, true);
+//        PickByHiveAction trip3 = check("trip3", Cell.A, trip3FlowerOut, trip3Start, TRIP3_TO_LOOK,
+//                goShootFar("trip3ToB", Cell.A, Cell.B, GARDEN_CHECK, TRIP3_CROSS));
+//        Position trip3EndA = GARDEN_CHECK;
+//        Position trip3EndB = endOf(GARDEN_CHECK, TRIP3_CROSS);
 
         //============================PARK==========================
-//        PickBySideAction trip4Park = new PickBySideAction(park("trip4ParkFromB", trip3Check.getFarEndPose()),
-//                park("trip4ParkFromA", trip3Check.getNearEndPose())); // trip 3's near Cell is A
+//        PickBySideAction trip4Park = new PickBySideAction(park("trip4ParkFromB", trip3EndB), park("trip4ParkFromA", trip3EndA));
 //        trip4Park.setName("trip4Park");
-//        trip4Park.setDependentActions(trip3Check);
+//        trip4Park.setDependentActions(trip3);
 //        auto.addAction(trip4Park);
 
         IPurePursuitAction trip4Park = new AdaptivePurePursuitAction(driveTrain);
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
         trip4Park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
-        trip4Park.setDependentActions(trip1Check);
+        trip4Park.setDependentActions(trip1);
         auto.addAction(trip4Park);
 
         // FORCE PARK: with FORCE_PARK_MS_LEFT left in the match, drop everything and park (plans from wherever it is)
@@ -368,7 +455,7 @@ public class ShootSecondCheckAuto extends KOpMode {
                 auto.updateCheckDone();
             }
             KLog.d("Odometry", () -> "Position: " + SharedData.getOdometryWheelIMUPosition());
-            addGoalStateTelemetry(); // up Cell changes also log as Vision_Limelight event=goalState; checks as Auto_HiveCheck
+            addGoalStateTelemetry(); // logs: Vision_Limelight event=goalState, Vision_WaitForHive, Auto_PickByHive
             telemetry.update();
         }
         shooter.stop();
@@ -387,6 +474,7 @@ public class ShootSecondCheckAuto extends KOpMode {
         shooter.stop();
         intake.stop();
         turretAutoAlign.stop();
+        SharedData.stopHiveLook(); // a wait cut off by the park must not leave vision reading "no tags" as "down"
         KLog.d("shootSecondCheckAuto", "stopped shooter, intake and turret before parking");
     }
 }

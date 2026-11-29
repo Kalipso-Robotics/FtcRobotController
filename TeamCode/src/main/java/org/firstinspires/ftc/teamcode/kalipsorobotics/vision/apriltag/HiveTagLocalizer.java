@@ -31,7 +31,12 @@ public final class HiveTagLocalizer {
     /** Our two CELLs. A = the high-y CELL of our own frame, B = the low-y one (see FieldConfig). */
     public enum Cell {
         A, // high-y CELL
-        B  // low-y CELL
+        B; // low-y CELL
+
+        /** The other Cell of the same Hive (a tip always ends with the other one up). */
+        public Cell other() {
+            return this == A ? B : A;
+        }
     }
 
     /** What one frame says. */

@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 
 @Config
 public class ShooterConfig {
@@ -17,6 +18,11 @@ public class ShooterConfig {
     public static final Point TARGET_POINT_2 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 400.7); // Cell B (low y)
     /** Old DECODE goal, fixed. Only the decode/ OpModes use it; BioBuzz aims at SharedData.getTargetPoint(). */
     public static final Point TARGET_POINT = TARGET_POINT_1;
+
+    /** A Cell's aim point: TARGET_POINT_1 for Cell A, TARGET_POINT_2 for Cell B. */
+    public static Point targetPoint(HiveTagLocalizer.Cell cell) {
+        return cell == HiveTagLocalizer.Cell.A ? TARGET_POINT_1 : TARGET_POINT_2;
+    }
 
     // ---- Hive Cell target switch (SharedData.getTargetPoint) ----
     /** Robot y above this aims at TARGET_POINT_1 (Cell A), below it at TARGET_POINT_2 (Cell B). */

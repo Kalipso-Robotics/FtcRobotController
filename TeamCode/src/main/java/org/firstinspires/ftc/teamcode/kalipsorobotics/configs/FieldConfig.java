@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.configs;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
 
 public class FieldConfig {
     // Each alliance has its own frame, with (0,0) at the corner of its own loading zone (field drawing
@@ -19,6 +20,18 @@ public class FieldConfig {
     private final static double SHOOT_POSITION_A_X = 1524;
     private final static double SHOOT_POSITION_A_Y = FIELD_MM - 609;
     public static Point aLaunchPoint =  new Point(SHOOT_POSITION_A_X, SHOOT_POSITION_A_Y);
+
+    // B wall spot: on the Cell B wall at the start pose's x, where the preload is shot. y follows from the heading.
+    public final static double WALL_SPOT_B_X = 784;
+    /** Gap between the robot and the wall at the wall spot. 12.5 = the start pose (784, 181) at heading 0. */
+    public final static double WALL_GAP_MM = 12.5;
+
+    /** The B wall spot with the robot at this heading, WALL_GAP_MM off the low-y wall. */
+    public static Position wallSpotB(double headingRad) {
+        double halfAlongY = Math.abs(Math.sin(headingRad)) * Math.max(RobotFootprint.FRONT_MM, RobotFootprint.BACK_MM)
+                + Math.abs(Math.cos(headingRad)) * RobotFootprint.WIDTH_MM / 2;
+        return new Position(WALL_SPOT_B_X, halfAlongY + WALL_GAP_MM, headingRad);
+    }
 
     private final static double SHOOT_POSITION_B_X = 1524;
     private final static double SHOOT_POSITION_B_Y = 609;

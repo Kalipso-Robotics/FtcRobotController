@@ -48,6 +48,11 @@ public class TurretAutoAlign extends Action {
         this.targetPoint = target;
     }
 
+    /** The fixed point set with setTargetPoint, or null when following SharedData.getTargetPoint(). */
+    public Point getFixedTargetPoint() {
+        return targetPoint;
+    }
+
     /** The point aimed at right now. */
     public Point getTargetPoint() {
         return targetPoint != null ? targetPoint : SharedData.getTargetPoint();
