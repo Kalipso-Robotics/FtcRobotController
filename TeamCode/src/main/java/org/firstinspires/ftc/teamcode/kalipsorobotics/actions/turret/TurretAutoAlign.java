@@ -119,9 +119,11 @@ public class TurretAutoAlign extends Action {
         double correctionDeg = hiveAimCorrectionDeg(target, pose);
         SOTM.Solution sotm = SOTM.usableSolution();
         // SOTM only solves for a Hive Cell (at its center); it turns by the same angle the aim point adds.
-        if (sotm != null && MathFunctions.distance(target, SOTMConfig.GOALS[sotm.goalIndex]) < 1) {
+        boolean usedSotm = sotm != null && MathFunctions.distance(target, SOTMConfig.GOALS[sotm.goalIndex]) < 1;
+        if (usedSotm) {
             targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, TurretConfig.TURRET_OFFSET_DEG + correctionDeg);
         }
+        logAimTrace(target, pose, aim, correctionDeg, usedSotm);
 
         // No encoder: the turret is where we last commanded it once its estimated travel is over.
         boolean wasMoving = turret.isMoving();
@@ -134,6 +136,39 @@ public class TurretAutoAlign extends Action {
             KLog.d(TAG, () -> String.format("event=%s targetDeg=%.1f deltaDeg=%.1f hiveCorrectionDeg=%.2f",
                     isWithinRange ? "aligned" : "notAligned", Math.toDegrees(targetAngleRad), deltaAngleDeg, correctionDeg));
         }
+    }
+
+    private Point lastTraceTarget = null;
+    private double lastTraceDeg = Double.NaN;
+    private double lastTraceOffsetDeg = Double.NaN;
+
+    /**
+     * Every input of the aim, one line, so a bad aim can be recomputed by hand from logcat. Logged on a target or trim
+     * change, or when the angle moves more than 0.5 deg (not every loop).
+     * turretDeg = wrap(fieldAimDeg - headingDeg + offsetDeg); fieldAimDeg = centerDeg + hiveCorrectionDeg.
+     */
+    private void logAimTrace(Point target, Position pose, Point aim, double correctionDeg, boolean usedSotm) {
+        double deg = Math.toDegrees(targetAngleRad);
+        double offsetDeg = TurretConfig.TURRET_OFFSET_DEG;
+        boolean changed = target != lastTraceTarget || offsetDeg != lastTraceOffsetDeg
+                || Double.isNaN(lastTraceDeg) || Math.abs(deg - lastTraceDeg) > 0.5;
+        if (!changed) return;
+        lastTraceTarget = target;
+        lastTraceDeg = deg;
+        lastTraceOffsetDeg = offsetDeg;
+        KLog.d(TAG, () -> {
+            Point pivot = Turret.launcherPoint(pose);
+            String cell = MathFunctions.distance(target, ShooterConfig.TARGET_POINT_1) < 1e-6 ? "A"
+                    : MathFunctions.distance(target, ShooterConfig.TARGET_POINT_2) < 1e-6 ? "B" : "other";
+            double centerDeg = Math.toDegrees(Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX()));
+            return String.format("event=aimTrace cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f"
+                            + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f aimX=%.1f aimY=%.1f centerDeg=%.2f hiveCorrectionDeg=%.2f"
+                            + " offsetDeg=%.1f sotm=%b turretDeg=%.2f servoPos=%.4f clamped=%b",
+                    cell, target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
+                    pivot.getX(), pivot.getY(), hiveBearingDeg(target, pose.toPoint()), aim.getX(), aim.getY(),
+                    centerDeg, correctionDeg, offsetDeg, usedSotm, deg,
+                    Turret.servoPosFromTurretDeg(Turret.clampTurretDeg(deg)), Turret.clampTurretDeg(deg) != deg);
+        });
     }
 
     /**
