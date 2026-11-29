@@ -61,7 +61,9 @@ public class ThreeTipSoloAuto extends KOpMode {
     final Point PARK_POINT = new Point(275, 1275);
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
-    final double FORCE_PARK_MS_LEFT = 3000;   // TODO-check: enough time to drive to PARK_POINT from anywhere?
+    final double FORCE_PARK_MS_LEFT = 3000;// TODO-check: enough time to drive to PARK_POINT from anywhere?
+
+
 
     // Flowers sit 63.5 mm off the wall, so the robot stops on the field side (+), not past the wall (-).
     static final private double FLOWER_INTAKE_OFFSET_MM = 280 + 250;
@@ -156,7 +158,7 @@ public class ThreeTipSoloAuto extends KOpMode {
         trip1GoToGarden.setName("trip3GoToGarden");
 //        trip1GoToGarden.addPosition(800, 543, 102.6);
 //        trip1GoToGarden.addPosition(300, 2949, 102.6);
-        trip1GoToGarden.addPosition(270,3426,0);
+        trip1GoToGarden.addPosition(254,3426,0);
         trip1GoToGarden.setDependentActions(trip0Shoot);
         redThreeTipSoloAuto.addAction(trip1GoToGarden);
 //
@@ -200,9 +202,14 @@ public class ThreeTipSoloAuto extends KOpMode {
         redThreeTipSoloAuto.addAction(trip1GardenShoot);
 
         //====================================TRIP 2=====================================
+        WaitAction trip2WaitAction = new WaitAction(1000);
+        trip2WaitAction.setName("trip2WaitUntilFlowerDown");
+        trip2WaitAction.setDependentActions(trip1GardenShoot);
+        redThreeTipSoloAuto.addAction(trip2WaitAction);
+
         KServoAutoAction flowerLowerTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
         flowerLowerTrip1.setName("flowerLowerTrip1");
-        flowerLowerTrip1.setDependentActions(trip1GardenShoot);
+        flowerLowerTrip1.setDependentActions(trip2WaitAction);
         redThreeTipSoloAuto.addAction(flowerLowerTrip1);
 
         FullFlowerAction trip2FlowerIntake = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
@@ -210,11 +217,16 @@ public class ThreeTipSoloAuto extends KOpMode {
         trip2FlowerIntake.setDependentActions(trip1GardenShoot);
 //        trip2FlowerIntake.getFlowerLower().setIsDone(true);
         redThreeTipSoloAuto.addAction(trip2FlowerIntake);
-//
-//        FlowerRaise flowerRaiseTrip1 = new FlowerRaise(flowerMech);
-//        flowerRaiseTrip1.setName("flowerRaiseTrip1");
-//        flowerRaiseTrip1.setDependentActions(trip1FlowerIntake);
-//        redThreeTipSoloAuto.addAction(flowerRaiseTrip1);
+
+        WaitAction trip2WaitToExitAction = new WaitAction(1000);
+        trip2WaitToExitAction.setName("trip2WaitToExitAction");
+        trip2WaitToExitAction.setDependentActions(trip2FlowerIntake);
+        redThreeTipSoloAuto.addAction(trip2WaitToExitAction);
+
+        KServoAutoAction flowerRaiseTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
+        flowerRaiseTrip1.setName("flowerRaiseTrip1");
+        flowerRaiseTrip1.setDependentActions(trip2WaitToExitAction);
+        redThreeTipSoloAuto.addAction(flowerRaiseTrip1);
 //
 //        WaitAction waitAfterRaisingFlower = new WaitAction(3000);
 //        waitAfterRaisingFlower.setName("waitAfterRaisingFlower");
@@ -224,8 +236,8 @@ public class ThreeTipSoloAuto extends KOpMode {
         IPurePursuitAction trip2GoToShoot = new AdaptivePurePursuitAction(driveTrain);
         trip2GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip2GoToShoot.setName("trip2GoToShoot");
-        trip2GoToShoot.addPosition(812.8, 2100, 90);
-        trip2GoToShoot.addPosition(FLOWER_INTAKE_POSITION_1.getX(), 621, 90);
+        trip2GoToShoot.addPosition(448, 1635, 90);
+        trip2GoToShoot.addPosition(787, 254, 90);
 //        trip2GoToShoot.setPlanStartPosition(new Position(FLOWER_INTAKE_POSITION_2.getX() - FullFlowerAction.PUSH_IN_MM * Math.cos(FLOWER_INTAKE_POSITION_2.getTheta()),
 //                FLOWER_INTAKE_POSITION_2.getY() - FullFlowerAction.PUSH_IN_MM * Math.sin(FLOWER_INTAKE_POSITION_2.getTheta()), FLOWER_INTAKE_POSITION_2.getTheta()));
         trip2GoToShoot.setDependentActions(trip2FlowerIntake);
@@ -244,6 +256,22 @@ public class ThreeTipSoloAuto extends KOpMode {
 //        flowerLowerTrip2.setName("flowerLowerTrip2");
 //        flowerLowerTrip2.setDependentActions(waitAfterRaisingFlower);
 //        redThreeTipSoloAuto.addAction(flowerLowerTrip2);
+        IPurePursuitAction trip3SetupFlower = new AdaptivePurePursuitAction(driveTrain);
+        trip3SetupFlower.setMaxTimeOutMS(2000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        trip3SetupFlower.setName("trip3SetupFlower");
+        trip3SetupFlower.addPosition(1293, 558, 90);
+        trip3SetupFlower.setDependentActions(trip2Shoot);
+        redThreeTipSoloAuto.addAction(trip2GoToShoot);
+
+        WaitAction trip3WaitBeforeLower = new WaitAction(500);
+        trip3WaitBeforeLower.setName("trip3WaitBeforeLower");
+        trip3WaitBeforeLower.setDependentActions(trip2Shoot);
+        redThreeTipSoloAuto.addAction(trip3WaitBeforeLower);
+
+        KServoAutoAction trip3FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        trip3FlowerLower.setName("trip3FlowerLower");
+        trip3FlowerLower.setDependentActions(trip3WaitBeforeLower);
+        redThreeTipSoloAuto.addAction(trip3FlowerLower);
 
         FullFlowerAction trip3FlowerIntake = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_EXIT_POSITION_1);
         trip3FlowerIntake.setName("trip2FlowerIntake");
@@ -335,7 +363,7 @@ public class ThreeTipSoloAuto extends KOpMode {
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
         trip4Park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
-        trip4Park.setDependentActions(flowerRaiseTrip3);
+        trip4Park.setDependentActions(trip3Shoot);
         redThreeTipSoloAuto.addAction(trip4Park);
         //END OF TRIP 4
 
