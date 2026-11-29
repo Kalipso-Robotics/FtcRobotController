@@ -245,7 +245,7 @@ public class ThreeTipSoloAuto extends KOpMode {
         trip2GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip2GoToShoot.setName("trip2GoToShoot");
         trip2GoToShoot.addPosition(448, 1635, 90);
-        trip2GoToShoot.addPosition(787, 400,90);
+        trip2GoToShoot.addPosition(787, 800,90);
         trip2GoToShoot.setDependentActions(trip2FlowerIntake);
         trip2GoToShoot.setFinalAngleLockingThresholdDeg(5);
         trip2GoToShoot.setFinalSearchRadiusMM(50);
