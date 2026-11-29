@@ -124,4 +124,39 @@ public class TurretAutoAlignTest {
         assertEquals(179, left, 0.01);
         assertEquals(-179, right, 0.01);
     }
+
+    /** Robot 1000 mm from the Cell center at this bearing (0 = straight out of the opening, + = high-x side). */
+    private static Point atBearing(Point cell, int faceSign, double bearingDeg) {
+        double b = Math.toRadians(bearingDeg);
+        return new Point(cell.getX() + 1000 * Math.sin(b), cell.getY() + faceSign * 1000 * Math.cos(b));
+    }
+
+    @Test
+    public void hiveAim_slidesWithBearing_cappedAndMirroredForCellB() {
+        Point a = ShooterConfig.TARGET_POINT_1, b = ShooterConfig.TARGET_POINT_2;
+        double low = ShooterConfig.AIM_CORNER_LOW_DEG, high = ShooterConfig.AIM_CORNER_HIGH_DEG;
+        // straight out: center; corners: full slide; half way: half; past the corner: held
+        assertEquals(a.getX(), TurretAutoAlign.hiveAimX(atBearing(a, 1, 0), a, 1, -5, -30), 1e-6);
+        assertEquals(a.getX() - 30, TurretAutoAlign.hiveAimX(atBearing(a, 1, high), a, 1, -5, -30), 1e-6);
+        assertEquals(a.getX() - 15, TurretAutoAlign.hiveAimX(atBearing(a, 1, high / 2), a, 1, -5, -30), 1e-6);
+        assertEquals(a.getX() - 30, TurretAutoAlign.hiveAimX(atBearing(a, 1, 85), a, 1, -5, -30), 1e-6);
+        assertEquals(a.getX() - 5, TurretAutoAlign.hiveAimX(atBearing(a, 1, low), a, 1, -5, -30), 1e-6);
+        assertEquals(a.getX() - 5, TurretAutoAlign.hiveAimX(atBearing(a, 1, -85), a, 1, -5, -30), 1e-6);
+        // Cell B faces -y: the same physical side gets the same slide
+        assertEquals(b.getX() - 30, TurretAutoAlign.hiveAimX(atBearing(b, -1, high), b, -1, -5, -30), 1e-6);
+        assertEquals(b.getX() - 5, TurretAutoAlign.hiveAimX(atBearing(b, -1, low), b, -1, -5, -30), 1e-6);
+        // cap: a typo'd offset still keeps the ball inside the opening
+        assertEquals(a.getX() - ShooterConfig.AIM_MAX_DX_MM, TurretAutoAlign.hiveAimX(atBearing(a, 1, high), a, 1, 0, -1000), 1e-6);
+        assertEquals(a.getX() + ShooterConfig.AIM_MAX_DX_MM, TurretAutoAlign.hiveAimX(atBearing(a, 1, low), a, 1, 1000, 0), 1e-6);
+        // only exact Cell targets slide; y never changes
+        Point pass = new Point(a.getX(), a.getY() - 50);
+        assertEquals(pass, TurretAutoAlign.hiveAimPoint(pass, atBearing(a, 1, high)));
+        assertEquals(a.getY(), TurretAutoAlign.hiveAimPoint(a, atBearing(a, 1, high)).getY(), 1e-9);
+        assertEquals(a.getX() + ShooterConfig.AIM_A_HIGH_DX_MM, TurretAutoAlign.hiveAimPoint(a, atBearing(a, 1, high)).getX(), 1e-6);
+        // an already-slid point (RPSPredictionDataCollector hands one to the turret) is never slid again
+        Point slid = TurretAutoAlign.hiveAimPoint(a, atBearing(a, 1, high));
+        assertEquals(slid, TurretAutoAlign.hiveAimPoint(slid, atBearing(a, 1, high)));
+        // a copy of the Cell point (ShootSecondAuto builds one) still slides
+        assertEquals(slid.getX(), TurretAutoAlign.hiveAimPoint(new Point(a.getX(), a.getY()), atBearing(a, 1, high)).getX(), 1e-9);
+    }
 }

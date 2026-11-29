@@ -78,6 +78,53 @@ public class RobotFootprint {
         return true;
     }
 
+    /**
+     * Fraction (0..1) of the body's floor area inside the box {minX, minY, maxX, maxY}.
+     * Clips the body rectangle to the box (Sutherland-Hodgman) and compares areas (shoelace).
+     * Ported from kleongf/FTC_Decode ZoneUtil, but divided by the robot area instead of the union
+     * so a long, thin wall strip still reads 1 when the robot is fully in it.
+     */
+    public static double fractionInside(Point c, double headingRad, double[] box) {
+        if (!overlaps(c, headingRad, box, 0)) {
+            return 0;
+        }
+        double[][] poly = corners(c, headingRad);
+        // Clip against each box side: x >= minX, y >= minY, x <= maxX, y <= maxY.
+        for (int side = 0; side < 4 && poly.length > 0; side++) {
+            poly = clip(poly, side % 2, box[side], side < 2);
+        }
+        return polygonArea(poly) / (WIDTH_MM * (FRONT_MM + BACK_MM));
+    }
+
+    /** Keeps the part of the polygon where p[axis] >= limit (keepAbove) or p[axis] <= limit. */
+    private static double[][] clip(double[][] poly, int axis, double limit, boolean keepAbove) {
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < poly.length; i++) {
+            double[] a = poly[i];
+            double[] b = poly[(i + 1) % poly.length];
+            boolean aIn = keepAbove ? a[axis] >= limit : a[axis] <= limit;
+            boolean bIn = keepAbove ? b[axis] >= limit : b[axis] <= limit;
+            if (aIn) {
+                out.add(a);
+            }
+            if (aIn != bIn) {
+                double t = (limit - a[axis]) / (b[axis] - a[axis]);
+                out.add(new double[]{a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])});
+            }
+        }
+        return out.toArray(new double[0][]);
+    }
+
+    private static double polygonArea(double[][] poly) {
+        double twice = 0;
+        for (int i = 0; i < poly.length; i++) {
+            double[] a = poly[i];
+            double[] b = poly[(i + 1) % poly.length];
+            twice += a[0] * b[1] - b[0] * a[1];
+        }
+        return Math.abs(twice) / 2;
+    }
+
     /** Smallest and largest position of the points along the axis. */
     private static double[] project(double[][] points, double[] axis) {
         double min = Double.MAX_VALUE;

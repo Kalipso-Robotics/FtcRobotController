@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.April
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeReverse;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.DriveDirectionIntakeController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeController;
@@ -104,6 +105,8 @@ public class TeleOp extends KOpMode {
     private boolean kGamepad2IsDpadRightFirstPressed;
     private boolean setTurretOffset0Pressed;
     private boolean flowerAssistPressed;
+    private boolean wallSquareEnabled = WallSquareGuide.ENABLED_DEFAULT; // GP1 B toggles
+    private boolean toggleWallSquarePressed;
     private boolean passButtonPressed;
     // GP2 right-stick click: re-zero x/y to the Limelight after every shot. Manual rezero (GP2 left-stick click) works either way.
     private boolean autoRezeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
@@ -217,6 +220,8 @@ public class TeleOp extends KOpMode {
             resetDriveForwardPressed = kGamePad1.isButtonAFirstPressed() && !kGamePad1.isStartButtonPressed();
 
             shootAllActionPressed = kGamePad1.isLeftBumperFirstPressed();
+            // Not with Start: Start+B pairs a controller.
+            toggleWallSquarePressed = kGamePad1.isButtonBFirstPressed() && !kGamePad1.isStartButtonPressed();
             stopShooterPressed = kGamePad1.isLeftTriggerFirstPressed();
 
             //============Driver 2============
@@ -330,14 +335,29 @@ public class TeleOp extends KOpMode {
             driveAction.setPowerCoefficient(1);
         }
 
-        if (drivingSticksActive) {
+        if (toggleWallSquarePressed) {
+            wallSquareEnabled = !wallSquareEnabled;
+        }
+        // Squares to the nearest wall even with idle sticks: drive to a wall, let go, it turns square.
+        Position pos = SharedData.getOdometryWheelIMUPosition();
+        Double squareTarget = wallSquareEnabled && driveAction instanceof FieldOrientedDriveAction && !isPending(flowerAssist)
+                ? WallSquareGuide.targetHeading(pos) : null;
+        telemetry.addData("Wall square ", !wallSquareEnabled ? "OFF (GP1 B)"
+                : squareTarget == null ? "on" : String.format("SQUARING -> %.0f deg", Math.toDegrees(squareTarget)));
+
+        if (squareTarget != null) {
+            ((FieldOrientedDriveAction) driveAction).move(gamepad1, stick -> WallSquareGuide.turn(stick, pos));
+        } else if (drivingSticksActive) {
             driveAction.move(gamepad1);
+        }
+
+        if (drivingSticksActive) {
             if (flowerAssist != null) {
                 flowerAssist.setIsDone(true); // any stick input cancels the assist (raises the arm, stops the intake)
                 endFlowerAssist();
             }
             setLastMoveAction(null);
-        } else if (!isPending(flowerAssist)) {
+        } else if (squareTarget == null && !isPending(flowerAssist)) {
             driveTrain.setPower(0);
         }
 

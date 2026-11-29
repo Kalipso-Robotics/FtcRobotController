@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -58,5 +59,18 @@ public class RobotFootprintTest {
         }
         // facing +y, the front tip is FRONT_MM above the center
         assertTrue(Math.abs(maxY - (200 + RobotFootprint.FRONT_MM)) < 1e-6);
+    }
+
+    @Test
+    public void fractionInside_fullDisjointHalfAndRotated() {
+        double big = 5000;
+        assertEquals(1, RobotFootprint.fractionInside(ORIGIN, 0.7, new double[]{-big, -big, big, big}), 1e-9);
+        assertEquals(0, RobotFootprint.fractionInside(ORIGIN, 0, new double[]{1000, 1000, 1100, 1100}), 1e-9);
+        // Front/back are equal, so the line x = 0 halves the body at heading 0 and at 45°.
+        assertEquals(0.5, RobotFootprint.fractionInside(ORIGIN, 0, new double[]{0, -big, big, big}), 1e-9);
+        assertEquals(0.5, RobotFootprint.fractionInside(ORIGIN, Math.PI / 4, new double[]{0, -big, big, big}), 1e-9);
+        // 90° turn: only the half-width (337/2) reaches past x = 100, a quarter-ish strip.
+        double w = RobotFootprint.WIDTH_MM;
+        assertEquals((w / 2 - 100) / w, RobotFootprint.fractionInside(ORIGIN, Math.PI / 2, new double[]{100, -big, big, big}), 1e-9);
     }
 }

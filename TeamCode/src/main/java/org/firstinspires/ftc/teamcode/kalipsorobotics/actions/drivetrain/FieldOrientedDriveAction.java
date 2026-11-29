@@ -7,6 +7,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Gamepad;
+
+import java.util.function.DoubleUnaryOperator;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 public class FieldOrientedDriveAction implements DriveController {
@@ -38,47 +40,27 @@ public class FieldOrientedDriveAction implements DriveController {
     }
 
     public double[] calculateFieldOrientedPower(double gamepadx, double gamepady, Gamepad gamepad) {
-        double forward = -gamepady * -gamepady * -gamepady;
-        double turn = gamepad.right_stick_x * gamepad.right_stick_x * gamepad.right_stick_x;
-        double strafe = gamepadx * gamepadx * gamepadx;
-
-        double botHeading = botHeadingRad();
-
-        double rotX = strafe * Math.cos(-botHeading) - forward * Math.sin(-botHeading);
-        double rotY = strafe * Math.sin(-botHeading) + forward * Math.cos(-botHeading);
-
-        rotX = rotX * 1.1;
-
-        KLog.d("field_drive", () -> "forward " + forward);
-        KLog.d("field_drive", () -> "turn " + turn);
-        KLog.d("field_drive", () -> "strafe " + strafe);
-        KLog.d("field_drive", () -> "botHeading " + Math.toDegrees(botHeading));
-        double finalRotX = rotX;
-        KLog.d("field_drive", () -> "rotX " + finalRotX);
-        KLog.d("field_drive", () -> "rotY " + rotY);
-
-        double fLeftPower = (rotY + rotX + turn);
-        double fRightPower = (rotY - rotX - turn);
-        double bLeftPower = (rotY - rotX + turn);
-        double bRightPower = (rotY + rotX - turn);
-
-        double absMaxPower = MathFunctions.maxAbsValueDouble(fLeftPower, fRightPower, bLeftPower, bRightPower);
-        if (absMaxPower > 1) {
-            fLeftPower = fLeftPower / absMaxPower;
-            fRightPower = fRightPower / absMaxPower;
-            bLeftPower = bLeftPower / absMaxPower;
-            bRightPower = bRightPower / absMaxPower;
-        }
-
-        double[] driveTrainPowers = {fLeftPower, fRightPower, bLeftPower, bRightPower};
-        return driveTrainPowers;
+        return calculateFieldOrientedPower(-cube(gamepady), cube(gamepadx), cube(gamepad.right_stick_x));
     }
 
     public double[] calculateFieldOrientedPowerFromGamepad(Gamepad gamepad) {
-        double forward = -gamepad.left_stick_y * -gamepad.left_stick_y * -gamepad.left_stick_y * powerCoefficient;
-        double turn = gamepad.right_stick_x * gamepad.right_stick_x * gamepad.right_stick_x * powerCoefficient;
-        double strafe = gamepad.left_stick_x * gamepad.left_stick_x * gamepad.left_stick_x * powerCoefficient;
+        return calculateFieldOrientedPowerFromGamepad(gamepad, DoubleUnaryOperator.identity());
+    }
 
+    /** turnFilter gets the shaped stick turn (cubed, times the power coefficient) and returns the turn to use. */
+    public double[] calculateFieldOrientedPowerFromGamepad(Gamepad gamepad, DoubleUnaryOperator turnFilter) {
+        return calculateFieldOrientedPower(
+                -cube(gamepad.left_stick_y) * powerCoefficient,
+                cube(gamepad.left_stick_x) * powerCoefficient,
+                turnFilter.applyAsDouble(cube(gamepad.right_stick_x) * powerCoefficient));
+    }
+
+    private static double cube(double v) {
+        return v * v * v;
+    }
+
+    /** Field-relative forward/strafe plus robot turn to wheel powers {fLeft, fRight, bLeft, bRight}, max magnitude 1. */
+    public double[] calculateFieldOrientedPower(double forward, double strafe, double turn) {
         double botHeading = botHeadingRad();
 
         double rotX = strafe * Math.cos(-botHeading) - forward * Math.sin(-botHeading);
@@ -107,8 +89,7 @@ public class FieldOrientedDriveAction implements DriveController {
             bRightPower = bRightPower / absMaxPower;
         }
 
-        double[] driveTrainPowers = {fLeftPower, fRightPower, bLeftPower, bRightPower};
-        return driveTrainPowers;
+        return new double[]{fLeftPower, fRightPower, bLeftPower, bRightPower};
     }
 
     /**
@@ -130,23 +111,20 @@ public class FieldOrientedDriveAction implements DriveController {
         moveFieldOriented(gamepad);
     }
 
+    /** Drives from the sticks but lets turnFilter replace the turn (e.g. WallSquareGuide). */
+    public void move(Gamepad gamepad, DoubleUnaryOperator turnFilter) {
+        setPowers(calculateFieldOrientedPowerFromGamepad(gamepad, turnFilter));
+    }
+
     public void moveFieldOriented(Gamepad gamepad) {
-        double[] driveTrainPower = calculateFieldOrientedPowerFromGamepad(gamepad);
-
-        fLeft.setPower(driveTrainPower[0]);
-        fRight.setPower(driveTrainPower[1]);
-        bLeft.setPower(driveTrainPower[2]);
-        bRight.setPower(driveTrainPower[3]);
-
-        KLog.d("field_drive", () -> "fLeft power " + driveTrainPower[0]);
-        KLog.d("field_drive", () -> "fRight power " + driveTrainPower[1]);
-        KLog.d("field_drive", () -> "bLeft power " + driveTrainPower[2]);
-        KLog.d("field_drive", () -> "bRight power " + driveTrainPower[3]);
+        setPowers(calculateFieldOrientedPowerFromGamepad(gamepad));
     }
 
     public void moveFieldOrientedWithXYValues(double x, double y, Gamepad gamepad) {
-        double[] driveTrainPower = calculateFieldOrientedPower(x, y, gamepad);
+        setPowers(calculateFieldOrientedPower(x, y, gamepad));
+    }
 
+    private void setPowers(double[] driveTrainPower) {
         fLeft.setPower(driveTrainPower[0]);
         fRight.setPower(driveTrainPower[1]);
         bLeft.setPower(driveTrainPower[2]);

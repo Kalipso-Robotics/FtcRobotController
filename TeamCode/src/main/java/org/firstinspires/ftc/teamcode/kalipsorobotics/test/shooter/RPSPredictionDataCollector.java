@@ -78,8 +78,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  *   RB                rezero: robot pushed into the loading-zone corner facing +x -> FieldConfig.CORNER_ZERO_POSE
  *   Back              rezero: robot pushed into the far (high x, low y) corner facing +x -> FieldConfig.FAR_CORNER_ZERO_POSE
  *   LT (hold) + dpad left / right   aim spot left / right by AIM_SHIFT_STEP_MM along the Cell's width (as the driver faces
- *                                   the Cell; only the turret follows it, distance / RPS / hood stay on the Cell center)
- *   LT (hold) + dpad down           aim spot back to the Cell center
+ *                                   the Cell), on top of the bearing slide TeleOp / auto use (ShooterConfig AIM_*); only
+ *                                   the turret follows it, distance / RPS / hood stay on the Cell center
+ *   LT (hold) + dpad down           aim spot back to the slid aim point (no extra shift = what TeleOp / auto aim at)
  *   GP2 dpad left / right / up / down   last shot: one more ball missed left / right / high / short (driver's view)
  *   GP2 B                               last shot: miss marks back to 0
  * Aim columns (read when the stopper opens): Cell, PivotX/Y (turret pivot), AimDistMM, FieldAngleToCenterDeg /
@@ -244,7 +245,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             opModeUtilities.clearBulkCache();
             hiveTarget = SharedData.getTargetPoint();
             double distanceMM = ShooterRun.getDistanceToTargetFromCurrentPos(hiveTarget); // turret pivot to Cell, same call that reads the table
-            Point aimPoint = aimPoint(hiveTarget, aimShiftMm);
+            Point aimPoint = aimPoint(hiveTarget, aimShiftMm, SharedData.getOdometryWheelIMUPosition());
             turretAutoAlignTeleOp.setTargetPoint(aimPoint); // turret only: distance / RPS / hood stay on the Cell center
             boolean ltHeld = gamepad1.left_trigger > 0.1;
             boolean rightBumper = kGamePad1.isRightBumperFirstPressed();
@@ -366,13 +367,15 @@ public class RPSPredictionDataCollector extends KOpMode {
             }
             aimShiftMm = MathFunctions.clamp(Math.round(aimShiftMm * 10) / 10.0, -AIM_SHIFT_MAX_MM, AIM_SHIFT_MAX_MM);
             if (aimShiftMm != shiftBefore) {
-                aimPoint = aimPoint(hiveTarget, aimShiftMm);
+                Position shiftPose = SharedData.getOdometryWheelIMUPosition();
+                aimPoint = aimPoint(hiveTarget, aimShiftMm, shiftPose);
                 turretAutoAlignTeleOp.setTargetPoint(aimPoint);
                 Point a = aimPoint;
                 double sh = aimShiftMm;
-                double b = bearingDeg(hiveTarget, SharedData.getOdometryWheelIMUPosition());
-                KLog.d(TAG, () -> String.format("event=aimShiftSet shiftMm=%.1f aim=(%.1f,%.1f) bearingDeg=%.1f",
-                        sh, a.getX(), a.getY(), b));
+                double b = bearingDeg(hiveTarget, shiftPose);
+                double slide = TurretAutoAlign.hiveAimPoint(hiveTarget, shiftPose.toPoint()).getX() - hiveTarget.getX();
+                KLog.d(TAG, () -> String.format("event=aimShiftSet shiftMm=%.1f slideDxMm=%.1f aim=(%.1f,%.1f) bearingDeg=%.1f",
+                        sh, slide, a.getX(), a.getY(), b));
             }
             if (trimTurret && (buttonX || buttonY)) {
                 // floor at one step: <= 0 would drop PushBall back to open loop
@@ -695,9 +698,11 @@ public class RPSPredictionDataCollector extends KOpMode {
             telemetry.addData("Feed RPS comp (IntakeConfig)", "%s, %.2f transfer RPS per shooter RPS", IntakeConfig.FEED_RPS_COMP_ON ? "ON" : "off", IntakeConfig.FEED_RPS_COMP_GAIN);
             telemetry.addData("Turret target / delta", "%.1f / %.1f deg",
                     Math.toDegrees(turretAutoAlignTeleOp.getTargetAngleRad()), turretAutoAlignTeleOp.getDeltaAngleDeg());
-            telemetry.addData("Aim spot (LT + dpad L/R)", "%+.0f mm %s  -> (%.0f, %.0f)   bearing %.1f deg",
-                    aimShiftMm, aimShiftMm > 0 ? "right" : aimShiftMm < 0 ? "left" : "(center)", aimPoint.getX(), aimPoint.getY(),
-                    bearingDeg(hiveTarget, SharedData.getOdometryWheelIMUPosition()));
+            Position telePose = SharedData.getOdometryWheelIMUPosition();
+            telemetry.addData("Aim spot (LT + dpad L/R)", "%+.0f mm %s on top of slide x%+.1f -> (%.0f, %.0f)   bearing %.1f deg",
+                    aimShiftMm, aimShiftMm > 0 ? "right" : aimShiftMm < 0 ? "left" : "(slide only)",
+                    TurretAutoAlign.hiveAimPoint(hiveTarget, telePose.toPoint()).getX() - hiveTarget.getX(),
+                    aimPoint.getX(), aimPoint.getY(), bearingDeg(hiveTarget, telePose));
             if (TurretConfig.TURRET_OFFSET_DEG != 0) {
                 telemetry.addData("Turret offset (Dashboard)", "%.1f deg", TurretConfig.TURRET_OFFSET_DEG);
             }
@@ -774,11 +779,13 @@ public class RPSPredictionDataCollector extends KOpMode {
     }
 
     /**
-     * The Cell center moved shiftMm along the Cell's width (x), + = to the driver's right while facing the Cell.
-     * Facing Cell B (+y) right is +x; facing Cell A (-y) right is -x.
+     * The Cell's bearing-slid aim point (TurretAutoAlign.hiveAimPoint, same as TeleOp / auto) moved a further shiftMm along
+     * the Cell's width (x), + = to the driver's right while facing the Cell. Facing Cell B (+y) right is +x; facing Cell A
+     * (-y) right is -x. shiftMm = 0 aims exactly where TeleOp / auto would.
      */
-    static Point aimPoint(Point cell, double shiftMm) {
-        return new Point(cell.getX() - cellFacing(cell) * shiftMm, cell.getY());
+    static Point aimPoint(Point cell, double shiftMm, Position robot) {
+        Point slid = TurretAutoAlign.hiveAimPoint(cell, robot.toPoint());
+        return new Point(slid.getX() - cellFacing(cell) * shiftMm, cell.getY());
     }
 
     /** Turret pivot's angle off the Cell's outward centerline, degrees; + = robot at higher x than the Cell. */
