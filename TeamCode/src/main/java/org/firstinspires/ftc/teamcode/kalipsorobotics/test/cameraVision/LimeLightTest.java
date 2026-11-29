@@ -3,6 +3,9 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ShootSecondAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
@@ -29,6 +32,8 @@ import java.util.Locale;
  * INIT: pick the start pose on GP1 (X keep auto pose / corner, dpad up near corner, right far corner,
  * left ThreeTipSoloAuto start, down ShootSecondAuto start). Odometry starts there when you press play.
  * RUN: GP1 A re-zeroes odometry to the Limelight fix and shows the move (or why it was skipped).
+ * GP1 B turns turret aiming on/off (on at play): the turret, and the camera on it, follow the Hive Cell on the
+ * robot's end of the Hive, the same Cell ShootSecondCheckAuto looks at from its check spots.
  * Logcat tag Vision_Limelight: event=init/start/reset/upCell/tags, plus a state line every STATE_LOG_MS.
  */
 @TeleOp(name = "LimeLightTest", group = "Test")
@@ -71,6 +76,9 @@ public class LimeLightTest extends KOpMode {
         }
         if (isStopRequested()) { camera.stop(); cleanupRobot(); return; }
 
+        TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret); // null target = Cell on the robot's end
+        boolean aiming = true;
+
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule,
                 start == null ? null : new Position(start));
         String startLog = startName;
@@ -81,6 +89,13 @@ public class LimeLightTest extends KOpMode {
         int lastTagCount = -1;
         long lastStateLog = 0;
         while (opModeIsActive()) {
+            if (kGamePad1.isButtonBFirstPressed()) {
+                aiming = !aiming;
+                turretAim.setTurretRunMode(aiming ? TurretRunMode.RUN_USING_ODOMETRY : TurretRunMode.STOP);
+                boolean on = aiming;
+                KLog.d(TAG, () -> "event=aim on=" + on);
+            }
+            turretAim.updateCheckDone(); // the turret only moves while this is updated
             detection.updateCheckDone();
             List<TagObservation> observations = camera.getLatestObservations();
             double fixAgeMs = SharedData.getLimelightFixAgeMs();
@@ -112,7 +127,11 @@ public class LimeLightTest extends KOpMode {
                 lastTagCount = observations.size();
             }
 
-            telemetry.addLine("GP1 A = re-zero odometry to the Limelight fix");
+            telemetry.addLine("GP1 A = re-zero odometry to the Limelight fix   GP1 B = turret aim on/off");
+            telemetry.addData("turret aim", aiming
+                    ? "ON at Cell " + (turretAim.getTargetPoint() == ShooterConfig.TARGET_POINT_1 ? "A" : "B")
+                      + (turretAim.isWithinRange() ? " (aligned)" : " (turning)")
+                    : "OFF (turret holds still)");
             telemetry.addData("start", startName);
             telemetry.addData("odometry", fmt(odo));
             telemetry.addData("turret", "%.1f deg %s", turret.getAngleDeg(), turret.isMoving() ? "MOVING (rezero skips)" : "still");

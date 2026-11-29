@@ -117,6 +117,7 @@ public class AprilTagDetectionAction extends Action {
         boolean cameraKnowsFrames = frameId != -1;
         if (cameraKnowsFrames && frameId == lastFrameId) return;
         lastFrameId = frameId;
+        if (cameraKnowsFrames) SharedData.markHiveCameraFrame(); // a real new frame: the camera is alive
 
         long now = System.nanoTime();
         List<TagObservation> observations = camera.getLatestObservations();

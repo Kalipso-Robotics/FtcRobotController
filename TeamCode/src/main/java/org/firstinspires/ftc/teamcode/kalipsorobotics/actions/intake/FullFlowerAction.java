@@ -75,7 +75,7 @@ public class FullFlowerAction extends KActionSet {
         this.addAction(backUp);
 
         KServoAutoAction lift = new KServoAutoAction(flowerMech.getServo(), FlowerMech.LIFT_POS);
-        backUp.setName("lift");
+        lift.setName("lift");
         lift.setDependentActions(moveStraightToIntake);
         this.addAction(lift);
 
@@ -124,6 +124,10 @@ public class FullFlowerAction extends KActionSet {
         stopIntake.setDependentActions(waitAction);
         this.addAction(stopIntake);
 
+        KServoAutoAction liftExit = new KServoAutoAction(flowerMech.getServo(), FlowerMech.LIFT_POS);
+        liftExit.setName("liftExit");
+        liftExit.setDependentActions(waitAction);
+        this.addAction(liftExit);
 
     }
 

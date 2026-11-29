@@ -108,7 +108,7 @@ public class ShootSecondAuto extends KOpMode {
 
         //============================TRIP 0==========================
         // The delay is picked below, after every path is built, so the paths can plan while the driver picks it.
-        WaitAction delayBeforeStart = new WaitAction(5000);
+        WaitAction delayBeforeStart = new WaitAction(0); //set in setdelayaction initiation below
         delayBeforeStart.setName("delayBeforeStart");
         shootSecondAuto.addAction(delayBeforeStart);
 
@@ -130,7 +130,7 @@ public class ShootSecondAuto extends KOpMode {
 
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
-        trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_2.getX(), ShooterConfig.TARGET_POINT_2.getY())); // Cell A
+        trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_2.getX(), ShooterConfig.TARGET_POINT_2.getY())); // Cell B
         trip0Shoot.setDependentActions(delayBeforeStart);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         shootSecondAuto.addAction(trip0Shoot);
@@ -212,6 +212,11 @@ public class ShootSecondAuto extends KOpMode {
         //END OF TRIP 2
 
         //TRIP 3
+        KServoAutoAction flowerLowerTrip3 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        flowerLowerTrip3.setName("flowerLowerTrip3");
+        flowerLowerTrip3.setDependentActions(trip2GardenShoot);
+        shootSecondAuto.addAction(flowerLowerTrip3);
+
         FullFlowerAction trip3FlowerIntake = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
         trip3FlowerIntake.setName("trip3FlowerIntake");
         trip3FlowerIntake.setDependentActions(trip2GardenShoot);
@@ -248,7 +253,7 @@ public class ShootSecondAuto extends KOpMode {
 
         // Pick the start delay. Plan the paths meanwhile: if START is pressed here, a path left unplanned
         // gets planned during the match, and the robot sits still until it is done.
-        SetAutoDelayAction setAutoDelayAction = new SetAutoDelayAction(opModeUtilities, gamepad1, 5000);
+        SetAutoDelayAction setAutoDelayAction = new SetAutoDelayAction(opModeUtilities, gamepad1, 7500);
         setAutoDelayAction.setName("setAutoDelayAction");
         while (!setAutoDelayAction.getIsDone() && opModeInInit()) {
             AdaptivePurePursuitAction.runPrecomputeStepForAll();

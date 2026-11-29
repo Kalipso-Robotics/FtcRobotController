@@ -203,6 +203,24 @@ public class SharedData {
         return hiveUpCellNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - hiveUpCellNanos) / 1e6;
     }
 
+    // When the HIVE camera last delivered a NEW frame (tags or not). Tells "no tags in view" apart from "camera dead".
+    private static volatile long hiveCameraFrameNanos = 0;
+    public static void markHiveCameraFrame() {
+        hiveCameraFrameNanos = System.nanoTime();
+    }
+    /** Age of the last new HIVE camera frame in ms, or infinity if there never was one. */
+    public static double getHiveCameraFrameAgeMs() {
+        return hiveCameraFrameNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - hiveCameraFrameNanos) / 1e6;
+    }
+
+    /** Forget the goal state. Statics outlive an OpMode, so without this a new match starts with the last one's up Cell. */
+    public static void resetHiveState() {
+        hiveUpCell = null;
+        hiveUpCellNanos = 0;
+        hiveTipping = false;
+        hiveCameraFrameNanos = 0;
+    }
+
 
     private static long unhealthyCounter = 0;
     public static long getUnhealthyCounter() {
