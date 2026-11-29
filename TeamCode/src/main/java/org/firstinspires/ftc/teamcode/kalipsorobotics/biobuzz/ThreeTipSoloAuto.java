@@ -57,7 +57,7 @@ public class ThreeTipSoloAuto extends KOpMode {
     final double flowerIntakeMS = 2500;            // TODO-measure: longest the intake runs on a flower trip (it also stops once backed out)
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
-    public static final Position ROBOT_START_POS = new Position(784, 3426, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
+    public static final Position ROBOT_START_POS = new Position(803.28, 3416, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
     final Point PARK_POINT = new Point(275, 1275);
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
@@ -159,6 +159,8 @@ public class ThreeTipSoloAuto extends KOpMode {
 //        trip1GoToGarden.addPosition(800, 543, 102.6);
 //        trip1GoToGarden.addPosition(300, 2949, 102.6);
         trip1GoToGarden.addPosition(254,3426,0);
+        trip1GoToGarden.setFinalSearchRadiusMM(50);
+        trip1GoToGarden.setFinalAngleLockingThresholdDeg(5);
         trip1GoToGarden.setDependentActions(trip0Shoot);
         redThreeTipSoloAuto.addAction(trip1GoToGarden);
 //
@@ -218,6 +220,12 @@ public class ThreeTipSoloAuto extends KOpMode {
 //        trip2FlowerIntake.getFlowerLower().setIsDone(true);
         redThreeTipSoloAuto.addAction(trip2FlowerIntake);
 
+
+        IntakeFullAction trip2intakeFullAction = new IntakeFullAction(stopper, intake, 2500, IntakeConfig.intakePower);
+        trip2intakeFullAction.setName("trip2intakeFullAction");
+        trip2intakeFullAction.setDependentActions(trip2FlowerIntake);
+        redThreeTipSoloAuto.addAction(trip2intakeFullAction);
+
         WaitAction trip2WaitToExitAction = new WaitAction(1000);
         trip2WaitToExitAction.setName("trip2WaitToExitAction");
         trip2WaitToExitAction.setDependentActions(trip2FlowerIntake);
@@ -237,10 +245,10 @@ public class ThreeTipSoloAuto extends KOpMode {
         trip2GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip2GoToShoot.setName("trip2GoToShoot");
         trip2GoToShoot.addPosition(448, 1635, 90);
-        trip2GoToShoot.addPosition(787, 254, 90);
-//        trip2GoToShoot.setPlanStartPosition(new Position(FLOWER_INTAKE_POSITION_2.getX() - FullFlowerAction.PUSH_IN_MM * Math.cos(FLOWER_INTAKE_POSITION_2.getTheta()),
-//                FLOWER_INTAKE_POSITION_2.getY() - FullFlowerAction.PUSH_IN_MM * Math.sin(FLOWER_INTAKE_POSITION_2.getTheta()), FLOWER_INTAKE_POSITION_2.getTheta()));
+        trip2GoToShoot.addPosition(787, 400,90);
         trip2GoToShoot.setDependentActions(trip2FlowerIntake);
+        trip2GoToShoot.setFinalAngleLockingThresholdDeg(5);
+        trip2GoToShoot.setFinalSearchRadiusMM(50);
         redThreeTipSoloAuto.addAction(trip2GoToShoot);
 
         ShootAllAction trip2Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
@@ -259,11 +267,13 @@ public class ThreeTipSoloAuto extends KOpMode {
         IPurePursuitAction trip3SetupFlower = new AdaptivePurePursuitAction(driveTrain);
         trip3SetupFlower.setMaxTimeOutMS(2000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip3SetupFlower.setName("trip3SetupFlower");
-        trip3SetupFlower.addPosition(1293, 558, 90);
+        trip3SetupFlower.addPosition(1293, 608, 90);
         trip3SetupFlower.setDependentActions(trip2Shoot);
+        trip3SetupFlower.setFinalSearchRadiusMM(50);
+        trip3SetupFlower.setFinalAngleLockingThresholdDeg(5);
         redThreeTipSoloAuto.addAction(trip2GoToShoot);
 
-        WaitAction trip3WaitBeforeLower = new WaitAction(500);
+        WaitAction trip3WaitBeforeLower = new WaitAction(200);
         trip3WaitBeforeLower.setName("trip3WaitBeforeLower");
         trip3WaitBeforeLower.setDependentActions(trip2Shoot);
         redThreeTipSoloAuto.addAction(trip3WaitBeforeLower);
