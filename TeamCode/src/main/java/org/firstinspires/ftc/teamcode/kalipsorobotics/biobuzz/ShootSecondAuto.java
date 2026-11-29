@@ -169,6 +169,8 @@ public class ShootSecondAuto extends KOpMode {
         trip1Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_2); // Cell B
         trip1Shoot.setDependentActions(trip1FlowerIntake);
         shootSecondAuto.addAction(trip1Shoot);
+
+
         //END OF TRIP 1
 
         //TRIP 2
@@ -235,6 +237,12 @@ public class ShootSecondAuto extends KOpMode {
         trip3Shoot.setDependentActions(trip3GoToShoot);
         shootSecondAuto.addAction(trip3Shoot);
         //END OF TRIP 3
+
+
+        IntakeStop trip4IntakeStopBeforePark = new IntakeStop(intake);
+        trip4IntakeStopBeforePark.setName("intakeStopBeforePark");
+        trip4IntakeStopBeforePark.setDependentActions(trip3Shoot);
+        shootSecondAuto.addAction();
 
 
         IPurePursuitAction trip4Park = new AdaptivePurePursuitAction(driveTrain);

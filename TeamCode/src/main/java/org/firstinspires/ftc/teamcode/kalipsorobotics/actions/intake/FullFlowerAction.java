@@ -60,6 +60,8 @@ public class FullFlowerAction extends KActionSet {
         goToFlower.setMaxTimeOutMS(5000); // give up if blocked (e.g. against the flower base) (TODO-measure)
         goToFlower.addPosition(flowerIntakePosition);
         goToFlower.setName("goToFlower");
+        goToFlower.setFinalAngleLockingThresholdDeg(5);
+        goToFlower.setFinalSearchRadiusMM(50);
         this.addAction(goToFlower);
 
         MoveStraightPIDAction moveStraightToIntake = new MoveStraightPIDAction(driveTrain, -PUSH_IN_MM); // negative = backward: at 90 deg the flower is behind the robot (lower y)
@@ -67,27 +69,32 @@ public class FullFlowerAction extends KActionSet {
         moveStraightToIntake.setName("moveStraightToIntake");
         moveStraightToIntake.setDependentActions(goToFlower);
         this.addAction(moveStraightToIntake);
-
+        /*
         MoveStraightPIDAction backUp = new MoveStraightPIDAction(driveTrain, 80); // negative = backward: at 90 deg the flower is behind the robot (lower y)
         backUp.setTimeoutMS(500);
         backUp.setName("backUp");
         backUp.setDependentActions(moveStraightToIntake);
         this.addAction(backUp);
 
+         */
+
         KServoAutoAction lift = new KServoAutoAction(flowerMech.getServo(), FlowerMech.LIFT_POS);
         lift.setName("lift");
         lift.setDependentActions(moveStraightToIntake);
         this.addAction(lift);
-
+        /*
         MoveStraightPIDAction tryAgain = new MoveStraightPIDAction(driveTrain, -80); // negative = backward: at 90 deg the flower is behind the robot (lower y)
         tryAgain.setTimeoutMS(900);
         tryAgain.setName("tryAgain");
         tryAgain.setDependentActions(backUp);
         this.addAction(tryAgain);
 
+
+         */
+
         KServoAutoAction down = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
         down.setName("down");
-        down.setDependentActions(backUp);
+        down.setDependentActions(lift);
         this.addAction(down);
 
         IntakeFullAction intakeFullAction = new IntakeFullAction(stopper, intake, 1_000_000, power);
@@ -99,11 +106,13 @@ public class FullFlowerAction extends KActionSet {
 //        flowerLower.setName("flowerLower");
 //        this.addAction(flowerLower);
 
-
         WaitAction waitAction = new WaitAction(this.intakeTimeMS);
         waitAction.setName("waitForFlower");
-        waitAction.setDependentActions(tryAgain); // not goToFlower: exitFlower must not drive while the straight move still is
+        waitAction.setWaitTimeMS(2000);
+        waitAction.setDependentActions(moveStraightToIntake); // not goToFlower: exitFlower must not drive while the straight move still is
         this.addAction(waitAction);
+
+
 
         // Back out only once the arm is down (or gave up), so the robot never leaves before the arm swept the pile.
 //        AdaptivePurePursuitAction exitFlower = new AdaptivePurePursuitAction(driveTrain);
@@ -119,10 +128,12 @@ public class FullFlowerAction extends KActionSet {
 //        this.addAction(exitFlower);
 
         // Out of the flower: stop the intake now instead of letting its timer run into the next shot.
+
         IntakeStop stopIntake = new IntakeStop(intakeFullAction);
         stopIntake.setName("stopIntake");
         stopIntake.setDependentActions(waitAction);
         this.addAction(stopIntake);
+
 
         KServoAutoAction liftExit = new KServoAutoAction(flowerMech.getServo(), FlowerMech.LIFT_POS);
         liftExit.setName("liftExit");
