@@ -97,7 +97,7 @@ public class CheckHiveThenShootAction extends Action {
      * @param nearCell  the Cell on the end of the Hive where the trip's intake ends
      * @param startPose where the robot is when this starts (the trip's end), so every path plans during init
      * @param toLook    waypoints to the near look spot; empty = look (and shoot, if the near Cell is up) in place
-     * @param cross     waypoints from the near look spot to the far look spot
+     * @param cross     waypoints from the near look spot to the far look spot; empty = never cross, shoot the far Cell from the near look spot
      */
     public CheckHiveThenShootAction(String name, Cell nearCell, Position startPose, Position[] toLook, Position[] cross, HiveMemory memory,
                                     DriveTrain driveTrain, Turret turret, Stopper stopper, Intake intake, Shooter shooter,
@@ -112,16 +112,17 @@ public class CheckHiveThenShootAction extends Action {
 
         boolean lookInPlace = toLook.length == 0;
         Position lookPose = lookInPlace ? new Position(startPose) : toLook[toLook.length - 1];
-        Position farLookPose = cross[cross.length - 1];
+        boolean stayInPlace = cross.length == 0; // no cross: the far Cell is shot from the near look spot
+        Position farLookPose = stayInPlace ? lookPose : cross[cross.length - 1];
         // Cell B is shot from the B wall spot (keeping the heading), except when the robot looked in place.
         boolean nearGoesToWall = nearCell == Cell.B && !lookInPlace;
-        boolean farGoesToWall = farCell == Cell.B;
+        boolean farGoesToWall = farCell == Cell.B && !stayInPlace;
         nearEndPose = nearGoesToWall ? wallSpot(Cell.B, lookPose.getTheta()) : lookPose;
         farEndPose = farGoesToWall ? wallSpot(Cell.B, farLookPose.getTheta()) : farLookPose;
 
         toCheck = lookInPlace ? null : path(name + "_toCheck", driveTrain, startPose, 5000, toLook);
         nearToWall = nearGoesToWall ? path(name + "_nearToWall", driveTrain, lookPose, 3000, nearEndPose) : null;
-        this.cross = path(name + "_cross", driveTrain, lookPose, 8000, cross);
+        this.cross = stayInPlace ? null : path(name + "_cross", driveTrain, lookPose, 8000, cross);
         farToWall = farGoesToWall ? path(name + "_farToWall", driveTrain, farLookPose, 3000, farEndPose) : null;
 
         shootNear = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
@@ -198,7 +199,10 @@ public class CheckHiveThenShootAction extends Action {
                         name, decision, nearCell, fresh, tipping, alive, lastUp, ms(now - arrivedNanos)));
                 memory.set(up);
                 aimAt(up);
-                if (decision == HiveCheck.Decision.CROSS) enter(State.CROSS);
+                if (decision == HiveCheck.Decision.CROSS) {
+                    if (cross == null) startLook(now, State.LOOK_FAR); // stay put: wait out any swing, shoot the far Cell from here
+                    else enter(State.CROSS);
+                }
                 else enter(nearToWall == null ? State.SHOOT_NEAR : State.DRIVE_TO_NEAR_WALL);
                 break;
             }

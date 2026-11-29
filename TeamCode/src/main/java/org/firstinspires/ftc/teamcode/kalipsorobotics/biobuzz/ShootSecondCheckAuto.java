@@ -215,34 +215,34 @@ public class ShootSecondCheckAuto extends KOpMode {
         trip0Shoot.setDependentActions(delayBeforeStart);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         auto.addAction(trip0Shoot);
-//
-//        IntakeModuleLower intakeModuleLowerFront = new IntakeModuleLower(intake.getModule(IntakeSide.FRONT));
-//        intakeModuleLowerFront.setName("intakeModuleLowerFront");
-//        intakeModuleLowerFront.setDependentActions(delayBeforeStart);
-//        auto.addAction(intakeModuleLowerFront);
-//
-//        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
-//        intakeModuleLowerBack.setName("intakeModuleLowerBack");
-//        intakeModuleLowerBack.setDependentActions(delayBeforeStart);
-//        auto.addAction(intakeModuleLowerBack);
-//
-//        //============================TRIP 1: flower 1, check from the Cell B end==========================
-//        KServoAutoAction flowerLowerTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-//        flowerLowerTrip1.setName("flowerLowerTrip1");
-//        flowerLowerTrip1.setDependentActions(trip0Shoot);
-//        auto.addAction(flowerLowerTrip1);
-//
-//        FullFlowerAction trip1FlowerIntake = flowerTrip("trip1FlowerIntake", ShootSecondAuto.FLOWER_INTAKE_POSITION_1,
-//                ShootSecondAuto.FLOWER_EXIT_POSITION_1, ROBOT_START_POS);
-//        trip1FlowerIntake.setDependentActions(trip0Shoot);
-//        auto.addAction(trip1FlowerIntake);
-//        // No drive out of flower 1 and no raise here: the robot checks (and, Cell B up, shoots) right where
-//        // FullFlowerAction leaves it. flowerRaiseTrip2 raises the arm once the robot is on its way to the garden.
-//
-//        CheckHiveThenShootAction trip1Check = checkThenShoot("trip1Check", Cell.B,
-//                flowerEnd(ShootSecondAuto.FLOWER_INTAKE_POSITION_1, false), TRIP1_TO_LOOK, TRIP1_CROSS, hive, shooterRun);
-//        trip1Check.setDependentActions(trip1FlowerIntake);
-//        auto.addAction(trip1Check);
+
+        IntakeModuleLower intakeModuleLowerFront = new IntakeModuleLower(intake.getModule(IntakeSide.FRONT));
+        intakeModuleLowerFront.setName("intakeModuleLowerFront");
+        intakeModuleLowerFront.setDependentActions(delayBeforeStart);
+        auto.addAction(intakeModuleLowerFront);
+
+        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
+        intakeModuleLowerBack.setName("intakeModuleLowerBack");
+        intakeModuleLowerBack.setDependentActions(delayBeforeStart);
+        auto.addAction(intakeModuleLowerBack);
+
+        //============================TRIP 1: flower 1, check from the Cell B end==========================
+        KServoAutoAction flowerLowerTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        flowerLowerTrip1.setName("flowerLowerTrip1");
+        flowerLowerTrip1.setDependentActions(trip0Shoot);
+        auto.addAction(flowerLowerTrip1);
+
+        FullFlowerAction trip1FlowerIntake = flowerTrip("trip1FlowerIntake", ShootSecondAuto.FLOWER_INTAKE_POSITION_1,
+                ShootSecondAuto.FLOWER_EXIT_POSITION_1, ROBOT_START_POS);
+        trip1FlowerIntake.setDependentActions(trip0Shoot);
+        auto.addAction(trip1FlowerIntake);
+        // No drive out of flower 1 and no raise here: the robot checks (and, Cell B up, shoots) right where
+        // FullFlowerAction leaves it. flowerRaiseTrip2 raises the arm once the robot is on its way to the garden.
+
+        CheckHiveThenShootAction trip1Check = checkThenShoot("trip1Check", Cell.B,
+                flowerEnd(ShootSecondAuto.FLOWER_INTAKE_POSITION_1, false), TRIP1_TO_LOOK, NONE, hive, shooterRun);
+        trip1Check.setDependentActions(trip1FlowerIntake);
+        auto.addAction(trip1Check);
 //
 //        //============================TRIP 2: garden, check from the Cell A end==========================
 //        WaitAction waitBeforeRaise = new WaitAction(1200);
@@ -324,7 +324,7 @@ public class ShootSecondCheckAuto extends KOpMode {
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
         trip4Park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
-        trip4Park.setDependentActions(trip0Shoot);
+        trip4Park.setDependentActions(trip1Check);
         auto.addAction(trip4Park);
 
         // FORCE PARK: with FORCE_PARK_MS_LEFT left in the match, drop everything and park (plans from wherever it is)
