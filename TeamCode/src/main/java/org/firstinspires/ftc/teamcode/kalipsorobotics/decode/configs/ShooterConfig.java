@@ -5,6 +5,9 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
+
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 
 @Config
 public class ShooterConfig {
@@ -17,6 +20,25 @@ public class ShooterConfig {
     public static final Point TARGET_POINT_2 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 400.7); // Cell B (low y)
     /** Old DECODE goal, fixed. Only the decode/ OpModes use it; BioBuzz aims at SharedData.getTargetPoint(). */
     public static final Point TARGET_POINT = TARGET_POINT_1;
+
+    // ---- Hive Cell aim slide (TurretAutoAlign.hiveAimPoint) ----
+    // Static aim only; SOTM keeps aiming at the Cell center. The aim x slides from the Cell center (robot straight out of
+    // the opening) to center + DX (robot at the corner bearing), linear in bearing, held past the corner. - = toward low x.
+    // Offsets, not absolute x, so they follow FIELD_MM. 2026-11-28: from aim x 1474.8 / 1449.8 at center x 1479.8.
+    public static double AIM_A_LOW_DX_MM = -5;   // robot on the low-x side, full slide at AIM_CORNER_LOW_DEG
+    public static double AIM_A_HIGH_DX_MM = -30; // robot on the high-x side, full slide at AIM_CORNER_HIGH_DEG
+    public static double AIM_B_LOW_DX_MM = -5;
+    public static double AIM_B_HIGH_DX_MM = -30;
+    /** Bearing from the Cell center to each corner: 0 = straight out of the opening, - = robot on the low-x side. */
+    public static final double AIM_CORNER_LOW_DEG = -44.7;
+    public static final double AIM_CORNER_HIGH_DEG = 56.6;
+    /** Cap on any slide: the ball center stays one ball radius inside the 20 in (508 mm) wide opening. */
+    public static final double AIM_MAX_DX_MM = 254 - RobotFootprint.BALL_RADIUS_MM;
+
+    /** A Cell's aim point: TARGET_POINT_1 for Cell A, TARGET_POINT_2 for Cell B. */
+    public static Point targetPoint(HiveTagLocalizer.Cell cell) {
+        return cell == HiveTagLocalizer.Cell.A ? TARGET_POINT_1 : TARGET_POINT_2;
+    }
 
     // ---- Hive Cell target switch (SharedData.getTargetPoint) ----
     /** Robot y above this aims at TARGET_POINT_1 (Cell A), below it at TARGET_POINT_2 (Cell B). */

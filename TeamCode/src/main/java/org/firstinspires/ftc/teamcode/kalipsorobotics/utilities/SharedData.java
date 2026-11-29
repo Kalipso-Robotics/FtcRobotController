@@ -189,36 +189,111 @@ public class SharedData {
         return limelightFixNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - limelightFixNanos) / 1e6;
     }
 
-    // Goal state: which of our CELLs was last seen up. The HIVE only changes on a TIP, so the last sighting stands.
+    // ---- Goal state: what vision believes about our Hive. Set by AprilTagDetectionAction, read by everything else. ----
+
+    /** Where hiveUpCell came from. */
+    public enum HiveUpCellSource {
+        NONE,     // nothing known (TeleOp before the first sighting)
+        ASSUMED,  // the OpMode's start assumption, never confirmed
+        SEEN,     // the camera agreed on this Cell's tags
+        NO_TAGS,  // a look at the other Cell saw frames but none of its tags: that Cell is down
+        TIP       // a tip was seen: the Cell opposite the one up before it
+    }
+
+    // Best answer for which Cell is up. While tipping it is already the Cell that will be up (a tip only goes one way),
+    // so movement code only ever reads hiveUpCell and never has to look at tipping to decide where to shoot.
     private static volatile HiveTagLocalizer.Cell hiveUpCell = null;
-    private static volatile long hiveUpCellNanos = 0;
+    private static volatile HiveUpCellSource hiveUpCellSource = HiveUpCellSource.NONE;
+    private static volatile boolean hiveTipping = false;
+    private static volatile long hiveReadingNanos = 0; // the camera last gave a real answer (SEEN or NO_TAGS), 0 = never
+    private static volatile long hiveFrameNanos = 0;   // the camera last delivered a new frame, tags or not, 0 = never
+
+    public static void setHiveUpCell(HiveTagLocalizer.Cell cell, HiveUpCellSource source) {
+        hiveUpCell = cell;
+        hiveUpCellSource = source;
+    }
+
+    /** Null only before anything is known. */
     public static HiveTagLocalizer.Cell getHiveUpCell() {
         return hiveUpCell;
     }
-    public static void setHiveUpCell(HiveTagLocalizer.Cell cell) {
-        hiveUpCell = cell;
-        hiveUpCellNanos = System.nanoTime();
-    }
-    public static double getHiveUpCellAgeMs() {
-        return hiveUpCellNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - hiveUpCellNanos) / 1e6;
+
+    public static HiveUpCellSource getHiveUpCellSource() {
+        return hiveUpCellSource;
     }
 
-    // When the HIVE camera last delivered a NEW frame (tags or not). Tells "no tags in view" apart from "camera dead".
-    private static volatile long hiveCameraFrameNanos = 0;
-    public static void markHiveCameraFrame() {
-        hiveCameraFrameNanos = System.nanoTime();
+    public static void setHiveTipping(boolean tipping) {
+        hiveTipping = tipping;
     }
+
+    /** True while the Hive is moving (tipping). Path planning blocks the space under the Hive while it is true. */
+    public static boolean isHiveTipping() {
+        return hiveTipping;
+    }
+
+    public static void setHiveReadingNanos(long nanos) {
+        hiveReadingNanos = nanos;
+    }
+
+    /** When the camera last gave a real answer about the up Cell (System.nanoTime()), 0 = never. */
+    public static long getHiveReadingNanos() {
+        return hiveReadingNanos;
+    }
+
+    /** Age of the last real camera answer (seen, or no tags during a look) in ms, infinity if there never was one. */
+    public static double getHiveUpCellAgeMs() {
+        return hiveReadingNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - hiveReadingNanos) / 1e6;
+    }
+
+    public static void setHiveFrameNanos(long nanos) {
+        hiveFrameNanos = nanos;
+    }
+
     /** Age of the last new HIVE camera frame in ms, or infinity if there never was one. */
     public static double getHiveCameraFrameAgeMs() {
-        return hiveCameraFrameNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - hiveCameraFrameNanos) / 1e6;
+        return hiveFrameNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - hiveFrameNanos) / 1e6;
     }
 
     /** Forget the goal state. Statics outlive an OpMode, so without this a new match starts with the last one's up Cell. */
     public static void resetHiveState() {
         hiveUpCell = null;
-        hiveUpCellNanos = 0;
+        hiveUpCellSource = HiveUpCellSource.NONE;
         hiveTipping = false;
-        hiveCameraFrameNanos = 0;
+        hiveReadingNanos = 0;
+        hiveFrameNanos = 0;
+        stopHiveLook();
+    }
+
+    /** Forget the goal state and start from an assumption (e.g. Cell A up: the partner has not tipped yet). */
+    public static void resetHiveState(HiveTagLocalizer.Cell assumedUp) {
+        resetHiveState();
+        setHiveUpCell(assumedUp, HiveUpCellSource.ASSUMED);
+    }
+
+    // ---- Hive look: the auto says "the camera is pointed at this Cell, tell me if it is down". ----
+    // Only during a look may vision read "frames but no tags" as "this Cell is down"; anywhere else the tags may just be
+    // out of range or blocked. Written by the main loop, read by the vision thread. The start time is written before
+    // the Cell and read after it, so vision never pairs a new Cell with an older start.
+    private static volatile HiveTagLocalizer.Cell hiveLookCell = null;
+    private static volatile long hiveLookStartNanos = 0;
+
+    /** The turret (camera) now points at this Cell. */
+    public static void startHiveLook(HiveTagLocalizer.Cell cell) {
+        hiveLookStartNanos = System.nanoTime();
+        hiveLookCell = cell;
+    }
+
+    public static void stopHiveLook() {
+        hiveLookCell = null;
+    }
+
+    /** The Cell being looked at, or null when no look is on. */
+    public static HiveTagLocalizer.Cell getHiveLookCell() {
+        return hiveLookCell;
+    }
+
+    public static long getHiveLookStartNanos() {
+        return hiveLookStartNanos;
     }
 
 
@@ -322,17 +397,6 @@ public class SharedData {
     public static void resetPollenNectarDetections() {
         pollenNectarDetections = new ArrayList<>();
         pollenNectarDetectionsTimeMs = 0;
-    }
-
-    /** True while the Hive is moving (tipping). Path planning blocks the space under the Hive while it is true. */
-    private static volatile boolean hiveTipping = false;
-
-    public static void setHiveTipping(boolean tipping) {
-        SharedData.hiveTipping = tipping;
-    }
-
-    public static boolean isHiveTipping() {
-        return hiveTipping;
     }
 
     /** What one Cell of OUR Hive is doing: standing up, down, or swinging between the two. */

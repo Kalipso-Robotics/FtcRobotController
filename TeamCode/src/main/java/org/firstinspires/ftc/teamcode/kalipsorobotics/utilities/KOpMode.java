@@ -75,9 +75,8 @@ public abstract class KOpMode extends LinearOpMode {
             return;
         }
         double ageMs = SharedData.getHiveUpCellAgeMs();
-        String upCell = Double.isInfinite(ageMs) ? "never seen"
-                : String.format(java.util.Locale.US, "%s (%.1fs ago)", SharedData.getHiveUpCell(), ageMs / 1000);
-        telemetry.addData("Up CELL (seen) ", upCell);
+        String read = Double.isInfinite(ageMs) ? "never read" : String.format(java.util.Locale.US, "read %.1fs ago", ageMs / 1000);
+        telemetry.addData("Up CELL ", SharedData.getHiveUpCell() + " (" + SharedData.getHiveUpCellSource() + ", " + read + ")");
         telemetry.addData("Hive tipping ", SharedData.isHiveTipping());
     }
 

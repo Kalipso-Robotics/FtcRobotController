@@ -17,8 +17,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Turns HIVE tag sightings into (1) a robot field position for re-zeroing odometry and (2) the goal state (which of
- * our CELLs is up), both on SharedData. The math is HiveTagLocalizer; this class only feeds it and publishes.
+ * Turns HIVE tag sightings into (1) a robot field position for re-zeroing odometry and (2) the goal state, both on
+ * SharedData. The per-frame math is HiveTagLocalizer. The goal state (SharedData.getHiveUpCell etc.) is worked out ONLY
+ * here (updateHiveState): movement code reads it and never reasons about tags, tipping or camera health itself.
  * Runs on its own thread (OpModeUtilities.runAprilTagExecutorService).
  *
  * The camera sits behind AprilTagCamera, so the Arducam (KAprilTagProcessor) can replace the Limelight:
@@ -57,6 +58,12 @@ public class AprilTagDetectionAction extends Action {
     private int framesInWindow = 0;
     private int seenOdometryJumpCount = SharedData.getOdometryJumpCount();
 
+    // For the "no tags during a look = that Cell is down" rule: the quiet time starts at the latest of these.
+    private long cameraOnNanos = System.nanoTime(); // camera (re)started: no frames yet does not mean no tags
+    private long lastTagFrameNanos = 0;             // a frame had one of our tags (or said tipping)
+    private long lastTurretMovingNanos = 0;         // the turret moved: the camera was pointing somewhere else
+    private long lastTippingNanos = 0;              // the Hive was swinging
+
     public AprilTagDetectionAction(OpModeUtilities opModeUtilities, Turret turret, AllianceColor allianceColor) {
         this(opModeUtilities, turret, allianceColor, new LimelightAprilTagCamera(opModeUtilities, allianceColor));
     }
@@ -87,10 +94,12 @@ public class AprilTagDetectionAction extends Action {
         this.enabled = enabled;
         if (enabled) {
             clearWindow();
+            cameraOnNanos = System.nanoTime();
             camera.start();
         } else {
             camera.stop();
-            SharedData.setHiveTipping(false); // nobody is watching any more: don't leave the HIVE blocked forever
+            // Nobody is watching any more: don't leave the HIVE blocked forever. The up Cell is already where a swing ends.
+            SharedData.setHiveTipping(false);
         }
         KLog.d(TAG, () -> "event=camera enabled=" + enabled);
     }
@@ -117,23 +126,25 @@ public class AprilTagDetectionAction extends Action {
         boolean cameraKnowsFrames = frameId != -1;
         if (cameraKnowsFrames && frameId == lastFrameId) return;
         lastFrameId = frameId;
-        if (cameraKnowsFrames) SharedData.markHiveCameraFrame(); // a real new frame: the camera is alive
 
         long now = System.nanoTime();
+        boolean turretMoving = turret != null && turret.isMoving();
+        boolean frameSaysSomething = false;
         List<TagObservation> observations = camera.getLatestObservations();
         if (!observations.isEmpty()) {
             Position odometry = SharedData.getOdometryWheelIMUPosition();
             HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(observations, odometry.getTheta(), turret.getAngleRad(), allianceColor);
-            boolean frameSaysSomething = fix.tagsUsed > 0 || fix.tipping;
+            frameSaysSomething = fix.tagsUsed > 0 || fix.tipping;
             if (frameSaysSomething) {
                 // No turret encoder: mid-swing, the commanded angle is not where the camera points, so that position is not kept.
-                boolean positionUsable = fix.robot != null && !turret.isMoving();
+                boolean positionUsable = fix.robot != null && !turretMoving;
                 addToWindow(fix, positionUsable, now, odometry);
                 if (positionUsable) publishPosition(now, fix, odometry);
             }
         }
         // Every new frame, even one without our tags, so old frames (and an old "tipping") age out.
-        publishGoalState(now);
+        // A camera that cannot number its frames gets no "no tags" reading: a dead one would look the same.
+        updateHiveState(now, cameraKnowsFrames, frameSaysSomething, turretMoving);
     }
 
     // ---- Sliding window: the last HIVE_WINDOW_FRAMES frames, at most HIVE_WINDOW_MAX_AGE_MS old ----
@@ -201,20 +212,65 @@ public class AprilTagDetectionAction extends Action {
         return new Position(odometryNow.getX() + sumX / count, odometryNow.getY() + sumY / count, odometryNow.getTheta());
     }
 
-    private void publishGoalState(long nowNanos) {
+    // ---- Goal state: the one place that works out which Cell is up ----
+
+    /**
+     * Turn the window (plus the look the auto asked for) into the goal state and set it on SharedData. Rules, first
+     * match wins:
+     *   1. tipping: upCell becomes the OTHER Cell the moment the swing is first seen (a tip only goes one way), so a
+     *      reader that times out mid-swing already has the right answer;
+     *   2. the window agrees on a Cell: that Cell (a wrong "tip" blip is corrected here);
+     *   3. a look is on, the camera numbers its frames, the turret is still, and no frame had our tags for
+     *      HIVE_NO_TAGS_MS: the looked-at Cell is down, so the other one is up;
+     *   4. otherwise nothing changes (the Hive only moves on a tip).
+     * Package-private for AprilTagDetectionActionWindowTest (made-up clock).
+     */
+    void updateHiveState(long nowNanos, boolean realFrame, boolean frameHadTags, boolean turretMoving) {
         HiveTagLocalizer.Cell winner = windowUpCell(nowNanos);
         boolean tipping = windowTipping(nowNanos);
+        if (frameHadTags) lastTagFrameNanos = nowNanos;
+        if (turretMoving) lastTurretMovingNanos = nowNanos;
+        if (tipping) lastTippingNanos = nowNanos;
+        if (realFrame) SharedData.setHiveFrameNanos(nowNanos); // the camera is alive
 
-        // The HIVE only changes on a TIP, so the last winner stands until a new one wins.
-        HiveTagLocalizer.Cell previous = SharedData.getHiveUpCell();
-        if (winner != null) SharedData.setHiveUpCell(winner);
+        // What is on SharedData now: our own last answer, or the OpMode's start assumption.
+        HiveTagLocalizer.Cell was = SharedData.getHiveUpCell();
+        SharedData.HiveUpCellSource wasSource = SharedData.getHiveUpCellSource();
         boolean wasTipping = SharedData.isHiveTipping();
+        HiveTagLocalizer.Cell lookCell = SharedData.getHiveLookCell(); // Cell first, then its start (see SharedData)
+        long lookStartNanos = SharedData.getHiveLookStartNanos();
+
+        HiveTagLocalizer.Cell up = was;
+        SharedData.HiveUpCellSource source = wasSource;
+
+        if (tipping) {
+            if (!wasTipping && was != null) {
+                up = was.other();
+                source = SharedData.HiveUpCellSource.TIP;
+            }
+        } else if (winner != null) {
+            up = winner;
+            source = SharedData.HiveUpCellSource.SEEN;
+            SharedData.setHiveReadingNanos(nowNanos);
+        } else if (lookCell != null && realFrame && !turretMoving) {
+            long quietSince = Math.max(Math.max(lookStartNanos, cameraOnNanos),
+                    Math.max(lastTagFrameNanos, Math.max(lastTurretMovingNanos, lastTippingNanos)));
+            double quietMs = (nowNanos - quietSince) / 1e6;
+            if (quietMs >= AprilTagConfig.HIVE_NO_TAGS_MS) {
+                up = lookCell.other();
+                source = SharedData.HiveUpCellSource.NO_TAGS;
+                SharedData.setHiveReadingNanos(nowNanos);
+            }
+        }
+
+        SharedData.setHiveUpCell(up, source);
         SharedData.setHiveTipping(tipping);
 
-        boolean changed = (winner != null && winner != previous) || tipping != wasTipping;
-        if (changed) {
-            HiveTagLocalizer.Cell now = winner != null ? winner : previous;
-            KLog.d(TAG, () -> "event=goalState upCell=" + now + " was=" + previous + " tipping=" + tipping);
+        if (up != was || source != wasSource || tipping != wasTipping) {
+            HiveTagLocalizer.Cell nowUp = up;
+            SharedData.HiveUpCellSource why = source;
+            KLog.d(TAG, () -> "event=goalState upCell=" + nowUp + " was=" + was + " tipping=" + tipping
+                    + " source=" + why + " look=" + lookCell);
         }
     }
 
