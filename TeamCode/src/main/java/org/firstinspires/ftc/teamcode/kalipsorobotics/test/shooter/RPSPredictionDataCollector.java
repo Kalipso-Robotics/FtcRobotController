@@ -1,3 +1,50 @@
+/*
+ * =====================================================================================================================
+ *  RPS PREDICTION DATA COLLECTOR  -  CONTROLS CHEAT SHEET  (everything on GP1 unless it says GP2)
+ * =====================================================================================================================
+ *  SETUP
+ *    RB                     rezero: robot pushed into the loading-zone corner, facing +x
+ *    Back                   rezero: robot pushed into the far (high x, low y) corner, facing +x
+ *    X                      shooter on / off (must be on before LB)
+ *    R-stick click          LUT mode on / off (STARTS ON: RPS + hood = table at the live distance + your trim)
+ *    sticks                 field-centric drive; the turret auto-aims at the Hive Cell the whole time
+ *    RT (hold)              intake (both sides)
+ *
+ *  SPAM LOOP  (per spot:  LB -> watch -> mark -> LB -> ...)
+ *    LB                     SHOOT (waits for shooter + turret + transfer ready). LB during a shot = cancel.
+ *                           Pressing LB for the next shot AUTO-SAVES the previous one (with its marks). Stop saves the last.
+ *    LT + RB / LT + Back    last shot: balls MADE +1 / -1   (first press: RB = 1, Back = 0; unmarked saves as -1)
+ *    LT + dpad up           last shot: one more ball too HIGH
+ *    LT + dpad down         last shot: one more ball too LOW (short)       -> CSV columns MissHigh / MissShort
+ *    GP2 dpad L/R/up/down   last shot: one more ball missed left / right / high / low;  GP2 B = clear miss marks
+ *    Y                      save the last shot now (optional; marking after Y saves it again, the later row wins)
+ *
+ *  TUNING  (LUT mode on)                               |  (LUT mode off = manual)
+ *    dpad up / down     RPS trim +/- LUT_RPS_STEP      |    target RPS +/- 2
+ *    A / B              RPS trim +/- LUT_RPS_STEP_FINE |    target RPS +/- 0.5
+ *    dpad right / left  hood trim +/- LUT_HOOD_STEP    |    hood +/- 0.005
+ *    LT + A / LT + B    hood trim +/- fine             |    hood +/- 0.001
+ *    L-stick click      trims back to 0 (pure LUT)     |
+ *    The trim stays when you drive to a new spot: reset it (L-stick click) when you move.
+ *
+ *  AIM
+ *    LT + dpad left / right   aim spot -/+ AIM_SHIFT_STEP_MM along the Cell width (driver's view), on top of the
+ *                             bearing slide TeleOp / auto use. Only the turret moves; distance / RPS / hood stay on center.
+ *    LT + R-stick click       aim spot back to the plain slide point (= what TeleOp / auto aim at)
+ *
+ *  OTHER
+ *    LT + Y / LT + X          transfer RPS +/- 1 (IntakeConfig.FEED_RPS, reset at Stop: copy by hand)
+ *    LT + L-stick click       flower down / up (hold RT first);  GP2 left stick: flower like TeleOp
+ *    feed RPS comp            Dashboard: IntakeConfig.FEED_RPS_COMP_ON
+ *
+ *  OUTPUT (adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/)
+ *    RPSPredictionData_*.csv  one row per shot: RPS/hood/trims, distance, RobotX/Y/Heading, PivotX/Y, BearingDeg,
+ *                             aim columns, velocity, BallsLoaded, Made, MissLeft/Right/High/Short (Short = too low)
+ *    LUTRows_*.csv            paste-ready shooterData rows (distance, rps, hood, FEED_RPS) // made n/loaded
+ *    ShotLog_*.csv            every shot + every mark change as it happens (crash-safe backup; last line per n wins)
+ *    KLog tag Test_Shooter    event=shotDone / shotMarked / saved / lutRow / aimShiftSet / lutTrimSet / turret / shooter
+ * =====================================================================================================================
+ */
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
 import com.acmerobotics.dashboard.config.Config;
@@ -63,50 +110,22 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  * + ShooterConfig.timeToStabilize), the turret and the transfer all ready. No Limelight re-zero (odometry stays yours).
  * The row is read when PushBall starts, i.e. the RPS the first ball leaves at. A shot aborted on the timeout records nothing.
  *
- * Controls (GP1):
- *   sticks            field-centric drive (FieldOrientedDriveAction)
- *   dpad up / down    target RPS +/- RPS_STEP_BIG             A / B    target RPS +/- RPS_STEP_SMALL
- *   dpad right / left hood +/- HOOD_STEP (clamped MIN_HOOD..MAX_HOOD)
- *   LT (hold) + A / B hood +/- HOOD_STEP_FINE
- *   X                 toggle the shooter on/off at the set target RPS
- *   RT (hold)         run the intake (both sides) closed loop at the set transfer RPS (same target as the shot feed)
- *   LT (hold) + left stick click   flower down / up (down only while its intake side is down: hold RT first)
- *   GP2 left stick    flower, like TeleOp: up = down, down = up
- *   LB                shoot (ShootAllAction, waits for shooter + turret + transfer); LB again cancels. Records the row
- *   Y                 save the last recorded shot to the file (hits and misses: mark it first)
- *   LT (hold) + RB / Back   made count of the last shot +1 / -1 (first press: RB = 1, Back = 0; saved as Made, -1 = unmarked)
- *   RB                rezero: robot pushed into the loading-zone corner facing +x -> FieldConfig.CORNER_ZERO_POSE
- *   Back              rezero: robot pushed into the far (high x, low y) corner facing +x -> FieldConfig.FAR_CORNER_ZERO_POSE
- *   LT (hold) + dpad left / right   aim spot left / right by AIM_SHIFT_STEP_MM along the Cell's width (as the driver faces
- *                                   the Cell), on top of the bearing slide TeleOp / auto use (ShooterConfig AIM_*); only
- *                                   the turret follows it, distance / RPS / hood stay on the Cell center
- *   LT (hold) + dpad down           aim spot back to the slid aim point (no extra shift = what TeleOp / auto aim at)
- *   GP2 dpad left / right / up / down   last shot: one more ball missed left / right / high / short (driver's view)
- *   GP2 B                               last shot: miss marks back to 0
+ * Controls: see the cheat sheet at the top of this file.
  * Aim columns (read when the stopper opens): Cell, PivotX/Y (turret pivot), AimDistMM, FieldAngleToCenterDeg /
  * FieldAngleToAimDeg (pivot to Cell center / to aim spot), AimAngleOffsetDeg (aim - center), LateralAimMm (aim spot's
  * offset from the pivot-to-center line, + = driver's right), TurretWantDeg / TurretDeltaDeg / TurretClamped /
  * TurretAligned / TurretMoving (TurretAutoAlign at release), VelX/VelY/VelTheta (SharedData odometry+IMU velocity, its
  * units), HiveUpCell (last camera sighting, "unknown" without one). Marks: BallsLoaded, Made, MissLeft/Right/High/Short.
- *   LT (hold) + Y / X               transfer target +/- TRANSFER_RPS_STEP, both sides (IntakeConfig.FEED_RPS; RT and the
- *                                   next feed use it, put back at the end: copy the value into IntakeConfig by hand)
- *   LT (hold) + dpad up             toggle shooter-RPS feed compensation (IntakeConfig.FEED_RPS_COMP_ON; off = the transfer
- *                                   holds the set RPS; put back at the end)
- * All on GP1: Start+A / Start+B to swap gamepads would change the RPS. The aim shift only turns the turret: the RPS is
- * the set one and DistanceToTargetMM stays pivot to Cell center.
  *
  *
- * LUT tune mode (right stick click toggles, starts off): target RPS and hood follow the live table
+ * LUT tune mode (right stick click toggles, starts ON): target RPS and hood follow the live table
  * (Shooter.getPrediction at the current pivot-to-Cell distance, i.e. ShooterInterpolationConfig.shooterData interpolated,
- * offsets included) plus a trim you set. The same buttons then step the trim, finely:
- *   dpad up / down    RPS trim +/- LUT_RPS_STEP              A / B    RPS trim +/- LUT_RPS_STEP_FINE
- *   dpad right / left hood trim +/- LUT_HOOD_STEP            LT (hold) + A / B   hood trim +/- LUT_HOOD_STEP_FINE
- *   left stick click  trims back to 0 (pure LUT)
+ * offsets included) plus a trim you set (tuning buttons: cheat sheet at the top).
  * The trim stays when you drive to a new distance (reset it with left stick click). Leaving the mode keeps the
  * last LUT + trim values as the manual target, so nothing jumps. A shot uses the RPS / hood from the moment LB is pressed.
  * Extra CSV columns (after TransferTimedOut): LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,BallsLoaded,Made
  * (BallsLoaded = Intake.getBallCount() at LB; Made = your mark, -1 if you saved without marking).
- * Y also writes RobotLogs/LUTRows_*.csv and logs event=lutRow: a row ready to paste into shooterData
+ * Each save also writes RobotLogs/LUTRows_*.csv and logs event=lutRow: a row ready to paste into shooterData
  * (distance, rps, hood, FEED_RPS) with rpsOffset / hoodOffset / HOOD_INIT_OFFSET taken back out (adjustShooterRPS assumed 0).
  *
  * Turret debug: KLog tag Test_Shooter, "event=turret" every TURRET_LOG_MS: pose, target, field aim, turret deg,
@@ -140,8 +159,9 @@ public class RPSPredictionDataCollector extends KOpMode {
             "dpad up/down: RPS trim +/-" + LUT_RPS_STEP + "   A/B: RPS trim +/-" + LUT_RPS_STEP_FINE,
             "dpad right/left: hood trim +/-" + LUT_HOOD_STEP + "   LT hold + A/B: hood trim +/-" + LUT_HOOD_STEP_FINE,
             "L-stick click: trims to 0   X: shooter on/off   RT hold: intake",
-            "LB: shoot / cancel   LT hold + RB/Back: made +1/-1   Y: save last shot (CSV + paste-ready LUT row)",
-            "RB / Back: rezero   LT hold + dpad L/R/down: aim spot / center, up: feed comp   LT hold + Y/X: transfer RPS",
+            "LB: shoot / cancel (saves the previous shot)   LT hold + RB/Back: made +1/-1   Y: save now (optional)",
+            "LT hold + dpad up/down: last shot too HIGH / too LOW   GP2 dpad: miss L/R/high/low, GP2 B clears",
+            "RB / Back: rezero   LT hold + dpad L/R: aim spot   LT hold + R-stick click: aim back to slide   LT hold + Y/X: transfer RPS",
             "LT hold + L-stick click: flower down/up (RT first)   GP2 left stick: flower",
     };
 
@@ -150,11 +170,11 @@ public class RPSPredictionDataCollector extends KOpMode {
             "dpad up/down: target RPS +/-" + RPS_STEP_BIG + "   A/B: target RPS +/-" + RPS_STEP_SMALL,
             "dpad right/left: hood +/-" + HOOD_STEP + "   LT hold + A/B: hood +/-" + HOOD_STEP_FINE,
             "X: shooter on/off   RT hold: intake",
-            "LB: shoot / cancel (ShootAllAction: shooter + turret + transfer ready)   Y: save last shot",
-            "LT hold + RB / Back: last shot made +1 / -1 (mark before Y)",
+            "LB: shoot / cancel (waits for shooter + turret + transfer; saves the previous shot)   Y: save now (optional)",
+            "LT hold + RB / Back: last shot made +1 / -1   LT hold + dpad up/down: last shot too HIGH / too LOW",
             "RB: rezero odometry (loading-zone corner, facing +x)   Back: far corner, facing +x",
-            "LT hold + dpad left/right: aim spot -/+" + AIM_SHIFT_STEP_MM + " mm (driver's view)   LT hold + dpad down: Cell center",
-            "LT hold + Y/X: transfer RPS +/-" + TRANSFER_RPS_STEP + "   LT hold + dpad up: feed RPS comp on/off",
+            "LT hold + dpad left/right: aim spot -/+" + AIM_SHIFT_STEP_MM + " mm (driver's view)   LT hold + R-stick click: back to slide",
+            "LT hold + Y/X: transfer RPS +/-" + TRANSFER_RPS_STEP + "   feed RPS comp: Dashboard IntakeConfig.FEED_RPS_COMP_ON",
             "R-stick click: LUT tune mode (track the table + fine trim)",
             "LT hold + L-stick click: flower down/up (intake side must be down: RT)   GP2 left stick: flower",
     };
@@ -233,6 +253,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         int missLeft = 0, missRight = 0, missHigh = 0, missShort = 0; // GP2 dpad marks for lastShot (driver's view)
         String pendingAimCols = null; // aim columns of the shot being fed
         int shotNumber = 0; // n= in event=shotDone / shotMarked, ties a mark to its shot
+        boolean lastSaved = true; // lastShot is in the CSV; false = saved on the next LB (or Stop)
 
         for (String line : CONTROLS) {
             telemetry.addLine(line);
@@ -250,6 +271,21 @@ public class RPSPredictionDataCollector extends KOpMode {
             boolean ltHeld = gamepad1.left_trigger > 0.1;
             boolean rightBumper = kGamePad1.isRightBumperFirstPressed();
             boolean backButton = kGamePad1.isBackButtonFirstPressed();
+            // Read each once per loop: FirstPressed clears itself. LT held = the dpad marks high/low (up/down) or trims the
+            // turret (left/right), A/B step the hood finely and Y/X step the transfer RPS; their normal jobs are off.
+            boolean trimTurret = ltHeld;
+            boolean dpadUp = kGamePad1.isDpadUpFirstPressed();
+            boolean dpadDown = kGamePad1.isDpadDownFirstPressed();
+            boolean dpadLeft = kGamePad1.isDpadLeftFirstPressed();
+            boolean dpadRight = kGamePad1.isDpadRightFirstPressed();
+            boolean buttonA = kGamePad1.isButtonAFirstPressed();
+            boolean buttonB = kGamePad1.isButtonBFirstPressed();
+            boolean buttonX = kGamePad1.isButtonXFirstPressed();
+            boolean buttonY = kGamePad1.isButtonYFirstPressed();
+            boolean rightStickClick = kGamePad1.isRightStickButtonFirstPressed();
+            boolean toggleLut = rightStickClick && !ltHeld; // LT + right stick click resets the aim spot instead
+            boolean leftStickClick = kGamePad1.isLeftStickButtonFirstPressed();
+            boolean resetTrim = leftStickClick && !ltHeld; // LT + left stick click toggles the flower instead
             boolean markChanged = false;
             // LT + RB / Back: mark how many balls of the last shot went in (made). Without LT they rezero.
             if (ltHeld && (rightBumper || backButton)) {
@@ -268,8 +304,10 @@ public class RPSPredictionDataCollector extends KOpMode {
                 }
             }
             // GP2 dpad: which way the missed balls of the last shot went (driver's view facing the Cell); GP2 B clears.
+            // GP1 LT + dpad up / down: same high / low (short) marks, without a second driver.
             boolean m2Left = kGamePad2.isDpadLeftFirstPressed(), m2Right = kGamePad2.isDpadRightFirstPressed();
-            boolean m2Up = kGamePad2.isDpadUpFirstPressed(), m2Down = kGamePad2.isDpadDownFirstPressed();
+            boolean m2Up = kGamePad2.isDpadUpFirstPressed() || (ltHeld && dpadUp);
+            boolean m2Down = kGamePad2.isDpadDownFirstPressed() || (ltHeld && dpadDown);
             boolean m2Clear = kGamePad2.isButtonBFirstPressed();
             if (m2Left || m2Right || m2Up || m2Down || m2Clear) {
                 if (isPending(shot)) {
@@ -282,13 +320,14 @@ public class RPSPredictionDataCollector extends KOpMode {
                     if (m2Up) missHigh++;
                     if (m2Down) missShort++;
                     if (m2Clear) missLeft = missRight = missHigh = missShort = 0;
-                    message = String.format("Last shot misses: left %d  right %d  high %d  short %d (Y to save)", missLeft, missRight, missHigh, missShort);
+                    message = String.format("Last shot misses: left %d  right %d  HIGH %d  LOW %d", missLeft, missRight, missHigh, missShort);
                     markChanged = true;
                 }
             }
             if (markChanged) {
+                lastSaved = false; // marked after a Y save: saved again (the later CSV row of a duplicate wins)
                 int n = shotNumber;
-                String row = lastShot + "," + shotBallsLoaded + "," + madeCount + "," + missLeft + "," + missRight + "," + missHigh + "," + missShort; // the latest shotMarked per n wins
+                String row = shotRow(lastShot, shotBallsLoaded, madeCount, missLeft, missRight, missHigh, missShort); // the latest shotMarked per n wins
                 KLog.d(TAG, () -> "event=shotMarked n=" + n + " row=" + row);
                 shotLogWriter.writeLine(n + ",marked," + (lastShooterTimedOut ? 1 : 0) + "," + row + ",\"" + lastLutRow + "\"");
                 flush(shotLogWriter);
@@ -303,19 +342,6 @@ public class RPSPredictionDataCollector extends KOpMode {
                 message = "Rezeroed to far corner " + FieldConfig.FAR_CORNER_ZERO_POSITION;
                 KLog.d(TAG, () -> "event=rezero from=" + SharedData.getOdometryWheelIMUPosition() + " to=" + FieldConfig.FAR_CORNER_ZERO_POSITION);
             }
-            // Read each once per loop: FirstPressed clears itself. LT held = the dpad trims the turret (dpad up toggles feed comp), A/B step the hood finely and Y/X step the transfer RPS; their normal jobs are off.
-            boolean trimTurret = ltHeld;
-            boolean dpadUp = kGamePad1.isDpadUpFirstPressed();
-            boolean dpadDown = kGamePad1.isDpadDownFirstPressed();
-            boolean dpadLeft = kGamePad1.isDpadLeftFirstPressed();
-            boolean dpadRight = kGamePad1.isDpadRightFirstPressed();
-            boolean buttonA = kGamePad1.isButtonAFirstPressed();
-            boolean buttonB = kGamePad1.isButtonBFirstPressed();
-            boolean buttonX = kGamePad1.isButtonXFirstPressed();
-            boolean buttonY = kGamePad1.isButtonYFirstPressed();
-            boolean toggleLut = kGamePad1.isRightStickButtonFirstPressed();
-            boolean leftStickClick = kGamePad1.isLeftStickButtonFirstPressed();
-            boolean resetTrim = leftStickClick && !ltHeld; // LT + left stick click toggles the flower instead
             // Flower: GP1 LT + left stick click toggles down/up; GP2 left stick like TeleOp (up = down, down = up).
             // Interlock (same as TeleOp): down only while the flower's intake side is down (hold RT to lower the intake).
             flowerDown = flower.getServo().getTargetPosition() == FlowerMech.DOWN_POS; // follows an intake raise that lifted it
@@ -362,7 +388,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             if (trimTurret && dpadRight) {
                 aimShiftMm += AIM_SHIFT_STEP_MM;
             }
-            if (trimTurret && dpadDown) {
+            if (ltHeld && rightStickClick) {
                 aimShiftMm = 0;
             }
             aimShiftMm = MathFunctions.clamp(Math.round(aimShiftMm * 10) / 10.0, -AIM_SHIFT_MAX_MM, AIM_SHIFT_MAX_MM);
@@ -382,10 +408,6 @@ public class RPSPredictionDataCollector extends KOpMode {
                 IntakeConfig.FEED_RPS = Math.max(TRANSFER_RPS_STEP,
                         IntakeConfig.FEED_RPS + (buttonY ? TRANSFER_RPS_STEP : -TRANSFER_RPS_STEP));
                 KLog.d(TAG, () -> "event=transferRpsSet rps=" + IntakeConfig.FEED_RPS);
-            }
-            if (trimTurret && dpadUp) {
-                IntakeConfig.FEED_RPS_COMP_ON = !IntakeConfig.FEED_RPS_COMP_ON;
-                KLog.d(TAG, () -> "event=feedRpsCompSet on=" + IntakeConfig.FEED_RPS_COMP_ON);
             }
             driveAction.move(gamepad1);
             updateActions();
@@ -527,6 +549,8 @@ public class RPSPredictionDataCollector extends KOpMode {
                 } else {
                     boolean transferTimedOut = shot.intakeTimedOut();
                     lastShot = pendingShot + "," + (transferTimedOut ? 1 : 0) + "," + pendingLutCols + "," + pendingAimCols;
+                    lastSaved = false;
+                    message = "Shot done: mark it (LT+RB made, LT+dpad up/down high/low), then just LB again";
                     pendingShot = null;
                     pendingLutCols = null;
                     pendingAimCols = null;
@@ -555,6 +579,10 @@ public class RPSPredictionDataCollector extends KOpMode {
                 } else if (!shooterOn) {
                     message = "Shooter is off: press X first";
                 } else {
+                    if (lastShot != null && !lastSaved) { // spam mode: the previous shot saves itself, no Y needed
+                        saveShot(fileWriter, lutRowWriter, shotRow(lastShot, shotBallsLoaded, madeCount, missLeft, missRight, missHigh, missShort),
+                                lutLine(lastLutRow, madeCount, shotBallsLoaded));
+                    }
                     shot = new ShootAllAction(turret, stopper, intake, shooter, rpsLoop, turretAutoAlignTeleOp, targetRPS, hoodPosition);
                     shot.setEnableLimelightZeroing(false);
                     shot.setName("collectorShot");
@@ -631,18 +659,11 @@ public class RPSPredictionDataCollector extends KOpMode {
                     message = "Shot still running: press Y after it ends";
                     KLog.d(TAG, "event=saveRefused reason=shooting");
                 } else if (lastShot != null) {
-                    String row = lastShot + "," + shotBallsLoaded + "," + madeCount + "," + missLeft + "," + missRight + "," + missHigh + "," + missShort;
-                    String lutLine = lastLutRow + " // made " + (madeCount < 0 ? "?" : String.valueOf(madeCount))
-                            + (shotBallsLoaded > 0 ? "/" + shotBallsLoaded : "");
-                    fileWriter.writeLine(row);
-                    flush(fileWriter);
-                    lutRowWriter.writeLine(lutLine);
-                    flush(lutRowWriter);
+                    String row = shotRow(lastShot, shotBallsLoaded, madeCount, missLeft, missRight, missHigh, missShort);
+                    String lutLine = lutLine(lastLutRow, madeCount, shotBallsLoaded);
+                    saveShot(fileWriter, lutRowWriter, row, lutLine);
+                    lastSaved = true;
                     message = (madeCount < 0 ? "SAVED UNMARKED (Made=-1): " : "SAVED: ") + row + "\nLUT row: " + lutLine;
-                    String s = row;
-                    String lr = lutLine;
-                    KLog.d(TAG, () -> "event=saved row=" + s);
-                    KLog.d(TAG, () -> "event=lutRow row=" + lr);
                 } else {
                     message = "Nothing to save: shoot with LB first";
                     KLog.d(TAG, "event=saveRefused reason=noShot");
@@ -661,8 +682,8 @@ public class RPSPredictionDataCollector extends KOpMode {
                 telemetry.addData("Trim RPS / hood", "%+.2f / %+.4f", rpsTrim, hoodTrim);
                 telemetry.addData("Target (LUT + trim)", "%.2f RPS / %.4f hood", targetRPS, hoodPosition);
             }
-            telemetry.addData("Last LUT row (saved with Y)", lastLutRow == null ? "none" : lastLutRow);
-            telemetry.addData("Last shot misses (GP2 dpad L/R/up/down, GP2 B clears)", "left %d  right %d  high %d  short %d",
+            telemetry.addData("Last LUT row (saved on next LB / Y / Stop)", lastLutRow == null ? "none" : lastLutRow);
+            telemetry.addData("Last shot misses (LT+dpad up/down = HIGH/LOW, GP2 dpad, GP2 B clears)", "left %d  right %d  HIGH %d  LOW %d",
                     missLeft, missRight, missHigh, missShort);
             telemetry.addData("Last shot made (LT+RB +1 / LT+Back -1)", lastShot == null ? "-" :
                     (madeCount < 0 ? "NOT MARKED" : String.valueOf(madeCount)) + (shotBallsLoaded > 0 ? " of " + shotBallsLoaded + " loaded" : ""));
@@ -712,7 +733,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             telemetry.addData("Target Cell", "%s (%.0f, %.0f)", hiveTarget == ShooterConfig.TARGET_POINT_1 ? "A (high y)" : "B (low y)",
                     hiveTarget.getX(), hiveTarget.getY());
             telemetry.addData("Turret to target (odometry)", "%.0f mm", distanceMM);
-            telemetry.addData("Last shot (not saved until Y)", shooting ? "shooting..." : lastShot == null ? "none" : lastShot);
+            telemetry.addData("Last shot", shooting ? "shooting..." : lastShot == null ? "none" : (lastSaved ? "SAVED " : "saves on next LB: ") + lastShot);
             telemetry.update();
         }
 
@@ -721,6 +742,10 @@ public class RPSPredictionDataCollector extends KOpMode {
         IntakeConfig.FEED_RPS_COMP_ON = feedCompAtStart;
         if (isPending(shot)) {
             cancelShot(shot, stopper, intake);
+        }
+        if (lastShot != null && !lastSaved) { // the final shot of the session, as marked when Stop was pressed
+            saveShot(fileWriter, lutRowWriter, shotRow(lastShot, shotBallsLoaded, madeCount, missLeft, missRight, missHigh, missShort),
+                    lutLine(lastLutRow, madeCount, shotBallsLoaded));
         }
         rpsLoop.stop();
         shooterRun = null;
@@ -792,6 +817,24 @@ public class RPSPredictionDataCollector extends KOpMode {
     static double bearingDeg(Point cell, Position pose) {
         Point launcher = Turret.launcherPoint(pose);
         return Math.toDegrees(Math.atan2(launcher.getX() - cell.getX(), (launcher.getY() - cell.getY()) * cellFacing(cell)));
+    }
+
+    /** A CSV row: the shot's columns plus its marks. */
+    private static String shotRow(String shot, int balls, int made, int left, int right, int high, int low) {
+        return shot + "," + balls + "," + made + "," + left + "," + right + "," + high + "," + low;
+    }
+
+    private static String lutLine(String lutRow, int made, int balls) {
+        return lutRow + " // made " + (made < 0 ? "?" : String.valueOf(made)) + (balls > 0 ? "/" + balls : "");
+    }
+
+    private static void saveShot(KFileWriter csv, KFileWriter lutRows, String row, String lutLine) {
+        csv.writeLine(row);
+        flush(csv);
+        lutRows.writeLine(lutLine);
+        flush(lutRows);
+        KLog.d(TAG, () -> "event=saved row=" + row);
+        KLog.d(TAG, () -> "event=lutRow row=" + lutLine);
     }
 
     private static void flush(KFileWriter writer) {
