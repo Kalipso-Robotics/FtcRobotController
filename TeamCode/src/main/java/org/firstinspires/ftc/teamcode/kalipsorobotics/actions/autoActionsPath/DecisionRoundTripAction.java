@@ -4,6 +4,8 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSol
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSoloAuto.FLOWER_INTAKE_POSITION_1;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.cvv2.CvV2Config;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.cvv2.VisionRouteAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeDecisionAction;
@@ -33,6 +35,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -95,7 +98,7 @@ public class DecisionRoundTripAction extends KActionSet {
         } else if (whereToIntake == IntakeSources.GARDEN) {
             addGardenIntake(intakeBalls);
         } else {
-            addTipZoneIntake(intakeBalls, whereToIntake);
+            addTipZoneIntake(intakeBalls, whereToIntake, shootPosition);
         }
         this.addAction(intakeBalls);
 
@@ -168,7 +171,7 @@ public class DecisionRoundTripAction extends KActionSet {
     }
 
     /** Tip zones: a planned drive to the look spot, then vision finds the balls and drives through them. */
-    private void addTipZoneIntake(KActionSet intakeBalls, IntakeSources tipZone) {
+    private void addTipZoneIntake(KActionSet intakeBalls, IntakeSources tipZone, Position shootPosition) {
         Point intakePoint = IntakeDecisionAction.pointOf(tipZone);
         double headingDeg = IntakeDecisionAction.headingDegOf(tipZone);
 
@@ -185,11 +188,27 @@ public class DecisionRoundTripAction extends KActionSet {
         goToIntake.addPosition(intakePoint.getX(), intakePoint.getY(), headingDeg);
         intakeBalls.addAction(goToIntake);
 
+        // CV V2 switch (CvV2Config.MODE, default OFF = V1 only). Revert = delete this block's V2 branches.
+        List<Point> exits = Collections.singletonList(shootPosition.toPoint());
+        if (CvV2Config.MODE == CvV2Config.Mode.ACTIVE) {
+            VisionRouteAction lookAndGrabBalls = new VisionRouteAction(driveTrain, stopper, intake, AllianceColor.RED, exits);
+            lookAndGrabBalls.setName("lookAndGrabBalls");
+            lookAndGrabBalls.setTimeoutMs(6000);
+            lookAndGrabBalls.setDependentActions(goToIntake);
+            intakeBalls.addAction(lookAndGrabBalls);
+            return;
+        }
         VisionPickupAction lookAndGrabBalls = new VisionPickupAction(driveTrain, stopper, intake, AllianceColor.RED);
         lookAndGrabBalls.setName("lookAndGrabBalls");
         lookAndGrabBalls.setTimeoutMs(6000);
         lookAndGrabBalls.setDependentActions(goToIntake);   // look only after arriving at the look spot
         intakeBalls.addAction(lookAndGrabBalls);
+        if (CvV2Config.MODE == CvV2Config.Mode.SHADOW) {
+            VisionRouteAction shadow = VisionRouteAction.shadow(lookAndGrabBalls, AllianceColor.RED, exits);
+            shadow.setName("cvV2Shadow");
+            shadow.setDependentActions(goToIntake);   // logs only, done when V1 is done
+            intakeBalls.addAction(shadow);
+        }
     }
 
     /** Drive to the shoot spot after the intake, spin up, aim, shoot, stop the shooter. */
