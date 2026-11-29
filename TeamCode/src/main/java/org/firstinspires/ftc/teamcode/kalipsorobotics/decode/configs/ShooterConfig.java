@@ -7,6 +7,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+
 @Config
 public class ShooterConfig {
 
@@ -32,6 +34,11 @@ public class ShooterConfig {
     public static final double AIM_CORNER_HIGH_DEG = 56.6;
     /** Cap on any slide: the ball center stays one ball radius inside the 20 in (508 mm) wide opening. */
     public static final double AIM_MAX_DX_MM = 254 - RobotFootprint.BALL_RADIUS_MM;
+
+    /** A Cell's aim point: TARGET_POINT_1 for Cell A, TARGET_POINT_2 for Cell B. */
+    public static Point targetPoint(HiveTagLocalizer.Cell cell) {
+        return cell == HiveTagLocalizer.Cell.A ? TARGET_POINT_1 : TARGET_POINT_2;
+    }
 
     // ---- Hive Cell target switch (SharedData.getTargetPoint) ----
     /** Robot y above this aims at TARGET_POINT_1 (Cell A), below it at TARGET_POINT_2 (Cell B). */

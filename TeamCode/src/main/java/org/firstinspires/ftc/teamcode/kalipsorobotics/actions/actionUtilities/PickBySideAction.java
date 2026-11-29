@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 /**
  * Runs one of two actions, picked when it starts by which end of the Hive the robot is on (y vs the field center).
- * For a move that follows a CheckHiveThenShootAction: that one ends at either wall, so the next move is built
+ * For a move that follows a Hive check (PickByHiveAction): that one ends at either end, so the next move is built
  * (and planned during init) from both, and this picks the one that starts where the robot really is.
  */
 public class PickBySideAction extends Action {

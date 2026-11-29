@@ -79,6 +79,13 @@ public class AprilTagConfig {
     public static int HIVE_WINDOW_MIN_AGREE = 3;
     /** Tipping is published once this many frames in the window say tipping. */
     public static int HIVE_WINDOW_MIN_TIPPING = 2;
+    /**
+     * During a look (SharedData.startHiveLook), frames with none of our tags for this long, with the turret still and
+     * the Hive not tipping, mean the looked-at Cell is down: a down Cell's tags turn almost edge-on to the camera.
+     */
+    public static double HIVE_NO_TAGS_MS = 1000; // TODO-measure
+    /** Longest a WaitForHiveAction waits before the auto goes on with vision's best answer. */
+    public static double HIVE_WAIT_TIMEOUT_MS = 5000; // TODO-measure
     /** A robot position is published once this many frames in the window have one (their average is published). */
     public static int HIVE_WINDOW_MIN_FIXES = 2;
 
