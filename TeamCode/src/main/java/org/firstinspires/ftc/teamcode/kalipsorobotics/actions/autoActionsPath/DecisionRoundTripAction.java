@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSoloAuto.FLOWER_EXIT_POSITION_1;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSoloAuto.FLOWER_INTAKE_POSITION_1;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.FLOWER_EXIT_POSITION_1;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.FLOWER_INTAKE_POSITION_1;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.cvv2.CvV2Config;

@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ShootSecondAuto;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ThreeTipSoloAuto;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
@@ -63,7 +63,7 @@ public class LimeLightTest extends KOpMode {
             if (kGamePad1.isButtonXFirstPressed()) { start = null; startName = "auto pose / corner (like TeleOp)"; }
             if (kGamePad1.isDpadUpFirstPressed()) { start = FieldConfig.CORNER_ZERO_POSITION; startName = "near corner"; }
             if (kGamePad1.isDpadRightFirstPressed()) { start = FieldConfig.FAR_CORNER_ZERO_POSITION; startName = "far corner"; }
-            if (kGamePad1.isDpadLeftFirstPressed()) { start = ThreeTipSoloAuto.ROBOT_START_POS; startName = "ThreeTipSoloAuto start"; }
+            if (kGamePad1.isDpadLeftFirstPressed()) { start = TwoTipSoloAuto.ROBOT_START_POS; startName = "ThreeTipSoloAuto start"; }
             if (kGamePad1.isDpadDownFirstPressed()) { start = ShootSecondAuto.ROBOT_START_POS; startName = "ShootSecondAuto start"; }
             detection.updateCheckDone(); // the camera can be checked before play (no odometry yet, so no fix)
             telemetry.addLine("Pick start pose, then press play:");
