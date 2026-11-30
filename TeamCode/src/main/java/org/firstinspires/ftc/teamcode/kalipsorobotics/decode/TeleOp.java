@@ -612,11 +612,6 @@ public class TeleOp extends KOpMode {
         }
     }
 
-    /**
-     * True if vision last saw the CELL on the robot's end of the Hive down (SharedData.getTargetPoint picks that end).
-     * ponytail: trusts the last sighting (a TIP seen from anywhere updates it); a TIP nobody saw leaves it stale until
-     * the camera sees a CELL again. Telemetry shows the age; add a freshness limit if that bites.
-     */
     /** Age is +Infinity until a camera has reported the up Cell (never, while USE_LIMELIGHT is false). */
     private String upCellText() {
         double ageMs = SharedData.getHiveUpCellAgeMs();
@@ -624,10 +619,9 @@ public class TeleOp extends KOpMode {
         return String.format("%s (%.1fs ago)%s", SharedData.getHiveUpCell(), ageMs / 1000, isOurCellDown() ? " -> LB PASSES" : "");
     }
 
+    /** Doubt = shoot: only a confirmed, fresh camera answer passes (SharedData.isCellConfirmedDown). */
     private boolean isOurCellDown() {
-        HiveTagLocalizer.Cell up = SharedData.getHiveUpCell();
-        HiveTagLocalizer.Cell ours = hiveTarget == TARGET_POINT_1 ? HiveTagLocalizer.Cell.A : HiveTagLocalizer.Cell.B;
-        return up != null && up != ours;
+        return SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveTagLocalizer.Cell.A : HiveTagLocalizer.Cell.B);
     }
 
     /** Weak fixed RPS/hood shot under the Hive to the far half (FieldConfig.passTarget). */
@@ -637,7 +631,7 @@ public class TeleOp extends KOpMode {
         if (toggleTurretAlign) {
             turnOnTurret();
         }
-        passAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
+        passAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp, PASS_RPS, PASS_HOOD);
         intakeController.clearFull(); // the pass empties the robot
         passAction.setName("Pass_" + shootCount);
         setLastShooterAction(passAction);

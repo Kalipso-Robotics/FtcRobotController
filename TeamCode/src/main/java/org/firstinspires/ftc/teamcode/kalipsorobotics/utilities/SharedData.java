@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.VisionRecognition;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySensorCombinations;
@@ -207,8 +208,10 @@ public class SharedData {
     private static volatile boolean hiveTipping = false;
     private static volatile long hiveReadingNanos = 0; // the camera last gave a real answer (SEEN or NO_TAGS), 0 = never
     private static volatile long hiveFrameNanos = 0;   // the camera last delivered a new frame, tags or not, 0 = never
+    private static volatile long hiveUpCellSinceNanos = 0; // hiveUpCell last changed value, 0 = never set
 
     public static void setHiveUpCell(HiveTagLocalizer.Cell cell, HiveUpCellSource source) {
+        if (cell != hiveUpCell) hiveUpCellSinceNanos = System.nanoTime();
         hiveUpCell = cell;
         hiveUpCellSource = source;
     }
@@ -261,7 +264,23 @@ public class SharedData {
         hiveTipping = false;
         hiveReadingNanos = 0;
         hiveFrameNanos = 0;
+        hiveUpCellSinceNanos = 0;
         stopHiveLook();
+    }
+
+    /**
+     * True only when the camera is sure this Cell is down, so one bad frame can never turn a shot into a pass: the other
+     * Cell is up from a real camera answer (SEEN, or NO_TAGS during a look; an ASSUMED start or a TIP alone don't count),
+     * that answer has held without a break for AprilTagConfig.HIVE_DOWN_CONFIRM_MS, and the camera repeated it within
+     * HIVE_STATE_MAX_AGE_MS. Anything less = not down = shoot. getHiveUpCell() itself is unchanged: still vision's best answer.
+     */
+    public static boolean isCellConfirmedDown(HiveTagLocalizer.Cell cell) {
+        HiveTagLocalizer.Cell up = hiveUpCell;
+        HiveUpCellSource source = hiveUpCellSource;
+        if (up == null || up == cell) return false;
+        if (source != HiveUpCellSource.SEEN && source != HiveUpCellSource.NO_TAGS) return false;
+        double heldMs = (System.nanoTime() - hiveUpCellSinceNanos) / 1e6;
+        return heldMs >= AprilTagConfig.HIVE_DOWN_CONFIRM_MS && getHiveUpCellAgeMs() <= AprilTagConfig.HIVE_STATE_MAX_AGE_MS;
     }
 
     /** Forget the goal state and start from an assumption (e.g. Cell A up: the partner has not tipped yet). */
