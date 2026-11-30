@@ -70,7 +70,7 @@ public class IntakeConfig {
     // Robot-frame forward speed beyond which the intake side switches; inside +/- this keeps the last side.
     public static double SIDE_SWITCH_VX_MM_PER_S = 200; // TODO-measure: was 100 (~4 in/s), bumps into balls flipped it
     // vx must stay past SIDE_SWITCH_VX_MM_PER_S this long before the side switches (debounces bumps / bounces).
-    public static double SIDE_SWITCH_CONFIRM_MS = 250; // TODO-measure: raise if bumps still flip it, lower if real reversals feel laggy
+    public static double SIDE_SWITCH_CONFIRM_MS = 150; // TODO-measure: raise if bumps still flip it, lower if real reversals feel laggy
 
     // Full detection without beam breaks (IntakeFullDetector), same rule as DECODE's RunIntake: the running side is
     // full when its filtered current is >= STALL_CURRENT_MA AND its RPS is <= STALL_RPS, held for STALL_CONFIRM_MS.

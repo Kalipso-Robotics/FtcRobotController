@@ -76,8 +76,8 @@ public class ShooterInterpolationConfig {
             // 1659-1760 at 40.3-40.5 @ 0.2757-0.2802: every marked miss HIGH (14 H, 0 S). Replaces 1702 / 40.5 / 0.2785.
             1705, 41.1 + adjustShooterRPS, 0.2579, FEED_RPS,
             1802, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
-            1911, 40.6 + adjustShooterRPS, 0.2530, FEED_RPS,
+            1911, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
 //            1862, 39 + adjustShooterRPS, 0.285, FEED_RPS
-            2251, 39 + adjustShooterRPS, 0.285, FEED_RPS
+            2251, 40.6 + adjustShooterRPS, 0.285, FEED_RPS
     };
 }
