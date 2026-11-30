@@ -57,7 +57,7 @@ public class ShooterInterpolationConfig {
             // so kept small). 1540+ untouched so far-corner shots stay as before.
             // 2026-11-28 01:39 session: 45/80, most misses "a little high" -> 993 -0.001, 1218-1702 -0.0015.
             // 2251 untouched (far corner, not shot this session).
-            993,  38 + adjustShooterRPS, 0.302, FEED_RPS,
+            998,  37.6 + adjustShooterRPS, 0.3428, FEED_RPS,
             // 2026-11-28 01:05 ShotLog (~10.3 V loaded; shots under 9.5 V ignored). Old 1250 (0.305) / 1400 (0.295)
             // rows read ~0.008-0.013 high. 1218: 0.2955-0.2975 made 3,2,3,2,2. 1340: 0.2855-0.2866 made 20/24.
             // 1394 (target B): 0.2819 made 4,2,4; 0.2814+ above missed.
@@ -65,15 +65,18 @@ public class ShooterInterpolationConfig {
             // ~-0.003 hood: 1205 @ 38.73-38.83 / 0.2905-0.2915 made 4,4,3,3,3; 1264 @ 0.2858 made 4,3 (0.2884-0.2894
             // ~2.5 avg); 1280 @ 0.2865 made 3,3,3; 1523 @ 39.2-39.3 / 0.2849-0.2859 made 4,3,3,3,3 (was 1540 / 0.2885).
             // 1826 not used: aim trim was capped at 254 mm there, so the misses are aim, not RPS / hood.
-            1205, 38.75 + adjustShooterRPS, 0.2905, FEED_RPS,
-            1270, 39.0 + adjustShooterRPS, 0.2862, FEED_RPS,
+            1101, 37.1 + adjustShooterRPS, 0.3178, FEED_RPS,
+            1204, 36.6 + adjustShooterRPS, 0.3278, FEED_RPS,
+            1277, 38.1 + adjustShooterRPS, 0.2829, FEED_RPS,
             // 2026-11-29 11:50 session (high/short marked). 1328: 39.45 @ 0.280-0.285 mostly SHORT (14 of 22 shots);
             // 38.65-38.95 @ 0.2906-0.2917 balanced (H 4 / S 4 of 25, avg 2.8 made). Was 1340 / 39.3 / 0.2825.
-            1328, 38.8 + adjustShooterRPS, 0.2911, FEED_RPS,
-            1394, 39.48 + adjustShooterRPS, 0.279, FEED_RPS,
-            1523, 39.25 + adjustShooterRPS, 0.2855, FEED_RPS,
+            1326, 38.1 + adjustShooterRPS, 0.2829, FEED_RPS,
+            1390, 38.6 + adjustShooterRPS, 0.2729, FEED_RPS,
+            1527, 40.1 + adjustShooterRPS, 0.2579, FEED_RPS,
             // 1659-1760 at 40.3-40.5 @ 0.2757-0.2802: every marked miss HIGH (14 H, 0 S). Replaces 1702 / 40.5 / 0.2785.
-            1760, 40.4 + adjustShooterRPS, 0.2755, FEED_RPS,
+            1705, 41.1 + adjustShooterRPS, 0.2579, FEED_RPS,
+            1802, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
+            1911, 40.6 + adjustShooterRPS, 0.2530, FEED_RPS,
 //            1862, 39 + adjustShooterRPS, 0.285, FEED_RPS
             2251, 39 + adjustShooterRPS, 0.285, FEED_RPS
     };

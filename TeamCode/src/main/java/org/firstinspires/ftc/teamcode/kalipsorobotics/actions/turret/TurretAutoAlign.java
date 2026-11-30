@@ -19,8 +19,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  * Points the turret at a field point on every update. Used by auto and TeleOp.
  * Target: a fixed point (constructor or setTargetPoint), or null = SharedData.getTargetPoint() (the Hive Cell on
  * the robot's end of the Hive). RUN_USING_ODOMETRY aims; STOP leaves the turret where it is and counts as aligned.
- * A Hive Cell target is aimed at its bearing-interpolated aim point (hiveAimPoint, ShooterConfig AIM_OFFSET_*); SOTM turns
- * by the same angle. getTargetPoint() stays the Cell center, so Cell checks and distance / RPS are unchanged.
  */
 public class TurretAutoAlign extends Action {
     public static final String TAG = "Shooting_TurretAlign";
@@ -114,16 +112,14 @@ public class TurretAutoAlign extends Action {
     private void alignToTarget() {
         Point target = getTargetPoint();
         Position pose = SharedData.peekOdometryWheelIMUPosition();
-        Point aim = hiveAimPoint(target, pose.toPoint());
-        targetAngleRad = calculateTargetAngleRad(aim, pose, TurretConfig.TURRET_OFFSET_DEG);
-        double correctionDeg = hiveAimCorrectionDeg(target, pose);
+        targetAngleRad = calculateTargetAngleRad(target, pose, TurretConfig.TURRET_OFFSET_DEG);
         SOTM.Solution sotm = SOTM.usableSolution();
-        // SOTM only solves for a Hive Cell (at its center); it turns by the same angle the aim point adds.
+        // SOTM only solves for a Hive Cell; any other target (a pass) keeps the static aim.
         boolean usedSotm = sotm != null && MathFunctions.distance(target, SOTMConfig.GOALS[sotm.goalIndex]) < 1;
         if (usedSotm) {
-            targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, TurretConfig.TURRET_OFFSET_DEG + correctionDeg);
+            targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, TurretConfig.TURRET_OFFSET_DEG);
         }
-        logAimTrace(target, pose, aim, correctionDeg, usedSotm);
+        logAimTrace(target, pose, usedSotm);
 
         // No encoder: the turret is where we last commanded it once its estimated travel is over.
         boolean wasMoving = turret.isMoving();
@@ -133,8 +129,8 @@ public class TurretAutoAlign extends Action {
         boolean wasWithinRange = isWithinRange;
         isWithinRange = !wasMoving && Math.abs(deltaAngleDeg) < Math.abs(toleranceDeg);
         if (isWithinRange != wasWithinRange) {
-            KLog.d(TAG, () -> String.format("event=%s targetDeg=%.1f deltaDeg=%.1f hiveCorrectionDeg=%.2f",
-                    isWithinRange ? "aligned" : "notAligned", Math.toDegrees(targetAngleRad), deltaAngleDeg, correctionDeg));
+            KLog.d(TAG, () -> String.format("event=%s targetDeg=%.1f deltaDeg=%.1f",
+                    isWithinRange ? "aligned" : "notAligned", Math.toDegrees(targetAngleRad), deltaAngleDeg));
         }
     }
 
@@ -145,9 +141,9 @@ public class TurretAutoAlign extends Action {
     /**
      * Every input of the aim, one line, so a bad aim can be recomputed by hand from logcat. Logged on a target or trim
      * change, or when the angle moves more than 0.5 deg (not every loop).
-     * turretDeg = wrap(fieldAimDeg - headingDeg + offsetDeg); fieldAimDeg = centerDeg + hiveCorrectionDeg.
+     * turretDeg = wrap(centerDeg - headingDeg + offsetDeg).
      */
-    private void logAimTrace(Point target, Position pose, Point aim, double correctionDeg, boolean usedSotm) {
+    private void logAimTrace(Point target, Position pose, boolean usedSotm) {
         double deg = Math.toDegrees(targetAngleRad);
         double offsetDeg = TurretConfig.TURRET_OFFSET_DEG;
         boolean changed = target != lastTraceTarget || offsetDeg != lastTraceOffsetDeg
@@ -162,50 +158,19 @@ public class TurretAutoAlign extends Action {
                     : MathFunctions.distance(target, ShooterConfig.TARGET_POINT_2) < 1e-6 ? "B" : "other";
             double centerDeg = Math.toDegrees(Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX()));
             return String.format("event=aimTrace cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f"
-                            + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f aimX=%.1f aimY=%.1f centerDeg=%.2f hiveCorrectionDeg=%.2f"
+                            + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f centerDeg=%.2f"
                             + " offsetDeg=%.1f sotm=%b turretDeg=%.2f servoPos=%.4f clamped=%b",
                     cell, target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
-                    pivot.getX(), pivot.getY(), hiveBearingDeg(target, pose.toPoint()), aim.getX(), aim.getY(),
-                    centerDeg, correctionDeg, offsetDeg, usedSotm, deg,
+                    pivot.getX(), pivot.getY(), hiveBearingDeg(target, pose.toPoint()),
+                    centerDeg, offsetDeg, usedSotm, deg,
                     Turret.servoPosFromTurretDeg(Turret.clampTurretDeg(deg)), Turret.clampTurretDeg(deg) != deg);
         });
-    }
-
-    /**
-     * The field point to aim at for a Hive Cell target (exactly TARGET_POINT_1 / _2, copies included): the Cell plus
-     * ShooterConfig AIM_OFFSET_*, interpolated by the robot's bearing from that Cell (hiveBearingDeg), center offset to
-     * near or far corner offset, held past the corner. Any other target (a pass) is returned unchanged.
-     * robot = robot center, alliance frame.
-     */
-    public static Point hiveAimPoint(Point target, Point robot) {
-        if (MathFunctions.distance(target, ShooterConfig.TARGET_POINT_1) >= 1e-6
-                && MathFunctions.distance(target, ShooterConfig.TARGET_POINT_2) >= 1e-6) return target;
-        Point offset = interpolateByBearing(hiveBearingDeg(target, robot),
-                ShooterConfig.AIM_OFFSET_NEAR_CORNER, ShooterConfig.AIM_OFFSET_CENTER, ShooterConfig.AIM_OFFSET_FAR_CORNER);
-        return new Point(target.getX() + offset.getX(), target.getY() + offset.getY());
-    }
-
-    /** Turret degrees from aiming at the Cell center to aiming at its hiveAimPoint, seen from the turret pivot. */
-    public static double hiveAimCorrectionDeg(Point target, Position pose) {
-        Point pivot = Turret.launcherPoint(pose);
-        Point aim = hiveAimPoint(target, pose.toPoint());
-        double toAim = Math.atan2(aim.getY() - pivot.getY(), aim.getX() - pivot.getX());
-        double toCenter = Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX());
-        return Math.toDegrees(MathFunctions.angleWrapRad(toAim - toCenter));
     }
 
     /** Robot's angle off the Cell's outward centerline, degrees: 0 = straight out, - = near (low-x) side, + = far side. */
     public static double hiveBearingDeg(Point cell, Point robot) {
         int faceSign = cell.getY() >= FieldConfig.FIELD_MM / 2 ? 1 : -1; // Cell A opens toward +y, B toward -y
         return Math.toDegrees(Math.atan2(robot.getX() - cell.getX(), (robot.getY() - cell.getY()) * faceSign));
-    }
-
-    /** center at bearing 0, linear to near / far at the corner bearings, held past them. */
-    static Point interpolateByBearing(double bearingDeg, Point near, Point center, Point far) {
-        boolean nearSide = bearingDeg <= 0;
-        double t = MathFunctions.clamp(bearingDeg / (nearSide ? ShooterConfig.NEAR_CORNER_BEARING_DEG : ShooterConfig.FAR_CORNER_BEARING_DEG), 0, 1);
-        Point corner = nearSide ? near : far;
-        return new Point(center.getX() + t * (corner.getX() - center.getX()), center.getY() + t * (corner.getY() - center.getY()));
     }
 
     /** Aims from the turret pivot (where the ball leaves), same as SOTM, not the robot center. */

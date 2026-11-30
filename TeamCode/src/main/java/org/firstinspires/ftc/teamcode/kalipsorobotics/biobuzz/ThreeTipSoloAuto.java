@@ -130,7 +130,7 @@ public class ThreeTipSoloAuto extends KOpMode {
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
 //        trip0Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A
-        trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_2.getX(), ShooterConfig.TARGET_POINT_2.getY())); // Cell A
+        trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_1.getX(), ShooterConfig.TARGET_POINT_1.getY())); // Cell A
         trip0Shoot.setDependentActions(delayBeforeStart);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         redThreeTipSoloAuto.addAction(trip0Shoot);
