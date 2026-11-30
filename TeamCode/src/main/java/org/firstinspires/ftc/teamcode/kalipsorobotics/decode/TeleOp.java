@@ -225,6 +225,13 @@ public class TeleOp extends KOpMode {
             toggleWallSquarePressed = kGamePad1.isButtonBFirstPressed() && !kGamePad1.isStartButtonPressed();
             stopShooterPressed = kGamePad1.isLeftTriggerFirstPressed();
             flowerDownToggle = kGamePad1.isToggleDpadDown();
+            // Driver marks a bad shot; grep logcat for KLog_BadShot when reviewing shooter tuning.
+            if (kGamePad1.isDpadUpFirstPressed()) {
+                KLog.d("BadShot", () -> String.format(java.util.Locale.US,
+                        "BAD SHOT at %s (match time %.2fs) shot#=%d",
+                        new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()),
+                        getRuntime(), shootCount));
+            }
 
             //============Driver 2============
             boolean kGamepad2IsDpadUpFirstPressed = kGamePad2.isDpadUpFirstPressed();
