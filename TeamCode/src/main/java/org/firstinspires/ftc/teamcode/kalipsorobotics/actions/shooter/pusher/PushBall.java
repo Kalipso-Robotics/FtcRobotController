@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterILC;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
@@ -39,6 +40,7 @@ public class PushBall extends KActionSet {
     private final RunIntakeTime feedA;
     private final RunIntakeTime feedB;
     private final CloseStopper closeStopper;
+    private boolean feedMarked = false;
     public PushBall(Stopper stopper, Intake intake) {
         this(stopper, intake, null);
     }
@@ -129,6 +131,12 @@ public class PushBall extends KActionSet {
             if (preFeedB) {
                 sideB.run(feedPower);
             }
+        }
+        // ILC time zero = the stopper open command. Balls can reach the flywheel during the STOPPER_OPEN_MS wait,
+        // so marking any later would leave the learned profile no time to boost ahead of the dip.
+        if (!feedMarked && preFeed.getIsDone()) {
+            feedMarked = true;
+            ShooterILC.markFeed();
         }
         if (KLog.isDebug()) {
             KLog.d(TAG, () -> String.format("name=%s preFeedDone=%s openStopperDone=%s stopperOpenDone=%s feedADone=%s feedBDone=%s closeStopperDone=%s",

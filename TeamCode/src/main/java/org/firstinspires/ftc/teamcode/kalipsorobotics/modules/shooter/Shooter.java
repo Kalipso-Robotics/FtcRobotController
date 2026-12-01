@@ -37,6 +37,8 @@ public class Shooter {
 
     private final KServo hood;
 
+    private final ShooterILC ilc;
+
 
     private final IShooterPredictor predictor;
 
@@ -61,6 +63,7 @@ public class Shooter {
         this.targetRPS = 0;
 
         predictor = new ShooterInterpolationDataLookup();
+        ilc = ShooterILC.load(opModeUtilities);
     }
 
     public double getHoodPosition() {
@@ -156,7 +159,9 @@ public class Shooter {
     public void goToRPS(double targetRPS) {
         this.targetRPS = clampRPS(targetRPS);
         SharedData.refreshVoltage(opModeUtilities.getHardwareMap()); // autos never call KOpMode.updateActions
-        currentRPS = shooterMotor.goToRPS(this.targetRPS);
+        double kf = shooterMotor.getPIDFController().getKf();
+        currentRPS = shooterMotor.goToRPS(this.targetRPS, ilc.correction(this.targetRPS, kf));
+        ilc.record(this.targetRPS, currentRPS, shooterMotor.getLastRawPower(), shooterMotor.getLastPower(), SharedData.getVoltage());
         if (KLog.isDebug()) {
             KLog.d(TAG, () -> "event=goToRps targetRps=" + this.targetRPS + " currentRps=" + currentRPS);
         }
@@ -237,6 +242,10 @@ public class Shooter {
 
     public static double pixelToMM(double pixel) {
         return pixel / MM_TO_PIXEL_RATIO;
+    }
+
+    public ShooterILC getILC() {
+        return ilc;
     }
 
     public void setTargetRPS(double targetRPS) {

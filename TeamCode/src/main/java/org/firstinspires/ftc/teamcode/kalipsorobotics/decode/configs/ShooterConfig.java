@@ -70,4 +70,12 @@ public class ShooterConfig {
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
     // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kf after.
     public static double VOLTAGE_COMP_EXPONENT = 1; // TODO-measure
+
+    // Ball-dip iterative learning (modules/shooter/ShooterILC). Both off = shooter exactly as before.
+    /** Add the learned per-volley power profile (OdometryLog/ilc_profile.csv) after each PushBall feed. */
+    public static boolean ILC_PLAYBACK = false;
+    /** Log every flywheel loop to RobotLogs/ShooterILC_<date>.csv for pythonScripts/shooter_ilc.py. */
+    public static boolean ILC_LOG = false;
+    /** Cap on the learned extra power, either sign. */
+    public static double ILC_MAX_POWER = 0.15;
 }
