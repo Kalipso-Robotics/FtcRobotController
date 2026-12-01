@@ -20,6 +20,7 @@ public class DriveDirectionIntakeController implements IntakeController {
     private IntakeSide selected = IntakeSide.FRONT; // A is the default
     private boolean wasFull = false;
     private long switchSinceMs = -1; // when vx first crossed toward the other side; -1 = not crossing
+    private IntakeSide forcedSide = null; // non-null: run this side whatever the drive direction (TeleOp flower mode)
 
     public DriveDirectionIntakeController(Intake intake) {
         this(intake, new IntakeFullDetector());
@@ -62,7 +63,14 @@ public class DriveDirectionIntakeController implements IntakeController {
             Velocity v = SharedData.peekOdometryWheelIMUVelocity();
             double theta = SharedData.peekOdometryWheelIMUPosition().getTheta();
             double vx = (v.getX() * Math.cos(theta) + v.getY() * Math.sin(theta)) * 1000;
-            IntakeSide next = pickSide(vx, selected, IntakeConfig.SIDE_SWITCH_VX_MM_PER_S);
+            if (forcedSide != null && selected != forcedSide) {
+                IntakeSide from = selected;
+                IntakeSide to = forcedSide;
+                selected = forcedSide;
+                KLog.d(TAG, () -> "event=switch from=" + from + " to=" + to + " reason=forced");
+            }
+            IntakeSide next = forcedSide != null ? forcedSide
+                    : pickSide(vx, selected, IntakeConfig.SIDE_SWITCH_VX_MM_PER_S);
             // Debounce: vx must stay past the threshold for SIDE_SWITCH_CONFIRM_MS, so a bump or bounce
             // (driving into balls / a wall) doesn't flip the side.
             if (next == selected) {
@@ -107,6 +115,17 @@ public class DriveDirectionIntakeController implements IntakeController {
     @Override
     public boolean isFull() {
         return fullDetector.isFull();
+    }
+
+    @Override
+    public void setForcedSide(IntakeSide side) {
+        // TeleOp calls this every loop: only touch state on a change, or the debounce timer never completes.
+        if (side == forcedSide) {
+            return;
+        }
+        KLog.d(TAG, () -> "event=forcedSide value=" + side);
+        forcedSide = side;
+        switchSinceMs = -1;
     }
 
     @Override

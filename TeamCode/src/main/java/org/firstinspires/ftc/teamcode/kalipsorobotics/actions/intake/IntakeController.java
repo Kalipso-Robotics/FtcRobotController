@@ -15,4 +15,7 @@ public interface IntakeController {
 
     /** The side currently chosen to intake, for telemetry and logs. */
     IntakeSide getSelectedSide();
+
+    /** Pins the intake to one side regardless of drive direction (null = back to the normal policy). */
+    void setForcedSide(IntakeSide side);
 }

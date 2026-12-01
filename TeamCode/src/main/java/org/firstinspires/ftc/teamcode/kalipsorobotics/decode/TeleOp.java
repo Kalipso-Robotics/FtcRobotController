@@ -480,7 +480,8 @@ public class TeleOp extends KOpMode {
             }
             return;
         }
-        // PRIORITY 3: drive-direction intake policy
+        // PRIORITY 3: flower down (GP1 dpad down toggle) pins the flower side (B); otherwise the drive-direction intake policy
+        intakeController.setForcedSide(flowerDownToggle ? ModuleConfig.FLOWER_SIDE : null);
         intakeController.update();
     }
 
