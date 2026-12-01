@@ -71,8 +71,8 @@ public class ShooterInterpolationConfig {
             // 2026-11-29 11:50 session (high/short marked). 1328: 39.45 @ 0.280-0.285 mostly SHORT (14 of 22 shots);
             // 38.65-38.95 @ 0.2906-0.2917 balanced (H 4 / S 4 of 25, avg 2.8 made). Was 1340 / 39.3 / 0.2825.
             1326, 38.1 + adjustShooterRPS, 0.2829, FEED_RPS,
-            1390, 38.6 + adjustShooterRPS, 0.2729, FEED_RPS,
-            1527, 40.1 + adjustShooterRPS, 0.2579, FEED_RPS,
+            1390, 38.6 + adjustShooterRPS, 0.28, FEED_RPS,
+            1527, 40.1 + adjustShooterRPS, 0.265, FEED_RPS,
             // 1659-1760 at 40.3-40.5 @ 0.2757-0.2802: every marked miss HIGH (14 H, 0 S). Replaces 1702 / 40.5 / 0.2785.
             1705, 41.1 + adjustShooterRPS, 0.2579, FEED_RPS,
             1802, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
