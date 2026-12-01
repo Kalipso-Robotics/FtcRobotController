@@ -381,7 +381,6 @@ public class TwoTipSoloAuto extends KOpMode {
         IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
         forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         forcePark.setName("forcePark");
-        forcePark.addPosition(800, 965, 180);
         forcePark.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
         forcePark.setFinalSearchRadiusMM(50);
         forcePark.setFinalAngleLockingThresholdDeg(5);
