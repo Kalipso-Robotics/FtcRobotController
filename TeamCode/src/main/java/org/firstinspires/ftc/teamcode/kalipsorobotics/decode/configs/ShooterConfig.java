@@ -15,27 +15,10 @@ public class ShooterConfig {
     // Hive Cell aim points (raised Cell, mid-height of the opening; z 1512.2). Official BIOBUZZ CAD, 2026-11-26.
     // SharedData.getTargetPoint() picks one by robot y. (Was x 1485 from an on-field tune on 2026-11-25.)
     // Pivot is 323.6 mm toward red from the field center; raised aim point is 400.7 mm along y from the pivot.
-    public static final Point TARGET_POINT_1 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 + 400.7); // Cell A (high y)
-    public static final Point TARGET_POINT_2 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 400.7); // Cell B (low y)
+    public static final Point TARGET_POINT_1 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 + 350); // Cell A (high y)
+    public static final Point TARGET_POINT_2 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 350); // Cell B (low y)
     /** Old DECODE goal, fixed. Only the decode/ OpModes use it; BioBuzz aims at SharedData.getTargetPoint(). */
     public static final Point TARGET_POINT = TARGET_POINT_1;
-
-    // ---- Hive Cell aim points (TurretAutoAlign.hiveAimPoint) ----
-    // The turret aims at a field point next to the Cell center, not the center itself. The same three offsets serve both
-    // Cells (field mm, added to whichever Cell is targeted), one per robot position, interpolated by "bearing" = the
-    // robot's angle off that Cell's outward centerline: 0 = straight out of the opening, - = toward the NEAR corner (low x,
-    // ~1.5 m from the Cell), + = toward the FAR corner (high x, ~2.1 m). Linear from AIM_OFFSET_CENTER at bearing 0 to
-    // AIM_OFFSET_NEAR_CORNER at NEAR_CORNER_BEARING_DEG or AIM_OFFSET_FAR_CORNER at FAR_CORNER_BEARING_DEG, held past the
-    // corner. Near and far are separate because the corners aren't mirror images.
-    // Aim only: shot distance / LUT and SOTM's solve use the Cell center; SOTM turns by the same angle the point adds.
-    public static final double NEAR_CORNER_BEARING_DEG = -44.7;
-    public static final double FAR_CORNER_BEARING_DEG = 56.6;
-    // 2026-11-29 collector sessions (11:20 + 11:50 Cell A by made count, 12:42 Cell B by eye), one least-squares fit over
-    // both Cells (18 spots): sideways error 55 mm rms, was ~190 mm aiming at the center. All three sit at lower x: the
-    // Hive on our practice field, or odometry x, is off from the map. Tape-measure it before trusting these at an event.
-    public static final Point AIM_OFFSET_NEAR_CORNER = new Point(-180, 0);
-    public static final Point AIM_OFFSET_CENTER = new Point(-110, 0);
-    public static final Point AIM_OFFSET_FAR_CORNER = new Point(-65, 0);
 
     /** A Cell's aim point: TARGET_POINT_1 for Cell A, TARGET_POINT_2 for Cell B. */
     public static Point targetPoint(HiveTagLocalizer.Cell cell) {

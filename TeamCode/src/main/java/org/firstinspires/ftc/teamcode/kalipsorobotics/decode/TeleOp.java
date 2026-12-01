@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Shoo
 
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.AutoToBallsPathingAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
@@ -12,6 +13,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveCo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeReverse;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerLower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerRaise;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.DriveDirectionIntakeController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
@@ -25,7 +28,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
@@ -74,7 +76,6 @@ public class TeleOp extends KOpMode {
     KServoAutoAction closeStopper = null;
 
     IntakeController intakeController = null;
-    private static final double FLOWER_STICK_DEADBAND = 0.05;
     IntakeStop intakeStop = null;
     IntakeReverse intakeReverse = null;
 
@@ -90,7 +91,7 @@ public class TeleOp extends KOpMode {
     private boolean shootAllActionPressed = false;
     private boolean intakeStopPressed = false;
     private boolean intakeReversePressed = false;
-    private double flowerStick = 0;
+    private boolean flowerDownToggle = false; // GP1 dpad down toggles: true = flower down
     private boolean stopShooterPressed = false;
     private boolean zeroLimelightPressed = false;
     private boolean zeroCornerPressed = false;
@@ -223,6 +224,14 @@ public class TeleOp extends KOpMode {
             // Not with Start: Start+B pairs a controller.
             toggleWallSquarePressed = kGamePad1.isButtonBFirstPressed() && !kGamePad1.isStartButtonPressed();
             stopShooterPressed = kGamePad1.isLeftTriggerFirstPressed();
+            flowerDownToggle = kGamePad1.isToggleDpadDown();
+            // Driver marks a bad shot; grep logcat for KLog_BadShot when reviewing shooter tuning.
+            if (kGamePad1.isDpadUpFirstPressed()) {
+                KLog.d("BadShot", () -> String.format(java.util.Locale.US,
+                        "BAD SHOT at %s (match time %.2fs) shot#=%d",
+                        new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()),
+                        getRuntime(), shootCount));
+            }
 
             //============Driver 2============
             boolean kGamepad2IsDpadUpFirstPressed = kGamePad2.isDpadUpFirstPressed();
@@ -249,7 +258,6 @@ public class TeleOp extends KOpMode {
             intakeStopPressed = kGamePad2.isRightTriggerPressed();
             intakeReversePressed = kGamePad2.isRightBumperPressed() && !kGamePad2.isLeftBumperPressed();
 
-            flowerStick = -gamepad2.left_stick_y; // up on the stick = positive = flower down
             releaseStopperPressed = kGamePad2.isYPressed();
 
             toggleTurretAlign = !kGamePad2.isToggleX();
@@ -477,20 +485,16 @@ public class TeleOp extends KOpMode {
     }
 
     /**
-     * GP2 left stick moves the flower servo: up on the stick = down position (same direction as the old CR power,
-     * FLOWER_DOWN_POWER was +1), down on the stick = up position. Centered = the servo holds where it is.
-     * Interlock: the arm only goes down while its intake side is down.
+     * GP1 dpad down toggles the flower down (FlowerLower) and back up (FlowerRaise).
+     * FlowerLower keeps the interlock: it does not lower the flower while the intake side is up.
      */
     private void handleFlower() {
         if (isPending(flowerAssist)) {
-            return; // the assist owns the arm
+            kGamePad1.setToggleDpadDown(false); // the assist owns the arm, and raises it when it ends
+            return;
         }
-        FlowerMech flowerMech = intake.getFlower();
-        if (flowerStick > FLOWER_STICK_DEADBAND && intake.getModule(ModuleConfig.FLOWER_SIDE).isDown()) {
-            flowerMech.getServo().setTargetPosition(FlowerMech.DOWN_POS);
-        } else if (flowerStick < -FLOWER_STICK_DEADBAND) {
-            flowerMech.getServo().setTargetPosition(FlowerMech.UP_POS);
-        }
+        Action flowerAction = flowerDownToggle ? new FlowerLower(intake) : new FlowerRaise(intake);
+        flowerAction.updateCheckDone();
     }
 
     /**
