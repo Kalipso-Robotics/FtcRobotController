@@ -242,6 +242,7 @@ public class TwoTipSoloAuto extends KOpMode {
         trip2GoToShoot.setName("trip2GoToShoot");
         trip2GoToShoot.addPosition(448, 1635, 90);
         trip2GoToShoot.addPosition(787, 500,90);
+        trip2GoToShoot.addPosition(787, 279, 90 );
         trip2GoToShoot.setDependentActions(trip2FlowerIntake);
         trip2GoToShoot.setFinalAngleLockingThresholdDeg(5);
         trip2GoToShoot.setFinalSearchRadiusMM(50);
