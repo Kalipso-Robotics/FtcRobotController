@@ -21,6 +21,12 @@ public class DriveDirectionIntakeController implements IntakeController {
     private boolean wasFull = false;
     private long switchSinceMs = -1; // when vx first crossed toward the other side; -1 = not crossing
     private IntakeSide forcedSide = null; // non-null: run this side whatever the drive direction (TeleOp flower mode)
+    private boolean runIdleSide = false; // true (TeleOp): the raised side runs too, so both intakes always spin
+
+    /** TeleOp turns this on: both intakes run, whichever side is down. Auto leaves it off. */
+    public void setRunIdleSide(boolean runIdleSide) {
+        this.runIdleSide = runIdleSide;
+    }
 
     public DriveDirectionIntakeController(Intake intake) {
         this(intake, new IntakeFullDetector());
@@ -88,8 +94,12 @@ public class DriveDirectionIntakeController implements IntakeController {
             }
             for (IntakeSide s : IntakeSide.values()) {
                 if (s != selected) {
-                    intake.getModule(s).stop();
                     intake.getModule(s).raise(); // the one line to change if the idle side should stay down
+                    if (runIdleSide) {
+                        intake.getModule(s).run(IntakeConfig.intakePower); // TeleOp: the raised side spins too
+                    } else {
+                        intake.getModule(s).stop();
+                    }
                 }
             }
             IntakeModule running = intake.getModule(selected);

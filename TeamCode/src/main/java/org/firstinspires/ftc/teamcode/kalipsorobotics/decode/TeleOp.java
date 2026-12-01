@@ -132,7 +132,9 @@ public class TeleOp extends KOpMode {
         driveTrain = DriveTrain.getInstance(opModeUtilities);
         turret = Turret.getInstance(opModeUtilities);
         intake = new Intake(opModeUtilities);
-        intakeController = new DriveDirectionIntakeController(intake);
+        DriveDirectionIntakeController driveDirIntake = new DriveDirectionIntakeController(intake);
+        driveDirIntake.setRunIdleSide(true); // TeleOp only: both intakes run whichever side is down
+        intakeController = driveDirIntake;
         AutoToBallsPathingAction.checkFlowerClearance();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
