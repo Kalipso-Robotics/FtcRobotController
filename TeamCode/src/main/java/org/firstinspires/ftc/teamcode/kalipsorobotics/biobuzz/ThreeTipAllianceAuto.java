@@ -56,7 +56,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
     TurretAutoAlign turretAutoAlign;
 
     public static final Position ROBOT_START_POS = new Position(803.28, 3416, Math.toRadians(0)); // same start as TwoTipSoloAuto; theta is RADIANS
-    final Point PARK_POINT = new Point(370, 1260);
+    final Point PARK_POINT = new Point(348, 1260);
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
 
     final double AUTO_LENGTH_MS = 30000;
@@ -124,6 +124,11 @@ public class ThreeTipAllianceAuto extends KOpMode {
         trip0Shoot.setDependentActions(delayBeforeStart);
         threeTipAllianceAuto.addAction(trip0Shoot);
 
+
+
+        // Intake starts after the shot (the shot runs the intake itself) and runs until trip0StopIntake.
+
+
         IntakeModuleLower intakeModuleLowerFront = new IntakeModuleLower(intake.getModule(IntakeSide.FRONT));
         intakeModuleLowerFront.setName("intakeModuleLowerFront");
         intakeModuleLowerFront.setDependentActions(delayBeforeStart);
@@ -134,7 +139,6 @@ public class ThreeTipAllianceAuto extends KOpMode {
         intakeModuleLowerBack.setDependentActions(delayBeforeStart);
         threeTipAllianceAuto.addAction(intakeModuleLowerBack);
 
-        // Intake starts after the shot (the shot runs the intake itself) and runs until trip0StopIntake.
         IntakeFullAction trip0Intake = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
         trip0Intake.setName("trip0Intake");
         trip0Intake.setDependentActions(trip0Shoot, intakeModuleLowerFront);
@@ -147,10 +151,21 @@ public class ThreeTipAllianceAuto extends KOpMode {
         trip0GoToGarden.setDependentActions(trip0Shoot);
         threeTipAllianceAuto.addAction(trip0GoToGarden);
 
+
+        KServoAutoAction trip1FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        trip1FlowerLower.setName("trip1FlowerLower");
+        trip1FlowerLower.setDependentActions(trip0Shoot);
+        threeTipAllianceAuto.addAction(trip1FlowerLower);
+
+        FullFlowerAction trip1GoToFlower = new FullFlowerAction(stopper, intake, FLOWER_INTAKE_MS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
+        trip1GoToFlower.setName("trip1GoToFlower");
+        trip1GoToFlower.setDependentActions(trip0Shoot, trip1FlowerLower);
+        threeTipAllianceAuto.addAction(trip1GoToFlower);
+
         // Keeps intaking at the garden while the partner tips the Hive.
         WaitAction trip0WaitForPartnerTip = new WaitAction(WAIT_FOR_PARTNER_TIP_MS);
         trip0WaitForPartnerTip.setName("trip0WaitForPartnerTip");
-        trip0WaitForPartnerTip.setDependentActions(trip0GoToGarden);
+        trip0WaitForPartnerTip.setDependentActions(trip1GoToFlower);
         threeTipAllianceAuto.addAction(trip0WaitForPartnerTip);
 
         IntakeStop trip0StopIntake = new IntakeStop(trip0Intake);
@@ -165,26 +180,18 @@ public class ThreeTipAllianceAuto extends KOpMode {
         trip1GardenShoot.setDependentActions(trip0StopIntake);
         threeTipAllianceAuto.addAction(trip1GardenShoot);
 
-        KServoAutoAction trip1FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-        trip1FlowerLower.setName("flowerLowerTrip1");
-        trip1FlowerLower.setDependentActions(trip1GardenShoot);
-        threeTipAllianceAuto.addAction(trip1FlowerLower);
 
-        FullFlowerAction trip1GoToFlower = new FullFlowerAction(stopper, intake, FLOWER_INTAKE_MS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
-        trip1GoToFlower.setName("trip1GoToFlower");
-        trip1GoToFlower.setDependentActions(trip1GardenShoot,trip1FlowerLower);
-        threeTipAllianceAuto.addAction(trip1GoToFlower);
 
         KServoAutoAction trip1FlowerRaise = new KServoAutoAction(flowerMech.getServo(),FlowerMech.UP_POS);
         trip1FlowerRaise.setName("trip1FlowerRaise");
         trip1FlowerRaise.setDependentActions(trip1GoToFlower);
-        threeTipAllianceAuto.addAction(trip1GoToFlower);
+        threeTipAllianceAuto.addAction(trip1FlowerRaise);
 
         IPurePursuitAction trip1GoToShoot = new AdaptivePurePursuitAction(driveTrain);
         trip1GoToShoot.setName("trip1GoToShoot");
         trip1GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip1GoToShoot.addPosition(1037, 3393, 0);
-        trip1GoToShoot.setDependentActions(trip1GoToFlower);
+        trip1GoToShoot.setDependentActions(trip1GoToFlower, trip1FlowerRaise);
         threeTipAllianceAuto.addAction(trip1GoToShoot);
 
         ShootAllAction trip1FlowerShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
