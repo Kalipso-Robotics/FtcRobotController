@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
@@ -164,10 +165,19 @@ public class ThreeTipAllianceAuto extends KOpMode {
         trip1GardenShoot.setDependentActions(trip0StopIntake);
         threeTipAllianceAuto.addAction(trip1GardenShoot);
 
-        FullFlowerAction trip1GoToFlower = new FullFlowerAction(stopper, intake, FLOWER_INTAKE_MS, IntakeConfig.intakePower,
-                flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
+        KServoAutoAction trip1FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        trip1FlowerLower.setName("flowerLowerTrip1");
+        trip1FlowerLower.setDependentActions(trip1GardenShoot);
+        threeTipAllianceAuto.addAction(trip1FlowerLower);
+
+        FullFlowerAction trip1GoToFlower = new FullFlowerAction(stopper, intake, FLOWER_INTAKE_MS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
         trip1GoToFlower.setName("trip1GoToFlower");
-        trip1GoToFlower.setDependentActions(trip1GardenShoot);
+        trip1GoToFlower.setDependentActions(trip1GardenShoot,trip1FlowerLower);
+        threeTipAllianceAuto.addAction(trip1GoToFlower);
+
+        KServoAutoAction trip1FlowerRaise = new KServoAutoAction(flowerMech.getServo(),FlowerMech.UP_POS);
+        trip1FlowerRaise.setName("trip1FlowerRaise");
+        trip1FlowerRaise.setDependentActions(trip1GoToFlower);
         threeTipAllianceAuto.addAction(trip1GoToFlower);
 
         IPurePursuitAction trip1GoToShoot = new AdaptivePurePursuitAction(driveTrain);
