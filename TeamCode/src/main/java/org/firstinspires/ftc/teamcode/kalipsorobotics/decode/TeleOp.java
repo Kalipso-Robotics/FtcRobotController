@@ -115,6 +115,11 @@ public class TeleOp extends KOpMode {
 
     private Point hiveTarget = null; // the Hive Cell we aim at, see updateHiveTarget()
     private int shootCount = 0;
+    // Shot-miss logging (GP2 right stick): flick = how the last shot missed. See logShotMiss().
+    private boolean missStickLatched = false;
+    private String lastShotSnapshot = "none"; // aim/shooter state when the last shot started
+    private int lastShotSnapshotNumber = 0;
+    private String lastMissText = "none"; // telemetry
     private double lastLoopTime = 0;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
@@ -257,6 +262,12 @@ public class TeleOp extends KOpMode {
             zeroCornerPressed = kGamePad2.isButtonBFirstPressed() && !kGamePad2.isStartButtonPressed();
             zeroFarCornerPressed = kGamePad2.isBackButtonFirstPressed();
 
+            // Right stick flick = how the last shot missed: up overshoot, down undershoot, right / left of the Hive.
+            String shotMiss = readShotMissFlick();
+            if (shotMiss != null) {
+                logShotMiss(shotMiss);
+            }
+
             intakeStopPressed = kGamePad2.isRightTriggerPressed();
             intakeReversePressed = kGamePad2.isRightBumperPressed() && !kGamePad2.isLeftBumperPressed();
 
@@ -290,6 +301,7 @@ public class TeleOp extends KOpMode {
             updateActions();
             telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());
             telemetry.addData("Shot: ", shootCount);
+            telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
             telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
             telemetry.addData("Intake side", intakeController.getSelectedSide());
             telemetry.addData("Intake full", intakeController.isFull()); // motor stall, no beam breaks (IntakeFullDetector)
@@ -603,6 +615,8 @@ public class TeleOp extends KOpMode {
                 setLastStopperAction(null);  // Clear stopper - shoot action controls it
                 shootCount++;
                 shootAllAction.setName("Shot_" + shootCount);
+                lastShotSnapshot = shotDataText(); // eager: the pose/aim at the moment the shot starts
+                lastShotSnapshotNumber = shootCount;
                 KLog.d("Teleop_Shooting", () -> "Shot_" + shootCount + " -" +
                         " Delta RPS: " + (shooter.getRPS() - shootAllAction.getShooterRun().getTargetRPS())  +
                         " Distance: " + shooterRun.getDistanceMM() +
@@ -617,6 +631,66 @@ public class TeleOp extends KOpMode {
         if (passButtonPressed && !shotOrPassPending()) {
             startPass("button");
         }
+    }
+
+    /**
+     * GP2 right stick, one result per flick: push past 0.6 to log, return under 0.3 to arm the next one. The larger axis wins.
+     * FTC sticks report up as negative y.
+     */
+    private String readShotMissFlick() {
+        double x = kGamePad2.getRightStickX();
+        double y = kGamePad2.getRightStickY();
+        double mag = Math.max(Math.abs(x), Math.abs(y));
+        if (mag < 0.3) {
+            missStickLatched = false;
+            return null;
+        }
+        if (missStickLatched || mag < 0.6) {
+            return null;
+        }
+        missStickLatched = true;
+        if (Math.abs(y) >= Math.abs(x)) {
+            return y < 0 ? "OVERSHOOT" : "UNDERSHOOT";
+        }
+        return x > 0 ? "MISSED_RIGHT" : "MISSED_LEFT"; // as seen from the robot, looking at the Hive
+    }
+
+    /** One line per miss: grep logcat for KLog_ShotMiss. Has the state when the shot started and the state now. */
+    private void logShotMiss(String result) {
+        lastMissText = result + " (shot " + lastShotSnapshotNumber + ")";
+        String atStart = lastShotSnapshot;
+        String now = shotDataText();
+        KLog.d("ShotMiss", () -> "event=shotMiss result=" + result + " shot=" + lastShotSnapshotNumber
+                + " matchTimeS=" + String.format(java.util.Locale.US, "%.1f", getRuntime())
+                + " | atShotStart: " + atStart + " | atFlick: " + now);
+    }
+
+    /** Everything that decides where a ball lands: pose, aim, shooter and turret state, battery. */
+    private String shotDataText() {
+        Position pose = new Position(SharedData.getOdometryWheelIMUPosition());
+        Point pivot = Turret.launcherPoint(pose);
+        Point target = turretAutoAlignTeleOp.getTargetPoint();
+        org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity v = SharedData.peekOdometryWheelIMUVelocity();
+        double speedMmPerS = Math.hypot(v.getX(), v.getY()) * 1000;
+        Position limelight = SharedData.getLimelightGlobalPosition();
+        return String.format(java.util.Locale.US,
+                "cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f pivotX=%.1f pivotY=%.1f"
+                        + " distShooterMm=%.0f distPivotMm=%.0f bearingDeg=%.1f speedMmS=%.0f"
+                        + " targetRps=%.2f currentRps=%.2f hoodTarget=%.3f hoodPos=%.3f rpsOffset=%.2f hoodOffset=%.3f"
+                        + " turretDeg=%.2f turretTargetDeg=%.2f turretDeltaDeg=%.2f turretOffsetDeg=%.1f"
+                        + " turretAligned=%b shooterReady=%b sotm=%b volts=%.2f limelight=%s",
+                target == TARGET_POINT_1 ? "A" : (target == TARGET_POINT_2 ? "B" : "other"),
+                target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
+                pivot.getX(), pivot.getY(),
+                shooterRun.getDistanceMM(), pivot.distanceTo(target),
+                TurretAutoAlign.hiveBearingDeg(target, pose.toPoint()), speedMmPerS,
+                shooterRun.getTargetRPS(), shooterRun.getCurrentRPS(),
+                shooterRun.getTargetHoodPosition(), shooter.getHoodPosition(),
+                ShooterInterpolationConfig.rpsOffset, ShooterInterpolationConfig.hoodOffset,
+                turret.getAngleDeg(), Math.toDegrees(turretAutoAlignTeleOp.getTargetAngleRad()),
+                turretAutoAlignTeleOp.getDeltaAngleDeg(), TurretConfig.TURRET_OFFSET_DEG,
+                turretAutoAlignTeleOp.isWithinRange(), shooterRun.isWithinRange(), SOTM.isActive(),
+                SharedData.getVoltage(), limelight == null ? "none" : limelight.toCompactString());
     }
 
     /** Age is +Infinity until a camera has reported the up Cell (never, while USE_LIMELIGHT is false). */
