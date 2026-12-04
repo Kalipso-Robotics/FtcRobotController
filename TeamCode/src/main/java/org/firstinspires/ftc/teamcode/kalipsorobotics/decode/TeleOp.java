@@ -12,12 +12,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeReverse;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerLower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerRaise;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.DriveDirectionIntakeController;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeController;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
@@ -75,9 +72,6 @@ public class TeleOp extends KOpMode {
     KServoAutoAction openStopper = null;
     KServoAutoAction closeStopper = null;
 
-    IntakeController intakeController = null;
-    IntakeStop intakeStop = null;
-    IntakeReverse intakeReverse = null;
 
     DriveController driveAction = null;
 
@@ -89,7 +83,8 @@ public class TeleOp extends KOpMode {
     private boolean slowDrivePressed = false;
     private boolean resetDriveForwardPressed = false;
     private boolean shootAllActionPressed = false;
-    private boolean intakeStopPressed = false;
+    private boolean intakeRunHeld = false;
+    private double intakePowerSent = Double.NaN; // last power handleIntake wrote; NaN = something else drove the motors
     private boolean intakeReversePressed = false;
     private boolean flowerDownToggle = false; // GP1 dpad down toggles: true = flower down
     private boolean stopShooterPressed = false;
@@ -137,9 +132,6 @@ public class TeleOp extends KOpMode {
         driveTrain = DriveTrain.getInstance(opModeUtilities);
         turret = Turret.getInstance(opModeUtilities);
         intake = new Intake(opModeUtilities);
-        DriveDirectionIntakeController driveDirIntake = new DriveDirectionIntakeController(intake);
-        driveDirIntake.setRunIdleSide(true); // TeleOp only: both intakes run whichever side is down
-        intakeController = driveDirIntake;
         AutoToBallsPathingAction.checkFlowerClearance();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -204,6 +196,7 @@ public class TeleOp extends KOpMode {
 
         KLog.d("TeleOp_Run", "closeStopper created successfully");
 
+        intake.lower(); // TeleOp never raises the intake
         while (opModeIsActive()) {
             // Dashboard may flip SOTM on mid-match; the thread exits itself when it's turned off.
             if (SOTMConfig.aimTurret && !sotm.isRunning()) OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
@@ -268,7 +261,7 @@ public class TeleOp extends KOpMode {
                 logShotMiss(shotMiss);
             }
 
-            intakeStopPressed = kGamePad2.isRightTriggerPressed();
+            intakeRunHeld = kGamePad1.isRightTriggerPressed() || kGamePad2.isRightTriggerPressed(); // either driver, hold to run
             intakeReversePressed = kGamePad2.isRightBumperPressed() && !kGamePad2.isLeftBumperPressed();
 
             releaseStopperPressed = kGamePad2.isYPressed();
@@ -303,8 +296,7 @@ public class TeleOp extends KOpMode {
             telemetry.addData("Shot: ", shootCount);
             telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
             telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
-            telemetry.addData("Intake side", intakeController.getSelectedSide());
-            telemetry.addData("Intake full", intakeController.isFull()); // motor stall, no beam breaks (IntakeFullDetector)
+            telemetry.addData("Intake running", intakeRunHeld);
             telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
             telemetry.addData("Shooter Target Rps ", "%.2f Target Hood %.2f",shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition());
             telemetry.addData("Shooter Current RPS ", "%.2f", shooterRun.getCurrentRPS());
@@ -326,8 +318,6 @@ public class TeleOp extends KOpMode {
             KLog.d("Odometry", () -> SharedData.getOdometryWheelIMUPosition().toCompactString());
             KLog.d("Shot", () -> String.valueOf(shootCount));
             KLog.d("READY", () -> String.valueOf(shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange()));
-            KLog.d("Intake side", () -> String.valueOf(intakeController.getSelectedSide()));
-            KLog.d("Intake full", () -> String.valueOf(intakeController.isFull()));
             KLog.d("Flower pos", () -> String.format("%.2f", intake.getFlower().getServo().getPosition()));
             KLog.d("Shooter Target Rps", () -> String.format("%.2f Target Hood %.2f", shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition()));
             KLog.d("Shooter Current RPS", () -> String.format("%.2f", shooterRun.getCurrentRPS()));
@@ -397,6 +387,7 @@ public class TeleOp extends KOpMode {
     }
 
     private void endFlowerAssist() {
+        intake.lower(); // the assist raises the other side
         flowerAssist = null;
         setLastMoveAction(null);
         KLog.d("TeleOp_Flower", "event=assistEnd");
@@ -464,39 +455,20 @@ public class TeleOp extends KOpMode {
     }
 
     /**
-     * Handle intake with explicit priority:
-     * 1. SHOOTING (highest) - if shoot action is running, it controls intake
-     * 2. STALLING - run until stall (for 3-ball)
-     * 3. MANUAL - forward/reverse
-     * 4. IDLE - stop intake when nothing pressed
+     * Both intake sides stay down the whole TeleOp: lowered at start, on every shot / pass, and after the flower assist.
+     * Priority: shot / pass / flower assist own the motors > GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
-        // PRIORITY 1: If shooting, don't interfere (shoot action controls intake)
         if (shotOrPassPending() || shootAllActionPressed || isPending(flowerAssist)) {
-            return;  // Exit early - shoot or the flower assist has control
+            intakePowerSent = Double.NaN; // re-command when they let go
+            return;  // shoot or the flower assist has control
         }
 
-        // PRIORITY 4: Manual reverse
-        if (intakeReversePressed) {
-            if (!isPending(intakeReverse)) {
-                intakeController.clearFull(); // reversing spits the balls out, or clears a false full
-                intakeReverse = new IntakeReverse(intake);
-                setLastIntakeAction(intakeReverse);
-            }
-            return;  // Exit early
+        double power = intakeReversePressed ? -1 : intakeRunHeld ? IntakeConfig.intakePower : 0;
+        if (power != intakePowerSent) { // motor writes only on a change, not every loop
+            intake.run(power);
+            intakePowerSent = power;
         }
-
-        if (intakeStopPressed) {
-            // PRIORITY 5: Stop when nothing pending
-            if (!isPending(intakeStop)) {
-                intakeStop = new IntakeStop(intake);
-                setLastIntakeAction(intakeStop);
-            }
-            return;
-        }
-        // PRIORITY 3: flower down (GP1 dpad down toggle) pins the flower side (B); otherwise the drive-direction intake policy
-        intakeController.setForcedSide(flowerDownToggle ? ModuleConfig.FLOWER_SIDE : null);
-        intakeController.update();
     }
 
     /**
@@ -608,8 +580,8 @@ public class TeleOp extends KOpMode {
                     turnOnTurret();
                 }
 
+                intake.lower(); // shoot with both sides down
                 shootAllAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
-                intakeController.clearFull(); // the shot empties the robot
                 shootAllAction.setEnableLimelightZeroing(USE_LIMELIGHT && autoRezeroEnabled);
                 setLastShooterAction(shootAllAction);
                 setLastStopperAction(null);  // Clear stopper - shoot action controls it
@@ -712,8 +684,8 @@ public class TeleOp extends KOpMode {
         if (toggleTurretAlign) {
             turnOnTurret();
         }
+        intake.lower(); // pass with both sides down
         passAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp, PASS_RPS, PASS_HOOD);
-        intakeController.clearFull(); // the pass empties the robot
         passAction.setName("Pass_" + shootCount);
         setLastShooterAction(passAction);
         setLastStopperAction(null);
