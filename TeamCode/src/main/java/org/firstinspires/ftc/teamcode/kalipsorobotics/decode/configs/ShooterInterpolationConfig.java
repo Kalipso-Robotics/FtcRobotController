@@ -80,4 +80,20 @@ public class ShooterInterpolationConfig {
 //            1862, 39 + adjustShooterRPS, 0.285, FEED_RPS
             2251, 40.6 + adjustShooterRPS, 0.285, FEED_RPS
     };
+    // Kalipsim LUT 2026-12-04, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
+//    public static double[] shooterData = {
+//            762, 33.44 + adjustShooterRPS, 0.43, FEED_RPS,
+//            914, 34.09 + adjustShooterRPS, 0.41, FEED_RPS,
+//            1067, 34.61 + adjustShooterRPS, 0.38, FEED_RPS,
+//            1219, 35.38 + adjustShooterRPS, 0.36, FEED_RPS,
+//            1372, 36.21 + adjustShooterRPS, 0.34, FEED_RPS,
+//            1524, 37.07 + adjustShooterRPS, 0.33, FEED_RPS,
+//            1676, 37.98 + adjustShooterRPS, 0.31, FEED_RPS,
+//            1829, 38.98 + adjustShooterRPS, 0.29, FEED_RPS,
+//            1981, 39.9 + adjustShooterRPS, 0.28, FEED_RPS,
+//            2134, 40.84 + adjustShooterRPS, 0.27, FEED_RPS,
+//            2286, 42.03 + adjustShooterRPS, 0.25, FEED_RPS,
+//            2438, 43.03 + adjustShooterRPS, 0.24, FEED_RPS
+//    };
+    
 }
