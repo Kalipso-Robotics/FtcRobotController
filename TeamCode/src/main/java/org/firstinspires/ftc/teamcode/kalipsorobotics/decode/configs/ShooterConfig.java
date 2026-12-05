@@ -15,8 +15,8 @@ public class ShooterConfig {
     // Hive Cell aim points (raised Cell, mid-height of the opening; z 1512.2). Official BIOBUZZ CAD, 2026-11-26.
     // SharedData.getTargetPoint() picks one by robot y. (Was x 1485 from an on-field tune on 2026-11-25.)
     // Pivot is 323.6 mm toward red from the field center; raised aim point is 400.7 mm along y from the pivot.
-    public static final Point TARGET_POINT_1 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 + 350); // Cell A (high y), FROM SIM after 16million shots its at (1480,1473)
-    public static final Point TARGET_POINT_2 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 350); // Cell B (low y), FROM SIM after 16million shots its at (1480,2134)
+    public static final Point TARGET_POINT_1 = new Point(1456.92,2086.99+27.94); // Cell A (high y), FROM SIM after 16million shots its at (1480,1473) old value: FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 + 350
+    public static final Point TARGET_POINT_2 = new Point(1456.92,1476.613+27.94); // Cell B (low y), FROM SIM after 16million shots its at (1480,2134) old value: FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 350
     /** Old DECODE goal, fixed. Only the decode/ OpModes use it; BioBuzz aims at SharedData.getTargetPoint(). */
     public static final Point TARGET_POINT = TARGET_POINT_1;
 
