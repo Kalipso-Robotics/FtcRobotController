@@ -39,7 +39,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceCo
 /**
  * Alliance auto (a partner also scores on the Hive):
  *   Trip 0: shoot the preload into Cell A, drive to the garden with the intake on, wait for the partner to tip.
- *   Trip 1: shoot the garden balls, get balls from flower 2, drive back and shoot them.
+ *   Trip 1: shoot the garden balls, drive to flower 2, get balls, drive back and shoot them.
  *   Park at PARK_POINT. With FORCE_PARK_MS_LEFT left in the match, it drops everything and parks.
  */
 @Autonomous
@@ -141,16 +141,8 @@ public class ThreeTipAllianceAuto extends KOpMode {
 
         IntakeFullAction trip0Intake = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
         trip0Intake.setName("trip0Intake");
-        trip0Intake.setDependentActions(trip0Shoot, intakeModuleLowerFront);
+        trip0Intake.setDependentActions(trip0Shoot);
         threeTipAllianceAuto.addAction(trip0Intake);
-
-        IPurePursuitAction trip0GoToGarden = new AdaptivePurePursuitAction(driveTrain);
-        trip0GoToGarden.setName("trip0GoToGarden");
-        trip0GoToGarden.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip0GoToGarden.addPosition(333, 3393, 0);
-        trip0GoToGarden.setDependentActions(trip0Shoot);
-        threeTipAllianceAuto.addAction(trip0GoToGarden);
-
 
         KServoAutoAction trip1FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
         trip1FlowerLower.setName("trip1FlowerLower");
@@ -159,53 +151,73 @@ public class ThreeTipAllianceAuto extends KOpMode {
 
         FullFlowerAction trip1GoToFlower = new FullFlowerAction(stopper, intake, FLOWER_INTAKE_MS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
         trip1GoToFlower.setName("trip1GoToFlower");
-        trip1GoToFlower.setDependentActions(trip0Shoot, trip1FlowerLower);
+        trip1GoToFlower.setDependentActions(trip0Shoot);
         threeTipAllianceAuto.addAction(trip1GoToFlower);
 
-        // Keeps intaking at the garden while the partner tips the Hive.
-        WaitAction trip0WaitForPartnerTip = new WaitAction(WAIT_FOR_PARTNER_TIP_MS);
-        trip0WaitForPartnerTip.setName("trip0WaitForPartnerTip");
-        trip0WaitForPartnerTip.setDependentActions(trip1GoToFlower);
-        threeTipAllianceAuto.addAction(trip0WaitForPartnerTip);
-
-        IntakeStop trip0StopIntake = new IntakeStop(trip0Intake);
-        trip0StopIntake.setName("trip0StopIntake");
-        trip0StopIntake.setDependentActions(trip0WaitForPartnerTip);
-        threeTipAllianceAuto.addAction(trip0StopIntake);
-
-        // ============================ TRIP 1 ============================
-        ShootAllAction trip1GardenShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        trip1GardenShoot.setName("trip1GardenShoot");
-        trip1GardenShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A. TODO-check: which Cell is up after the partner tips?
-        trip1GardenShoot.setDependentActions(trip0StopIntake);
-        threeTipAllianceAuto.addAction(trip1GardenShoot);
-
-
+        IPurePursuitAction trip1GoToShoot = new AdaptivePurePursuitAction(driveTrain);
+        trip1GoToShoot.setName("trip1GoToShoot");
+        trip1GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        trip1GoToShoot.addPosition(1037, 3393, 0);
+        trip1GoToShoot.setFinalSearchRadiusMM(50);
+        trip1GoToShoot.setFinalAngleLockingThresholdDeg(5);
+        trip1GoToShoot.setDependentActions(trip1GoToFlower);
+        threeTipAllianceAuto.addAction(trip1GoToShoot);
 
         KServoAutoAction trip1FlowerRaise = new KServoAutoAction(flowerMech.getServo(),FlowerMech.UP_POS);
         trip1FlowerRaise.setName("trip1FlowerRaise");
         trip1FlowerRaise.setDependentActions(trip1GoToFlower);
         threeTipAllianceAuto.addAction(trip1FlowerRaise);
 
-        IPurePursuitAction trip1GoToShoot = new AdaptivePurePursuitAction(driveTrain);
-        trip1GoToShoot.setName("trip1GoToShoot");
-        trip1GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip1GoToShoot.addPosition(1037, 3393, 0);
-        trip1GoToShoot.setDependentActions(trip1GoToFlower, trip1FlowerRaise);
-        threeTipAllianceAuto.addAction(trip1GoToShoot);
+        WaitAction trip0WaitForPartnerTip = new WaitAction(WAIT_FOR_PARTNER_TIP_MS);
+        trip0WaitForPartnerTip.setName("trip0WaitForPartnerTip");
+        trip0WaitForPartnerTip.setDependentActions(trip1GoToShoot);
+        threeTipAllianceAuto.addAction(trip0WaitForPartnerTip);
 
-        ShootAllAction trip1FlowerShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        trip1FlowerShoot.setName("trip1FlowerShoot");
-        trip1FlowerShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A. TODO-check: which Cell is up now?
-        trip1FlowerShoot.setDependentActions(trip1GoToShoot);
-        threeTipAllianceAuto.addAction(trip1FlowerShoot);
+        ShootAllAction trip1ShootAllAction = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        trip1ShootAllAction.setName("trip1ShootAllAction");
+        trip1ShootAllAction.setDependentActions(trip0WaitForPartnerTip);
+        trip1ShootAllAction.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        threeTipAllianceAuto.addAction();
+        // Keeps intaking at the garden while the partner tips the Hive.
+
+
+        // ============================ TRIP 1 ============================
+
+
+
+        IPurePursuitAction trip0GoToGarden = new AdaptivePurePursuitAction(driveTrain);
+        trip0GoToGarden.setName("trip0GoToGarden");
+        trip0GoToGarden.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        trip0GoToGarden.addPosition(333, 3393, 0);
+        trip0GoToGarden.setDependentActions(trip1ShootAllAction);
+        threeTipAllianceAuto.addAction(trip0GoToGarden);
+
+        ShootAllAction trip1GardenShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        trip1GardenShoot.setName("trip1GardenShoot");
+        trip1GardenShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A. TODO-check: which Cell is up after the partner tips?
+        trip1GardenShoot.setDependentActions(trip0GoToGarden);
+        threeTipAllianceAuto.addAction(trip1GardenShoot);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         // ============================ PARK ============================
         IPurePursuitAction park = new AdaptivePurePursuitAction(driveTrain);
         park.setName("park");
         park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
-        park.setDependentActions(trip1FlowerShoot);
+        park.setDependentActions(trip1GardenShoot);
         threeTipAllianceAuto.addAction(park);
 
         // Not in the action set: the loop below runs it instead of the auto with FORCE_PARK_MS_LEFT left.
