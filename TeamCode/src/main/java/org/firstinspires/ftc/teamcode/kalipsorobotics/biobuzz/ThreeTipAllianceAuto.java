@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.checkerframework.checker.units.qual.A;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
@@ -177,7 +178,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
         trip1ShootAllAction.setName("trip1ShootAllAction");
         trip1ShootAllAction.setDependentActions(trip0WaitForPartnerTip);
         trip1ShootAllAction.setTargetPoint(ShooterConfig.TARGET_POINT_1);
-        threeTipAllianceAuto.addAction();
+        threeTipAllianceAuto.addAction(trip1ShootAllAction);
         // Keeps intaking at the garden while the partner tips the Hive.
 
 
@@ -213,9 +214,12 @@ public class ThreeTipAllianceAuto extends KOpMode {
 
 
         // ============================ PARK ============================
+
+
+
         IPurePursuitAction park = new AdaptivePurePursuitAction(driveTrain);
         park.setName("park");
-        park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        park.addPosition(609.6,2438.4,90);
         park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
         park.setDependentActions(trip1GardenShoot);
         threeTipAllianceAuto.addAction(park);
