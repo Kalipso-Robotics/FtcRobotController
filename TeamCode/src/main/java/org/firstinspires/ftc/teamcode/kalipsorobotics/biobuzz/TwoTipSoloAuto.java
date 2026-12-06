@@ -54,7 +54,7 @@ public class TwoTipSoloAuto extends KOpMode {
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(803.28, 3416, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
-    final Point PARK_POINT = new Point(300, 1260);
+    final Position PARK_POINT = new Position(300, 1260, 180);
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
     final double FORCE_PARK_MS_LEFT = 3000;// TODO-check: enough time to drive to PARK_POINT from anywhere?
@@ -368,7 +368,7 @@ public class TwoTipSoloAuto extends KOpMode {
         IPurePursuitAction trip4Park = new AdaptivePurePursuitAction(driveTrain);
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
-        trip4Park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
+        trip4Park.addPosition(PARK_POINT); // TODO-check: park heading
         trip4Park.setDependentActions(trip3Shoot);
         redThreeTipSoloAuto.addAction(trip4Park);
         //END OF TRIP 4
@@ -377,7 +377,7 @@ public class TwoTipSoloAuto extends KOpMode {
         IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
         forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         forcePark.setName("forcePark");
-        forcePark.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
+        forcePark.addPosition(PARK_POINT); // TODO-check: park heading
 
         // Pick the start delay. Plan the paths meanwhile: if START is pressed here, a path left unplanned
         // gets planned during the match, and the robot sits still until it is done.
