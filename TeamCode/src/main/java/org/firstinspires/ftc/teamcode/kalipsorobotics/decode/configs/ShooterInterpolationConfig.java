@@ -1,7 +1,10 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs;
 
 
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig.FEED_A_DELAY_MS;
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig.FEED_RPS;
+
+import android.content.pm.FeatureGroupInfo;
 
 import com.acmerobotics.dashboard.config.Config;
 
@@ -52,27 +55,31 @@ public class ShooterInterpolationConfig {
     //Distance, ShooterRPS, HoodPos, IntakeRPS
     public static double[] shooterData = {
 
-            851, 36.0 + adjustShooterRPS, 0.5428, FEED_RPS,// VOLTAGE: 12.49
+            851, 34.29 + adjustShooterRPS, 0.5434, FEED_RPS,// VOLTAGE: 12.49
+            936, 35.7 + adjustShooterRPS, 0.5309, FEED_RPS,
             1040, 37.6 + adjustShooterRPS, 0.5092, FEED_RPS,
+            1101, 38.2 + adjustShooterRPS, 0.04976, FEED_RPS,
             1243, 38.8 + adjustShooterRPS, 0.4856, FEED_RPS,
+            1325, 39.3 + adjustShooterRPS, 0.4642, FEED_RPS,
             1436, 39.9 + adjustShooterRPS, 0.4399, FEED_RPS,
-            1629, 40.5 + adjustShooterRPS, 0.4189, FEED_RPS,
-            //2188, 43.0 + adjustShooterRPS, 0.4192, FEED_RPS
+            1507, 41.43 + adjustShooterRPS, 0.4301, FEED_RPS,
+            1655, 42.2 + adjustShooterRPS, 0.4169, FEED_RPS,
+            2188, 43.0 + adjustShooterRPS, 0.4192, FEED_RPS
     };
-    // Kalipsim LUT 2026-12-04, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
+//    // Kalipsim LUT 2026-12-06, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
 //    public static double[] shooterData = {
-//            762, 33.44 + adjustShooterRPS, 0.43, FEED_RPS,
-//            914, 34.09 + adjustShooterRPS, 0.41, FEED_RPS,
-//            1067, 34.61 + adjustShooterRPS, 0.38, FEED_RPS,
-//            1219, 35.38 + adjustShooterRPS, 0.36, FEED_RPS,
-//            1372, 36.21 + adjustShooterRPS, 0.34, FEED_RPS,
-//            1524, 37.07 + adjustShooterRPS, 0.33, FEED_RPS,
-//            1676, 37.98 + adjustShooterRPS, 0.31, FEED_RPS,
-//            1829, 38.98 + adjustShooterRPS, 0.29, FEED_RPS,
-//            1981, 39.9 + adjustShooterRPS, 0.28, FEED_RPS,
-//            2134, 40.84 + adjustShooterRPS, 0.27, FEED_RPS,
-//            2286, 42.03 + adjustShooterRPS, 0.25, FEED_RPS,
-//            2438, 43.03 + adjustShooterRPS, 0.24, FEED_RPS
+//            762, 36.22 + adjustShooterRPS, 0.54, FEED_RPS,
+//            914, 36.97 + adjustShooterRPS, 0.52, FEED_RPS,
+//            1067, 37.74 + adjustShooterRPS, 0.5, FEED_RPS,
+//            1219, 38.56 + adjustShooterRPS, 0.48, FEED_RPS,
+//            1372, 39.44 + adjustShooterRPS, 0.46, FEED_RPS,
+//            1524, 40.4 + adjustShooterRPS, 0.44, FEED_RPS,
+//            1676, 41.35 + adjustShooterRPS, 0.43, FEED_RPS,
+//            1829, 42.42 + adjustShooterRPS, 0.41, FEED_RPS,
+//            1981, 43.61 + adjustShooterRPS, 0.39, FEED_RPS,
+//            2134, 44.65 + adjustShooterRPS, 0.38, FEED_RPS,
+//            2286, 45.71 + adjustShooterRPS, 0.37, FEED_RPS,
+//            2438, 46.8 + adjustShooterRPS, 0.36, FEED_RPS
 //    };
     
 }

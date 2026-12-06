@@ -61,7 +61,7 @@ public class ShooterConfig {
     // TeleOp never fires on timeout: RPS or turret not ready by then aborts the shot (flywheel keeps spinning).
     public static double SHOOT_ALL_ACTION_TIMEOUT_MS = 3000; // TODO-measure
     /** TeleOp's auto-rezero toggle (GP2 right-stick click) starts here: true = re-zero x/y to the Limelight after each shot. Autos never rezero. */
-    public static boolean TELEOP_AUTO_REZERO_DEFAULT = false;
+    public static boolean TELEOP_AUTO_REZERO_DEFAULT = true;
 
     // Weak pass shot, GP1 Y. Placeholders below the shortest distance-table shot.
     public static double PASS_RPS = 25; // TODO-measure

@@ -37,7 +37,7 @@ public class IntakeConfig {
     public static double FEED_RPS = 5; // TODO-measure: ~the old open-loop feed (0.9 power); motor free speed is ~27 RPS
     // Transfer "at speed" band for TransferReady (ShootAllAction): |RPS - FEED_RPS| <= this.
     // Hub velocity steps are ~0.2 RPS here (103.8 ticks/rev), so this can be tight.
-    public static double FEED_RPS_TOLERANCE = 1.5; // TODO-measure
+    public static double FEED_RPS_TOLERANCE = 1.0; // TODO-measure
     // TransferReady gives up after this long (with balls against the closed stopper the transfer may never reach
     // FEED_RPS) and lets the shot go on, flagged timedOut(). Logged as Shooting_TransferReady event=timeout.
     public static double FEED_GATE_TIMEOUT_MS = 1500; // TODO-measure

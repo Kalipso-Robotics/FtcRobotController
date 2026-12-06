@@ -49,8 +49,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 public class TeleOp extends KOpMode {
     // Robot-centric is the default drive mode. Flip to true to drive field-oriented instead.
     private static final boolean USE_FIELD_ORIENTED_DRIVE = true;
-    // TEMP: Limelight unplugged. false = no AprilTag thread, no rezero after shots, GP2 left-stick zero does nothing.
-    private static final boolean USE_LIMELIGHT = false;
+    // false = no AprilTag thread, no rezero after shots, GP2 left-stick zero does nothing (use if the Limelight is unplugged).
+    private static final boolean USE_LIMELIGHT = true;
 
     private boolean hasClosedStopperInnit = false;
     private DriveTrain driveTrain;
