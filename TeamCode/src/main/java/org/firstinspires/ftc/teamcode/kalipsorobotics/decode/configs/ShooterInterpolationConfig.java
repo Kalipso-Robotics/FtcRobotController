@@ -32,6 +32,8 @@ public class ShooterInterpolationConfig {
     public static final double NEAR_SHOOT_RPS = 36.6; // TODO-measure
     public static final int FAR_DISTANCE = 2760; // TODO-measure
     public static final int NEAR_DISTANCE = 1785; // TODO-measure
+    /** false = the hood goes exactly to the target position; true = it is nudged by the RPS error (hoodCompensateCoefficient). */
+    public static boolean hoodCompensationEnabled = false;
     public static double maxHoodCompensate = 0.005; // TODO-measure //0.02166;
     public static double minHoodCompensate = -maxHoodCompensate;//-0.02166;
 

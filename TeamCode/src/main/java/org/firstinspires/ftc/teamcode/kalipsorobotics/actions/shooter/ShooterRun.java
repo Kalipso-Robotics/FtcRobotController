@@ -162,7 +162,9 @@ public class ShooterRun extends Action {
         KLog.d("ShooterRun_RunModeData", () -> "Running mode " + shooterRunMode + " targetRPS: " + targetRPS + " distance: " + distanceMM);
 
         double deltaRPS = targetRPS - currentRPS;
-        double hoodCompensation = MathFunctions.clamp(deltaRPS * hoodCompensateCoefficient, minHoodCompensate, maxHoodCompensate);
+        double hoodCompensation = hoodCompensationEnabled
+                ? MathFunctions.clamp(deltaRPS * hoodCompensateCoefficient, minHoodCompensate, maxHoodCompensate)
+                : 0;
         double effectiveTargetHood = MathFunctions.clamp(targetHoodPosition + hoodCompensation, MIN_HOOD, MAX_HOOD);
 
         if (Math.abs(deltaRPS) > 1) {
