@@ -47,6 +47,8 @@ public abstract class KOpMode extends LinearOpMode {
         // Statics survive between OpMode runs, so drop any AdaptivePurePursuitActions left over
         // from a previous run before this run registers its own.
         AdaptivePurePursuitAction.clearInstanceRegistry();
+        // Same for the goal state: a stale up Cell from an earlier auto made every TeleOp LB a pass.
+        SharedData.resetHiveState();
 
         initializeRobotConfig();
         opModeUtilities = new OpModeUtilities(hardwareMap, this, telemetry);

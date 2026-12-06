@@ -31,6 +31,8 @@ public class KMotor {
     private static final double MAX_POWER = 1.0;
     private static final double MIN_POWER = -1;
     private int ticksOffset = 0;
+    private double lastRawPower = 0; // last goToRPS, before voltage scaling
+    private double lastPower = 0;
 
     // Default PIDF constants - tune these values for optimal RPS control
     // These values are designed to prevent overshoot while reaching target quickly
@@ -103,17 +105,26 @@ public class KMotor {
      * @param targetRPS desired rotations per second
      */
     public double goToRPS(double targetRPS) {
+        return goToRPS(targetRPS, 0);
+    }
+
+    /**
+     * goToRPS plus extraPower (ShooterILC's learned feed-forward), added to the PIDF output before voltage scaling and the clamp.
+     */
+    public double goToRPS(double targetRPS, double extraPower) {
         this.targetRPS = targetRPS;
 
         // Get current RPS
         double currentRPS = getRPS();
 
-        double rawPower = pidfController.calculate(currentRPS, targetRPS, 0.0, MAX_POWER);
+        double rawPower = pidfController.calculate(currentRPS, targetRPS, 0.0, MAX_POWER) + extraPower;
         double voltage = SharedData.getVoltage();
         // Scale power up as the battery sags so the same target RPS gets the same effective power.
         double scale = voltageScale(voltage);
         double newPower = clampPower(rawPower * scale);
         motor.setPower(newPower);
+        lastRawPower = rawPower;
+        lastPower = newPower;
 
         if (KLog.isDebug()) {
             double power = newPower;
@@ -253,5 +264,13 @@ public class KMotor {
     }
     public void setTargetRPS(double targetRPS) {
         this.targetRPS = targetRPS;
+    }
+
+    public double getLastRawPower() {
+        return lastRawPower;
+    }
+
+    public double getLastPower() {
+        return lastPower;
     }
 }

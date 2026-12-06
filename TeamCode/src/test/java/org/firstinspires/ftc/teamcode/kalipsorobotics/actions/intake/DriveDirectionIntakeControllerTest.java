@@ -87,6 +87,17 @@ public class DriveDirectionIntakeControllerTest {
     }
 
     @Test
+    public void runIdleSide_raisedSideAlsoRuns() throws Exception {
+        controller.setRunIdleSide(true); // TeleOp
+        drive(1000, 0, 0);
+        controller.update();
+        waitUntil(sideA::isDown);
+        assertEquals(IntakeConfig.intakePower, motorA.getPower(), 1e-9);
+        assertEquals(IntakeConfig.intakePower, motorB.getPower(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_B.pivotUpPos, pivotB.getPosition(), 1e-9);
+    }
+
+    @Test
     public void fieldVelocityIsRotatedByHeading() {
         // Facing +Y (theta 90 deg), moving toward -Y field = backward in the robot frame.
         drive(0, -1000, Math.PI / 2);

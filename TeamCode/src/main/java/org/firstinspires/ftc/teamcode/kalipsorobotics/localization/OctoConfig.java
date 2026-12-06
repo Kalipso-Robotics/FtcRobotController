@@ -98,11 +98,11 @@ public final class OctoConfig {
     // [2026-09-22] re-measured via OctoTune after the INVERT_X/INVERT_X2 fix (see the booleans
     // above): raw 24408 / 1828.8mm, 0.6% off theoretical. COUNTS_PER_MM_X2 now tracks it
     // closely (13.344 vs 13.346), confirming port 2 is alive again -- it read ~0 before the fix.
-    public static final float COUNTS_PER_MM_X   = 20.08443f;  // [2026-10-03] OctoTune pushes, see note above
-    public static final float COUNTS_PER_MM_X2  = 20.05249f;  // [2026-10-03] OctoTune pushes, see note above
+    public static final float COUNTS_PER_MM_X   = 19.96883f;  // [2026-10-03] OctoTune pushes, see note above
+    public static final float COUNTS_PER_MM_X2  = 19.97129f;  // [2026-10-03] OctoTune pushes, see note above
     // [2026-09-22] Y re-measured after the L-test redo confirmed MIRROR_BOARD_FRAME/INVERT_Y
     // unchanged (still self-consistent, y-LEFT/CCW+): raw 16110 / 1219.2mm, 0.4% off theoretical.
-    public static final float COUNTS_PER_MM_Y   = 19.96309f;  // [2026-10-03] OctoTune pushes, see note above
+    public static final float COUNTS_PER_MM_Y   = 19.911415f;  // [2026-12-05] OctoTune Y push 14.37. Confirmed by a taped 1200 mm hand push in CompareOdometryTest: 19.96 read 864 mm, 14.37 read 1193 mm (99.4%). Why Y is ~28% below the 4-bar theoretical (19.89) is unexplained: check the pod wheel diameter / what changed since 11-22 (19.96 then)
     // [2026-09-26] HEADING re-measured with the net-signed OctoTune fix, 10 turns each way:
     // CW netDeg 3586.1 -> 1.0203, CCW netDeg -3587.7 -> 1.0199, averaged. (The 2026-09-22
     // value 1.0164 came from the old abs-sum measurement, which counted wobble as rotation.)
@@ -147,8 +147,11 @@ public final class OctoConfig {
     // correctly placed mecanum wheels (the fourth sits at the wrong x in the CAD). Perpendicular pod 35.6 mm BEHIND
     // centre, right parallel pod 76.0 mm right (85.1 behind). The 11-16 read had forward flipped, same as the
     // turret point. SPIN-VERIFY: OctoTune HEADING reports yPodBehind directly; expect about +35.6.
-    public static final float TCP_OFFSET_MM_X   = 35.6f;   // was -43.9 (11-16 CAD, forward flipped)
-    public static final float TCP_OFFSET_MM_Y   = 76.0f;   // was 82.1 (11-16 CAD)
+    // [2026-12-05] 3 OctoTune HEADING spins: X -39.6/-28.4/-42.5 (mean -36.8, pod IN FRONT, matches the 11-16 CAD
+    // -36.1 and the 10-03 spins); Y 82.6/73.1/79.6; track 153.22/153.11/153.75. The 11-23 +35.6 sign flip was
+    // never measured and disagreed with every spin. A -67.9 run earlier that day had the wrong side on the wall.
+    public static final float TCP_OFFSET_MM_X   = -36.8f;   // [2026-12-05] mean of 3 spins
+    public static final float TCP_OFFSET_MM_Y   = 76.7f;    // [2026-12-05] track/2 (spin Y is pivot-dependent)
 
     /**
      * Distance between the two PARALLEL pods (port 0 and port 2), millimetres. Used only by the
@@ -156,7 +159,7 @@ public final class OctoConfig {
      * Solved by OctoTune's HEADING spin (see spinGeometry), not tape.
      */
     // [2026-10-03] 3 OctoTune HEADING spins: 154.66 (10/02 CCW), 154.27 (CW), 154.85 (CCW).
-    public static final float TRACK_WIDTH_MM = 152.46f;  // [2026-11-16] CAD: parallel pods 152.0 mm apart (was 154.5, 2026-10-03 spins, old pod position). SPIN-VERIFY
+    public static final float TRACK_WIDTH_MM = 153.36f;  // [2026-11-16] CAD: parallel pods 152.0 mm apart (was 154.5, 2026-10-03 spins, old pod position). SPIN-VERIFY
 
     public static final int VELOCITY_INTERVAL_MS = 25;
 
@@ -170,6 +173,7 @@ public final class OctoConfig {
     // ONE 48 in lane along a field wall, used for both axes. The wall is the straightedge, so
     // twist error is ~0. X push: robot facing down the lane. Y push: set the robot down turned
     // 90 so its LEFT side faces down the lane and push it LEFT (ch1 counts up moving left,
+
     // the board's +y). Needs ~66 in of wall
     // (48 in travel + 18 in robot), under 3 tiles.
     //

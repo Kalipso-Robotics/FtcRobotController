@@ -40,7 +40,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     static private double LOOK_AHEAD_RADIUS_MM = 150;
 
     private double currentLookAheadRadius;
-    static final private double LAST_RADIUS_MM = 25;
+    static final private double LAST_RADIUS_MM = 50;
     static final private double REPLAN_DISTANCE_MM = 300;
 
     private Position currentPosition = new Position(SharedData.getOdometryWheelIMUPosition());
@@ -50,7 +50,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     private double lastSearchRadius = LAST_RADIUS_MM;
 
-    private double finalAngleLockingThreshholdDeg = 3;
+    private double finalAngleLockingThreshholdDeg = 5;
     private double tightAngleLockingThresholdDeg = 5;
     private double looseAngleLockingThresholdDeg = 10;
 

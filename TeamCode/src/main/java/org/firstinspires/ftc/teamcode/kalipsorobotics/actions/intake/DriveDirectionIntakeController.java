@@ -20,6 +20,13 @@ public class DriveDirectionIntakeController implements IntakeController {
     private IntakeSide selected = IntakeSide.FRONT; // A is the default
     private boolean wasFull = false;
     private long switchSinceMs = -1; // when vx first crossed toward the other side; -1 = not crossing
+    private IntakeSide forcedSide = null; // non-null: run this side whatever the drive direction (TeleOp flower mode)
+    private boolean runIdleSide = false; // true (TeleOp): the raised side runs too, so both intakes always spin
+
+    /** TeleOp turns this on: both intakes run, whichever side is down. Auto leaves it off. */
+    public void setRunIdleSide(boolean runIdleSide) {
+        this.runIdleSide = runIdleSide;
+    }
 
     public DriveDirectionIntakeController(Intake intake) {
         this(intake, new IntakeFullDetector());
@@ -62,7 +69,14 @@ public class DriveDirectionIntakeController implements IntakeController {
             Velocity v = SharedData.peekOdometryWheelIMUVelocity();
             double theta = SharedData.peekOdometryWheelIMUPosition().getTheta();
             double vx = (v.getX() * Math.cos(theta) + v.getY() * Math.sin(theta)) * 1000;
-            IntakeSide next = pickSide(vx, selected, IntakeConfig.SIDE_SWITCH_VX_MM_PER_S);
+            if (forcedSide != null && selected != forcedSide) {
+                IntakeSide from = selected;
+                IntakeSide to = forcedSide;
+                selected = forcedSide;
+                KLog.d(TAG, () -> "event=switch from=" + from + " to=" + to + " reason=forced");
+            }
+            IntakeSide next = forcedSide != null ? forcedSide
+                    : pickSide(vx, selected, IntakeConfig.SIDE_SWITCH_VX_MM_PER_S);
             // Debounce: vx must stay past the threshold for SIDE_SWITCH_CONFIRM_MS, so a bump or bounce
             // (driving into balls / a wall) doesn't flip the side.
             if (next == selected) {
@@ -80,8 +94,12 @@ public class DriveDirectionIntakeController implements IntakeController {
             }
             for (IntakeSide s : IntakeSide.values()) {
                 if (s != selected) {
-                    intake.getModule(s).stop();
                     intake.getModule(s).raise(); // the one line to change if the idle side should stay down
+                    if (runIdleSide) {
+                        intake.getModule(s).run(IntakeConfig.intakePower); // TeleOp: the raised side spins too
+                    } else {
+                        intake.getModule(s).stop();
+                    }
                 }
             }
             IntakeModule running = intake.getModule(selected);
@@ -107,6 +125,17 @@ public class DriveDirectionIntakeController implements IntakeController {
     @Override
     public boolean isFull() {
         return fullDetector.isFull();
+    }
+
+    @Override
+    public void setForcedSide(IntakeSide side) {
+        // TeleOp calls this every loop: only touch state on a change, or the debounce timer never completes.
+        if (side == forcedSide) {
+            return;
+        }
+        KLog.d(TAG, () -> "event=forcedSide value=" + side);
+        forcedSide = side;
+        switchSinceMs = -1;
     }
 
     @Override

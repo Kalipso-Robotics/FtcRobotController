@@ -15,8 +15,8 @@ public class ShooterConfig {
     // Hive Cell aim points (raised Cell, mid-height of the opening; z 1512.2). Official BIOBUZZ CAD, 2026-11-26.
     // SharedData.getTargetPoint() picks one by robot y. (Was x 1485 from an on-field tune on 2026-11-25.)
     // Pivot is 323.6 mm toward red from the field center; raised aim point is 400.7 mm along y from the pivot.
-    public static final Point TARGET_POINT_1 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 + 350); // Cell A (high y)
-    public static final Point TARGET_POINT_2 = new Point(FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 350); // Cell B (low y)
+    public static final Point TARGET_POINT_1 = new Point(1456.92,2086.99+27.94); // Cell A (high y), FROM SIM after 16million shots its at (1480,1473) old value: FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 + 350
+    public static final Point TARGET_POINT_2 = new Point(1456.92,1476.613+27.94); // Cell B (low y), FROM SIM after 16million shots its at (1480,2134) old value: FieldConfig.FIELD_MM / 2 - 323.6, FieldConfig.FIELD_MM / 2 - 350
     /** Old DECODE goal, fixed. Only the decode/ OpModes use it; BioBuzz aims at SharedData.getTargetPoint(). */
     public static final Point TARGET_POINT = TARGET_POINT_1;
 
@@ -70,4 +70,12 @@ public class ShooterConfig {
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
     // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kf after.
     public static double VOLTAGE_COMP_EXPONENT = 1; // TODO-measure
+
+    // Ball-dip iterative learning (modules/shooter/ShooterILC). Both off = shooter exactly as before.
+    /** Add the learned per-volley power profile (OdometryLog/ilc_profile.csv) after each PushBall feed. */
+    public static boolean ILC_PLAYBACK = false;
+    /** Log every flywheel loop to RobotLogs/ShooterILC_<date>.csv for pythonScripts/shooter_ilc.py. */
+    public static boolean ILC_LOG = false;
+    /** Cap on the learned extra power, either sign. */
+    public static double ILC_MAX_POWER = 0.15;
 }

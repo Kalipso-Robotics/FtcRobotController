@@ -204,6 +204,13 @@ public class RedSmartSoloAuto extends KOpMode {
                 }
             }
 
+            // Both intake pivots stay down all auto (like the rigid autos), after the start delay. Last in the loop so
+            // it undoes VisionPickupAction / AutoToBallsPathingAction raising the idle or full side; lower() is a no-op
+            // when already down.
+            if (delayBeforeStart.getIsDone()) {
+                intake.lower();
+            }
+
             KLog.d("Odometry", () -> "Position: " + SharedData.getOdometryWheelIMUPosition());
         }
         shooter.stop();

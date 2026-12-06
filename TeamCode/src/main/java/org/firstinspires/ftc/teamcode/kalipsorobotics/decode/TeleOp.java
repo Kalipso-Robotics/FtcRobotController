@@ -12,12 +12,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeReverse;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerLower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerRaise;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.DriveDirectionIntakeController;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeController;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
@@ -75,9 +72,6 @@ public class TeleOp extends KOpMode {
     KServoAutoAction openStopper = null;
     KServoAutoAction closeStopper = null;
 
-    IntakeController intakeController = null;
-    IntakeStop intakeStop = null;
-    IntakeReverse intakeReverse = null;
 
     DriveController driveAction = null;
 
@@ -89,7 +83,8 @@ public class TeleOp extends KOpMode {
     private boolean slowDrivePressed = false;
     private boolean resetDriveForwardPressed = false;
     private boolean shootAllActionPressed = false;
-    private boolean intakeStopPressed = false;
+    private boolean intakeRunHeld = false;
+    private double intakePowerSent = Double.NaN; // last power handleIntake wrote; NaN = something else drove the motors
     private boolean intakeReversePressed = false;
     private boolean flowerDownToggle = false; // GP1 dpad down toggles: true = flower down
     private boolean stopShooterPressed = false;
@@ -115,6 +110,11 @@ public class TeleOp extends KOpMode {
 
     private Point hiveTarget = null; // the Hive Cell we aim at, see updateHiveTarget()
     private int shootCount = 0;
+    // Shot-miss logging (GP2 right stick): flick = how the last shot missed. See logShotMiss().
+    private boolean missStickLatched = false;
+    private String lastShotSnapshot = "none"; // aim/shooter state when the last shot started
+    private int lastShotSnapshotNumber = 0;
+    private String lastMissText = "none"; // telemetry
     private double lastLoopTime = 0;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
@@ -132,7 +132,6 @@ public class TeleOp extends KOpMode {
         driveTrain = DriveTrain.getInstance(opModeUtilities);
         turret = Turret.getInstance(opModeUtilities);
         intake = new Intake(opModeUtilities);
-        intakeController = new DriveDirectionIntakeController(intake);
         AutoToBallsPathingAction.checkFlowerClearance();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -197,6 +196,7 @@ public class TeleOp extends KOpMode {
 
         KLog.d("TeleOp_Run", "closeStopper created successfully");
 
+        intake.lower(); // TeleOp never raises the intake
         while (opModeIsActive()) {
             // Dashboard may flip SOTM on mid-match; the thread exits itself when it's turned off.
             if (SOTMConfig.aimTurret && !sotm.isRunning()) OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
@@ -255,7 +255,13 @@ public class TeleOp extends KOpMode {
             zeroCornerPressed = kGamePad2.isButtonBFirstPressed() && !kGamePad2.isStartButtonPressed();
             zeroFarCornerPressed = kGamePad2.isBackButtonFirstPressed();
 
-            intakeStopPressed = kGamePad2.isRightTriggerPressed();
+            // Right stick flick = how the last shot missed: up overshoot, down undershoot, right / left of the Hive.
+            String shotMiss = readShotMissFlick();
+            if (shotMiss != null) {
+                logShotMiss(shotMiss);
+            }
+
+            intakeRunHeld = kGamePad1.isRightTriggerPressed() || kGamePad2.isRightTriggerPressed(); // either driver, hold to run
             intakeReversePressed = kGamePad2.isRightBumperPressed() && !kGamePad2.isLeftBumperPressed();
 
             releaseStopperPressed = kGamePad2.isYPressed();
@@ -288,9 +294,9 @@ public class TeleOp extends KOpMode {
             updateActions();
             telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());
             telemetry.addData("Shot: ", shootCount);
+            telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
             telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
-            telemetry.addData("Intake side", intakeController.getSelectedSide());
-            telemetry.addData("Intake full", intakeController.isFull()); // motor stall, no beam breaks (IntakeFullDetector)
+            telemetry.addData("Intake running", intakeRunHeld);
             telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
             telemetry.addData("Shooter Target Rps ", "%.2f Target Hood %.2f",shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition());
             telemetry.addData("Shooter Current RPS ", "%.2f", shooterRun.getCurrentRPS());
@@ -312,8 +318,6 @@ public class TeleOp extends KOpMode {
             KLog.d("Odometry", () -> SharedData.getOdometryWheelIMUPosition().toCompactString());
             KLog.d("Shot", () -> String.valueOf(shootCount));
             KLog.d("READY", () -> String.valueOf(shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange()));
-            KLog.d("Intake side", () -> String.valueOf(intakeController.getSelectedSide()));
-            KLog.d("Intake full", () -> String.valueOf(intakeController.isFull()));
             KLog.d("Flower pos", () -> String.format("%.2f", intake.getFlower().getServo().getPosition()));
             KLog.d("Shooter Target Rps", () -> String.format("%.2f Target Hood %.2f", shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition()));
             KLog.d("Shooter Current RPS", () -> String.format("%.2f", shooterRun.getCurrentRPS()));
@@ -383,6 +387,7 @@ public class TeleOp extends KOpMode {
     }
 
     private void endFlowerAssist() {
+        intake.lower(); // the assist raises the other side
         flowerAssist = null;
         setLastMoveAction(null);
         KLog.d("TeleOp_Flower", "event=assistEnd");
@@ -450,38 +455,20 @@ public class TeleOp extends KOpMode {
     }
 
     /**
-     * Handle intake with explicit priority:
-     * 1. SHOOTING (highest) - if shoot action is running, it controls intake
-     * 2. STALLING - run until stall (for 3-ball)
-     * 3. MANUAL - forward/reverse
-     * 4. IDLE - stop intake when nothing pressed
+     * Both intake sides stay down the whole TeleOp: lowered at start, on every shot / pass, and after the flower assist.
+     * Priority: shot / pass / flower assist own the motors > GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
-        // PRIORITY 1: If shooting, don't interfere (shoot action controls intake)
         if (shotOrPassPending() || shootAllActionPressed || isPending(flowerAssist)) {
-            return;  // Exit early - shoot or the flower assist has control
+            intakePowerSent = Double.NaN; // re-command when they let go
+            return;  // shoot or the flower assist has control
         }
 
-        // PRIORITY 4: Manual reverse
-        if (intakeReversePressed) {
-            if (!isPending(intakeReverse)) {
-                intakeController.clearFull(); // reversing spits the balls out, or clears a false full
-                intakeReverse = new IntakeReverse(intake);
-                setLastIntakeAction(intakeReverse);
-            }
-            return;  // Exit early
+        double power = intakeReversePressed ? -1 : intakeRunHeld ? IntakeConfig.intakePower : 0;
+        if (power != intakePowerSent) { // motor writes only on a change, not every loop
+            intake.run(power);
+            intakePowerSent = power;
         }
-
-        if (intakeStopPressed) {
-            // PRIORITY 5: Stop when nothing pending
-            if (!isPending(intakeStop)) {
-                intakeStop = new IntakeStop(intake);
-                setLastIntakeAction(intakeStop);
-            }
-            return;
-        }
-        // PRIORITY 3: drive-direction intake policy
-        intakeController.update();
     }
 
     /**
@@ -593,13 +580,15 @@ public class TeleOp extends KOpMode {
                     turnOnTurret();
                 }
 
+                intake.lower(); // shoot with both sides down
                 shootAllAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
-                intakeController.clearFull(); // the shot empties the robot
                 shootAllAction.setEnableLimelightZeroing(USE_LIMELIGHT && autoRezeroEnabled);
                 setLastShooterAction(shootAllAction);
                 setLastStopperAction(null);  // Clear stopper - shoot action controls it
                 shootCount++;
                 shootAllAction.setName("Shot_" + shootCount);
+                lastShotSnapshot = shotDataText(); // eager: the pose/aim at the moment the shot starts
+                lastShotSnapshotNumber = shootCount;
                 KLog.d("Teleop_Shooting", () -> "Shot_" + shootCount + " -" +
                         " Delta RPS: " + (shooter.getRPS() - shootAllAction.getShooterRun().getTargetRPS())  +
                         " Distance: " + shooterRun.getDistanceMM() +
@@ -617,10 +606,65 @@ public class TeleOp extends KOpMode {
     }
 
     /**
-     * True if vision last saw the CELL on the robot's end of the Hive down (SharedData.getTargetPoint picks that end).
-     * ponytail: trusts the last sighting (a TIP seen from anywhere updates it); a TIP nobody saw leaves it stale until
-     * the camera sees a CELL again. Telemetry shows the age; add a freshness limit if that bites.
+     * GP2 right stick, one result per flick: push past 0.6 to log, return under 0.3 to arm the next one. The larger axis wins.
+     * FTC sticks report up as negative y.
      */
+    private String readShotMissFlick() {
+        double x = kGamePad2.getRightStickX();
+        double y = kGamePad2.getRightStickY();
+        double mag = Math.max(Math.abs(x), Math.abs(y));
+        if (mag < 0.3) {
+            missStickLatched = false;
+            return null;
+        }
+        if (missStickLatched || mag < 0.6) {
+            return null;
+        }
+        missStickLatched = true;
+        if (Math.abs(y) >= Math.abs(x)) {
+            return y < 0 ? "OVERSHOOT" : "UNDERSHOOT";
+        }
+        return x > 0 ? "MISSED_RIGHT" : "MISSED_LEFT"; // as seen from the robot, looking at the Hive
+    }
+
+    /** One line per miss: grep logcat for KLog_ShotMiss. Has the state when the shot started and the state now. */
+    private void logShotMiss(String result) {
+        lastMissText = result + " (shot " + lastShotSnapshotNumber + ")";
+        String atStart = lastShotSnapshot;
+        String now = shotDataText();
+        KLog.d("ShotMiss", () -> "event=shotMiss result=" + result + " shot=" + lastShotSnapshotNumber
+                + " matchTimeS=" + String.format(java.util.Locale.US, "%.1f", getRuntime())
+                + " | atShotStart: " + atStart + " | atFlick: " + now);
+    }
+
+    /** Everything that decides where a ball lands: pose, aim, shooter and turret state, battery. */
+    private String shotDataText() {
+        Position pose = new Position(SharedData.getOdometryWheelIMUPosition());
+        Point pivot = Turret.launcherPoint(pose);
+        Point target = turretAutoAlignTeleOp.getTargetPoint();
+        org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity v = SharedData.peekOdometryWheelIMUVelocity();
+        double speedMmPerS = Math.hypot(v.getX(), v.getY()) * 1000;
+        Position limelight = SharedData.getLimelightGlobalPosition();
+        return String.format(java.util.Locale.US,
+                "cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f pivotX=%.1f pivotY=%.1f"
+                        + " distShooterMm=%.0f distPivotMm=%.0f bearingDeg=%.1f speedMmS=%.0f"
+                        + " targetRps=%.2f currentRps=%.2f hoodTarget=%.3f hoodPos=%.3f rpsOffset=%.2f hoodOffset=%.3f"
+                        + " turretDeg=%.2f turretTargetDeg=%.2f turretDeltaDeg=%.2f turretOffsetDeg=%.1f"
+                        + " turretAligned=%b shooterReady=%b sotm=%b volts=%.2f limelight=%s",
+                target == TARGET_POINT_1 ? "A" : (target == TARGET_POINT_2 ? "B" : "other"),
+                target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
+                pivot.getX(), pivot.getY(),
+                shooterRun.getDistanceMM(), pivot.distanceTo(target),
+                TurretAutoAlign.hiveBearingDeg(target, pose.toPoint()), speedMmPerS,
+                shooterRun.getTargetRPS(), shooterRun.getCurrentRPS(),
+                shooterRun.getTargetHoodPosition(), shooter.getHoodPosition(),
+                ShooterInterpolationConfig.rpsOffset, ShooterInterpolationConfig.hoodOffset,
+                turret.getAngleDeg(), Math.toDegrees(turretAutoAlignTeleOp.getTargetAngleRad()),
+                turretAutoAlignTeleOp.getDeltaAngleDeg(), TurretConfig.TURRET_OFFSET_DEG,
+                turretAutoAlignTeleOp.isWithinRange(), shooterRun.isWithinRange(), SOTM.isActive(),
+                SharedData.getVoltage(), limelight == null ? "none" : limelight.toCompactString());
+    }
+
     /** Age is +Infinity until a camera has reported the up Cell (never, while USE_LIMELIGHT is false). */
     private String upCellText() {
         double ageMs = SharedData.getHiveUpCellAgeMs();
@@ -628,10 +672,9 @@ public class TeleOp extends KOpMode {
         return String.format("%s (%.1fs ago)%s", SharedData.getHiveUpCell(), ageMs / 1000, isOurCellDown() ? " -> LB PASSES" : "");
     }
 
+    /** Doubt = shoot: only a confirmed, fresh camera answer passes (SharedData.isCellConfirmedDown). */
     private boolean isOurCellDown() {
-        HiveTagLocalizer.Cell up = SharedData.getHiveUpCell();
-        HiveTagLocalizer.Cell ours = hiveTarget == TARGET_POINT_1 ? HiveTagLocalizer.Cell.A : HiveTagLocalizer.Cell.B;
-        return up != null && up != ours;
+        return SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveTagLocalizer.Cell.A : HiveTagLocalizer.Cell.B);
     }
 
     /** Weak fixed RPS/hood shot under the Hive to the far half (FieldConfig.passTarget). */
@@ -641,8 +684,8 @@ public class TeleOp extends KOpMode {
         if (toggleTurretAlign) {
             turnOnTurret();
         }
-        passAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
-        intakeController.clearFull(); // the pass empties the robot
+        intake.lower(); // pass with both sides down
+        passAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp, PASS_RPS, PASS_HOOD);
         passAction.setName("Pass_" + shootCount);
         setLastShooterAction(passAction);
         setLastStopperAction(null);

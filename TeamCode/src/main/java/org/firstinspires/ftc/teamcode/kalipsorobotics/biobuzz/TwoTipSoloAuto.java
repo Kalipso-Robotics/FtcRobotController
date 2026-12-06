@@ -53,8 +53,9 @@ public class TwoTipSoloAuto extends KOpMode {
     final double flowerIntakeMS = 2500;            // TODO-measure: longest the intake runs on a flower trip (it also stops once backed out)
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
-    public static final Position ROBOT_START_POS = new Position(803.28, 3416, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
+    public static final Position ROBOT_START_POS = new Position(768.9, 3251.205, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
     final Position PARK_POINT = new Position(300, 1260, 180);
+
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
     final double FORCE_PARK_MS_LEFT = 3000;// TODO-check: enough time to drive to PARK_POINT from anywhere?
@@ -242,6 +243,7 @@ public class TwoTipSoloAuto extends KOpMode {
         trip2GoToShoot.setName("trip2GoToShoot");
         trip2GoToShoot.addPosition(448, 1635, 90);
         trip2GoToShoot.addPosition(787, 500,90);
+        trip2GoToShoot.addPosition(1504, 286, 90 );
         trip2GoToShoot.setDependentActions(trip2FlowerIntake);
         trip2GoToShoot.setFinalAngleLockingThresholdDeg(5);
         trip2GoToShoot.setFinalSearchRadiusMM(50);
@@ -368,7 +370,14 @@ public class TwoTipSoloAuto extends KOpMode {
         IPurePursuitAction trip4Park = new AdaptivePurePursuitAction(driveTrain);
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
+<<<<<<< HEAD
         trip4Park.addPosition(PARK_POINT); // TODO-check: park heading
+=======
+        trip4Park.addPosition(800, 965, 180);
+        trip4Park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
+        trip4Park.setFinalSearchRadiusMM(50);
+        trip4Park.setFinalAngleLockingThresholdDeg(5);
+>>>>>>> 56cb59cc22b99b71c4615368100d64bc5dfd759e
         trip4Park.setDependentActions(trip3Shoot);
         redThreeTipSoloAuto.addAction(trip4Park);
         //END OF TRIP 4
@@ -378,6 +387,7 @@ public class TwoTipSoloAuto extends KOpMode {
         forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         forcePark.setName("forcePark");
         forcePark.addPosition(PARK_POINT); // TODO-check: park heading
+
 
         // Pick the start delay. Plan the paths meanwhile: if START is pressed here, a path left unplanned
         // gets planned during the match, and the robot sits still until it is done.

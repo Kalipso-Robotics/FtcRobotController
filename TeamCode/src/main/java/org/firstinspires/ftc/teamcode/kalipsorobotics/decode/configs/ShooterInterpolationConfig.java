@@ -71,8 +71,8 @@ public class ShooterInterpolationConfig {
             // 2026-11-29 11:50 session (high/short marked). 1328: 39.45 @ 0.280-0.285 mostly SHORT (14 of 22 shots);
             // 38.65-38.95 @ 0.2906-0.2917 balanced (H 4 / S 4 of 25, avg 2.8 made). Was 1340 / 39.3 / 0.2825.
             1326, 38.1 + adjustShooterRPS, 0.2829, FEED_RPS,
-            1390, 38.6 + adjustShooterRPS, 0.2729, FEED_RPS,
-            1527, 40.1 + adjustShooterRPS, 0.2579, FEED_RPS,
+            1390, 38.6 + adjustShooterRPS, 0.28, FEED_RPS,
+            1527, 40.1 + adjustShooterRPS, 0.265, FEED_RPS,
             // 1659-1760 at 40.3-40.5 @ 0.2757-0.2802: every marked miss HIGH (14 H, 0 S). Replaces 1702 / 40.5 / 0.2785.
             1705, 41.1 + adjustShooterRPS, 0.2579, FEED_RPS,
             1802, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
@@ -80,4 +80,20 @@ public class ShooterInterpolationConfig {
 //            1862, 39 + adjustShooterRPS, 0.285, FEED_RPS
             2251, 40.6 + adjustShooterRPS, 0.285, FEED_RPS
     };
+    // Kalipsim LUT 2026-12-04, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
+//    public static double[] shooterData = {
+//            762, 33.44 + adjustShooterRPS, 0.43, FEED_RPS,
+//            914, 34.09 + adjustShooterRPS, 0.41, FEED_RPS,
+//            1067, 34.61 + adjustShooterRPS, 0.38, FEED_RPS,
+//            1219, 35.38 + adjustShooterRPS, 0.36, FEED_RPS,
+//            1372, 36.21 + adjustShooterRPS, 0.34, FEED_RPS,
+//            1524, 37.07 + adjustShooterRPS, 0.33, FEED_RPS,
+//            1676, 37.98 + adjustShooterRPS, 0.31, FEED_RPS,
+//            1829, 38.98 + adjustShooterRPS, 0.29, FEED_RPS,
+//            1981, 39.9 + adjustShooterRPS, 0.28, FEED_RPS,
+//            2134, 40.84 + adjustShooterRPS, 0.27, FEED_RPS,
+//            2286, 42.03 + adjustShooterRPS, 0.25, FEED_RPS,
+//            2438, 43.03 + adjustShooterRPS, 0.24, FEED_RPS
+//    };
+    
 }
