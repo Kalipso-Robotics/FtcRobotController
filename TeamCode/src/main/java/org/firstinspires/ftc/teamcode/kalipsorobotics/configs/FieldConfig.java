@@ -96,7 +96,7 @@ public class FieldConfig {
     public final static Position FAR_CORNER_ZERO_POSITION = new Position(3315, 193, 0);
 
 
-    public final static Point FLOWER_1_POINT = new Point(1200.15, 63.5);
+    public final static Point FLOWER_1_POINT = new Point(1200.15, 30);
 
      // same as FLOWER_A_X
     public static Point FLOWER_2_POINT =  new Point(63.5, 2400.3);
