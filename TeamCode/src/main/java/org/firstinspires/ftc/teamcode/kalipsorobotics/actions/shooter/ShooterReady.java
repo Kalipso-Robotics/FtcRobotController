@@ -38,13 +38,15 @@ public class ShooterReady extends Action {
             hasStarted = true;
         }
 
+        double currentRPS = shooterRun.getShooter().getRPS();
+        double targetRPS = shooterRun.getTargetRPS();
+
         boolean isWithinRange = shooterRun.isWithinRange();
         KLog.d(TAG, () -> "name=" + getName() + " withinRange=" + isWithinRange + " shooterRunDone=" + shooterRun.getIsDone());
         if (isWithinRange) {
             isDone = true;
-            double currentRPS = shooterRun.getShooter().getRPS();
-            double targetRPS = shooterRun.getTargetRPS();
-            KLog.d(TAG, () -> "name=" + getName() + " event=ready distanceMm=" + shooterRun.getDistanceMM()
+
+            KLog.d(TAG, () -> "name=" + getName() + " event=READY_WITHIN_RANGE distanceMm=" + shooterRun.getDistanceMM()
                     + " deltaRps=" + (targetRPS - currentRPS) + " rps=" + currentRPS + " targetRps=" + targetRPS
                     + " elapsedMs=" + actionTime.milliseconds());
         } else {
@@ -53,6 +55,9 @@ public class ShooterReady extends Action {
 
         // Not when it just became ready: that is not a timeout.
         if (!isDone && actionTime.milliseconds() > timeoutMS) {
+            KLog.d(TAG, () -> "name=" + getName() + " event=READY_TTIMEOUT distanceMm=" + shooterRun.getDistanceMM()
+                    + " deltaRps=" + (targetRPS - currentRPS) + " rps=" + currentRPS + " targetRps=" + targetRPS
+                    + " elapsedMs=" + actionTime.milliseconds());
             timedOut = true;
             isDone = true;
         }

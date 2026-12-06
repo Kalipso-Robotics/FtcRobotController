@@ -300,6 +300,8 @@ public class TeleOp extends KOpMode {
             telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
             telemetry.addData("Shooter Target Rps ", "%.2f Target Hood %.2f",shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition());
             telemetry.addData("Shooter Current RPS ", "%.2f", shooterRun.getCurrentRPS());
+            telemetry.addData("Shooter Delta RPS ", "%.2f %s", shooterRun.getTargetRPS() - shooterRun.getCurrentRPS(),
+                    shooterRun.isWithinRange() ? "IN RANGE" : "OUT OF RANGE");
             telemetry.addData("Intake Current Rps A ", "%.2f",intake.getRPSSideA());
             telemetry.addData("Intake Current Rps B ", "%.2f",intake.getRPSSideB());
             telemetry.addData("Hive Cell ", hiveTarget == TARGET_POINT_1 ? "A" : "B");
@@ -313,7 +315,6 @@ public class TeleOp extends KOpMode {
             telemetry.addData("Turret Offset Deg ", "%.1f", TurretConfig.TURRET_OFFSET_DEG);
             telemetry.addLine("Turret Mode: " + turretAutoAlignTeleOp.getTurretRunMode());
             telemetry.addData("Delta Heading (Turret)", turretAutoAlignTeleOp.getDeltaAngleDeg());
-            telemetry.addData("Delta RPS (Shooter)", shooterRun.getTargetRPS() - shooterRun.getCurrentRPS());
             // Same values as the telemetry above, to LogCat (tag = caption). Lambdas: only built when KLog is on.
             KLog.d("Odometry", () -> SharedData.getOdometryWheelIMUPosition().toCompactString());
             KLog.d("Shot", () -> String.valueOf(shootCount));
