@@ -34,7 +34,7 @@ public class IntakeConfig {
     // The pre-feed stays open loop: it pushes a closed stopper, so a loop would see ~0 speed and go to full power.
     // Tune per side with IntakeTest. kF is measured free running (no balls): measured against a closed stopper it comes
     // out several times too high and the loop overdrives. Retune FEED_A_MS / FEED_B_MS after changing FEED_RPS.
-    public static double FEED_RPS = 8; // TODO-measure: ~the old open-loop feed (0.9 power); motor free speed is ~27 RPS
+    public static double FEED_RPS = 5; // TODO-measure: ~the old open-loop feed (0.9 power); motor free speed is ~27 RPS
     // Transfer "at speed" band for TransferReady (ShootAllAction): |RPS - FEED_RPS| <= this.
     // Hub velocity steps are ~0.2 RPS here (103.8 ticks/rev), so this can be tight.
     public static double FEED_RPS_TOLERANCE = 1.5; // TODO-measure
