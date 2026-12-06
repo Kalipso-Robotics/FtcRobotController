@@ -56,7 +56,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
     FlowerMech flowerMech;
     TurretAutoAlign turretAutoAlign;
 
-    public static final Position ROBOT_START_POS = new Position(803.28, 3416, Math.toRadians(0)); // same start as TwoTipSoloAuto; theta is RADIANS
+    public static final Position ROBOT_START_POS = new Position(768.9, 3251.205, Math.toRadians(0)); // same start as TwoTipSoloAuto; theta is RADIANS
     final Point PARK_POINT = new Point(348, 1260);
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
 

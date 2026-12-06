@@ -44,7 +44,7 @@ public class TurretConfig {
      * side to side. Forward = the way the Arducam looks (+y in CAD); the 11-22 value (-5.8) had forward flipped.
      * (Was (-24.52, 2.50), the DECODE robot.)
      */
-    public static final Point ROBOT_REL_TURRET_POINT = new Point(-64.9, 0.0);
+    public static final Point ROBOT_REL_TURRET_POINT = new Point(5.6, 0.0);
 
     // Driver turret offset added to every aim angle, degrees. TeleOp gamepad 2 dpad left/right changes it.
     public static double TURRET_OFFSET_DEG = 0;
