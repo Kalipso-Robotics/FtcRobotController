@@ -370,14 +370,10 @@ public class TwoTipSoloAuto extends KOpMode {
         IPurePursuitAction trip4Park = new AdaptivePurePursuitAction(driveTrain);
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
-<<<<<<< HEAD
-        trip4Park.addPosition(PARK_POINT); // TODO-check: park heading
-=======
         trip4Park.addPosition(800, 965, 180);
-        trip4Park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
+        trip4Park.addPosition(PARK_POINT); // TODO-check: park heading
         trip4Park.setFinalSearchRadiusMM(50);
         trip4Park.setFinalAngleLockingThresholdDeg(5);
->>>>>>> 56cb59cc22b99b71c4615368100d64bc5dfd759e
         trip4Park.setDependentActions(trip3Shoot);
         redThreeTipSoloAuto.addAction(trip4Park);
         //END OF TRIP 4
