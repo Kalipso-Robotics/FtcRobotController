@@ -15,7 +15,7 @@ public class ShooterInterpolationConfig {
     public static final double HOOD_INIT_OFFSET = 0;
     // LUT hood range. The mechanical hard limits are ShooterConfig.HOOD_DOWN_POS / HOOD_UP_POS.
     public final static double MIN_HOOD = 0; // TODO-measure //0.72 old hood
-    public final static double MAX_HOOD = 0.5; // TODO-measure // 0.3 old hood 37.38mm space by caliper from bottom
+    public final static double MAX_HOOD = 1; // TODO-measure // 0.3 old hood 37.38mm space by caliper from bottom
     public static double FAR_SHOOT_RPS = 66.5; // TODO-measure
     // One motor now spins 6 flywheels + 4 weights: the ceiling is about 1/kf (~87 RPS loaded), and the
     // PIDF needs headroom to recover between balls ando under NECTAR voltage sag. Shooter clamps every target to this.
@@ -49,36 +49,13 @@ public class ShooterInterpolationConfig {
 
     //Distance, ShooterRPS, HoodPos, IntakeRPS
     public static double[] shooterData = {
-            // 2026-11-28 ShotLog, kf 0.0158: 38 RPS at 992-996 mm, hood 0.301 made 4,3,3,3,0 of 4 (0.296-0.300 all 0).
-            // Replaces 950 (34.5 / 0.425) and 1100 (37 / 0.420): their hood was too low in the close zone and made a
-            // 0.420 -> 0.305 jump before 1250. Closer than 993 mm uses this row.
-            // 2026-11-28 01:27 LUT-mode session (vs the 0.301/0.297/0.286/0.282 it ran): most misses went OVER the goal
-            // -> 1218-1394 lowered ~0.002; only 1056 mm @ 0.2999 hit the HIVE bottom -> 993 nudged up (1081 @ 0.2994 made 4,
-            // so kept small). 1540+ untouched so far-corner shots stay as before.
-            // 2026-11-28 01:39 session: 45/80, most misses "a little high" -> 993 -0.001, 1218-1702 -0.0015.
-            // 2251 untouched (far corner, not shot this session).
-            998,  37.6 + adjustShooterRPS, 0.3428, FEED_RPS,
-            // 2026-11-28 01:05 ShotLog (~10.3 V loaded; shots under 9.5 V ignored). Old 1250 (0.305) / 1400 (0.295)
-            // rows read ~0.008-0.013 high. 1218: 0.2955-0.2975 made 3,2,3,2,2. 1340: 0.2855-0.2866 made 20/24.
-            // 1394 (target B): 0.2819 made 4,2,4; 0.2814+ above missed.
-            // 2026-11-29 11:20 session (~10.9 V, made out of 4; BallsLoaded read 0 all session). Best trims were all
-            // ~-0.003 hood: 1205 @ 38.73-38.83 / 0.2905-0.2915 made 4,4,3,3,3; 1264 @ 0.2858 made 4,3 (0.2884-0.2894
-            // ~2.5 avg); 1280 @ 0.2865 made 3,3,3; 1523 @ 39.2-39.3 / 0.2849-0.2859 made 4,3,3,3,3 (was 1540 / 0.2885).
-            // 1826 not used: aim trim was capped at 254 mm there, so the misses are aim, not RPS / hood.
-            1101, 37.1 + adjustShooterRPS, 0.3178, FEED_RPS,
-            1204, 36.6 + adjustShooterRPS, 0.3278, FEED_RPS,
-            1277, 38.1 + adjustShooterRPS, 0.2829, FEED_RPS,
-            // 2026-11-29 11:50 session (high/short marked). 1328: 39.45 @ 0.280-0.285 mostly SHORT (14 of 22 shots);
-            // 38.65-38.95 @ 0.2906-0.2917 balanced (H 4 / S 4 of 25, avg 2.8 made). Was 1340 / 39.3 / 0.2825.
-            1326, 38.1 + adjustShooterRPS, 0.2829, FEED_RPS,
-            1390, 38.6 + adjustShooterRPS, 0.28, FEED_RPS,
-            1527, 40.1 + adjustShooterRPS, 0.265, FEED_RPS,
-            // 1659-1760 at 40.3-40.5 @ 0.2757-0.2802: every marked miss HIGH (14 H, 0 S). Replaces 1702 / 40.5 / 0.2785.
-            1705, 41.1 + adjustShooterRPS, 0.2579, FEED_RPS,
-            1802, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
-            1911, 40.1 + adjustShooterRPS, 0.2530, FEED_RPS,
-//            1862, 39 + adjustShooterRPS, 0.285, FEED_RPS
-            2251, 40.6 + adjustShooterRPS, 0.285, FEED_RPS
+
+            851, 36.0 + adjustShooterRPS, 0.5428, FEED_RPS,// VOLTAGE: 12.49
+            1040, 37.6 + adjustShooterRPS, 0.5092, FEED_RPS,
+            1243, 38.8 + adjustShooterRPS, 0.4856, FEED_RPS,
+            1436, 39.9 + adjustShooterRPS, 0.4399, FEED_RPS,
+            1629, 40.5 + adjustShooterRPS, 0.4189, FEED_RPS,
+            //2188, 43.0 + adjustShooterRPS, 0.4192, FEED_RPS
     };
     // Kalipsim LUT 2026-12-04, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
 //    public static double[] shooterData = {

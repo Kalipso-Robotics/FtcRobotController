@@ -68,6 +68,26 @@ public class TurretAutoAlignTest {
         }
     }
 
+    /** Spinning the robot 180 in place: the turret angle changes by exactly 180 (wrapped), after the pivot moves. */
+    @Test
+    public void robotTurned180_turretTurns180() {
+        Point target = new Point(2000, 700);
+        for (double h : new double[]{0, 37, -120, 179}) {
+            Position a = new Position(500, 300, Math.toRadians(h));
+            Position b = new Position(500, 300, Math.toRadians(h + 180));
+            // The pivot sits ahead of center, so turning moves it; aim from where it actually is.
+            Point pa = Turret.launcherPoint(a), pb = Turret.launcherPoint(b);
+            double fieldA = Math.atan2(target.getY() - pa.getY(), target.getX() - pa.getX());
+            double fieldB = Math.atan2(target.getY() - pb.getY(), target.getX() - pb.getX());
+            double da = TurretAutoAlign.calculateTargetAngleRad(target, a, 0);
+            double db = TurretAutoAlign.calculateTargetAngleRad(target, b, 0);
+            // Turret angle + heading points the shot at the target from the actual pivot, both ways round.
+            assertEquals(0, Math.sin(da + a.getTheta() - fieldA), 1e-9);
+            assertEquals(0, Math.sin(db + b.getTheta() - fieldB), 1e-9);
+            assertTrue(Math.cos(da + a.getTheta() - fieldA) > 0 && Math.cos(db + b.getTheta() - fieldB) > 0);
+        }
+    }
+
     @Test
     public void resultIsAlwaysWithinPlusMinus180() {
         for (int h = -720; h <= 720; h += 15) {

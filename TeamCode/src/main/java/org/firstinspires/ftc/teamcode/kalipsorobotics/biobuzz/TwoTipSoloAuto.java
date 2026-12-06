@@ -16,7 +16,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -54,7 +53,7 @@ public class TwoTipSoloAuto extends KOpMode {
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(768.9, 3251.205, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
-    final Position PARK_POINT = new Position(300, 1260, 180);
+    final Position PARK_POSITION = new Position(300, 1260, 180);
 
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
@@ -371,7 +370,7 @@ public class TwoTipSoloAuto extends KOpMode {
         trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip4Park.setName("trip4Park");
         trip4Park.addPosition(800, 965, 180);
-        trip4Park.addPosition(PARK_POINT); // TODO-check: park heading
+        trip4Park.addPosition(PARK_POSITION); // TODO-check: park heading
         trip4Park.setFinalSearchRadiusMM(50);
         trip4Park.setFinalAngleLockingThresholdDeg(5);
         trip4Park.setDependentActions(trip3Shoot);
@@ -382,7 +381,7 @@ public class TwoTipSoloAuto extends KOpMode {
         IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
         forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         forcePark.setName("forcePark");
-        forcePark.addPosition(PARK_POINT); // TODO-check: park heading
+        forcePark.addPosition(PARK_POSITION); // TODO-check: park heading
 
 
         // Pick the start delay. Plan the paths meanwhile: if START is pressed here, a path left unplanned

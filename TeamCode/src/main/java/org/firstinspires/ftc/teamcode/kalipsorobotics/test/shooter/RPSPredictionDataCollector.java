@@ -57,6 +57,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
@@ -221,7 +222,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         boolean lastShooterTimedOut = false;
 
         double targetRPS = 38;
-        double hoodPosition = 0.25;
+        double hoodPosition = 0.4292;
         shooter.getHood().setPosition(hoodPosition);
         // ShootAllAction needs a ShooterRun; updateActions() ticks it (KOpMode.shooterRun). STOP until X turns it on.
         ShooterRun rpsLoop = new ShooterRun(opModeUtilities, shooter, 0, hoodPosition);
@@ -334,8 +335,8 @@ public class RPSPredictionDataCollector extends KOpMode {
                 KLog.d(TAG, () -> "event=rezero from=" + SharedData.getOdometryWheelIMUPosition() + " to=" + FieldConfig.CORNER_ZERO_POSITION);
             }
             if (!ltHeld && backButton) {
-                setLastZeroAction(new ResetOdometryToPos(new Position(FieldConfig.FAR_CORNER_ZERO_POSITION)));
-                message = "Rezeroed to far corner " + FieldConfig.FAR_CORNER_ZERO_POSITION;
+                setLastZeroAction(new ResetOdometryToPos(new Position(TwoTipSoloAuto.ROBOT_START_POS)));
+                message = "Rezeroed to far corner " + TwoTipSoloAuto.ROBOT_START_POS;
                 KLog.d(TAG, () -> "event=rezero from=" + SharedData.getOdometryWheelIMUPosition() + " to=" + FieldConfig.FAR_CORNER_ZERO_POSITION);
             }
             // Flower: GP1 LT + left stick click toggles down/up; GP2 left stick like TeleOp (up = down, down = up).

@@ -111,7 +111,10 @@ public class TurretAutoAlign extends Action {
 
     private void alignToTarget() {
         Point target = getTargetPoint();
-        Position pose = SharedData.peekOdometryWheelIMUPosition();
+        // Copy, not peek: odometry runs on its own thread and rewrites the shared pose field by field, so a peeked
+        // pose can mix x/y from one sample with theta from the next (worst while spinning), and the log lambda
+        // below could print a different pose than the one the aim used.
+        Position pose = SharedData.getOdometryWheelIMUPosition();
         targetAngleRad = calculateTargetAngleRad(target, pose, TurretConfig.TURRET_OFFSET_DEG);
         SOTM.Solution sotm = SOTM.usableSolution();
         // SOTM only solves for a Hive Cell; any other target (a pass) keeps the static aim.
@@ -137,6 +140,7 @@ public class TurretAutoAlign extends Action {
     private Point lastTraceTarget = null;
     private double lastTraceDeg = Double.NaN;
     private double lastTraceOffsetDeg = Double.NaN;
+    private double lastWrapDeg = Double.NaN;
 
     /**
      * Every input of the aim, one line, so a bad aim can be recomputed by hand from logcat. Logged on a target or trim
@@ -157,14 +161,26 @@ public class TurretAutoAlign extends Action {
             String cell = MathFunctions.distance(target, ShooterConfig.TARGET_POINT_1) < 1e-6 ? "A"
                     : MathFunctions.distance(target, ShooterConfig.TARGET_POINT_2) < 1e-6 ? "B" : "other";
             double centerDeg = Math.toDegrees(Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX()));
+            double distMm = pivot.distanceTo(target);
+            // Sideways miss at the target for 1 deg of turret error: converts "off by N inches" into degrees.
+            double inPerDeg = distMm * Math.tan(Math.toRadians(1)) / 25.4;
+            double servoPos = Turret.servoPosFromTurretDeg(Turret.clampTurretDeg(deg));
             return String.format("event=aimTrace cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f"
-                            + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f centerDeg=%.2f"
-                            + " offsetDeg=%.1f sotm=%b turretDeg=%.2f servoPos=%.4f clamped=%b",
+                            + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f centerDeg=%.2f distMm=%.0f inPerDeg=%.2f"
+                            + " offsetDeg=%.1f sotm=%b turretDeg=%.2f servoPos=%.4f servoBackDeg=%.2f clamped=%b",
                     cell, target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                     pivot.getX(), pivot.getY(), hiveBearingDeg(target, pose.toPoint()),
-                    centerDeg, offsetDeg, usedSotm, deg,
-                    Turret.servoPosFromTurretDeg(Turret.clampTurretDeg(deg)), Turret.clampTurretDeg(deg) != deg);
+                    centerDeg, distMm, inPerDeg, offsetDeg, usedSotm, deg,
+                    servoPos, Turret.turretDegFromServoPos(servoPos), Turret.clampTurretDeg(deg) != deg);
         });
+        // Near +-180 the wrapped angle flips sign and the servo swings the long way round. +180 and -180 are different
+        // servo positions, so they only point the same way if SERVO_RANGE_DEG and the gear ratio are exactly right.
+        if (!Double.isNaN(lastWrapDeg) && Math.abs(deg - lastWrapDeg) > 180) {
+            double fromDeg = lastWrapDeg;
+            KLog.d(TAG, () -> String.format("event=wrapFlip fromDeg=%.2f toDeg=%.2f headingDeg=%.2f",
+                    fromDeg, deg, Math.toDegrees(pose.getTheta())));
+        }
+        lastWrapDeg = deg;
     }
 
     /** Robot's angle off the Cell's outward centerline, degrees: 0 = straight out, - = near (low-x) side, + = far side. */
