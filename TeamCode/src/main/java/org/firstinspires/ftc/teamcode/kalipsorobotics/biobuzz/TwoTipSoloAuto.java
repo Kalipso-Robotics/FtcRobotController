@@ -195,7 +195,7 @@ public class TwoTipSoloAuto extends KOpMode {
         trip1GoToGarden.setName("trip3GoToGarden");
 //        trip1GoToGarden.addPosition(800, 543, 102.6);
 //        trip1GoToGarden.addPosition(300, 2949, 102.6);
-        trip1GoToGarden.addPosition(250,3426,0);
+        trip1GoToGarden.addPosition(GARDEN_POS);
         trip1GoToGarden.setFinalSearchRadiusMM(50);
         trip1GoToGarden.setFinalAngleLockingThresholdDeg(5);
         trip1GoToGarden.setDependentActions(trip0Shoot);
@@ -320,7 +320,9 @@ public class TwoTipSoloAuto extends KOpMode {
     // default plan start) is often the other branch's path.
 
     /** Where trip 1 intakes, and where the Hive check looks at Cell A from. */
-    static final Position GARDEN_POS = new Position(250, 3426, Math.toRadians(0));
+    // y just off the back wall (the robot starts against it at y=3251). Was 3426, behind the wall: the drive only ended
+    // on its timeout, and a path planned from a point behind the wall stalls against it (ThreeTip, 2026-12-06 log).
+    static final Position GARDEN_POS = new Position(250, 3230, Math.toRadians(0));
     /** Where every Cell B shot after flower 2 is taken (the old trip 2 shooting spot). */
     static final Position B_SHOOT_POS = new Position(863.6, 250, Math.toRadians(90));
     /** Where the robot is after a FullFlowerAction at flower 1 / flower 2: PUSH_IN_MM backward from the intake position. */

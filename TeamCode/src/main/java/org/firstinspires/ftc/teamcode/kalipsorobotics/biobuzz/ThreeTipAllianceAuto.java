@@ -69,11 +69,10 @@ public class ThreeTipAllianceAuto extends KOpMode {
     // Flower 2 and the garden spot are TwoTipSoloAuto's tuned positions, shared so tuning one tunes both.
     static final Position FLOWER_INTAKE_POSITION_2 = TwoTipSoloAuto.FLOWER_INTAKE_POSITION_2;
     static final Position FLOWER_EXIT_POSITION_2 = TwoTipSoloAuto.FLOWER_EXIT_POSITION_2;
+    static final Position GARDEN_POS = TwoTipSoloAuto.GARDEN_POS;
     // The robot can't get past y ~3250 here: that is the back wall (it starts against it at ROBOT_START_POS y=3251).
-    // TwoTipSoloAuto's garden y (3426) is behind the wall: from the shoot spot the drive strafed into the wall at full
-    // power and never moved (2026-12-06 log). Same x, wall y. ALONG_WALL_Y is just off the wall so the move can finish.
+    // A target behind it stalls the robot against the wall (2026-12-06 log), so the shoot spot sits just off the wall.
     static final double ALONG_WALL_Y = 3230;
-    static final Position GARDEN_POS = new Position(TwoTipSoloAuto.GARDEN_POS.getX(), ALONG_WALL_Y, TwoTipSoloAuto.GARDEN_POS.getTheta());
 
     @Override
     protected void initializeRobotConfig() {
