@@ -89,6 +89,12 @@ public class AprilTagConfig {
      * the Hive not tipping, mean the looked-at Cell is down: a down Cell's tags turn almost edge-on to the camera.
      */
     public static double HIVE_NO_TAGS_MS = 1000; // TODO-measure
+    /**
+     * "No tags = down" only counts with the robot this close to the looked-at Cell (ShooterConfig TARGET_POINT_1/2).
+     * Further out the Limelight misses the tags even when the Cell is up. 2026-12-06 TwoTipSoloAuto logs, Cell A up:
+     * no tags at 1.42 m and 1.62 m (the garden), seen at 1.30 m and 1.22 m. TODO-measure the real limit.
+     */
+    public static double HIVE_NO_TAGS_MAX_DIST_MM = 1350;
     /** Longest a WaitForHiveAction waits before the auto goes on with vision's best answer. */
     public static double HIVE_WAIT_TIMEOUT_MS = 5000; // TODO-measure
     /** A robot position is published once this many frames in the window have one (their average is published). */

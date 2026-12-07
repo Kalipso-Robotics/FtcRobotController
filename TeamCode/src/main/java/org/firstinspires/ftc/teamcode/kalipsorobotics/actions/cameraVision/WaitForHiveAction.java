@@ -36,6 +36,8 @@ public class WaitForHiveAction extends Action {
     private final ElapsedTime actionTime = new ElapsedTime();
     private long startNanos;
     private boolean timedOut = false;
+    private boolean knownEndsOnTip = true;
+    private double lastLogMs = -1e9;
 
     private WaitForHiveAction(Mode mode, Cell lookCell, double timeoutMS) {
         this.mode = mode;
@@ -66,6 +68,15 @@ public class WaitForHiveAction extends Action {
         return untilUp(cell, AprilTagConfig.HIVE_WAIT_TIMEOUT_MS);
     }
 
+    /**
+     * untilKnown only: true (default) = a seen tip ends the wait at once; false = only a fresh reading (tags seen, or
+     * no tags during the look) ends it, so a short false "tipping" blip can't decide the check on its own.
+     */
+    public WaitForHiveAction setKnownEndsOnTip(boolean endsOnTip) {
+        this.knownEndsOnTip = endsOnTip;
+        return this;
+    }
+
     public boolean timedOut() {
         return timedOut;
     }
@@ -89,7 +100,7 @@ public class WaitForHiveAction extends Action {
         boolean ready;
         switch (mode) {
             case KNOWN:
-                ready = tipping || freshAnswer;
+                ready = (knownEndsOnTip && tipping) || freshAnswer;
                 break;
             case SETTLED:
                 ready = !tipping && freshAnswer;
@@ -99,8 +110,18 @@ public class WaitForHiveAction extends Action {
                 break;
         }
 
+        double elapsedMs = actionTime.milliseconds();
+        if (elapsedMs - lastLogMs >= 200) { // what the wait sees, ~5 times a second
+            lastLogMs = elapsedMs;
+            KLog.d(TAG, () -> "name=" + getName() + " event=waiting mode=" + mode + " look=" + lookCell
+                    + " upCell=" + SharedData.getHiveUpCell() + " source=" + SharedData.getHiveUpCellSource()
+                    + " tipping=" + tipping + " freshAnswer=" + freshAnswer
+                    + " frameAgeMs=" + Math.round(SharedData.getHiveCameraFrameAgeMs())
+                    + " elapsedMs=" + Math.round(elapsedMs));
+        }
+
         if (ready) {
-            finish("ready");
+            finish(freshAnswer ? "ready" : "readyOnTip");
         } else if (actionTime.milliseconds() > timeoutMS) { // not when it just became ready: that is not a timeout
             timedOut = true;
             finish("timeout");

@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagCon
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import java.util.List;
 
@@ -102,6 +103,10 @@ public final class HiveTagLocalizer {
             boolean looksDown = Math.abs(tagHeight - spotIfDown[2]) <= AprilTagConfig.TAG_HEIGHT_TOLERANCE_MM;
             if (looksUp == looksDown) { // in neither band (or, with a huge tolerance, both): HIVE is moving
                 someTagBetweenBands = true;
+                final double h = tagHeight, upZ = spotIfUp[2], downZ = spotIfDown[2], dist = camOut;
+                KLog.d("Vision_TagBands", () -> String.format(java.util.Locale.US,
+                        "event=betweenBands id=%d cell=%c heightMm=%.0f upZ=%.0f downZ=%.0f offUp=%.0f offDown=%.0f distMm=%.0f tol=%.0f tags=%d",
+                        id, tagCell, h, upZ, downZ, h - upZ, h - downZ, dist, AprilTagConfig.TAG_HEIGHT_TOLERANCE_MM, observations.size()));
                 continue;
             }
 
@@ -122,10 +127,17 @@ public final class HiveTagLocalizer {
 
         // Goal state: at least 2 votes on one side and none on the other.
         boolean votesSplit = votesAUp > 0 && votesBUp > 0;
-        boolean tipping = someTagBetweenBands || votesSplit;
         Cell upCell = null;
         if (votesAUp >= MIN_VOTES_FOR_STATE && votesBUp == 0) upCell = Cell.A;
         if (votesBUp >= MIN_VOTES_FOR_STATE && votesAUp == 0) upCell = Cell.B;
+        // One stray tag between the bands (bad height at range or angle) must not call a tip when the other tags
+        // agree on a Cell: that false "tipping" flipped the up Cell to the other one (TwoTipSoloAuto always "tipped").
+        boolean tipping = votesSplit || (someTagBetweenBands && upCell == null);
+        if (tipping) {
+            final int a = votesAUp, b = votesBUp;
+            final boolean between = someTagBetweenBands;
+            KLog.d("Vision_TagBands", () -> "event=frameTipping votesAUp=" + a + " votesBUp=" + b + " betweenBands=" + between);
+        }
 
         return new Fix(averageIfTagsAgree(robotXs, robotYs, positions), upCell, tipping, positions);
     }

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
@@ -21,6 +22,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
 
 import java.util.List;
@@ -34,6 +36,7 @@ import java.util.Locale;
  * RUN: GP1 A re-zeroes odometry to the Limelight fix and shows the move (or why it was skipped).
  * GP1 B turns turret aiming on/off (on at play): the turret, and the camera on it, follow the Hive Cell on the
  * robot's end of the Hive, the same Cell ShootSecondCheckAuto looks at from its check spots.
+ * FTC Dashboard Camera card: the Limelight's own video (LimelightStreamSource), from INIT on.
  * Logcat tag Vision_Limelight: event=init/start/reset/upCell/tags, plus a state line every STATE_LOG_MS.
  */
 @TeleOp(name = "LimeLightTest", group = "Test")
@@ -54,6 +57,9 @@ public class LimeLightTest extends KOpMode {
         LimelightAprilTagCamera camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
         AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, turret, allianceColor, camera); // starts the camera once
         detection.setName("limelightTest");
+        // The Limelight's video on FTC Dashboard (Camera card), from INIT on.
+        LimelightStreamSource stream = new LimelightStreamSource();
+        FtcDashboard.getInstance().startCameraStream(stream, 0);
         KLog.d(TAG, () -> "event=init alliance=" + allianceColor);
 
         // null = same as TeleOp: keep the pose from the last auto, else CORNER_ZERO_POSITION.
@@ -74,7 +80,7 @@ public class LimeLightTest extends KOpMode {
             telemetry.addData("tags seen", camera.getLatestObservations().size());
             telemetry.update();
         }
-        if (isStopRequested()) { camera.stop(); cleanupRobot(); return; }
+        if (isStopRequested()) { camera.stop(); stream.close(); FtcDashboard.getInstance().stopCameraStream(); cleanupRobot(); return; }
 
         TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret); // null target = Cell on the robot's end
         boolean aiming = true;
@@ -160,7 +166,7 @@ public class LimeLightTest extends KOpMode {
                         fmt(SharedData.getLimelightGlobalPosition()), offset[0], offset[1], upCell, upAgeMs, SharedData.isHiveTipping()));
             }
         }
-        camera.stop();
+        camera.stop(); stream.close(); FtcDashboard.getInstance().stopCameraStream();
         cleanupRobot();
     }
 

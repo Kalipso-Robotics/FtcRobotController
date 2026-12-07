@@ -34,6 +34,8 @@ public class AprilTagDetectionActionWindowTest {
     };
 
     private static AprilTagDetectionAction newAction() {
+        // Robot near both Cells, so "no tags during a look" counts (AprilTagConfig.HIVE_NO_TAGS_MAX_DIST_MM).
+        SharedData.setOdometryWheelIMUPosition(new Position(1456.92, 1800, 0));
         return new AprilTagDetectionAction(null, null, AllianceColor.RED, NO_CAMERA);
     }
 
@@ -176,6 +178,20 @@ public class AprilTagDetectionActionWindowTest {
         assertEquals(A, SharedData.getHiveUpCell());
         assertEquals(SharedData.HiveUpCellSource.NO_TAGS, SharedData.getHiveUpCellSource());
         assertTrue(SharedData.getHiveReadingNanos() > lookStart);
+    }
+
+    @Test
+    public void noTagsFromTooFar_changesNothing() {
+        AprilTagDetectionAction action = newAction();
+        SharedData.resetHiveState(A);
+        // The 2026-12-06 garden spot: 1.6 m from Cell A, where the camera saw no tags with A up.
+        SharedData.setOdometryWheelIMUPosition(new Position(325, 3257, 0));
+        SharedData.startHiveLook(A);
+        long lookStart = SharedData.getHiveLookStartNanos();
+
+        action.updateHiveState(lookStart + 3000 * MS, true, false, false);
+        assertEquals(A, SharedData.getHiveUpCell());
+        assertEquals(SharedData.HiveUpCellSource.ASSUMED, SharedData.getHiveUpCellSource());
     }
 
     @Test

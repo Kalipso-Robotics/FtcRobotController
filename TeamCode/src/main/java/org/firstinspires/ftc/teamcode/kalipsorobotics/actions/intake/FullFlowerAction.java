@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.AdaptivePurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.IPurePursuitAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.RedTippingAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 
@@ -108,7 +109,7 @@ public class FullFlowerAction extends KActionSet {
 
         WaitAction waitAction = new WaitAction(this.intakeTimeMS);
         waitAction.setName("waitForFlower");
-        waitAction.setWaitTimeMS(2000);
+        waitAction.setWaitTimeMS(1000);
         waitAction.setDependentActions(moveStraightToIntake); // not goToFlower: exitFlower must not drive while the straight move still is
         this.addAction(waitAction);
 

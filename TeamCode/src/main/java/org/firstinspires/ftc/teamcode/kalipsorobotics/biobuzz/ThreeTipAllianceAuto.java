@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleLower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleRaise;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
@@ -41,7 +42,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceCo
  * Alliance auto (a partner also scores on the Hive):
  *   Trip 0: shoot the preload into Cell A, drive to the garden with the intake on, wait for the partner to tip.
  *   Trip 1: shoot the garden balls, drive to flower 2, get balls, drive back and shoot them.
- *   Park at PARK_POINT. With FORCE_PARK_MS_LEFT left in the match, it drops everything and parks.
+ *   Park at PARK_POSITION. With FORCE_PARK_MS_LEFT left in the match, it drops everything and parks.
  */
 @Autonomous
 public class ThreeTipAllianceAuto extends KOpMode {
@@ -57,19 +58,18 @@ public class ThreeTipAllianceAuto extends KOpMode {
     TurretAutoAlign turretAutoAlign;
 
     public static final Position ROBOT_START_POS = new Position(768.9, 3251.205, Math.toRadians(0)); // same start as TwoTipSoloAuto; theta is RADIANS
-    final Point PARK_POINT = new Point(348, 1260);
+    final Position PARK_POSITION = new Position(300, 1160, Math.toRadians(0)); // same as TwoTipSoloAuto.PARK_POSITION; theta is RADIANS
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
 
     final double AUTO_LENGTH_MS = 30000;
-    final double FORCE_PARK_MS_LEFT = 3000;        // TODO-check: enough time to drive to PARK_POINT from anywhere?
+    final double FORCE_PARK_MS_LEFT = 3000;        // TODO-check: enough time to drive to PARK_POSITION from anywhere?
     final double WAIT_FOR_PARTNER_TIP_MS = 5000;   // TODO-measure: how long the partner takes to tip the Hive
     final double FLOWER_INTAKE_MS = 2500;          // TODO-measure: longest the intake runs on a flower trip (it also stops once backed out)
 
-    // Flowers sit 63.5 mm off the wall, so the robot stops on the field side (+), not past the wall (-).
-    private static final double FLOWER_INTAKE_OFFSET_MM = 280 + 250;
-    private static final double FLOWER_EXIT_OFFSET_MM = 400;
-    static final Position FLOWER_INTAKE_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_INTAKE_OFFSET_MM, FieldConfig.FLOWER_2_POINT.getY(), Math.toRadians(0));
-    static final Position FLOWER_EXIT_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_EXIT_OFFSET_MM, FieldConfig.FLOWER_2_POINT.getY(), Math.toRadians(0));
+    // Flower 2 and the garden spot are TwoTipSoloAuto's tuned positions, shared so tuning one tunes both.
+    static final Position FLOWER_INTAKE_POSITION_2 = TwoTipSoloAuto.FLOWER_INTAKE_POSITION_2;
+    static final Position FLOWER_EXIT_POSITION_2 = TwoTipSoloAuto.FLOWER_EXIT_POSITION_2;
+    static final Position GARDEN_POS = TwoTipSoloAuto.GARDEN_POS;
 
     @Override
     protected void initializeRobotConfig() {
@@ -130,17 +130,19 @@ public class ThreeTipAllianceAuto extends KOpMode {
         // Intake starts after the shot (the shot runs the intake itself) and runs until trip0StopIntake.
 
 
-        IntakeModuleLower intakeModuleLowerFront = new IntakeModuleLower(intake.getModule(IntakeSide.FRONT));
-        intakeModuleLowerFront.setName("intakeModuleLowerFront");
-        intakeModuleLowerFront.setDependentActions(delayBeforeStart);
-        threeTipAllianceAuto.addAction(intakeModuleLowerFront);
+        // Same as TwoTipSoloAuto: front raised, back lowered; only the back intakes.
+        IntakeModuleRaise intakeModuleRaiseFront = new IntakeModuleRaise(intake.getModule(IntakeSide.FRONT));
+        intakeModuleRaiseFront.setName("intakeModuleRaiseFront");
+        intakeModuleRaiseFront.setDependentActions(delayBeforeStart);
+        threeTipAllianceAuto.addAction(intakeModuleRaiseFront);
 
         IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
         intakeModuleLowerBack.setName("intakeModuleLowerBack");
         intakeModuleLowerBack.setDependentActions(delayBeforeStart);
         threeTipAllianceAuto.addAction(intakeModuleLowerBack);
 
-        IntakeFullAction trip0Intake = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
+        // Back side only: a whole-intake IntakeFullAction lowers both sides when it starts, which would undo the front raise.
+        IntakeFullAction trip0Intake = new IntakeFullAction(stopper, intake.getModule(IntakeSide.BACK), 1_000_000, IntakeConfig.intakePower);
         trip0Intake.setName("trip0Intake");
         trip0Intake.setDependentActions(trip0Shoot);
         threeTipAllianceAuto.addAction(trip0Intake);
@@ -152,6 +154,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
 
         FullFlowerAction trip1GoToFlower = new FullFlowerAction(stopper, intake, FLOWER_INTAKE_MS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
         trip1GoToFlower.setName("trip1GoToFlower");
+        trip1GoToFlower.getGoToFlower().setPlanStartPosition(ROBOT_START_POS); // plan during init, from where trip 0 shoots
         trip1GoToFlower.setDependentActions(trip0Shoot);
         threeTipAllianceAuto.addAction(trip1GoToFlower);
 
@@ -189,7 +192,9 @@ public class ThreeTipAllianceAuto extends KOpMode {
         IPurePursuitAction trip0GoToGarden = new AdaptivePurePursuitAction(driveTrain);
         trip0GoToGarden.setName("trip0GoToGarden");
         trip0GoToGarden.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip0GoToGarden.addPosition(333, 3393, 0);
+        trip0GoToGarden.addPosition(GARDEN_POS);
+        trip0GoToGarden.setFinalSearchRadiusMM(50);
+        trip0GoToGarden.setFinalAngleLockingThresholdDeg(5);
         trip0GoToGarden.setDependentActions(trip1ShootAllAction);
         threeTipAllianceAuto.addAction(trip0GoToGarden);
 
@@ -220,7 +225,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
         IPurePursuitAction park = new AdaptivePurePursuitAction(driveTrain);
         park.setName("park");
         park.addPosition(609.6,2438.4,90);
-        park.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
+        park.addPosition(PARK_POSITION);
         park.setDependentActions(trip1GardenShoot);
         threeTipAllianceAuto.addAction(park);
 
@@ -228,7 +233,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
         IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
         forcePark.setName("forcePark");
         forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        forcePark.addPosition(PARK_POINT.getX(), PARK_POINT.getY(), 180); // TODO-check: park heading
+        forcePark.addPosition(PARK_POSITION);
 
         // ============================ INIT: pick the start delay ============================
         // Plan the paths meanwhile: a path left unplanned gets planned during the match, and the robot sits still until it is done.

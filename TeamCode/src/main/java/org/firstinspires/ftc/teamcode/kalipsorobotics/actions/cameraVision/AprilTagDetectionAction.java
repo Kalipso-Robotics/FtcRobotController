@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -252,7 +254,7 @@ public class AprilTagDetectionAction extends Action {
             up = winner;
             source = SharedData.HiveUpCellSource.SEEN;
             SharedData.setHiveReadingNanos(nowNanos);
-        } else if (lookCell != null && realFrame && !turretMoving) {
+        } else if (lookCell != null && realFrame && !turretMoving && lookCellInRange(lookCell)) {
             long quietSince = Math.max(Math.max(lookStartNanos, cameraOnNanos),
                     Math.max(lastTagFrameNanos, Math.max(lastTurretMovingNanos, lastTippingNanos)));
             double quietMs = (nowNanos - quietSince) / 1e6;
@@ -269,9 +271,43 @@ public class AprilTagDetectionAction extends Action {
         if (up != was || source != wasSource || tipping != wasTipping) {
             HiveTagLocalizer.Cell nowUp = up;
             SharedData.HiveUpCellSource why = source;
+            String counts = windowCounts(nowNanos);
             KLog.d(TAG, () -> "event=goalState upCell=" + nowUp + " was=" + was + " tipping=" + tipping
-                    + " source=" + why + " look=" + lookCell);
+                    + " source=" + why + " look=" + lookCell + " winner=" + winner + " " + counts
+                    + " frameHadTags=" + frameHadTags + " turretMoving=" + turretMoving);
         }
+    }
+
+    private boolean loggedOutOfRange = false;
+
+    /**
+     * True if the robot is close enough to the looked-at Cell for "no tags" to mean "down". Further out the camera
+     * misses tags on an up Cell too (AprilTagConfig.HIVE_NO_TAGS_MAX_DIST_MM).
+     */
+    private boolean lookCellInRange(HiveTagLocalizer.Cell lookCell) {
+        Point target = lookCell == HiveTagLocalizer.Cell.A ? ShooterConfig.TARGET_POINT_1 : ShooterConfig.TARGET_POINT_2;
+        Position robot = SharedData.getOdometryWheelIMUPosition();
+        double dist = Math.hypot(robot.getX() - target.getX(), robot.getY() - target.getY());
+        boolean inRange = dist <= AprilTagConfig.HIVE_NO_TAGS_MAX_DIST_MM;
+        if (!inRange && !loggedOutOfRange) {
+            loggedOutOfRange = true; // once per OpMode: this runs every frame
+            KLog.d(TAG, () -> String.format(Locale.US, "event=noTagsIgnored reason=tooFar look=%s distMm=%.0f maxMm=%.0f",
+                    lookCell, dist, AprilTagConfig.HIVE_NO_TAGS_MAX_DIST_MM));
+        }
+        return inRange;
+    }
+
+    /** Fresh frames in the window that say A up / B up / tipping, for the goalState log. */
+    private String windowCounts(long nowNanos) {
+        int a = 0, b = 0, t = 0, fresh = 0;
+        for (int i = 0; i < framesInWindow; i++) {
+            if (!isFresh(i, nowNanos)) continue;
+            fresh++;
+            if (windowUpCell[i] == HiveTagLocalizer.Cell.A) a++;
+            if (windowUpCell[i] == HiveTagLocalizer.Cell.B) b++;
+            if (windowTipping[i]) t++;
+        }
+        return "window(fresh=" + fresh + " A=" + a + " B=" + b + " tip=" + t + ")";
     }
 
     private void publishPosition(long nowNanos, HiveTagLocalizer.Fix frameFix, Position odometryAtFrame) {

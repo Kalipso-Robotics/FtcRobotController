@@ -35,6 +35,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.AdaptivePurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.IPurePursuitAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -61,8 +62,15 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
 public class TwoTipSoloAuto extends KOpMode {
     // ===================== HIVE CHECK (Dashboard-tunable) =====================
 
-    /** Longest the garden check looks at Cell A before going with vision's best answer. A seen tip decides at once. TODO-measure */
+    /** Longest the garden check looks at Cell A before going with vision's best answer. Ends on a real reading (LOOK_ENDS_ON_TIP: or on a tip). TODO-measure */
+    /**
+     * false = no Hive check: always the not-tipped branch (2 at Cell A, then 2 at Cell B). true = look at Cell A from
+     * the garden and pick the branch (needs the camera to see the tags from there, see AprilTagConfig.HIVE_NO_TAGS_MAX_DIST_MM).
+     */
+    public static boolean USE_HIVE_CHECK = false;
     public static double LOOK_MS = 2000;
+    /** true = a seen tip ends the garden check at once. false = wait for tags (or no tags) to say which Cell is up. */
+    public static boolean LOOK_ENDS_ON_TIP = false;
     /** Tipped branch: after the arm is raised for the long flower 1 -> flower 2 drive, lower it this long into the drive. TODO-measure */
     public static double TIPPED_FLOWER2_LOWER_MS = 1500;
     /** Tipped branch: longest the garden -> Cell B drive may take before giving up. TODO-measure */
@@ -84,7 +92,7 @@ public class TwoTipSoloAuto extends KOpMode {
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(768.9, 3251.205, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
-    final Position PARK_POSITION = new Position(300, 1160, Math.toRadians(180)); // theta is RADIANS
+    final Position PARK_POSITION = new Position(300, 1160, Math.toRadians(0)); // theta is RADIANS
 
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
@@ -230,19 +238,28 @@ public class TwoTipSoloAuto extends KOpMode {
         // The tip is slow, so never decide before TIP_GRACE_MS after the preload shot. It runs during the garden
         // drive and intake, so it usually costs nothing.
 
-        // At the garden the turret (and the camera on it) already follows Cell A. A tip seen = decided at once
-        // (vision already says where the swing ends); otherwise decide on vision's best answer after LOOK_MS.
-        WaitForHiveAction trip1Look = WaitForHiveAction.untilKnown(Cell.A, LOOK_MS);
-        trip1Look.setName("trip1Look");
-        trip1Look.setDependentActions(trip1GoToGarden);
-        redThreeTipSoloAuto.addAction(trip1Look);
+        // At the garden the turret (and the camera on it) already follows Cell A. Decided once vision gives a real
+        // reading (tags seen, or no Cell A tags for HIVE_NO_TAGS_MS); a "tipping" blip alone no longer decides it
+        // (LOOK_ENDS_ON_TIP). Otherwise go with vision's best answer after LOOK_MS.
+        if (USE_HIVE_CHECK) {
+            WaitForHiveAction trip1Look = WaitForHiveAction.untilKnown(Cell.A, LOOK_MS).setKnownEndsOnTip(LOOK_ENDS_ON_TIP);
+            trip1Look.setName("trip1Look");
+            trip1Look.setDependentActions(trip1GoToGarden);
+            redThreeTipSoloAuto.addAction(trip1Look);
 
-        // Cell A still up: shoot it again to tip it, then 2 at Cell B (flower 2, then flower 1).
-        // Cell A tipped: carry the garden balls to Cell B, then flower 1 (B side) first, then flower 2: 3 at Cell B.
-        PickByHiveAction trip1Pick = new PickByHiveAction(Cell.A, buildNotTippedBranch(), buildTippedBranch());
-        trip1Pick.setName("trip1Pick");
-        trip1Pick.setDependentActions(trip1Look);
-        redThreeTipSoloAuto.addAction(trip1Pick);
+            // Cell A still up: shoot it again to tip it, then 2 at Cell B (flower 2, then flower 1).
+            // Cell A tipped: carry the garden balls to Cell B, then flower 1 (B side) first, then flower 2: 3 at Cell B.
+            PickByHiveAction trip1Pick = new PickByHiveAction(Cell.A, buildNotTippedBranch(), buildTippedBranch());
+            trip1Pick.setName("trip1Pick");
+            trip1Pick.setDependentActions(trip1Look);
+            redThreeTipSoloAuto.addAction(trip1Pick);
+        } else {
+            // No Hive check: always the not-tipped plan, 2 at Cell A (preload + garden), then 2 at Cell B (flower 2,
+            // flower 1). No look at the garden, so no wait there; the tipped branch is not built (nor its paths planned).
+            KActionSet notTipped = buildNotTippedBranch();
+            notTipped.setDependentActions(trip1GoToGarden);
+            redThreeTipSoloAuto.addAction(notTipped);
+        }
 
         // FORCE PARK: with FORCE_PARK_MS_LEFT left in the match, drop everything and park
         IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
@@ -437,13 +454,13 @@ public class TwoTipSoloAuto extends KOpMode {
         tipped.setName("tipped");
 
         //------------------- CROSS: garden balls to Cell B -------------------
-        IPurePursuitAction t1Cross = new AdaptivePurePursuitAction(driveTrain);
+        IPurePursuitAction t1Cross = new PurePursuitAction(driveTrain);
         t1Cross.setName("t1Cross");
         t1Cross.setMaxTimeOutMS(TIPPED_CROSS_TIMEOUT_MS); // give up if blocked, so the robot never keeps pushing
         t1Cross.setPlanStartPosition(GARDEN_POS);
         t1Cross.addPosition(448, 1635, 90);
-        t1Cross.addPosition(863.6, 500, 90);
-        t1Cross.addPosition(863.6, 300, 90);
+        t1Cross.addPosition(1063.6, 500, 90);
+        t1Cross.addPosition(900, 300, 90);
         t1Cross.addPosition(B_SHOOT_POS);
         t1Cross.setFinalSearchRadiusMM(50);
         t1Cross.setFinalAngleLockingThresholdDeg(5);
@@ -501,6 +518,9 @@ public class TwoTipSoloAuto extends KOpMode {
                 driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
         t3Flower2Intake.setName("t3Flower2Intake");
         t3Flower2Intake.getGoToFlower().setPlanStartPosition(FLOWER_1_END);
+        t3Flower2Intake.getGoToFlower().clearPoints();
+        t3Flower2Intake.getGoToFlower().addPosition(600, 900, Math.toRadians(0));
+        t3Flower2Intake.getGoToFlower().addPosition(FLOWER_INTAKE_POSITION_2);
         t3Flower2Intake.setDependentActions(t2Shoot);
         tipped.addAction(t3Flower2Intake);
 
