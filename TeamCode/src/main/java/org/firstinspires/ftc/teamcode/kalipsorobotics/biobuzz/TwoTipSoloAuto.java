@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleLower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleRaise;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
@@ -24,6 +25,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
@@ -62,7 +65,7 @@ public class TwoTipSoloAuto extends KOpMode {
 
 
     // Flowers sit 63.5 mm off the wall, so the robot stops on the field side (+), not past the wall (-).
-    static final private double FLOWER_INTAKE_OFFSET_MM = 430;
+    static final private double FLOWER_INTAKE_OFFSET_MM = 442.5;
     static final private double FLOWER_EXIT_OFFSET_MM = 400;
     static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX(), FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM, Math.toRadians(90));
     final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX(), FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM, Math.toRadians(90));
@@ -97,7 +100,6 @@ public class TwoTipSoloAuto extends KOpMode {
         if (USE_LIMELIGHT) startAprilTagDetection(turret);
         // No BeamBreakCountAction: the beam breaks are not on the robot yet (V2), and building it needs their sensors in the
         // hardware map. Trip 4 knows the intake is full from the intake motor current instead (VisionPickupAction).
-
         flowerMech.getServo().setPosition(FlowerMech.UP_POS);
         // Camera for trip 4: every ball it sees goes into SharedData.getBallInformation() (field mm).
         SharedData.resetBallInformation();
@@ -136,10 +138,10 @@ public class TwoTipSoloAuto extends KOpMode {
 //        flowerLowerTrip1.setDependentActions(delayBeforeStart);
 //        redThreeTipSoloAuto.addAction(flowerLowerTrip1);
 
-        IntakeModuleLower intakeModuleLowerFront = new IntakeModuleLower(intake.getModule(IntakeSide.FRONT));
-        intakeModuleLowerFront.setName("intakeModuleLowerFront");
-        intakeModuleLowerFront.setDependentActions(delayBeforeStart);
-        redThreeTipSoloAuto.addAction(intakeModuleLowerFront);
+        IntakeModuleRaise intakeModuleRaiseFront = new IntakeModuleRaise(intake.getModule(IntakeSide.FRONT));
+        intakeModuleRaiseFront.setName( "intakeModuleRaiseFront");
+        intakeModuleRaiseFront.setDependentActions(delayBeforeStart);
+        redThreeTipSoloAuto.addAction(intakeModuleRaiseFront);
 
         IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
         intakeModuleLowerBack.setName("intakeModuleLowerBack");
@@ -150,11 +152,11 @@ public class TwoTipSoloAuto extends KOpMode {
 
         //TRIP 1
         IPurePursuitAction trip1GoToGarden = new AdaptivePurePursuitAction(driveTrain);
-        trip1GoToGarden.setMaxTimeOutMS(4500); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        trip1GoToGarden.setMaxTimeOutMS(1500); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip1GoToGarden.setName("trip3GoToGarden");
 //        trip1GoToGarden.addPosition(800, 543, 102.6);
 //        trip1GoToGarden.addPosition(300, 2949, 102.6);
-        trip1GoToGarden.addPosition(254,3426,0);
+        trip1GoToGarden.addPosition(250,3426,0);
         trip1GoToGarden.setFinalSearchRadiusMM(50);
         trip1GoToGarden.setFinalAngleLockingThresholdDeg(5);
         trip1GoToGarden.setDependentActions(trip0Shoot);
@@ -166,7 +168,7 @@ public class TwoTipSoloAuto extends KOpMode {
 //        trip1MoveStraightToIntake.setDependentActions(trip0Shoot);
 //        redThreeTipSoloAuto.addAction(trip1MoveStraightToIntake);
 
-        IntakeFullAction trip1IntakeFullAction = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
+        IntakeFullAction trip1IntakeFullAction = new IntakeFullAction(stopper, intake.getModule(IntakeSide.BACK), 1_000_000, IntakeConfig.intakePower);
         trip1IntakeFullAction.setName("trip3IntakeFullAction");
         trip1IntakeFullAction.setDependentActions(trip0Shoot);
         redThreeTipSoloAuto.addAction(trip1IntakeFullAction);
@@ -241,8 +243,9 @@ public class TwoTipSoloAuto extends KOpMode {
         trip2GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         trip2GoToShoot.setName("trip2GoToShoot");
         trip2GoToShoot.addPosition(448, 1635, 90);
-        trip2GoToShoot.addPosition(787, 500,90);
-        trip2GoToShoot.addPosition(1504, 286, 90 );
+        trip2GoToShoot.addPosition(863.6, 500,90);
+        trip2GoToShoot.addPosition(863.6, 300,90);
+        trip2GoToShoot.addPosition(863.6, 250, 90 );
         trip2GoToShoot.setDependentActions(trip2FlowerIntake);
         trip2GoToShoot.setFinalAngleLockingThresholdDeg(5);
         trip2GoToShoot.setFinalSearchRadiusMM(50);

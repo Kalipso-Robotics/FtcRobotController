@@ -82,10 +82,9 @@ public class IntakeModule {
 
     /** Raises the side. If this side's flower is not up, raises the flower first and finishes later. */
     public void raise() {
-        if (!isCommandedDown) {
-            return;
-        }
-        if (flowerMech != null && !isFlowerUp()) {
+        // No "already up" early return: from the init position the side is not commanded down, but still has to go to pivotUpPos.
+        // KServo skips a target it is already at, so calling this every loop is fine.
+        if (isCommandedDown && flowerMech != null && !isFlowerUp() && side == IntakeSide.BACK) {
             if (!isRaisePending) {
                 isRaisePending = true;
                 KLog.e(TAG, "side=" + side + " event=raiseDeferred reason=flowerNotUp");
@@ -95,8 +94,11 @@ public class IntakeModule {
         }
         isRaisePending = false;
         isCommandedDown = false;
+        boolean isMoving = pivot.getTargetPosition() != intakeModuleConfig.pivotUpPos;
         pivot.setTargetPosition(intakeModuleConfig.pivotUpPos);
-        KLog.d(TAG, () -> "side=" + side + " event=raise");
+        if (isMoving) {
+            KLog.d(TAG, () -> "side=" + side + " event=raise");
+        }
     }
 
     /** Flower commanded up and its KServo travel estimate is over, so the pivot may leave down. */
