@@ -69,7 +69,11 @@ public class ThreeTipAllianceAuto extends KOpMode {
     // Flower 2 and the garden spot are TwoTipSoloAuto's tuned positions, shared so tuning one tunes both.
     static final Position FLOWER_INTAKE_POSITION_2 = TwoTipSoloAuto.FLOWER_INTAKE_POSITION_2;
     static final Position FLOWER_EXIT_POSITION_2 = TwoTipSoloAuto.FLOWER_EXIT_POSITION_2;
-    static final Position GARDEN_POS = TwoTipSoloAuto.GARDEN_POS;
+    // The robot can't get past y ~3250 here: that is the back wall (it starts against it at ROBOT_START_POS y=3251).
+    // TwoTipSoloAuto's garden y (3426) is behind the wall: from the shoot spot the drive strafed into the wall at full
+    // power and never moved (2026-12-06 log). Same x, wall y. ALONG_WALL_Y is just off the wall so the move can finish.
+    static final double ALONG_WALL_Y = 3230;
+    static final Position GARDEN_POS = new Position(TwoTipSoloAuto.GARDEN_POS.getX(), ALONG_WALL_Y, TwoTipSoloAuto.GARDEN_POS.getTheta());
 
     @Override
     protected void initializeRobotConfig() {
@@ -161,7 +165,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
         IPurePursuitAction trip1GoToShoot = new AdaptivePurePursuitAction(driveTrain);
         trip1GoToShoot.setName("trip1GoToShoot");
         trip1GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip1GoToShoot.addPosition(1037, 3393, 0);
+        trip1GoToShoot.addPosition(1037, ALONG_WALL_Y, 0); // was y=3393, behind the wall: stalled at y~3250 until its 4 s timeout
         trip1GoToShoot.setFinalSearchRadiusMM(50);
         trip1GoToShoot.setFinalAngleLockingThresholdDeg(5);
         trip1GoToShoot.setDependentActions(trip1GoToFlower);
