@@ -1,12 +1,16 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.PickByHiveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.WaitForHiveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
@@ -38,9 +42,38 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallVision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer.Cell;
 
+/**
+ * Preload at Cell A (TARGET_POINT_1), then a Hive check at the garden:
+ *   - Cell A still up (not tipped): shoot the garden balls at Cell A again to tip it, then flower 2 and flower 1 at
+ *     Cell B (2 at A, 2 at B).
+ *   - Cell A tipped (Cell B up): cross with the garden balls and shoot Cell B, then flower 1 (on the B side) and
+ *     flower 2, both at Cell B (1 at A, 3 at B).
+ * Vision (AprilTagDetectionAction) keeps SharedData.getHiveUpCell() at its best answer; WaitForHiveAction waits on it
+ * and PickByHiveAction picks the branch. Both branches are built, and their paths planned, during init.
+ *
+ * Tuning: the public static fields below show up in FTC Dashboard (Config tab, "TwoTipSoloAuto"). They are read when
+ * the actions are built, so change them before pressing INIT. Detection thresholds (frames for tipping / up Cell,
+ * no-tags time) are in AprilTagConfig. Logs: Vision_WaitForHive, Auto_PickByHive, Vision_Limelight event=goalState.
+ */
+@Config
 @Autonomous
 public class TwoTipSoloAuto extends KOpMode {
+    // ===================== HIVE CHECK (Dashboard-tunable) =====================
+    /** Least time from the end of the preload shot to the decision: the slow tip must have started by then. TODO-measure */
+    public static double TIP_GRACE_MS = 2500;
+    /** Longest the garden check looks at Cell A before going with vision's best answer. A seen tip decides at once. TODO-measure */
+    public static double LOOK_MS = 2000;
+    /** Longest the second Cell A shot (not tipped) waits for the Hive to be still before shooting anyway. TODO-measure */
+    public static double SETTLE_A_MS = 3000;
+    /** Longest the first Cell B shot (either branch) waits for the Hive to be still before shooting anyway. TODO-measure */
+    public static double SETTLE_B_MS = 2000;
+    /** Tipped branch: after the arm is raised for the long flower 1 -> flower 2 drive, lower it this long into the drive. TODO-measure */
+    public static double TIPPED_FLOWER2_LOWER_MS = 1500;
+    /** Tipped branch: longest the garden -> Cell B drive may take before giving up. TODO-measure */
+    public static double TIPPED_CROSS_TIMEOUT_MS = 5000;
+
     KActionSet redThreeTipSoloAuto;
     public DriveTrain driveTrain;
     Shooter shooter = null;
@@ -50,6 +83,7 @@ public class TwoTipSoloAuto extends KOpMode {
     FlowerMech flowerMech = null;
     TurretAutoAlign turretAutoAlign = null;
     BallVision ballVision = null;
+    ShooterRun shooterRun = null; // shared by every shot; built at the start of runOpMode
 
     final double waitForShooterRunMS = 0.0;
     final double flowerIntakeMS = 2500;            // TODO-measure: longest the intake runs on a flower trip (it also stops once backed out)
@@ -97,9 +131,12 @@ public class TwoTipSoloAuto extends KOpMode {
         Turret.setInstanceNull();
         turret = Turret.getInstance(opModeUtilities);
         turretAutoAlign = new TurretAutoAlign(opModeUtilities, turret); // follows SharedData.getTargetPoint() (Cell on the robot's end); each ShooterRun names its own Cell
+        // Statics outlive an OpMode: never start with the last match's up Cell. Nothing has been shot yet, so A is up.
+        SharedData.resetHiveState(Cell.A);
         if (USE_LIMELIGHT) startAprilTagDetection(turret);
         // No BeamBreakCountAction: the beam breaks are not on the robot yet (V2), and building it needs their sensors in the
         // hardware map. Trip 4 knows the intake is full from the intake motor current instead (VisionPickupAction).
+
         flowerMech.getServo().setPosition(FlowerMech.UP_POS);
         // Camera for trip 4: every ball it sees goes into SharedData.getBallInformation() (field mm).
         SharedData.resetBallInformation();
@@ -119,7 +156,7 @@ public class TwoTipSoloAuto extends KOpMode {
 
         // Preload goes into the up Cell, the one with the 3 nectar (Cell A). From the start pose the turret also picks Cell A (SharedData.getTargetPoint).
         // Each ShootAllAction picks its own Hive Cell with setTargetPoint (TARGET_POINT_1 = Cell A, TARGET_POINT_2 = Cell B)
-        ShooterRun shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_1, ROBOT_START_POS.toPoint());
+        shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_1, ROBOT_START_POS.toPoint());
         shooterRun.setShooterRunMode(ShooterRunMode.STOP);
         shooterRun.setName("shooterRun");
         shooterRun.setDependentActions(delayBeforeStart);
@@ -195,190 +232,27 @@ public class TwoTipSoloAuto extends KOpMode {
 //        trip1GoToShoot.setDependentActions(trip1IntakeSweepGarden);
 //        redThreeTipSoloAuto.addAction(trip1GoToShoot);
 
-        ShootAllAction trip1GardenShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        trip1GardenShoot.setName("trip1GardenShoot");
-        trip1GardenShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A
-        trip1GardenShoot.setDependentActions(trip1GoToGarden);
-        redThreeTipSoloAuto.addAction(trip1GardenShoot);
+        // ---- Hive check: did the preload tip Cell A? ----
+        // The tip is slow, so never decide before TIP_GRACE_MS after the preload shot. It runs during the garden
+        // drive and intake, so it usually costs nothing.
+        WaitAction trip1TipGrace = new WaitAction(TIP_GRACE_MS);
+        trip1TipGrace.setName("trip1TipGrace");
+        trip1TipGrace.setDependentActions(trip0Shoot);
+        redThreeTipSoloAuto.addAction(trip1TipGrace);
 
-        //====================================TRIP 2=====================================
-        WaitAction trip2WaitAction = new WaitAction(1000);
-        trip2WaitAction.setName("trip2WaitUntilFlowerDown");
-        trip2WaitAction.setDependentActions(trip1GardenShoot);
-        redThreeTipSoloAuto.addAction(trip2WaitAction);
+        // At the garden the turret (and the camera on it) already follows Cell A. A tip seen = decided at once
+        // (vision already says where the swing ends); otherwise decide on vision's best answer after LOOK_MS.
+        WaitForHiveAction trip1Look = WaitForHiveAction.untilKnown(Cell.A, LOOK_MS);
+        trip1Look.setName("trip1Look");
+        trip1Look.setDependentActions(trip1GoToGarden, trip1TipGrace);
+        redThreeTipSoloAuto.addAction(trip1Look);
 
-        KServoAutoAction flowerLowerTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-        flowerLowerTrip1.setName("flowerLowerTrip1");
-        flowerLowerTrip1.setDependentActions(trip2WaitAction);
-        redThreeTipSoloAuto.addAction(flowerLowerTrip1);
-
-        FullFlowerAction trip2FlowerIntake = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
-        trip2FlowerIntake.setName("trip1FlowerIntake");
-        trip2FlowerIntake.setDependentActions(trip1GardenShoot);
-//        trip2FlowerIntake.getFlowerLower().setIsDone(true);
-        redThreeTipSoloAuto.addAction(trip2FlowerIntake);
-
-
-        IntakeFullAction trip2intakeFullAction = new IntakeFullAction(stopper, intake, 2500, IntakeConfig.intakePower);
-        trip2intakeFullAction.setName("trip2intakeFullAction");
-        trip2intakeFullAction.setDependentActions(trip2FlowerIntake);
-        redThreeTipSoloAuto.addAction(trip2intakeFullAction);
-
-        WaitAction trip2WaitToExitAction = new WaitAction(1000);
-        trip2WaitToExitAction.setName("trip2WaitToExitAction");
-        trip2WaitToExitAction.setDependentActions(trip2FlowerIntake);
-        redThreeTipSoloAuto.addAction(trip2WaitToExitAction);
-
-        KServoAutoAction flowerRaiseTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
-        flowerRaiseTrip1.setName("flowerRaiseTrip1");
-        flowerRaiseTrip1.setDependentActions(trip2WaitToExitAction);
-        redThreeTipSoloAuto.addAction(flowerRaiseTrip1);
-//
-//        WaitAction waitAfterRaisingFlower = new WaitAction(3000);
-//        waitAfterRaisingFlower.setName("waitAfterRaisingFlower");
-//        waitAfterRaisingFlower.setDependentActions(flowerRaiseTrip1);
-//        redThreeTipSoloAuto.addAction(waitAfterRaisingFlower);
-
-        IPurePursuitAction trip2GoToShoot = new AdaptivePurePursuitAction(driveTrain);
-        trip2GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip2GoToShoot.setName("trip2GoToShoot");
-        trip2GoToShoot.addPosition(448, 1635, 90);
-        trip2GoToShoot.addPosition(863.6, 500,90);
-        trip2GoToShoot.addPosition(863.6, 300,90);
-        trip2GoToShoot.addPosition(863.6, 250, 90 );
-        trip2GoToShoot.setDependentActions(trip2FlowerIntake);
-        trip2GoToShoot.setFinalAngleLockingThresholdDeg(5);
-        trip2GoToShoot.setFinalSearchRadiusMM(50);
-        redThreeTipSoloAuto.addAction(trip2GoToShoot);
-
-        ShootAllAction trip2Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        trip2Shoot.setName("trip2Shoot");
-        trip2Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_2); // Cell B
-        trip2Shoot.setDependentActions(trip2GoToShoot);
-        redThreeTipSoloAuto.addAction(trip2Shoot);
-        //END OF TRIP 2
-
-        //===============================TRIP 3===============================
-
-//        FlowerLower flowerLowerTrip2 = new FlowerLower(flowerMech, IntakeConfig.FLOWER_TIMEOUT_MS);
-//        flowerLowerTrip2.setName("flowerLowerTrip2");
-//        flowerLowerTrip2.setDependentActions(waitAfterRaisingFlower);
-//        redThreeTipSoloAuto.addAction(flowerLowerTrip2);
-        IPurePursuitAction trip3SetupFlower = new AdaptivePurePursuitAction(driveTrain);
-        trip3SetupFlower.setMaxTimeOutMS(2000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip3SetupFlower.setName("trip3SetupFlower");
-        trip3SetupFlower.addPosition(1293, 608, 90);
-        trip3SetupFlower.setDependentActions(trip2Shoot);
-        trip3SetupFlower.setFinalSearchRadiusMM(50);
-        trip3SetupFlower.setFinalAngleLockingThresholdDeg(5);
-        redThreeTipSoloAuto.addAction(trip2GoToShoot);
-
-        WaitAction trip3WaitBeforeLower = new WaitAction(200);
-        trip3WaitBeforeLower.setName("trip3WaitBeforeLower");
-        trip3WaitBeforeLower.setDependentActions(trip2Shoot);
-        redThreeTipSoloAuto.addAction(trip3WaitBeforeLower);
-
-        KServoAutoAction trip3FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-        trip3FlowerLower.setName("trip3FlowerLower");
-        trip3FlowerLower.setDependentActions(trip3WaitBeforeLower);
-        redThreeTipSoloAuto.addAction(trip3FlowerLower);
-
-        FullFlowerAction trip3FlowerIntake = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech, driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_EXIT_POSITION_1);
-        trip3FlowerIntake.setName("trip2FlowerIntake");
-//        trip3FlowerIntake.getFlowerLower().setIsDone(true);
-        trip3FlowerIntake.setDependentActions(trip2Shoot);
-        trip3FlowerIntake.setIntakeTime(800);
-        redThreeTipSoloAuto.addAction(trip3FlowerIntake);
-
-//        // TODO-check: added so the robot is at (1037, 397) for this shot, same as trip 1
-//        IPurePursuitAction trip2GoToShoot = new AdaptivePurePursuitAction(driveTrain);
-//        trip2GoToShoot.setMaxTimeOutMS(1500); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-//        trip2GoToShoot.setName("trip2GoToShoot");
-//        trip2GoToShoot.addPosition(1052, 543, 100);
-//        trip2GoToShoot.setPlanStartPosition(new Position(FLOWER_INTAKE_POSITION_1.getX() - FullFlowerAction.PUSH_IN_MM * Math.cos(FLOWER_INTAKE_POSITION_1.getTheta()),
-//                FLOWER_INTAKE_POSITION_1.getY() - FullFlowerAction.PUSH_IN_MM * Math.sin(FLOWER_INTAKE_POSITION_1.getTheta()), FLOWER_INTAKE_POSITION_1.getTheta()));
-//        trip2GoToShoot.setDependentActions(trip2FlowerIntake);
-//        redThreeTipSoloAuto.addAction(trip2GoToShoot);
-
-//        FlowerRaise flowerRaiseTrip2 = new FlowerRaise(flowerMech);
-//        flowerRaiseTrip2.setName("flowerRaiseTrip2");
-//        flowerRaiseTrip2.setDependentActions(trip2GoToShoot);
-//        redThreeTipSoloAuto.addAction(flowerRaiseTrip2);
-
-        ShootAllAction trip3Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        trip3Shoot.setName("trip3Shoot");
-        trip3Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_2); // Cell B
-        trip3Shoot.setDependentActions(trip3FlowerIntake);
-        redThreeTipSoloAuto.addAction(trip3Shoot);
-
-        WaitAction waitBeforeRaise = new WaitAction(1200);
-        waitBeforeRaise.setName("waitBeforeRaise");
-        waitBeforeRaise.setDependentActions(trip3Shoot);
-        redThreeTipSoloAuto.addAction(waitBeforeRaise);
-
-        KServoAutoAction flowerRaiseTrip3 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
-        flowerRaiseTrip3.setName("flowerRaiseTrip2");
-        flowerRaiseTrip3.setDependentActions(waitBeforeRaise); // not delayBeforeStart: it would fight flowerLowerTrip1 over the servo
-        redThreeTipSoloAuto.addAction(flowerRaiseTrip3);
-
-        //END OF TRIP 3
-
-        //===============================TRIP 4===============================
-//        IPurePursuitAction trip4LookAtBalls = new AdaptivePurePursuitAction(driveTrain);
-//        trip4LookAtBalls.setMaxTimeOutMS(2000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-//        trip4LookAtBalls.setName("trip4LookAtBalls");
-//        trip4LookAtBalls.addPosition(450, 2321, 221.7);
-//        trip4LookAtBalls.setDependentActions(trip3Shoot);
-//        redThreeTipSoloAuto.addAction(trip4LookAtBalls);
-//
-//        // Look from here, then drive to the best balls with the intake on, look again, until full (or nothing left / timeout).
-//        VisionPickupAction trip4GrabBalls = new VisionPickupAction(driveTrain, stopper, intake, allianceColor)
-//                .setTimeoutMs(visionPickupTimeoutMS);
-//        trip4GrabBalls.setName("trip4GrabBalls");
-//        trip4GrabBalls.setDependentActions(trip4LookAtBalls);
-//        redThreeTipSoloAuto.addAction(trip4GrabBalls);
-//
-//        IPurePursuitAction trip4GoToShoot = new AdaptivePurePursuitAction(driveTrain);
-//        trip4GoToShoot.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-//        trip4GoToShoot.setName("trip4GoToShoot");
-//        trip4GoToShoot.addPosition(714, 2952, 102.6);
-//        trip4GoToShoot.setDependentActions(trip4GrabBalls);
-//        redThreeTipSoloAuto.addAction(trip4GoToShoot);
-//
-//
-//        ShootAllAction trip4VisionShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-//        trip4VisionShoot.setName("trip4VisionShoot");
-//        trip4VisionShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A
-//        trip4VisionShoot.setDependentActions(trip4GoToShoot);
-//        redThreeTipSoloAuto.addAction(trip4VisionShoot);
-//
-//        ShooterStop shooterStop = new ShooterStop(shooterRun);
-//        shooterStop.setName("shooterStop");
-//        shooterStop.setDependentActions(trip4VisionShoot);
-//        redThreeTipSoloAuto.addAction(shooterStop);
-//
-//        // Before parking: stop everything except the drivetrain.
-//        Action trip4StopEverything = new Action() {
-//            @Override
-//            protected void update() {
-//                stopEverythingButDrive();
-//                isDone = true;
-//            }
-//        };
-//        trip4StopEverything.setName("trip4StopEverything");
-//        trip4StopEverything.setDependentActions(trip4VisionShoot);
-//        redThreeTipSoloAuto.addAction(trip4StopEverything);
-
-        IPurePursuitAction trip4Park = new AdaptivePurePursuitAction(driveTrain);
-        trip4Park.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
-        trip4Park.setName("trip4Park");
-        trip4Park.addPosition(800, 965, 180);
-        trip4Park.addPosition(PARK_POSITION); // TODO-check: park heading
-        trip4Park.setFinalSearchRadiusMM(50);
-        trip4Park.setFinalAngleLockingThresholdDeg(5);
-        trip4Park.setDependentActions(trip3Shoot);
-        redThreeTipSoloAuto.addAction(trip4Park);
-        //END OF TRIP 4
+        // Cell A still up: shoot it again to tip it, then 2 at Cell B (flower 2, then flower 1).
+        // Cell A tipped: carry the garden balls to Cell B, then flower 1 (B side) first, then flower 2: 3 at Cell B.
+        PickByHiveAction trip1Pick = new PickByHiveAction(Cell.A, buildNotTippedBranch(), buildTippedBranch());
+        trip1Pick.setName("trip1Pick");
+        trip1Pick.setDependentActions(trip1Look);
+        redThreeTipSoloAuto.addAction(trip1Pick);
 
         // FORCE PARK: with FORCE_PARK_MS_LEFT left in the match, drop everything and park
         IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
@@ -432,6 +306,204 @@ public class TwoTipSoloAuto extends KOpMode {
         cleanupRobot();
     }
 
+    // ===================== BRANCHES =====================
+    // Every path sets its own plan start: both branches are built at init, so "the path built just before" (the
+    // default plan start) is often the other branch's path.
+
+    private static Position p(double x, double y, double headingDeg) {
+        return new Position(x, y, Math.toRadians(headingDeg));
+    }
+
+    /** Where trip 1 intakes, and where the Hive check looks at Cell A from. */
+    static final Position GARDEN_POS = p(250, 3426, 0);
+    /** Where every Cell B shot after flower 2 is taken (the old trip 2 shooting spot). */
+    static final Position B_SHOOT_POS = p(863.6, 250, 90);
+    /** Drive to B_SHOOT_POS from the garden / flower 2 side (the old trip2GoToShoot route). */
+    static final Position[] TO_B_SHOOT = {p(448, 1635, 90), p(863.6, 500, 90), p(863.6, 300, 90), B_SHOOT_POS};
+
+    /** Where the robot is after a FullFlowerAction: PUSH_IN_MM backward from the intake position. */
+    private static Position flowerEnd(Position flowerIntake) {
+        double h = flowerIntake.getTheta();
+        return new Position(flowerIntake.getX() - FullFlowerAction.PUSH_IN_MM * Math.cos(h),
+                flowerIntake.getY() - FullFlowerAction.PUSH_IN_MM * Math.sin(h), h);
+    }
+
+    /**
+     * Cell A still up: shoot the garden balls at Cell A again (tips it), then flower 2 -> Cell B, flower 1 -> Cell B,
+     * park. Same trips 2 and 3 as before the Hive check was added.
+     */
+    private KActionSet buildNotTippedBranch() {
+        KActionSet set = new KActionSet();
+        set.setName("notTipped");
+
+        // Robot is still at the garden: wait out any swing, then Cell A.
+        ShootAllAction gardenShoot = settleThenShoot(set, "nt1GardenShoot", Cell.A, SETTLE_A_MS);
+
+        // Trip 2: flower 2, cross to the B spot, Cell B (the Hive may still be tipping from the shot above).
+        IPurePursuitAction toB = flower2Trip(set, "nt2", gardenShoot, gardenShoot, 1000);
+        ShootAllAction trip2Shoot = settleThenShoot(set, "nt2Shoot", Cell.B, SETTLE_B_MS, toB);
+
+        // Trip 3: flower 1, Cell B in place.
+        FullFlowerAction flower1 = flower1Trip(set, "nt3", trip2Shoot);
+        ShootAllAction trip3Shoot = shoot("nt3Shoot", Cell.B);
+        trip3Shoot.setDependentActions(flower1);
+        set.addAction(trip3Shoot);
+        raiseFlower(set, "nt3", trip3Shoot, 1200);
+
+        park(set, "ntPark", flowerEnd(FLOWER_INTAKE_POSITION_1), trip3Shoot);
+        return set;
+    }
+
+    /**
+     * Cell A tipped: cross to the B spot with the garden balls -> Cell B, flower 1 -> Cell B in place, flower 2 ->
+     * back to the B spot -> Cell B, park. Flower 1 goes first because the robot is already on the B side.
+     */
+    private KActionSet buildTippedBranch() {
+        KActionSet set = new KActionSet();
+        set.setName("tipped");
+
+        // Cross right away (even mid-swing): the drive covers most of a slow tip. Then wait out what's left.
+        IPurePursuitAction cross = path("t1Cross", GARDEN_POS, TIPPED_CROSS_TIMEOUT_MS, TO_B_SHOOT);
+        set.addAction(cross);
+        ShootAllAction crossShoot = settleThenShoot(set, "t1Shoot", Cell.B, SETTLE_B_MS, cross);
+
+        // Flower 1 (B side), Cell B in place.
+        FullFlowerAction flower1 = flower1Trip(set, "t2", crossShoot);
+        ShootAllAction flower1Shoot = shoot("t2Shoot", Cell.B);
+        flower1Shoot.setDependentActions(flower1);
+        set.addAction(flower1Shoot);
+
+        // Long drive to flower 2: arm up first, then down partway (TIPPED_FLOWER2_LOWER_MS) like the old trip 2.
+        Action armUp = raiseFlower(set, "t3ArmUp", flower1Shoot, 0);
+        IPurePursuitAction backToB = flower2Trip(set, "t3", flower1Shoot, armUp, TIPPED_FLOWER2_LOWER_MS,
+                flowerEnd(FLOWER_INTAKE_POSITION_1));
+        ShootAllAction flower2Shoot = shoot("t3Shoot", Cell.B);
+        flower2Shoot.setDependentActions(backToB);
+        set.addAction(flower2Shoot);
+
+        park(set, "tPark", B_SHOOT_POS, flower2Shoot);
+        return set;
+    }
+
+    // ===================== BUILDING BLOCKS =====================
+
+    private IPurePursuitAction path(String name, Position from, double timeoutMs, Position... to) {
+        IPurePursuitAction path = new AdaptivePurePursuitAction(driveTrain);
+        path.setName(name);
+        path.setMaxTimeOutMS(timeoutMs); // give up if blocked, so the robot never keeps pushing
+        path.setPlanStartPosition(from);
+        for (Position point : to) path.addPosition(point);
+        path.setFinalSearchRadiusMM(50);
+        path.setFinalAngleLockingThresholdDeg(5);
+        return path;
+    }
+
+    private ShootAllAction shoot(String name, Cell cell) {
+        ShootAllAction shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        shoot.setName(name);
+        shoot.setTargetPoint(ShooterConfig.targetPoint(cell));
+        return shoot;
+    }
+
+    /**
+     * Wait until the Hive is still and vision has looked (at most settleMs; the camera follows the Cell on the robot's
+     * end, which is the Cell shot here), then shoot that Cell.
+     */
+    private ShootAllAction settleThenShoot(KActionSet set, String name, Cell cell, double settleMs, Action... after) {
+        WaitForHiveAction settle = WaitForHiveAction.untilSettled(cell, settleMs);
+        settle.setName(name + "Settle");
+        settle.setDependentActions(after);
+        set.addAction(settle);
+
+        ShootAllAction shoot = shoot(name, cell);
+        shoot.setDependentActions(settle);
+        set.addAction(shoot);
+        return shoot;
+    }
+
+    /** Flower arm up, delayMs after `after`. Returns the raise. */
+    private Action raiseFlower(KActionSet set, String name, Action after, double delayMs) {
+        WaitAction wait = new WaitAction(delayMs);
+        wait.setName(name + "WaitBeforeRaise");
+        wait.setDependentActions(after);
+        set.addAction(wait);
+
+        KServoAutoAction raise = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
+        raise.setName(name + "FlowerRaise");
+        raise.setDependentActions(wait);
+        set.addAction(raise);
+        return raise;
+    }
+
+    /** Flower 1 from the B spot (the old trip 3): arm down 200 ms after `after`, then the flower trip. */
+    private FullFlowerAction flower1Trip(KActionSet set, String name, Action after) {
+        WaitAction waitBeforeLower = new WaitAction(200);
+        waitBeforeLower.setName(name + "WaitBeforeLower");
+        waitBeforeLower.setDependentActions(after);
+        set.addAction(waitBeforeLower);
+
+        KServoAutoAction lower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        lower.setName(name + "FlowerLower");
+        lower.setDependentActions(waitBeforeLower);
+        set.addAction(lower);
+
+        FullFlowerAction flower = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech,
+                driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_EXIT_POSITION_1);
+        flower.setName(name + "Flower1Intake");
+        flower.getGoToFlower().setPlanStartPosition(B_SHOOT_POS);
+        flower.setIntakeTime(800);
+        flower.setDependentActions(after);
+        set.addAction(flower);
+        return flower;
+    }
+
+    private IPurePursuitAction flower2Trip(KActionSet set, String name, Action after, Action lowerAfter, double lowerDelayMs) {
+        return flower2Trip(set, name, after, lowerAfter, lowerDelayMs, GARDEN_POS);
+    }
+
+    /**
+     * Flower 2, then drive to the B spot (the old trip 2): the flower trip starts after `after`; the arm goes down
+     * lowerDelayMs after `lowerAfter`; once out of the flower the intake keeps running 2.5 s and the arm goes up 1 s
+     * later for the drive. Returns the drive to the B spot.
+     */
+    private IPurePursuitAction flower2Trip(KActionSet set, String name, Action after, Action lowerAfter, double lowerDelayMs,
+                                           Position from) {
+        WaitAction waitBeforeLower = new WaitAction(lowerDelayMs);
+        waitBeforeLower.setName(name + "WaitBeforeLower");
+        waitBeforeLower.setDependentActions(lowerAfter);
+        set.addAction(waitBeforeLower);
+
+        KServoAutoAction lower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        lower.setName(name + "FlowerLower");
+        lower.setDependentActions(waitBeforeLower);
+        set.addAction(lower);
+
+        FullFlowerAction flower = new FullFlowerAction(stopper, intake, flowerIntakeMS, IntakeConfig.intakePower, flowerMech,
+                driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2);
+        flower.setName(name + "Flower2Intake");
+        flower.getGoToFlower().setPlanStartPosition(from);
+        flower.setDependentActions(after);
+        set.addAction(flower);
+
+        IntakeFullAction keepIntaking = new IntakeFullAction(stopper, intake, 2500, IntakeConfig.intakePower);
+        keepIntaking.setName(name + "IntakeFullAction");
+        keepIntaking.setDependentActions(flower);
+        set.addAction(keepIntaking);
+
+        raiseFlower(set, name, flower, 1000);
+
+        IPurePursuitAction toB = path(name + "GoToShoot", flowerEnd(FLOWER_INTAKE_POSITION_2), 4001, TO_B_SHOOT);
+        toB.setDependentActions(flower);
+        set.addAction(toB);
+        return toB;
+    }
+
+    private void park(KActionSet set, String name, Position from, Action after) {
+        IPurePursuitAction park = path(name, from, 3000, p(800, 965, 180), PARK_POSITION); // TODO-check: park heading
+        park.setDependentActions(after);
+        set.addAction(park);
+    }
+
     /** Aim the turret at the target from the start pose during init, so trip 0 shoots without waiting on the turret. */
     @Override
     protected void initLoop() {
@@ -443,6 +515,7 @@ public class TwoTipSoloAuto extends KOpMode {
         shooter.stop();
         intake.stop();
         turretAutoAlign.stop();
+        SharedData.stopHiveLook(); // a wait cut off by the park must not leave vision reading "no tags" as "down"
         KLog.d("RedThreeTipSoloAuto", "stopped shooter, intake and turret before parking");
     }
 }
