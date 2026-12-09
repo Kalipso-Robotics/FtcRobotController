@@ -102,7 +102,7 @@ public class TwoTipSoloAuto extends KOpMode {
 
 
     // Flowers sit 63.5 mm off the wall, so the robot stops on the field side (+), not past the wall (-).
-    static final private double FLOWER_INTAKE_OFFSET_MM = 442.5;
+    static final private double FLOWER_INTAKE_OFFSET_MM = 400;
     static final private double FLOWER_EXIT_OFFSET_MM = 400;
     static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX(), FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM, Math.toRadians(90));
     final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX(), FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM, Math.toRadians(90));
@@ -391,7 +391,7 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         nt2GoToShoot.setPlanStartPosition(FLOWER_2_END);
         nt2GoToShoot.addPosition(550, 1600, 105);
-        nt2GoToShoot.addPosition(860, 425, 105);
+        nt2GoToShoot.addPosition(800, 425, 105);
         nt2GoToShoot.addPosition(B_SHOOT_POS);
         nt2GoToShoot.setFinalSearchRadiusMM(50);
         nt2GoToShoot.setFinalAngleLockingThresholdDeg(5);
@@ -470,7 +470,7 @@ public class TwoTipSoloAuto extends KOpMode {
 //        t1Cross.addPosition(448, 1635, 90);
         t1Cross.addPosition(600, 1700, 100);
 //        t1Cross.addPosition(1063.6, 500, 90);
-        t1Cross.addPosition(870, 430, 100);
+        t1Cross.addPosition(864, 400, 100);
 //        t1Cross.addPosition(900, 300, 90);
 //        t1Cross.addPosition(B_SHOOT_POS);
         t1Cross.setFinalSearchRadiusMM(50);
@@ -574,7 +574,7 @@ public class TwoTipSoloAuto extends KOpMode {
         tPark.setName("tPark");
         tPark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         tPark.setPlanStartPosition(B_SHOOT_POS);
-        tPark.addPosition(800, 965, 180);
+        tPark.addPosition(900, 965, 180);
         tPark.addPosition(PARK_POSITION);
         tPark.setFinalSearchRadiusMM(50);
         tPark.setFinalAngleLockingThresholdDeg(5);

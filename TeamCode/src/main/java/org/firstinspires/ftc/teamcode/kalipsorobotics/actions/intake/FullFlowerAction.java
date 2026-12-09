@@ -73,8 +73,8 @@ public class FullFlowerAction extends KActionSet {
         goToFlower.setMaxTimeOutMS(5000); // give up if blocked (e.g. against the flower base) (TODO-measure)
         goToFlower.addPosition(flowerIntakePosition);
         goToFlower.setName("goToFlower");
-        goToFlower.setFinalAngleLockingThresholdDeg(10);
-        goToFlower.setFinalSearchRadiusMM(50);
+        goToFlower.setFinalAngleLockingThresholdDeg(15);
+        goToFlower.setFinalSearchRadiusMM(75);
         this.addAction(goToFlower);
 
         MoveStraightPIDAction moveStraightToIntake = new MoveStraightPIDAction(driveTrain, -PUSH_IN_MM); // negative = backward: at 90 deg the flower is behind the robot (lower y)
