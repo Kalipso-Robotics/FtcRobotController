@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Se
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.PickByHiveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.WaitForHiveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
@@ -92,11 +93,11 @@ public class TwoTipSoloAuto extends KOpMode {
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(768.9, 3251.205, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
-    final Position PARK_POSITION = new Position(300, 1160, Math.toRadians(0)); // theta is RADIANS
+    final Position PARK_POSITION = new Position(300, 1100, Math.toRadians(180)); // theta is RADIANS
 
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
-    final double FORCE_PARK_MS_LEFT = 3000;// TODO-check: enough time to drive to PARK_POINT from anywhere?
+    final double FORCE_PARK_MS_LEFT = 2700;// TODO-check: enough time to drive to PARK_POINT from anywhere?
 
 
 
@@ -361,14 +362,15 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2Flower2Intake.setName("nt2Flower2Intake");
         nt2Flower2Intake.getGoToFlower().setPlanStartPosition(GARDEN_POS);
         nt2Flower2Intake.setDependentActions(ntGardenShoot);
+        nt2Flower2Intake.setLiftAtEnd(false);
         notTipped.addAction(nt2Flower2Intake);
 
-        IntakeFullAction nt2IntakeFullAction = new IntakeFullAction(stopper, intake, 2500, IntakeConfig.intakePower);
+        IntakeFullAction nt2IntakeFullAction = new IntakeFullAction(stopper, intake, 2000, IntakeConfig.intakePower);
         nt2IntakeFullAction.setName("nt2IntakeFullAction");
         nt2IntakeFullAction.setDependentActions(nt2Flower2Intake);
         notTipped.addAction(nt2IntakeFullAction);
 
-        WaitAction nt2WaitBeforeRaise = new WaitAction(1000);
+        WaitAction nt2WaitBeforeRaise = new WaitAction(1200);
         nt2WaitBeforeRaise.setName("nt2WaitBeforeRaise");
         nt2WaitBeforeRaise.setDependentActions(nt2Flower2Intake);
         notTipped.addAction(nt2WaitBeforeRaise);
@@ -378,17 +380,22 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2FlowerRaise.setDependentActions(nt2WaitBeforeRaise);
         notTipped.addAction(nt2FlowerRaise);
 
+        MoveStraightPIDAction nt2Flower2BackUp = new MoveStraightPIDAction(driveTrain, 80);
+        nt2Flower2BackUp.setTimeoutMS(350);
+        nt2Flower2BackUp.setName("nt2Flower2BackUp");
+        nt2Flower2BackUp.setDependentActions(nt2Flower2Intake);
+        notTipped.addAction(nt2Flower2BackUp);
+
         IPurePursuitAction nt2GoToShoot = new AdaptivePurePursuitAction(driveTrain);
         nt2GoToShoot.setName("nt2GoToShoot");
-        nt2GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
+        nt2GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         nt2GoToShoot.setPlanStartPosition(FLOWER_2_END);
-        nt2GoToShoot.addPosition(448, 1635, 90);
-        nt2GoToShoot.addPosition(863.6, 500, 90);
-        nt2GoToShoot.addPosition(863.6, 300, 90);
+        nt2GoToShoot.addPosition(550, 1600, 105);
+        nt2GoToShoot.addPosition(860, 425, 105);
         nt2GoToShoot.addPosition(B_SHOOT_POS);
         nt2GoToShoot.setFinalSearchRadiusMM(50);
         nt2GoToShoot.setFinalAngleLockingThresholdDeg(5);
-        nt2GoToShoot.setDependentActions(nt2Flower2Intake);
+        nt2GoToShoot.setDependentActions(nt2Flower2BackUp);
         notTipped.addAction(nt2GoToShoot);
 
         ShootAllAction nt2Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
@@ -412,7 +419,7 @@ public class TwoTipSoloAuto extends KOpMode {
                 driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_EXIT_POSITION_1);
         nt3Flower1Intake.setName("nt3Flower1Intake");
         nt3Flower1Intake.getGoToFlower().setPlanStartPosition(B_SHOOT_POS);
-        nt3Flower1Intake.setIntakeTime(800);
+        nt3Flower1Intake.setIntakeTime(2500);
         nt3Flower1Intake.setDependentActions(nt2Shoot);
         notTipped.addAction(nt3Flower1Intake);
 
@@ -460,10 +467,12 @@ public class TwoTipSoloAuto extends KOpMode {
         t1Cross.setName("t1Cross");
         t1Cross.setMaxTimeOutMS(TIPPED_CROSS_TIMEOUT_MS); // give up if blocked, so the robot never keeps pushing
         t1Cross.setPlanStartPosition(GARDEN_POS);
-        t1Cross.addPosition(448, 1635, 90);
-        t1Cross.addPosition(1063.6, 500, 90);
-        t1Cross.addPosition(900, 300, 90);
-        t1Cross.addPosition(B_SHOOT_POS);
+//        t1Cross.addPosition(448, 1635, 90);
+        t1Cross.addPosition(600, 1700, 100);
+//        t1Cross.addPosition(1063.6, 500, 90);
+        t1Cross.addPosition(870, 430, 100);
+//        t1Cross.addPosition(900, 300, 90);
+//        t1Cross.addPosition(B_SHOOT_POS);
         t1Cross.setFinalSearchRadiusMM(50);
         t1Cross.setFinalAngleLockingThresholdDeg(5);
         tipped.addAction(t1Cross);

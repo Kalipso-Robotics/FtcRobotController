@@ -70,7 +70,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     private double currentVelocityMmPerS;
     private double filteredVelocityMmPerS = 0;
-    private final double FILTER_SMOOTHING_FACTOR = 0.8; // A value between 0.0 and 1.0
+    private final double FILTER_SMOOTHING_FACTOR = 0.6; // A value between 0.0 and 1.0 0.8
     private static final double VELOCITY_DEADBAND = 5.0;
     // Don't declare done while still moving faster than this, otherwise setPower(0) at the
     // end point leaves the robot coasting/skidding past it.
@@ -148,7 +148,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private final double PATH_MAX_VELOCITY = 2100; // 2200 If the robot overshoots or skids in curves → lower it, if the robot is slow or choppy in straightaways → raise it
     // If robot cuts corners or skids → reduce K, if robot slows down too much in gentle curves → increase K
     private final double MAX_ACCELERATION = 4500; // mm/s^2, maximum acceleration of the robot, 6220
-    private final double MAX_ACCELERATION_FINAL = MAX_ACCELERATION / 1.5; // mm/s^2
+    private final double MAX_ACCELERATION_FINAL = MAX_ACCELERATION / 2; // mm/s^2
     // If the robot struggles to accelerate → lower a, if it's too conservative and slow → raise a
     private final double MAX_ANGULAR_VELOCITY = 9.53; //rad/s, maximum turning velocity of the robot 12.8
 
@@ -410,6 +410,11 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
             Position closestPoint = path.getPoint(closestIndex);
             velocity = closestPoint.getVelocity();
             acceleration = closestPoint.getAcceleration();
+
+            double stopDist = (lookaheadBarrierIndex > 0 && closestIndex < lookaheadBarrierIndex)
+                    ? path.getPoint(lookaheadBarrierIndex).getDistanceAlongPath() - closestPoint.getDistanceAlongPath()
+                    : path.getLastPoint().getDistanceAlongPath() - closestPoint.getDistanceAlongPath();
+            velocity = Math.min(velocity, Math.sqrt(2 * MAX_ACCELERATION_FINAL * Math.max(0, stopDist)));
         }
 
         double robotAngle = currentPos.getTheta();
@@ -512,8 +517,9 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
         driveTrain.setPowerWithRangeClippingMinThreshold(fLeftPower, fRightPower, bLeftPower, bRightPower, 0.05);
 
+        double finalVelocity = velocity;
         KLog.d("ppDebug", () -> String.format("Target vel=%.1f mm/s, Current vel=%.1f mm/s, Accel=%.1f mm/s²",
-            velocity, filteredVelocityMmPerS, acceleration));
+                finalVelocity, filteredVelocityMmPerS, acceleration));
 
         prevFollow = Optional.of(target);
     }

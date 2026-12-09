@@ -58,7 +58,7 @@ public class ShooterInterpolationConfig {
             851, 34.29 + adjustShooterRPS, 0.5434, FEED_RPS,// VOLTAGE: 12.49
             936, 35.7 + adjustShooterRPS, 0.5309, FEED_RPS,
             1040, 37.6 + adjustShooterRPS, 0.5092, FEED_RPS,
-            1101, 38.2 + adjustShooterRPS, 0.04976, FEED_RPS,
+            1101, 38.2 + adjustShooterRPS, 0.4976, FEED_RPS,
             1243, 38.8 + adjustShooterRPS, 0.4856, FEED_RPS,
             1325, 39.3 + adjustShooterRPS, 0.4642, FEED_RPS,
             1436, 39.9 + adjustShooterRPS, 0.4399, FEED_RPS,
