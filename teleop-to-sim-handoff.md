@@ -20,7 +20,7 @@ Commits: M1 `62eb4339` (hardware), M2 `2b02c22f` (behavior), M3 (auto + this doc
 - `BeamBreakArray` / `BeamBreakPosition` / `BeamBreakConfig.SENSORS`: ordered generic list (A end → B end), one blocked beam = one ball, capped at capacity.
 - `PushBall`: intake stop → open stopper → feed A → wait → feed B → close (~950 ms/shot). `ShootAllAction`: no pre-feed.
 - `IntakeFullAction`: new per-side ctor (`IntakeSide`, does not lower). `RunIntake`/`RunIntakeTime(both)` lower both sides; per-side `RunIntakeTime` stays raised.
-- `TeleOp`: intake runs from `DriveDirectionIntakeController`; GP2 RT = stop, GP2 RB = reverse, GP2 B = flowerMech toggle.
+- `TeleOpRed`: intake runs from `DriveDirectionIntakeController`; GP2 RT = stop, GP2 RB = reverse, GP2 B = flowerMech toggle.
 - `PathPlanning.planPickup(robot, heading, ball, Boolean forceBack)`: force one intake end (null = best of both, old behavior).
 - `AutoToBallsPathingAction`: runs the side the planner chose (other side stops + raises); `useFlower` forces the flowerMech's side (falls back to either side without the arm if that side cannot reach, `event=flowerFallback`) and lowers the flowerMech once that side is down and within `INTAKE_START_DISTANCE_MM` of the stand-off; after arrival keeps the side running `POST_ARRIVAL_INTAKE_MS`, then stops it and raises the flowerMech. A drop (`setIsDone(true)`) stops at once.
 - `RedDecideAuto`: Flower piles call the pickup with `useFlower`; sweep uses `DriveDirectionIntakeController`; `intake.update()` every loop; `stowIntake()` (stop, flowerMech up, both sides up) on park start, dropped move, sweep end and auto end.

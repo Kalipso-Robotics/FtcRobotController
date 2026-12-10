@@ -45,12 +45,14 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
-@com.qualcomm.robotcore.eventloop.opmode.TeleOp(name = " TeleOp")
-public class TeleOp extends KOpMode {
+@com.qualcomm.robotcore.eventloop.opmode.TeleOp(name = " TeleOp Red")
+public class TeleOpRed extends KOpMode {
     // Robot-centric is the default drive mode. Flip to true to drive field-oriented instead.
     private static final boolean USE_FIELD_ORIENTED_DRIVE = true;
     // false = no AprilTag thread, no rezero after shots, GP2 left-stick zero does nothing (use if the Limelight is unplugged).
     private static final boolean USE_LIMELIGHT = true;
+    // false = no passing at all: LB always shoots (even if the Hive says our Cell is down) and GP1 Y does nothing.
+    private static final boolean PASSING_ENABLED = false;
 
     private boolean hasClosedStopperInnit = false;
     private DriveTrain driveTrain;
@@ -573,7 +575,7 @@ public class TeleOp extends KOpMode {
 
         // Priority 2- Execute shoot sequence. Only the up CELL scores: if the CELL on our end was last seen down,
         // LB passes under the Hive instead of shooting at it.
-        if (shootAllActionPressed && isOurCellDown()) {
+        if (PASSING_ENABLED && shootAllActionPressed && isOurCellDown()) {
             startPass("ourCellDown");
         } else if (shootAllActionPressed) {
             if (!isPending(shootAllAction)) {
@@ -601,7 +603,7 @@ public class TeleOp extends KOpMode {
         }
 
         // Pass (not while a shot or pass is pending, see return above)
-        if (passButtonPressed && !shotOrPassPending()) {
+        if (PASSING_ENABLED && passButtonPressed && !shotOrPassPending()) {
             startPass("button");
         }
     }

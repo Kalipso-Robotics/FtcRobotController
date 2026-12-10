@@ -1,10 +1,10 @@
 # BIOBUZZ hardware + TeleOp handoff
 
-For: the teammate wiring every subsystem and test OpMode into `TeleOp` and a new `BasicTeleop`. Read this first, then `teleop-to-sim-handoff.md` (what changed, measure checklist) and `docs/biobuzz-robot-handoff.md` (design decisions). Code root: `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/kalipsorobotics/`.
+For: the teammate wiring every subsystem and test OpMode into `TeleOpRed` and a new `BasicTeleop`. Read this first, then `teleop-to-sim-handoff.md` (what changed, measure checklist) and `docs/biobuzz-robot-handoff.md` (design decisions). Code root: `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/kalipsorobotics/`.
 
 ## Goal
 1. Every subsystem passes its test OpMode on the real robot.
-2. `TeleOp` (and `TeleOpBlue`) drives every subsystem.
+2. `TeleOpRed` (and `TeleOpBlue`) drives every subsystem.
 3. A `BasicTeleop`: the fallback with no assists, for first power-on and for when odometry or the Limelight is off.
 
 Do not change module architecture or interlocks. If something needs a design change, ask Ken.
@@ -66,7 +66,7 @@ Each step assumes the previous one passed. Log with `adb logcat | grep Robot_` (
 7. `BeamBreakTest`: thresholds, order, which beams one POLLEN vs one NECTAR blocks.
 8. `ShooterDataCollector`: kf, then kp. Then `RPSPredictionDataCollector`: fill the shot table.
 9. `LimeLightTest`: tag detection after pipelines are configured.
-10. `BasicTeleop`, then full `TeleOp`.
+10. `BasicTeleop`, then full `TeleOpRed`.
 
 Full list of placeholders: `grep -rn TODO-measure TeamCode/src/main` and `teleop-to-sim-handoff.md` section 5.
 
