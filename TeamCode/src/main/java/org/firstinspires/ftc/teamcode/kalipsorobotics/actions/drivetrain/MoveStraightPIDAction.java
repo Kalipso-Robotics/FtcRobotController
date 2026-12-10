@@ -56,6 +56,7 @@ public class MoveStraightPIDAction extends Action {
 
     private Position target;
     private int settledCount = 0;
+    private boolean finishOnPass = false;
     private final ElapsedTime timer = new ElapsedTime();
 
     public MoveStraightPIDAction(DriveTrain driveTrain, double distanceMM) {
@@ -98,6 +99,15 @@ public class MoveStraightPIDAction extends Action {
         double xError = Math.cos(directionError) * distanceToTarget;
         double yError = Math.sin(directionError) * distanceToTarget;
         double angleError = MathFunctions.angleWrapRad(target.getTheta() - current.getTheta());
+
+        // Pushing into something (a flower): once at or past the target along the drive direction, stop there
+        // instead of reversing to correct the overshoot, which would back the robot out.
+        if (finishOnPass && xError * Math.signum(distanceMM) < toleranceMM) {
+            KLog.d(TAG, () -> String.format("event=passed ms=%.0f xErr=%.1f current=%s",
+                    timer.milliseconds(), xError, current));
+            finish();
+            return;
+        }
 
         if (distanceToTarget < toleranceMM && Math.abs(angleError) < headingToleranceRad) {
             settledCount++;
@@ -161,6 +171,11 @@ public class MoveStraightPIDAction extends Action {
 
     public void setMaxPower(double maxPower) {
         this.maxPower = maxPower;
+    }
+
+    /** true = finish as soon as the robot reaches or passes the target along the drive direction; never drives back. */
+    public void setFinishOnPass(boolean finishOnPass) {
+        this.finishOnPass = finishOnPass;
     }
 
     public void setTimeoutMS(double timeoutMS) {

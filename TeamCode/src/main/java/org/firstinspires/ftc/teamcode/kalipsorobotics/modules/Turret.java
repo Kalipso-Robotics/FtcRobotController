@@ -127,6 +127,22 @@ public class Turret {
         return MathFunctions.clamp(turretDeg, TurretConfig.MIN_TURRET_DEG, TurretConfig.MAX_TURRET_DEG);
     }
 
+    /**
+     * Turret angle that points at headingDeg (any wrap, e.g. -270 = 90), turning the short way from currentDeg unless
+     * that would cross a hard stop, then the long way. So "behind" is +180 from the right side and -180 from the left.
+     */
+    public static double reachableDegFor(double currentDeg, double headingDeg) {
+        final double EPS = 1e-6; // angleWrapDeg goes through radians, so 180 can come back as 180.0000000001
+        double shortWay = currentDeg + MathFunctions.angleWrapDeg(headingDeg - currentDeg);
+        double longWay = shortWay - Math.signum(shortWay - currentDeg) * 360;
+        for (double deg : new double[]{shortWay, longWay}) {
+            if (deg >= TurretConfig.MIN_TURRET_DEG - EPS && deg <= TurretConfig.MAX_TURRET_DEG + EPS) {
+                return clampTurretDeg(deg);
+            }
+        }
+        return clampTurretDeg(shortWay); // heading is in the dead zone: get as close as the stop allows
+    }
+
     public static double servoPosFromTurretDeg(double turretDeg) {
         double servoDeg = turretDeg / TurretConfig.TURRET_DEG_PER_SERVO_DEG;
         return KServo.clampServoPos(TurretConfig.SERVO_ZERO_POS + TurretConfig.SERVO_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);

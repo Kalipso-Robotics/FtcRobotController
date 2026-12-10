@@ -5,6 +5,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KS
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -64,6 +65,14 @@ public class FullFlowerAction extends KActionSet {
     }
 
     public FullFlowerAction(Stopper stopper, Intake intake, double intakeTimeMS, double power, FlowerMech flowerMech, DriveTrain driveTrain, Position flowerIntakePosition, Position flowerExitPosition) {
+        this(stopper, intake, intakeTimeMS, power, flowerMech, driveTrain, flowerIntakePosition, flowerExitPosition, false);
+    }
+
+    /**
+     * flowerSideOnly = true: lower and run only the flower's intake side (ModuleConfig.FLOWER_SIDE), so the other side
+     * stays up. false: both sides, as before.
+     */
+    public FullFlowerAction(Stopper stopper, Intake intake, double intakeTimeMS, double power, FlowerMech flowerMech, DriveTrain driveTrain, Position flowerIntakePosition, Position flowerExitPosition, boolean flowerSideOnly) {
         // (0, 0) is the field corner, never a real setup or exit point. Until they are measured in Flower.java this
         // trip is skipped (the set has no actions, so it is done at once) so the rest of the auto can still be tested.
 
@@ -79,9 +88,16 @@ public class FullFlowerAction extends KActionSet {
 
         MoveStraightPIDAction moveStraightToIntake = new MoveStraightPIDAction(driveTrain, -PUSH_IN_MM); // negative = backward: at 90 deg the flower is behind the robot (lower y)
         moveStraightToIntake.setTimeoutMS(1000);
+        moveStraightToIntake.setFinishOnPass(true); // overshooting into the flower is fine; reversing backs out of it
         moveStraightToIntake.setName("moveStraightToIntake");
         moveStraightToIntake.setDependentActions(goToFlower);
         this.addAction(moveStraightToIntake);
+
+        // Arm fully down once at the flower (the auto may hold it at LIFT_POS on the way in so it clears the flower's side).
+        KServoAutoAction armDownAtFlower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
+        armDownAtFlower.setName("armDownAtFlower");
+        armDownAtFlower.setDependentActions(goToFlower);
+        this.addAction(armDownAtFlower);
         /*
         MoveStraightPIDAction backUp = new MoveStraightPIDAction(driveTrain, 80); // negative = backward: at 90 deg the flower is behind the robot (lower y)
         backUp.setTimeoutMS(500);
@@ -110,7 +126,9 @@ public class FullFlowerAction extends KActionSet {
         down.setDependentActions(lift);
         this.addAction(down);
 
-        IntakeFullAction intakeFullAction = new IntakeFullAction(stopper, intake, 1_000_000, power);
+        IntakeFullAction intakeFullAction = flowerSideOnly
+                ? new IntakeFullAction(stopper, intake.getModule(ModuleConfig.FLOWER_SIDE), 1_000_000, power)
+                : new IntakeFullAction(stopper, intake, 1_000_000, power);
         intakeFullAction.setName("intakeFullAction");
         intakeFullAction.setDependentActions();
         this.addAction(intakeFullAction);

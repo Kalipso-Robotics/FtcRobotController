@@ -77,7 +77,13 @@ public class ShootSecondCheckAuto extends KOpMode {
 
     // ===================== HIVE WAITS (tune these) =====================
     /** Longest trip 0 waits for the partner to tip Cell A before shooting Cell B anyway. TODO-measure */
-    static final double TRIP0_WAIT_FOR_B_MS = 5000;
+    static final double TRIP0_WAIT_FOR_B_MS = 10000;
+    /**
+     * After vision sees the tip finish, wait this long before the trip 0 shot (skipped if the wait timed out).
+     * "Tipping" clears only 300 ms after the last swinging frame (HIVE_WINDOW_MAX_AGE_MS), which can be mid-swing
+     * if the tags drop out. TODO-measure: how long Cell B takes to stop swinging.
+     */
+    static final double TRIP0_AFTER_TIP_MS = 1000;
     /** Longest a check looks at the near Cell before deciding with vision's best answer. A seen tip decides at once. TODO-measure */
     static final double CHECK_LOOK_MS = 5000;
     /** Longest a shot after a check waits out a swing (and lets vision look) before shooting anyway. TODO-measure */
@@ -305,10 +311,22 @@ public class ShootSecondCheckAuto extends KOpMode {
         trip0WaitForB.setDependentActions(delayBeforeStart);
         auto.addAction(trip0WaitForB);
 
+        // Let Cell B stop swinging. No tip seen (timed out) = nothing to wait out, shoot at once.
+        WaitAction trip0AfterTip = new WaitAction(TRIP0_AFTER_TIP_MS) {
+            @Override
+            public void update() {
+                if (!hasStarted && trip0WaitForB.timedOut()) setWaitTimeMS(0);
+                super.update();
+            }
+        };
+        trip0AfterTip.setName("trip0AfterTip");
+        trip0AfterTip.setDependentActions(trip0WaitForB);
+        auto.addAction(trip0AfterTip);
+
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
         trip0Shoot.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_2.getX(), ShooterConfig.TARGET_POINT_2.getY() - 50)); // Cell B
-        trip0Shoot.setDependentActions(trip0WaitForB);
+        trip0Shoot.setDependentActions(trip0AfterTip);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         auto.addAction(trip0Shoot);
 
