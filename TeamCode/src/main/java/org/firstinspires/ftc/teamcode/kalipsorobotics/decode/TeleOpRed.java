@@ -51,8 +51,8 @@ public class TeleOpRed extends KOpMode {
     private static final boolean USE_FIELD_ORIENTED_DRIVE = true;
     // false = no AprilTag thread, no rezero after shots, GP2 left-stick zero does nothing (use if the Limelight is unplugged).
     private static final boolean USE_LIMELIGHT = true;
-    // false = no passing at all: LB always shoots (even if the Hive says our Cell is down) and GP1 Y does nothing.
-    private static final boolean PASSING_ENABLED = false;
+    // false = no passing at all: LB always shoots (even if the Hive says our Cell is down) and GP1 Y does nothing. true = LB passes when our Cell is seen down, GP1 Y passes.
+    private static final boolean PASSING_ENABLED = true;
 
     private boolean hasClosedStopperInnit = false;
     private DriveTrain driveTrain;
