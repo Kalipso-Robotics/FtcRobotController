@@ -55,16 +55,27 @@ public class ShooterInterpolationConfig {
     //Distance, ShooterRPS, HoodPos, IntakeRPS
     public static double[] shooterData = {
 
-            851, 34.29 + adjustShooterRPS, 0.5434, FEED_RPS,// VOLTAGE: 12.49
-            936, 35.7 + adjustShooterRPS, 0.5309, FEED_RPS,
-            1040, 37.6 + adjustShooterRPS, 0.5092, FEED_RPS,
-            1101, 38.2 + adjustShooterRPS, 0.4976, FEED_RPS,
-            1243, 38.8 + adjustShooterRPS, 0.4856, FEED_RPS,
-            1325, 39.3 + adjustShooterRPS, 0.4642, FEED_RPS,
-            1436, 39.9 + adjustShooterRPS, 0.4399, FEED_RPS,
-            1507, 41.43 + adjustShooterRPS, 0.4301, FEED_RPS,
-            1655, 42.2 + adjustShooterRPS, 0.4169, FEED_RPS,
-            2188, 43.0 + adjustShooterRPS, 0.4192, FEED_RPS
+            936, 35.7 + adjustShooterRPS, 0.5309, FEED_RPS, // confirmed
+            1067, 37.3 + adjustShooterRPS, 0.5261, FEED_RPS, //confirmed
+            1194, 38.9 + adjustShooterRPS, 0.5001, FEED_RPS, //confirmed (near flower)
+            1255, 39.2 + adjustShooterRPS, 0.5001, FEED_RPS, //confirmed
+            1316, 39.4 + adjustShooterRPS, 0.4938, FEED_RPS, // confirmed
+            1376, 39.7 + adjustShooterRPS, 0.4838, FEED_RPS, // confirmed
+            1436, 40.0 + adjustShooterRPS, 0.4737, FEED_RPS, //confirmed (near robot start pos)
+            1516, 40.5 + adjustShooterRPS, 0.4620, FEED_RPS, //confirmed
+            1594, 41.4 + adjustShooterRPS, 0.4504, FEED_RPS, //confirmed
+            1677, 42 + adjustShooterRPS, 0.4328, FEED_RPS, //confirmed
+            1761, 42.8 + adjustShooterRPS, 0.4153, FEED_RPS, //confirmed (near corner pos)
+            2274, 46.5 + adjustShooterRPS, 0.4153, FEED_RPS // confirmed
+
+            //old values
+            //851, 34.29 + adjustShooterRPS, 0.5434, FEED_RPS,// VOLTAGE: 12.49
+            //1040, 37.6 + adjustShooterRPS, 0.5092, FEED_RPS, unconfirmed
+            //1101, 38.2 + adjustShooterRPS, 0.4976, FEED_RPS, unconfirmed
+            //1243, 38.8 + adjustShooterRPS, 0.4856, FEED_RPS, unconfirmed
+            //1325, 39.3 + adjustShooterRPS, 0.4642, FEED_RPS, unconfirmed
+            //1436, 39.9 + adjustShooterRPS, 0.4399, FEED_RPS, unconfirmed
+            //1507, 41.43 + adjustShooterRPS, 0.4301, FEED_RPS, unconfirmed
     };
 //    // Kalipsim LUT 2026-12-06, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
 //    public static double[] shooterData = {
