@@ -1,0 +1,3 @@
+# Expected robot behavior (rules that must hold; one line per rule, with evidence)
+- 2026-12-10 A shot must not feed while the flywheel is far below target; today ShooterReady times out after 1000 ms and the stopper opens anyway — actions/shooter/ShooterReady.java:57-63, ShooterConfig.java:60-61 (comment "TeleOp never fires on timeout" is false) — Dec 9 TeleOp logcat 18:57:33.609 `READY_TTIMEOUT rps=20.0 targetRps=42.51 distanceMm=1864.2`
+- 2026-12-10 TeleOp Limelight rezero needs a fresh fix; on Dec 9 every request was skipped (`Vision_OdoReset event=skip reason=noFreshFix`, ages 4-80 s) while the logged Limelight pose stayed frozen at (361.66, 261.08) — ShootAllAction.java:211-214, ResetOdometryToLimelight.java — Dec 9 TeleOp logcat 18:56:25-18:57:47

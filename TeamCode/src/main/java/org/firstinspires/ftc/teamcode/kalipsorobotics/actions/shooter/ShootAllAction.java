@@ -163,6 +163,14 @@ public class ShootAllAction extends KActionSet {
         shooterReady.setTimeOutMs(ms);
     }
 
+    /**
+     * This shot's feed window (stopper open -> close). Default IntakeConfig.shootTimeMS. A shorter window shoots only
+     * part of what is loaded (e.g. 2 of 4); the rest stays behind the closed stopper. Call before the action starts.
+     */
+    public void setShootTimeMs(double ms) {
+        shootTimeWait.setWaitTimeMS(ms);
+    }
+
 
 
     private void generateBasicAction(ShooterRun shooterRun, Stopper stopper, Intake intake, TurretAutoAlign turretAutoAlign, IntakeRun intakeRun) {
