@@ -91,7 +91,7 @@ public class TwoTipSoloAuto extends KOpMode {
 // 127.78 in in the Y + half the robot 13.25in, 22.75in in the X + half the robot
     final double waitForShooterRunMS = 0.0;
     // Intake wait after the push-in, per flower, shared by the tipped and not-tipped branches (TODO-measure)
-    final double flower1IntakeMS = 800;            // nt3, t2
+    final double flower1IntakeMS = 1000;            // nt3, t2
     final double flower2IntakeMS = 800;            // nt2, t3
     // true = flower trips lower and run only the flower-side intake; the other side stays up
     static final boolean FLOWER_SIDE_ONLY = true;
@@ -399,7 +399,7 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2Flower2BackUp.setDependentActions(nt2Flower2Intake);
         notTipped.addAction(nt2Flower2BackUp);
 
-        WaitAction waitForAlliance = new WaitAction(7000);
+        WaitAction waitForAlliance = new WaitAction(4000);
         waitForAlliance.setName("waitForAlliance");
         waitForAlliance.setDependentActions(nt2Flower2BackUp);
         notTipped.addAction(waitForAlliance);

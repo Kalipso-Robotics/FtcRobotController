@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
  */
 public class FullFlowerAction extends KActionSet {
     // How far the straight move pushes into the flower after goToFlower (backward: the flower is behind the robot).
-    public static final double PUSH_IN_MM = 275;
+    public static final double PUSH_IN_MM = 300;
     private double intakeTimeMS = 1000;
 
 
@@ -80,6 +80,7 @@ public class FullFlowerAction extends KActionSet {
 
         goToFlower = new AdaptivePurePursuitAction(driveTrain);
         goToFlower.setMaxTimeOutMS(5000); // give up if blocked (e.g. against the flower base) (TODO-measure)
+        goToFlower.addPosition(flowerIntakePosition.getX(), flowerIntakePosition.getY() + 100, flowerIntakePosition.getTheta());
         goToFlower.addPosition(flowerIntakePosition);
         goToFlower.setName("goToFlower");
         goToFlower.setFinalAngleLockingThresholdDeg(15);
