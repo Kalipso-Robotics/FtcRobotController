@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.AdaptivePurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.IPurePursuitAction;
@@ -80,6 +81,7 @@ public class RedSmartSoloAuto extends KOpMode {
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, ROBOT_START_POS);
         redSmartSoloAuto = new KActionSet();
         intake = new Intake(opModeUtilities);
+        intake.getModule(IntakeSide.BACK).lockUp(); // the back never pivots down in auto
         flowerMech = intake.getFlower();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -204,7 +206,7 @@ public class RedSmartSoloAuto extends KOpMode {
                 }
             }
 
-            // Both intake pivots stay down all auto (like the rigid autos), after the start delay. Last in the loop so
+            // The front pivot stays down all auto, after the start delay (the back is locked up). Last in the loop so
             // it undoes VisionPickupAction / AutoToBallsPathingAction raising the idle or full side; lower() is a no-op
             // when already down.
             if (delayBeforeStart.getIsDone()) {
