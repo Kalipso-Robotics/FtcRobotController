@@ -335,7 +335,7 @@ public class TwoTipSoloAuto extends KOpMode {
     // on its timeout, and a path planned from a point behind the wall stalls against it (ThreeTip, 2026-12-06 log).
     static final Position GARDEN_POS = new Position(250, 3230, Math.toRadians(0));
     /** Where every Cell B shot after flower 2 is taken (the old trip 2 shooting spot). */
-    static final Position B_SHOOT_POS = new Position(863.6, 150, Math.toRadians(90));
+    static final Position B_SHOOT_POS = new Position(713.6, 150, Math.toRadians(90));
     /** Where the robot is after a FullFlowerAction at flower 1 / flower 2: PUSH_IN_MM backward from the intake position. */
     static final Position FLOWER_1_END = new Position(FLOWER_INTAKE_POSITION_1.getX(),
             FLOWER_INTAKE_POSITION_1.getY() - FullFlowerAction.PUSH_IN_MM, Math.toRadians(90));
@@ -393,11 +393,16 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2FlowerRaise.setDependentActions(nt2WaitBeforeRaise);
         notTipped.addAction(nt2FlowerRaise);
 
-        MoveStraightPIDAction nt2Flower2BackUp = new MoveStraightPIDAction(driveTrain, 80);
+        MoveStraightPIDAction nt2Flower2BackUp = new MoveStraightPIDAction(driveTrain, 180);
         nt2Flower2BackUp.setTimeoutMS(350);
         nt2Flower2BackUp.setName("nt2Flower2BackUp");
         nt2Flower2BackUp.setDependentActions(nt2Flower2Intake);
         notTipped.addAction(nt2Flower2BackUp);
+
+        WaitAction waitForAlliance = new WaitAction(7000);
+        waitForAlliance.setName("waitForAlliance");
+        waitForAlliance.setDependentActions(nt2Flower2BackUp);
+        notTipped.addAction(waitForAlliance);
 
         IPurePursuitAction nt2GoToShoot = new AdaptivePurePursuitAction(driveTrain);
         nt2GoToShoot.setName("nt2GoToShoot");
@@ -408,7 +413,7 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2GoToShoot.addPosition(B_SHOOT_POS);
         nt2GoToShoot.setFinalSearchRadiusMM(50);
         nt2GoToShoot.setFinalAngleLockingThresholdDeg(5);
-        nt2GoToShoot.setDependentActions(nt2Flower2BackUp);
+        nt2GoToShoot.setDependentActions(nt2Flower2BackUp, waitForAlliance);
         notTipped.addAction(nt2GoToShoot);
 
         ShootAllAction nt2Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
