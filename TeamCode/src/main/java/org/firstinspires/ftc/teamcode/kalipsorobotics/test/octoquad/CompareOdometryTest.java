@@ -138,6 +138,10 @@ public class CompareOdometryTest extends LinearOpMode {
         csv.writeLine(String.format(Locale.US,
                 "# legacy geometry (from OctoConfig): track %.2f mm, right pod %.2f mm right of TCP, "
                         + "perp pod %.2f mm fwd of TCP", OctoConfig.TRACK_WIDTH_MM, rightPodMM(), perpPodFwdMM()));
+        csv.writeLine(String.format(Locale.US,
+                "# board params: tcpX %.2f tcpY %.2f scalar %.5f cpmX %.5f cpmY %.5f track %.2f",
+                OctoConfig.TCP_OFFSET_MM_X, OctoConfig.TCP_OFFSET_MM_Y, OctoConfig.IMU_HEADING_SCALAR,
+                OctoConfig.COUNTS_PER_MM_X, OctoConfig.COUNTS_PER_MM_Y, OctoConfig.TRACK_WIDTH_MM));
         csv.writeLine("type,t_s,trial,octo_x,octo_y,octo_hdg_deg,old_x,old_y,old_hdg_deg,"
                 + "path_mm,turned_deg,octo_closure_mm,octo_hdg_err_deg,old_closure_mm,old_hdg_err_deg,crcOk,loop_ms");
         csv.writeLine("# LOOP rows (every loop): LOOP,t_s,running,octo_x,octo_y,octo_hdg_deg,old_x,old_y,old_hdg_deg,"

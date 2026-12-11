@@ -95,18 +95,20 @@ public final class OctoConfig {
     public static final float CPM_THEORETICAL =
             (float) (POD_COUNTS_PER_REV / (Math.PI * POD_WHEEL_MM));
 
-    // [2026-09-22] re-measured via OctoTune after the INVERT_X/INVERT_X2 fix (see the booleans
-    // above): raw 24408 / 1828.8mm, 0.6% off theoretical. COUNTS_PER_MM_X2 now tracks it
-    // closely (13.344 vs 13.346), confirming port 2 is alive again -- it read ~0 before the fix.
-    public static final float COUNTS_PER_MM_X   = 19.96883f;  // [2026-10-03] OctoTune pushes, see note above
-    public static final float COUNTS_PER_MM_X2  = 19.97129f;  // [2026-10-03] OctoTune pushes, see note above
-    // [2026-09-22] Y re-measured after the L-test redo confirmed MIRROR_BOARD_FRAME/INVERT_Y
-    // unchanged (still self-consistent, y-LEFT/CCW+): raw 16110 / 1219.2mm, 0.4% off theoretical.
-    public static final float COUNTS_PER_MM_Y   = 19.911415f;  // [2026-12-05] OctoTune Y push 14.37. Confirmed by a taped 1200 mm hand push in CompareOdometryTest: 19.96 read 864 mm, 14.37 read 1193 mm (99.4%). Why Y is ~28% below the 4-bar theoretical (19.89) is unexplained: check the pod wheel diameter / what changed since 11-22 (19.96 then)
+    // [2026-12-10] OctoGroundTruthCpm (spec-only rebuild, no OctoTune code): 3 forward + 3 left
+    // hand pushes of 72 in, measured mark-to-mark. Means below; per-push spread X 1.7%, X2 0.9%,
+    // Y 0.4%. All within 0.8% of the 4-bar theoretical 19.894, so the pods are 4-bar and healthy.
+    // The 2026-12-05 Y value of 14.37 (~72% of spec) was a SHORT PUSH, not the pod: those runs
+    // taped 48 in stop-to-stop, so the robot travelled ~48 in minus its footprint. The
+    // CompareOdometryTest "1200 mm" check that "confirmed" it was taped the same way, so it was
+    // circular. Never set these from a push you did not measure mark-to-mark on the robot body.
+    public static final float COUNTS_PER_MM_X   = 20.013f;   // [2026-12-10] GroundTruthCpm 20.178/20.026/19.834
+    public static final float COUNTS_PER_MM_X2  = 20.046f;   // [2026-12-10] GroundTruthCpm 20.139/20.040/19.960
+    public static final float COUNTS_PER_MM_Y   = 19.954f;   // [2026-12-10] GroundTruthCpm 19.943/20.000/19.920
     // [2026-09-26] HEADING re-measured with the net-signed OctoTune fix, 10 turns each way:
     // CW netDeg 3586.1 -> 1.0203, CCW netDeg -3587.7 -> 1.0199, averaged. (The 2026-09-22
     // value 1.0164 came from the old abs-sum measurement, which counted wobble as rotation.)
-    public static final float IMU_HEADING_SCALAR = 1.0202f;      // [2026-10-03] 3 spins (CCW,CW,CCW) 1.02050/1.02073/1.02051, seed was 1.0201
+    public static final float IMU_HEADING_SCALAR = 1.0204f;      // [2026-12-10] GroundTruthSpin, board at 1.0 (no seed), 2CW+2CCW x10 turns: 1.02036/1.02036/1.02039/1.02049
     /**
      * Tracking-centre offsets, BOARD frame (y-LEFT while MIRROR_BOARD_FRAME is true).
      *
@@ -150,8 +152,8 @@ public final class OctoConfig {
     // [2026-12-05] 3 OctoTune HEADING spins: X -39.6/-28.4/-42.5 (mean -36.8, pod IN FRONT, matches the 11-16 CAD
     // -36.1 and the 10-03 spins); Y 82.6/73.1/79.6; track 153.22/153.11/153.75. The 11-23 +35.6 sign flip was
     // never measured and disagreed with every spin. A -67.9 run earlier that day had the wrong side on the wall.
-    public static final float TCP_OFFSET_MM_X   = -36.8f;   // [2026-12-05] mean of 3 spins
-    public static final float TCP_OFFSET_MM_Y   = 76.7f;    // [2026-12-05] track/2 (spin Y is pivot-dependent)
+    public static final float TCP_OFFSET_MM_X   = -29.0f;   // [2026-12-10] 3x 180deg flip in footprint outline (CompareOdometry, pivot-free): -30.1/-28.1/-28.6, board and legacy agree. Footprint centre; CAD wheelbase centre gives -36.1. Spins (-28..-68) are pivot-biased
+    public static final float TCP_OFFSET_MM_Y   = 76.3f;    // [2026-12-10] track/2 from GroundTruthSpin (CAD 76.0)
 
     /**
      * Distance between the two PARALLEL pods (port 0 and port 2), millimetres. Used only by the
@@ -159,7 +161,7 @@ public final class OctoConfig {
      * Solved by OctoTune's HEADING spin (see spinGeometry), not tape.
      */
     // [2026-10-03] 3 OctoTune HEADING spins: 154.66 (10/02 CCW), 154.27 (CW), 154.85 (CCW).
-    public static final float TRACK_WIDTH_MM = 153.36f;  // [2026-11-16] CAD: parallel pods 152.0 mm apart (was 154.5, 2026-10-03 spins, old pod position). SPIN-VERIFY
+    public static final float TRACK_WIDTH_MM = 152.59f;  // [2026-12-10] GroundTruthSpin 2CW+2CCW, 152.27-152.96 (CAD 152.0)
 
     public static final int VELOCITY_INTERVAL_MS = 25;
 
