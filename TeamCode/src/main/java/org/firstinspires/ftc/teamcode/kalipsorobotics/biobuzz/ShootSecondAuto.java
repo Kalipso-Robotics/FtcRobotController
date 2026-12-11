@@ -86,6 +86,7 @@ public class ShootSecondAuto extends KOpMode {
         shootSecondAuto = new KActionSet();
         shootSecondAuto.setName("shootSecondAuto");
         intake = new Intake(opModeUtilities);
+        intake.getModule(IntakeSide.BACK).lockUp(); // the back never pivots down in auto
         flowerMech = intake.getFlower();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -145,10 +146,6 @@ public class ShootSecondAuto extends KOpMode {
         intakeModuleLowerFront.setDependentActions(delayBeforeStart);
         shootSecondAuto.addAction(intakeModuleLowerFront);
 
-        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
-        intakeModuleLowerBack.setName("intakeModuleLowerBack");
-        intakeModuleLowerBack.setDependentActions(delayBeforeStart);
-        shootSecondAuto.addAction(intakeModuleLowerBack);
         //END OF TRIP 0
 
 

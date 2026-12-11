@@ -11,7 +11,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Wa
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleLower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleRaise;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
@@ -66,10 +65,10 @@ public class ThreeTipAllianceAuto extends KOpMode {
     final double WAIT_FOR_PARTNER_TIP_MS = 5000;   // TODO-measure: how long the partner takes to tip the Hive
     final double FLOWER_INTAKE_MS = 2500;          // TODO-measure: longest the intake runs on a flower trip (it also stops once backed out)
 
-    // Flower 2 and the garden spot are TwoTipSoloAuto's tuned positions, shared so tuning one tunes both.
-    static final Position FLOWER_INTAKE_POSITION_2 = TwoTipSoloAuto.FLOWER_INTAKE_POSITION_2;
-    static final Position FLOWER_EXIT_POSITION_2 = TwoTipSoloAuto.FLOWER_EXIT_POSITION_2;
-    static final Position GARDEN_POS = TwoTipSoloAuto.GARDEN_POS;
+    // Same real spots as TwoTipSoloAuto's, but not shared: TwoTip's start pose was corrected, this auto's was not.
+    static final Position FLOWER_INTAKE_POSITION_2 = new Position(463.5, 2300.3, Math.toRadians(0));
+    static final Position FLOWER_EXIT_POSITION_2 = new Position(463.5, 2300.3, Math.toRadians(0));
+    static final Position GARDEN_POS = new Position(250, 3230, Math.toRadians(0));
     // The robot can't get past y ~3250 here: that is the back wall (it starts against it at ROBOT_START_POS y=3251).
     // A target behind it stalls the robot against the wall (2026-12-06 log), so the shoot spot sits just off the wall.
     static final double ALONG_WALL_Y = 3230;
@@ -93,6 +92,7 @@ public class ThreeTipAllianceAuto extends KOpMode {
         threeTipAllianceAuto = new KActionSet();
         threeTipAllianceAuto.setName("ThreeTipAllianceAuto");
         intake = new Intake(opModeUtilities);
+        intake.getModule(IntakeSide.BACK).lockUp(); // the back never pivots down in auto
         flowerMech = intake.getFlower();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -133,16 +133,11 @@ public class ThreeTipAllianceAuto extends KOpMode {
         // Intake starts after the shot (the shot runs the intake itself) and runs until trip0StopIntake.
 
 
-        // Same as TwoTipSoloAuto: front raised, back lowered; only the back intakes.
+        // Same as TwoTipSoloAuto: front raised, back locked up (see initializeRobot); only the back's motor runs.
         IntakeModuleRaise intakeModuleRaiseFront = new IntakeModuleRaise(intake.getModule(IntakeSide.FRONT));
         intakeModuleRaiseFront.setName("intakeModuleRaiseFront");
         intakeModuleRaiseFront.setDependentActions(delayBeforeStart);
         threeTipAllianceAuto.addAction(intakeModuleRaiseFront);
-
-        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
-        intakeModuleLowerBack.setName("intakeModuleLowerBack");
-        intakeModuleLowerBack.setDependentActions(delayBeforeStart);
-        threeTipAllianceAuto.addAction(intakeModuleLowerBack);
 
         // Back side only: a whole-intake IntakeFullAction lowers both sides when it starts, which would undo the front raise.
         IntakeFullAction trip0Intake = new IntakeFullAction(stopper, intake.getModule(IntakeSide.BACK), 1_000_000, IntakeConfig.intakePower);

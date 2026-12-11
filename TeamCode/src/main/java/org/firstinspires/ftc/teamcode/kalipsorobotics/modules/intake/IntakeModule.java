@@ -32,6 +32,7 @@ public class IntakeModule {
     private FlowerMech flowerMech = null;
     private boolean isCommandedDown = false;
     private boolean isRaisePending = false;
+    private boolean isLockedUp = false;
     private double power = 0;
     private final PIDFController feedController;
 
@@ -67,7 +68,19 @@ public class IntakeModule {
         this.flowerMech = flowerMech;
     }
 
+    /**
+     * Keeps this side at its raised init position: from here lower(), raise() and setPivotPosition() do nothing, so no
+     * action can pivot it. The motor still runs. Call right after init (autos); a new IntakeModule (TeleOp) starts unlocked.
+     */
+    public void lockUp() {
+        isLockedUp = true;
+        KLog.d(TAG, () -> "side=" + side + " event=lockUp");
+    }
+
     public void lower() {
+        if (isLockedUp) {
+            return;
+        }
         if (isRaisePending) {
             isRaisePending = false;
             KLog.d(TAG, () -> "side=" + side + " event=raiseCancelled reason=lower");
@@ -82,6 +95,9 @@ public class IntakeModule {
 
     /** Raises the side. If this side's flower is not up, raises the flower first and finishes later. */
     public void raise() {
+        if (isLockedUp) {
+            return; // already up; pivotUpPos is lower than the init position
+        }
         // No "already up" early return: from the init position the side is not commanded down, but still has to go to pivotUpPos.
         // KServo skips a target it is already at, so calling this every loop is fine.
         if (isCommandedDown && flowerMech != null && !isFlowerUp() && side == IntakeSide.BACK) {
@@ -172,6 +188,9 @@ public class IntakeModule {
      * Flower is not up (logs event=blocked, returns false). Any position other than DOWN counts as "not down".
      */
     public boolean setPivotPosition(double position) {
+        if (isLockedUp) {
+            return false;
+        }
         boolean toDown = Math.abs(position - intakeModuleConfig.pivotDownPos) < 1e-6; // stepped values miss DOWN by ~1e-16
         if (isCommandedDown && !toDown && flowerMech != null && !isFlowerUp()) {
             KLog.e(TAG, "side=" + side + " event=blocked reason=flowerNotUp pos=" + position);

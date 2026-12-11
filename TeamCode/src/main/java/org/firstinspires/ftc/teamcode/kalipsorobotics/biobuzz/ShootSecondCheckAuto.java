@@ -139,6 +139,7 @@ public class ShootSecondCheckAuto extends KOpMode {
         auto = new KActionSet();
         auto.setName("shootSecondCheckAuto");
         intake = new Intake(opModeUtilities);
+        intake.getModule(IntakeSide.BACK).lockUp(); // the back never pivots down in auto
         flowerMech = intake.getFlower();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -334,11 +335,6 @@ public class ShootSecondCheckAuto extends KOpMode {
         intakeModuleLowerFront.setName("intakeModuleLowerFront");
         intakeModuleLowerFront.setDependentActions(delayBeforeStart);
         auto.addAction(intakeModuleLowerFront);
-
-        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
-        intakeModuleLowerBack.setName("intakeModuleLowerBack");
-        intakeModuleLowerBack.setDependentActions(delayBeforeStart);
-        auto.addAction(intakeModuleLowerBack);
 
         //============================TRIP 1: flower 1, check Cell B from where the flower ends==========================
         KServoAutoAction flowerLowerTrip1 = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);

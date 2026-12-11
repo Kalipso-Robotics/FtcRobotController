@@ -44,4 +44,20 @@ public class IntakeRunLowersPivotsTest {
         new RunIntakeTime(intake, 1000, 1).updateCheckDone();
         assertBothDown();
     }
+
+    /** Autos lock the back up: no intake command may move its pivot, but its motor still runs. */
+    @Test
+    public void lockUp_backPivotNeverMoves_frontStillLowers() {
+        IntakeModule back = intake.getModule(IntakeSide.BACK);
+        back.lockUp();
+        new RunIntakeTime(intake, 1000, 1).updateCheckDone();
+        new RunIntakeTime(back, 1000, 1, true).updateCheckDone();
+        assertEquals(IntakeConfig.SIDE_A.pivotDownPos, pivotA.getPosition(), 1e-9);
+        back.lower();
+        back.raise();
+        back.setPivotPosition(IntakeConfig.SIDE_B.pivotDownPos);
+        intake.update();
+        assertEquals(IntakeConfig.SIDE_B.initPivotPos, pivotB.getPosition(), 1e-9);
+        assertEquals(1, back.getPower(), 1e-9);
+    }
 }

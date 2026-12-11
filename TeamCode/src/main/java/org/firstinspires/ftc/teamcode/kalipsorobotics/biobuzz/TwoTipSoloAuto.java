@@ -15,7 +15,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleLower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleRaise;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
@@ -91,14 +90,14 @@ public class TwoTipSoloAuto extends KOpMode {
 // 127.78 in in the Y + half the robot 13.25in, 22.75in in the X + half the robot
     final double waitForShooterRunMS = 0.0;
     // Intake wait after the push-in, per flower, shared by the tipped and not-tipped branches (TODO-measure)
-    final double flower1IntakeMS = 800;            // nt3, t2
+    final double flower1IntakeMS = 1000;            // nt3, t2
     final double flower2IntakeMS = 800;            // nt2, t3
     // true = flower trips lower and run only the flower-side intake; the other side stays up
     static final boolean FLOWER_SIDE_ONLY = true;
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
-    public static final Position ROBOT_START_POS = new Position(777.88, 3245.61, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
-    final Position PARK_POSITION = new Position(300, 1100, Math.toRadians(180)); // theta is RADIANS
+    public static final Position ROBOT_START_POS = new Position(787, 3417.5, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
+    final Position PARK_POSITION = new Position(309.12, 1271.89, Math.toRadians(180)); // theta is RADIANS
 
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
@@ -109,10 +108,14 @@ public class TwoTipSoloAuto extends KOpMode {
     // Flowers sit 63.5 mm off the wall, so the robot stops on the field side (+), not past the wall (-).
     static final private double FLOWER_INTAKE_OFFSET_MM = 400;
     static final private double FLOWER_EXIT_OFFSET_MM = 400;
-    static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX(), FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM, Math.toRadians(90));
-    final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX(), FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM, Math.toRadians(90));
-    static public final Position FLOWER_INTAKE_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_INTAKE_OFFSET_MM, FieldConfig.FLOWER_2_POINT.getY() - 100, Math.toRadians(0));
-    public final static Position FLOWER_EXIT_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_EXIT_OFFSET_MM, FieldConfig.FLOWER_2_POINT.getY() - 100, Math.toRadians(0));
+    // The flower spots were tuned with the old, wrong start pose (777.88, 3245.61); this is how far the start pose moved when
+    // it was corrected to (787, 3417.5), so the robot still drives to the same real spots.
+    static final private double START_SHIFT_X_MM = 787 - 777.88;
+    static final private double START_SHIFT_Y_MM = 3417.5 - 3245.61;
+    static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_Y_MM, Math.toRadians(90));
+    final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_Y_MM, Math.toRadians(90));
+    static public final Position FLOWER_INTAKE_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_X_MM, FieldConfig.FLOWER_2_POINT.getY() - 100 + START_SHIFT_Y_MM, Math.toRadians(0));
+    public final static Position FLOWER_EXIT_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_X_MM, FieldConfig.FLOWER_2_POINT.getY() - 100 + START_SHIFT_Y_MM, Math.toRadians(0));
 
 
     @Override
@@ -133,6 +136,7 @@ public class TwoTipSoloAuto extends KOpMode {
         redThreeTipSoloAuto = new KActionSet();
         redThreeTipSoloAuto.setName("redThreeTipSoloAuto");
         intake = new Intake(opModeUtilities);
+        intake.getModule(IntakeSide.BACK).lockUp(); // the back never pivots down in auto
         flowerMech = intake.getFlower();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -188,10 +192,6 @@ public class TwoTipSoloAuto extends KOpMode {
         intakeModuleRaiseFront.setDependentActions(delayBeforeStart);
         redThreeTipSoloAuto.addAction(intakeModuleRaiseFront);
 
-        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
-        intakeModuleLowerBack.setName("intakeModuleLowerBack");
-        intakeModuleLowerBack.setDependentActions(delayBeforeStart);
-        redThreeTipSoloAuto.addAction(intakeModuleLowerBack);
         //END OF TRIP 0
 
 
@@ -331,11 +331,11 @@ public class TwoTipSoloAuto extends KOpMode {
     // default plan start) is often the other branch's path.
 
     /** Where trip 1 intakes, and where the Hive check looks at Cell A from. */
-    // y just off the back wall (the robot starts against it at y=3251). Was 3426, behind the wall: the drive only ended
+    // y just off the back wall (the robot starts against it at y=3417.5). Aiming behind the wall: the drive only ended
     // on its timeout, and a path planned from a point behind the wall stalls against it (ThreeTip, 2026-12-06 log).
-    static final Position GARDEN_POS = new Position(250, 3230, Math.toRadians(0));
+    static final Position GARDEN_POS = new Position(259.12, 3401.89, Math.toRadians(0));
     /** Where every Cell B shot after flower 2 is taken (the old trip 2 shooting spot). */
-    static final Position B_SHOOT_POS = new Position(863.6, 150, Math.toRadians(90));
+    static final Position B_SHOOT_POS = new Position(722.72, 321.89, Math.toRadians(90));
     /** Where the robot is after a FullFlowerAction at flower 1 / flower 2: PUSH_IN_MM backward from the intake position. */
     static final Position FLOWER_1_END = new Position(FLOWER_INTAKE_POSITION_1.getX(),
             FLOWER_INTAKE_POSITION_1.getY() - FullFlowerAction.PUSH_IN_MM, Math.toRadians(90));
@@ -393,22 +393,27 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2FlowerRaise.setDependentActions(nt2WaitBeforeRaise);
         notTipped.addAction(nt2FlowerRaise);
 
-        MoveStraightPIDAction nt2Flower2BackUp = new MoveStraightPIDAction(driveTrain, 80);
+        MoveStraightPIDAction nt2Flower2BackUp = new MoveStraightPIDAction(driveTrain, 180);
         nt2Flower2BackUp.setTimeoutMS(350);
         nt2Flower2BackUp.setName("nt2Flower2BackUp");
         nt2Flower2BackUp.setDependentActions(nt2Flower2Intake);
         notTipped.addAction(nt2Flower2BackUp);
 
+        WaitAction waitForAlliance = new WaitAction(4000);
+        waitForAlliance.setName("waitForAlliance");
+        waitForAlliance.setDependentActions(nt2Flower2BackUp);
+        notTipped.addAction(waitForAlliance);
+
         IPurePursuitAction nt2GoToShoot = new AdaptivePurePursuitAction(driveTrain);
         nt2GoToShoot.setName("nt2GoToShoot");
         nt2GoToShoot.setMaxTimeOutMS(4000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         nt2GoToShoot.setPlanStartPosition(FLOWER_2_END);
-        nt2GoToShoot.addPosition(550, 1600, 105);
-        nt2GoToShoot.addPosition(800, 425, 105);
+        nt2GoToShoot.addPosition(559.12, 1771.89, 105);
+        nt2GoToShoot.addPosition(809.12, 596.89, 105);
         nt2GoToShoot.addPosition(B_SHOOT_POS);
         nt2GoToShoot.setFinalSearchRadiusMM(50);
         nt2GoToShoot.setFinalAngleLockingThresholdDeg(5);
-        nt2GoToShoot.setDependentActions(nt2Flower2BackUp);
+        nt2GoToShoot.setDependentActions(nt2Flower2BackUp, waitForAlliance);
         notTipped.addAction(nt2GoToShoot);
 
         ShootAllAction nt2Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
@@ -456,7 +461,7 @@ public class TwoTipSoloAuto extends KOpMode {
         ntPark.setName("ntPark");
         ntPark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         ntPark.setPlanStartPosition(FLOWER_1_END);
-        ntPark.addPosition(800, 965, 180);
+        ntPark.addPosition(809.12, 1136.89, 180);
         ntPark.addPosition(PARK_POSITION);
         ntPark.setFinalSearchRadiusMM(50);
         ntPark.setFinalAngleLockingThresholdDeg(5);
@@ -480,9 +485,9 @@ public class TwoTipSoloAuto extends KOpMode {
         t1Cross.setMaxTimeOutMS(TIPPED_CROSS_TIMEOUT_MS); // give up if blocked, so the robot never keeps pushing
         t1Cross.setPlanStartPosition(GARDEN_POS);
 //        t1Cross.addPosition(448, 1635, 90);
-        t1Cross.addPosition(600, 1700, 100);
+        t1Cross.addPosition(609.12, 1871.89, 100);
 //        t1Cross.addPosition(1063.6, 500, 90);
-        t1Cross.addPosition(864, 400, 100);
+        t1Cross.addPosition(873.12, 571.89, 100);
 //        t1Cross.addPosition(900, 300, 90);
 //        t1Cross.addPosition(B_SHOOT_POS);
         t1Cross.setFinalSearchRadiusMM(50);
@@ -541,7 +546,7 @@ public class TwoTipSoloAuto extends KOpMode {
         t3Flower2Intake.setName("t3Flower2Intake");
         t3Flower2Intake.getGoToFlower().setPlanStartPosition(FLOWER_1_END);
         t3Flower2Intake.getGoToFlower().clearPoints();
-        t3Flower2Intake.getGoToFlower().addPosition(600, 900, Math.toRadians(0));
+        t3Flower2Intake.getGoToFlower().addPosition(609.12, 1071.89, Math.toRadians(0));
         t3Flower2Intake.getGoToFlower().addPosition(FLOWER_INTAKE_POSITION_2);
         t3Flower2Intake.setDependentActions(t2Shoot);
         tipped.addAction(t3Flower2Intake);
@@ -567,9 +572,9 @@ public class TwoTipSoloAuto extends KOpMode {
         t3GoToShoot.setName("t3GoToShoot");
         t3GoToShoot.setMaxTimeOutMS(4001); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         t3GoToShoot.setPlanStartPosition(FLOWER_2_END);
-        t3GoToShoot.addPosition(448, 1635, 90);
-        t3GoToShoot.addPosition(863.6, 500, 90);
-        t3GoToShoot.addPosition(863.6, 300, 90);
+        t3GoToShoot.addPosition(457.12, 1806.89, 90);
+        t3GoToShoot.addPosition(872.72, 671.89, 90);
+        t3GoToShoot.addPosition(872.72, 471.89, 90);
         t3GoToShoot.addPosition(B_SHOOT_POS);
         t3GoToShoot.setFinalSearchRadiusMM(50);
         t3GoToShoot.setFinalAngleLockingThresholdDeg(5);
@@ -587,7 +592,7 @@ public class TwoTipSoloAuto extends KOpMode {
         tPark.setName("tPark");
         tPark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         tPark.setPlanStartPosition(B_SHOOT_POS);
-        tPark.addPosition(900, 965, 180);
+        tPark.addPosition(909.12, 1136.89, 180);
         tPark.addPosition(PARK_POSITION);
         tPark.setFinalSearchRadiusMM(50);
         tPark.setFinalAngleLockingThresholdDeg(5);
