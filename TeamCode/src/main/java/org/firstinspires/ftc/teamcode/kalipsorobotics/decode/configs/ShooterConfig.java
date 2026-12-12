@@ -32,7 +32,7 @@ public class ShooterConfig {
     public static double TARGET_SWITCH_DEADBAND_MM = 150;
     /** The target is re-checked once every this many odometry updates, not every loop. */
     public static int TARGET_CHECK_EVERY_N_LOOPS = 4;
-    public static double timeToStabilize = 50; // TODO-measure
+    public static double timeToStabilize = 120; // TODO-measure
     public static double kp_rampDown = 0.085; // 0.003
     public static double ki = 0;
     public static double kd = 0;
