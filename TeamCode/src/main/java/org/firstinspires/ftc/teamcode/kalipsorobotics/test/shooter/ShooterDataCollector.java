@@ -109,8 +109,8 @@ public class ShooterDataCollector extends KOpMode {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry()); // Dashboard graphs
 
         // No flower here: this OpMode only runs the intake motors
-        intake = new Intake(new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_A),
-                new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_B), null);
+        intake = new Intake(new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT),
+                new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK), null);
         stopper = new Stopper(opModeUtilities);
         Shooter shooter = new Shooter(opModeUtilities);
         PIDFController pidf = shooter.getShooterMotor().getPIDFController();

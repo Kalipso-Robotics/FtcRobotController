@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake;
 
-import org.checkerframework.checker.units.qual.K;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
@@ -14,9 +13,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.AdaptivePurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.IPurePursuitAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.RedTippingAuto;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 
 /**
  * One Flower pile: drive to the setup point, intake on and Flower arm down, drive onto the flower, back out to
@@ -65,14 +61,14 @@ public class FullFlowerAction extends KActionSet {
     }
 
     public FullFlowerAction(Stopper stopper, Intake intake, double intakeTimeMS, double power, FlowerMech flowerMech, DriveTrain driveTrain, Position flowerIntakePosition, Position flowerExitPosition) {
-        this(stopper, intake, intakeTimeMS, power, flowerMech, driveTrain, flowerIntakePosition, flowerExitPosition, false);
+        this(stopper, intake, intakeTimeMS, power, flowerMech, driveTrain, flowerIntakePosition, false);
     }
 
     /**
      * flowerSideOnly = true: lower and run only the flower's intake side (ModuleConfig.FLOWER_SIDE), so the other side
      * stays up. false: both sides, as before.
      */
-    public FullFlowerAction(Stopper stopper, Intake intake, double intakeTimeMS, double power, FlowerMech flowerMech, DriveTrain driveTrain, Position flowerIntakePosition, Position flowerExitPosition, boolean flowerSideOnly) {
+    public FullFlowerAction(Stopper stopper, Intake intake, double intakeTimeMS, double power, FlowerMech flowerMech, DriveTrain driveTrain, Position flowerIntakePosition, boolean flowerSideOnly) {
         // (0, 0) is the field corner, never a real setup or exit point. Until they are measured in Flower.java this
         // trip is skipped (the set has no actions, so it is done at once) so the rest of the auto can still be tested.
 

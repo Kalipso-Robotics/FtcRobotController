@@ -171,7 +171,7 @@ public class IntakeTest extends KOpMode {
             telemetry.addData("pivot step", "%.3f", PIVOT_STEP);
             telemetry.addData("triggers", "RT %.2f  LT %.2f -> power %.2f", rt, lt, power);
             telemetry.addData("feed target", "%.2f RPS  (0 = PushBall uses open loop)", IntakeConfig.FEED_RPS);
-            if (IntakeConfig.FEED_RPS <= 0 || IntakeConfig.SIDE_A.kF <= 0 || IntakeConfig.SIDE_B.kF <= 0) {
+            if (IntakeConfig.FEED_RPS <= 0 || IntakeConfig.SIDE_FRONT.kF <= 0 || IntakeConfig.SIDE_BACK.kF <= 0) {
                 telemetry.addLine("!! X/B give 0 power until FEED_RPS and SIDE_A/SIDE_B kF are set (do the RT kF step first)");
             }
             for (int i = 0; i < 2; i++) {

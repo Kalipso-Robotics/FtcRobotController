@@ -49,8 +49,8 @@ public class DriveDirectionIntakeControllerTest {
         flowerServo = FlowerMechInterlockTest.fakeServo();
         motorA = FlowerMechInterlockTest.fakeMotor();
         motorB = FlowerMechInterlockTest.fakeMotor();
-        sideA = new IntakeModule(FRONT, motorA, new KServo(pivotA, FAST, 255, 0, false), IntakeConfig.SIDE_A);
-        sideB = new IntakeModule(BACK, motorB, new KServo(pivotB, FAST, 255, 0, false), IntakeConfig.SIDE_B);
+        sideA = new IntakeModule(FRONT, motorA, new KServo(pivotA, FAST, 255, 0, false), IntakeConfig.SIDE_FRONT);
+        sideB = new IntakeModule(BACK, motorB, new KServo(pivotB, FAST, 255, 0, false), IntakeConfig.SIDE_BACK);
         flowerMech = new FlowerMech(new KServo(flowerServo, 1e6, 255, 0, false), sideA);
         waitUntil(flowerMech::isUp);
         detector = new ForcedDetector();
@@ -83,7 +83,7 @@ public class DriveDirectionIntakeControllerTest {
         assertEquals(FRONT, controller.getSelectedSide());
         assertEquals(IntakeConfig.intakePower, motorA.getPower(), 1e-9);
         assertEquals(0, motorB.getPower(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_B.pivotUpPos, pivotB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotUpPos, pivotB.getPosition(), 1e-9);
     }
 
     @Test
@@ -94,7 +94,7 @@ public class DriveDirectionIntakeControllerTest {
         waitUntil(sideA::isDown);
         assertEquals(IntakeConfig.intakePower, motorA.getPower(), 1e-9);
         assertEquals(IntakeConfig.intakePower, motorB.getPower(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_B.pivotUpPos, pivotB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotUpPos, pivotB.getPosition(), 1e-9);
     }
 
     @Test
@@ -116,14 +116,14 @@ public class DriveDirectionIntakeControllerTest {
         assertTrue(controller.isFull());
         assertEquals(0, motorA.getPower(), 1e-9);
         assertEquals(0, motorB.getPower(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_A.pivotUpPos, pivotA.getPosition(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_B.pivotUpPos, pivotB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotUpPos, pivotA.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotUpPos, pivotB.getPosition(), 1e-9);
 
         drive(-1000, 0, 0); // driving backward must not lower B while full
         controller.update();
         assertEquals(FRONT, controller.getSelectedSide());
         assertEquals(0, motorB.getPower(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_B.pivotUpPos, pivotB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotUpPos, pivotB.getPosition(), 1e-9);
     }
 
     @Test
@@ -167,10 +167,10 @@ public class DriveDirectionIntakeControllerTest {
         controller.update();
         assertEquals(BACK, controller.getSelectedSide());
         assertEquals(FlowerMech.UP_POS, flowerServo.getPosition(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_A.pivotDownPos, pivotA.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotDownPos, pivotA.getPosition(), 1e-9);
         waitUntil(() -> {
             controller.update();
-            return pivotA.getPosition() == IntakeConfig.SIDE_A.pivotUpPos;
+            return pivotA.getPosition() == IntakeConfig.SIDE_FRONT.pivotUpPos;
         });
     }
 

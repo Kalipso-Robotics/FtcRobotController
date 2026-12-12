@@ -30,8 +30,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
@@ -113,7 +111,7 @@ public class TwoTipSoloAuto extends KOpMode {
     // it was corrected to (787, 3417.5), so the robot still drives to the same real spots.
     static final private double START_SHIFT_X_MM = 787 - 777.88;
     static final private double START_SHIFT_Y_MM = 3417.5 - 3245.61;
-    static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_Y_MM, Math.toRadians(90));
+    static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_Y_MM - 75, Math.toRadians(90));
     final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_Y_MM, Math.toRadians(90));
     static public final Position FLOWER_INTAKE_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_X_MM, FieldConfig.FLOWER_2_POINT.getY() - 200 + START_SHIFT_Y_MM, Math.toRadians(0));
     public final static Position FLOWER_EXIT_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_X_MM, FieldConfig.FLOWER_2_POINT.getY() - 200 + START_SHIFT_Y_MM, Math.toRadians(0));
@@ -375,7 +373,7 @@ public class TwoTipSoloAuto extends KOpMode {
         notTipped.addAction(nt2FlowerLower);
 
         FullFlowerAction nt2Flower2Intake = new FullFlowerAction(stopper, intake, flower2IntakeMS, IntakeConfig.intakePower, flowerMech,
-                driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2, FLOWER_SIDE_ONLY);
+                driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_SIDE_ONLY);
         nt2Flower2Intake.setName("nt2Flower2Intake");
         nt2Flower2Intake.getGoToFlower().setPlanStartPosition(GARDEN_POS);
         nt2Flower2Intake.setDependentActions(ntGardenShoot);
@@ -440,7 +438,7 @@ public class TwoTipSoloAuto extends KOpMode {
         notTipped.addAction(nt3FlowerLower);
 
         FullFlowerAction nt3Flower1Intake = new FullFlowerAction(stopper, intake, flower1IntakeMS, IntakeConfig.intakePower, flowerMech,
-                driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_EXIT_POSITION_1, FLOWER_SIDE_ONLY);
+                driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_SIDE_ONLY);
         nt3Flower1Intake.setName("nt3Flower1Intake");
         nt3Flower1Intake.getGoToFlower().setPlanStartPosition(B_SHOOT_POS);
         nt3Flower1Intake.setDependentActions(nt2Shoot);
@@ -467,7 +465,7 @@ public class TwoTipSoloAuto extends KOpMode {
         ntPark.setName("ntPark");
         ntPark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing (TODO-measure)
         ntPark.setPlanStartPosition(FLOWER_1_END);
-        ntPark.addPosition(809.12, 1136.89, 180);
+        ntPark.addPosition(809.12, 1036.89, 180);
         ntPark.addPosition(PARK_POSITION);
         ntPark.setFinalSearchRadiusMM(50);
         ntPark.setFinalAngleLockingThresholdDeg(5);
@@ -518,7 +516,7 @@ public class TwoTipSoloAuto extends KOpMode {
         tipped.addAction(t2FlowerLower);
 
         FullFlowerAction t2Flower1Intake = new FullFlowerAction(stopper, intake, flower1IntakeMS, IntakeConfig.intakePower, flowerMech,
-                driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_EXIT_POSITION_1, FLOWER_SIDE_ONLY);
+                driveTrain, FLOWER_INTAKE_POSITION_1, FLOWER_SIDE_ONLY);
         t2Flower1Intake.setName("t2Flower1Intake");
         t2Flower1Intake.getGoToFlower().setPlanStartPosition(B_SHOOT_POS);
         t2Flower1Intake.setDependentActions(t1Shoot);
@@ -548,7 +546,7 @@ public class TwoTipSoloAuto extends KOpMode {
         tipped.addAction(t3FlowerLower);
 
         FullFlowerAction t3Flower2Intake = new FullFlowerAction(stopper, intake, flower2IntakeMS, IntakeConfig.intakePower, flowerMech,
-                driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_EXIT_POSITION_2, FLOWER_SIDE_ONLY);
+                driveTrain, FLOWER_INTAKE_POSITION_2, FLOWER_SIDE_ONLY);
         t3Flower2Intake.setName("t3Flower2Intake");
         t3Flower2Intake.getGoToFlower().setPlanStartPosition(FLOWER_1_END);
         t3Flower2Intake.getGoToFlower().clearPoints();

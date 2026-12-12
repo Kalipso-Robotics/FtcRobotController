@@ -371,8 +371,8 @@ public class MotorPowerRPSDataCollector extends LinearOpMode {
         opModeUtilities = new OpModeUtilities(hardwareMap, this, telemetry);
         shooter = new ShooterTuned(initializeShooter());
         stopper = new Stopper(opModeUtilities); // constructor closes it; never opened here, so the balls stay in
-        IntakeModule sideA = new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_A);
-        IntakeModule sideB = new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_B);
+        IntakeModule sideA = new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT);
+        IntakeModule sideB = new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK);
         // IntakeModule inits raised (starting size); tuning runs with both sides down, like intaking / feeding.
         sideA.lower();
         sideB.lower();

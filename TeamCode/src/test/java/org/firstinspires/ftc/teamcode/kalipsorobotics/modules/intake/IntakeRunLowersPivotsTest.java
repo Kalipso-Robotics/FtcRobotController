@@ -23,14 +23,14 @@ public class IntakeRunLowersPivotsTest {
     public void setUp() {
         pivotA = FlowerMechInterlockTest.fakeServo();
         pivotB = FlowerMechInterlockTest.fakeServo();
-        IntakeModule sideA = new IntakeModule(IntakeSide.FRONT, FlowerMechInterlockTest.fakeMotor(), new KServo(pivotA), IntakeConfig.SIDE_A);
-        IntakeModule sideB = new IntakeModule(IntakeSide.BACK, FlowerMechInterlockTest.fakeMotor(), new KServo(pivotB), IntakeConfig.SIDE_B);
+        IntakeModule sideA = new IntakeModule(IntakeSide.FRONT, FlowerMechInterlockTest.fakeMotor(), new KServo(pivotA), IntakeConfig.SIDE_FRONT);
+        IntakeModule sideB = new IntakeModule(IntakeSide.BACK, FlowerMechInterlockTest.fakeMotor(), new KServo(pivotB), IntakeConfig.SIDE_BACK);
         intake = new Intake(sideA, sideB, new FlowerMech(new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), sideA));
     }
 
     private void assertBothDown() {
-        assertEquals(IntakeConfig.SIDE_A.pivotDownPos, pivotA.getPosition(), 1e-9);
-        assertEquals(IntakeConfig.SIDE_B.pivotDownPos, pivotB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotDownPos, pivotA.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotDownPos, pivotB.getPosition(), 1e-9);
     }
 
     @Test
@@ -52,12 +52,12 @@ public class IntakeRunLowersPivotsTest {
         back.lockUp();
         new RunIntakeTime(intake, 1000, 1).updateCheckDone();
         new RunIntakeTime(back, 1000, 1, true).updateCheckDone();
-        assertEquals(IntakeConfig.SIDE_A.pivotDownPos, pivotA.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotDownPos, pivotA.getPosition(), 1e-9);
         back.lower();
         back.raise();
-        back.setPivotPosition(IntakeConfig.SIDE_B.pivotDownPos);
+        back.setPivotPosition(IntakeConfig.SIDE_BACK.pivotDownPos);
         intake.update();
-        assertEquals(IntakeConfig.SIDE_B.initPivotPos, pivotB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.initPivotPos, pivotB.getPosition(), 1e-9);
         assertEquals(1, back.getPower(), 1e-9);
     }
 }

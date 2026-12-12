@@ -32,9 +32,9 @@ public class FlowerActionsTest {
     @Before
     public void setUp() {
         IntakeModule sideA = new IntakeModule(IntakeSide.FRONT, FlowerMechInterlockTest.fakeMotor(),
-                new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_A);
+                new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_FRONT);
         IntakeModule sideB = new IntakeModule(IntakeSide.BACK, FlowerMechInterlockTest.fakeMotor(),
-                new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_B);
+                new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_BACK);
         flowerSide = ModuleConfig.FLOWER_SIDE == IntakeSide.FRONT ? sideA : sideB;
         FlowerMech flowerMech = new FlowerMech(new KServo(flowerServo, FLOWER_DEG_PER_SEC, 255, 0, false), flowerSide);
         intake = new Intake(sideA, sideB, flowerMech);

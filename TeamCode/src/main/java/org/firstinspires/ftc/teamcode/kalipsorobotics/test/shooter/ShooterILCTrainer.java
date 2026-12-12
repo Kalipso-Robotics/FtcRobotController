@@ -59,8 +59,8 @@ public class ShooterILCTrainer extends KOpMode {
     public void runOpMode() throws InterruptedException {
         initializeRobot();
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        Intake intake = new Intake(new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_A),
-                new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_B), null);
+        Intake intake = new Intake(new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT),
+                new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK), null);
         Stopper stopper = new Stopper(opModeUtilities);
         Shooter shooter = new Shooter(opModeUtilities);
         PIDFController pidf = shooter.getShooterMotor().getPIDFController();

@@ -28,8 +28,8 @@ public class PushBallTest {
     private final double delayAMs = IntakeConfig.FEED_A_DELAY_MS;
     private final double delayBMs = IntakeConfig.FEED_B_DELAY_MS;
     private final double feedRps = IntakeConfig.FEED_RPS;
-    private final double kfA = IntakeConfig.SIDE_A.kF, kfB = IntakeConfig.SIDE_B.kF;
-    private final double kpA = IntakeConfig.SIDE_A.kP, kpB = IntakeConfig.SIDE_B.kP;
+    private final double kfA = IntakeConfig.SIDE_FRONT.kF, kfB = IntakeConfig.SIDE_BACK.kF;
+    private final double kpA = IntakeConfig.SIDE_FRONT.kP, kpB = IntakeConfig.SIDE_BACK.kP;
 
     @After
     public void restoreConfig() {
@@ -40,10 +40,10 @@ public class PushBallTest {
         IntakeConfig.FEED_A_DELAY_MS = delayAMs;
         IntakeConfig.FEED_B_DELAY_MS = delayBMs;
         IntakeConfig.FEED_RPS = feedRps;
-        IntakeConfig.SIDE_A.kF = kfA;
-        IntakeConfig.SIDE_B.kF = kfB;
-        IntakeConfig.SIDE_A.kP = kpA;
-        IntakeConfig.SIDE_B.kP = kpB;
+        IntakeConfig.SIDE_FRONT.kF = kfA;
+        IntakeConfig.SIDE_BACK.kF = kfB;
+        IntakeConfig.SIDE_FRONT.kP = kpA;
+        IntakeConfig.SIDE_BACK.kP = kpB;
         IntakeConfig.FEED_RPS_COMP_ON = compOn;
         IntakeConfig.FEED_RPS_COMP_GAIN = compGain;
     }
@@ -60,10 +60,10 @@ public class PushBallTest {
         IntakeConfig.FEED_A_DELAY_MS = 0;
         IntakeConfig.FEED_B_DELAY_MS = 0;
         IntakeConfig.FEED_RPS = 10;
-        IntakeConfig.SIDE_A.kF = 0.05; // fake encoders read 0 RPS: power = kF * target * voltageScale
-        IntakeConfig.SIDE_B.kF = 0.03;
-        IntakeConfig.SIDE_A.kP = 0;
-        IntakeConfig.SIDE_B.kP = 0;
+        IntakeConfig.SIDE_FRONT.kF = 0.05; // fake encoders read 0 RPS: power = kF * target * voltageScale
+        IntakeConfig.SIDE_BACK.kF = 0.03;
+        IntakeConfig.SIDE_FRONT.kP = 0;
+        IntakeConfig.SIDE_BACK.kP = 0;
         IntakeConfig.FEED_RPS_COMP_ON = true;
         IntakeConfig.FEED_RPS_COMP_GAIN = 1;
         org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData.setVoltage(
@@ -103,10 +103,10 @@ public class PushBallTest {
         IntakeConfig.FEED_A_DELAY_MS = 0;
         IntakeConfig.FEED_B_DELAY_MS = 0;
         IntakeConfig.FEED_RPS = 10;
-        IntakeConfig.SIDE_A.kF = 0.05; // fake encoders read 0 RPS: power = (kF + kP) * target * voltageScale
-        IntakeConfig.SIDE_B.kF = 0.03;
-        IntakeConfig.SIDE_A.kP = 0;
-        IntakeConfig.SIDE_B.kP = 0;
+        IntakeConfig.SIDE_FRONT.kF = 0.05; // fake encoders read 0 RPS: power = (kF + kP) * target * voltageScale
+        IntakeConfig.SIDE_BACK.kF = 0.03;
+        IntakeConfig.SIDE_FRONT.kP = 0;
+        IntakeConfig.SIDE_BACK.kP = 0;
         org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData.setVoltage(
                 org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE);
         Rig rig = new Rig();
@@ -220,8 +220,8 @@ public class PushBallTest {
         }
 
         Rig(java.util.function.DoubleSupplier shooterRpsError) {
-            IntakeModule sideA = new IntakeModule(FRONT, motorA, new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_A);
-            IntakeModule sideB = new IntakeModule(BACK, motorB, new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_B);
+            IntakeModule sideA = new IntakeModule(FRONT, motorA, new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_FRONT);
+            IntakeModule sideB = new IntakeModule(BACK, motorB, new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), IntakeConfig.SIDE_BACK);
             FlowerMech flowerMech = new FlowerMech(new KServo(FlowerMechInterlockTest.fakeServo(), 1e6, 255, 0, false), sideA);
             Intake intake = new Intake(sideA, sideB, flowerMech);
             Stopper stopper = new Stopper(new KServo(stopperServo, 1e6, 255, 0, false));

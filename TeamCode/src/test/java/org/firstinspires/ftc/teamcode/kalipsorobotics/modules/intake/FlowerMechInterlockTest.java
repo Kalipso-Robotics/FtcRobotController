@@ -38,7 +38,7 @@ public class FlowerMechInterlockTest {
         pivotServoA = fakeServo();
         flowerServo = fakeServo();
         motorA = fakeMotor();
-        sideA = new IntakeModule(IntakeSide.FRONT, motorA, new KServo(pivotServoA, FAST_DEG_PER_SEC, 255, 0, false), IntakeConfig.SIDE_A);
+        sideA = new IntakeModule(IntakeSide.FRONT, motorA, new KServo(pivotServoA, FAST_DEG_PER_SEC, 255, 0, false), IntakeConfig.SIDE_FRONT);
         flowerMech = new FlowerMech(new KServo(flowerServo, FLOWER_DEG_PER_SEC, 255, 0, false), sideA);
         waitUntil(flowerMech::isUp);
     }
@@ -56,14 +56,14 @@ public class FlowerMechInterlockTest {
 
         sideA.raise();
         assertEquals(FlowerMech.UP_POS, flowerServo.getPosition(), 1e-9);
-        assertEquals("pivot waits for the flower's travel", IntakeConfig.SIDE_A.pivotDownPos, pivotServoA.getPosition(), 1e-9);
+        assertEquals("pivot waits for the flower's travel", IntakeConfig.SIDE_FRONT.pivotDownPos, pivotServoA.getPosition(), 1e-9);
         sideA.update();
-        assertEquals("still travelling: pivot still down", IntakeConfig.SIDE_A.pivotDownPos, pivotServoA.getPosition(), 1e-9);
+        assertEquals("still travelling: pivot still down", IntakeConfig.SIDE_FRONT.pivotDownPos, pivotServoA.getPosition(), 1e-9);
 
         // No further raise() from the caller: update() alone finishes the raise once the flower is up.
         waitUntil(() -> {
             sideA.update();
-            return pivotServoA.getPosition() == IntakeConfig.SIDE_A.pivotUpPos;
+            return pivotServoA.getPosition() == IntakeConfig.SIDE_FRONT.pivotUpPos;
         });
         assertTrue(flowerMech.isUp());
     }
@@ -71,12 +71,12 @@ public class FlowerMechInterlockTest {
     @Test
     public void sideWithoutFlower_raisesImmediately() throws InterruptedException {
         Servo pivotServoB = fakeServo();
-        IntakeModule sideB = new IntakeModule(IntakeSide.BACK, fakeMotor(), new KServo(pivotServoB, FAST_DEG_PER_SEC, 255, 0, false), IntakeConfig.SIDE_B);
+        IntakeModule sideB = new IntakeModule(IntakeSide.BACK, fakeMotor(), new KServo(pivotServoB, FAST_DEG_PER_SEC, 255, 0, false), IntakeConfig.SIDE_BACK);
         sideB.lower();
         waitUntil(sideB::isDown);
 
         sideB.raise();
-        assertEquals(IntakeConfig.SIDE_B.pivotUpPos, pivotServoB.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotUpPos, pivotServoB.getPosition(), 1e-9);
         assertFalse(sideB.isDown());
     }
 
@@ -107,12 +107,12 @@ public class FlowerMechInterlockTest {
         lowerSideThenFlower();
 
         assertFalse(sideA.setPivotPosition(0.5));
-        assertEquals(IntakeConfig.SIDE_A.pivotDownPos, pivotServoA.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotDownPos, pivotServoA.getPosition(), 1e-9);
     }
 
     @Test
     public void setPivotPosition_movesAndKeepsDownFlagInSync() throws InterruptedException {
-        assertTrue(sideA.setPivotPosition(IntakeConfig.SIDE_A.pivotDownPos));
+        assertTrue(sideA.setPivotPosition(IntakeConfig.SIDE_FRONT.pivotDownPos));
         waitUntil(sideA::isDown);
         assertTrue(sideA.setPivotPosition(0.5));
         assertEquals(0.5, pivotServoA.getPosition(), 1e-9);

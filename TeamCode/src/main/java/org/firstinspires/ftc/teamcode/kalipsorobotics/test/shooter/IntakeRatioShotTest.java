@@ -83,8 +83,8 @@ public class IntakeRatioShotTest extends KOpMode {
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         Shooter shooter = new Shooter(opModeUtilities);
-        Intake intake = new Intake(new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_A),
-                new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_B), null);
+        Intake intake = new Intake(new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT),
+                new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK), null);
         IntakeModule sideA = intake.getModule(IntakeSide.FRONT);
         IntakeModule sideB = intake.getModule(IntakeSide.BACK);
         Stopper stopper = new Stopper(opModeUtilities);

@@ -26,8 +26,8 @@ public class Intake {
 
 
     public Intake(OpModeUtilities opModeUtilities) {
-        intakeSideA = new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_A);
-        intakeSideB = new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_B);
+        intakeSideA = new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT);
+        intakeSideB = new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK);
         flowerMech = new FlowerMech(opModeUtilities, getModule(ModuleConfig.FLOWER_SIDE));
 
         predictor = new ShooterInterpolationDataLookup();
