@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -104,6 +105,8 @@ public class TwoTipSoloGardenSplit extends KOpMode {
     static final double STRAIGHT_TIMEOUT_MS = 1000; // TODO-measure
     static final boolean USE_LIMELIGHT = true;      // goal-state tracking only; autos never rezero odometry
     static final BallVision.Detector BALL_DETECTOR = BallVision.Detector.TFLITE;
+
+    final double MANUAL_TARGET_X = 1525;
 
     // ============================== Field positions (mm, theta in RADIANS) ==============================
     // Robot body reach, measured at CORNER_ZERO_POSITION: 278 mm back, 188 mm side, ~336 mm to a corner.
@@ -205,7 +208,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         // 0.3  Shoot the preload at Cell A.
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
-        trip0Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        trip0Shoot.setTargetPoint(new Point(MANUAL_TARGET_X, 2114.93));
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         trip0Shoot.setDependentActions(delayBeforeStart);
         auto.addAction(trip0Shoot);
@@ -256,7 +259,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         // 1.4  In parallel with 1.3: shoot 2 of 4 at Cell A. The short feed window keeps 2 behind the stopper.
         ShootAllAction gardenShootA = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         gardenShootA.setName("gardenShootA");
-        gardenShootA.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        gardenShootA.setTargetPoint(new Point(MANUAL_TARGET_X, 2114.93));
         gardenShootA.setShootTimeMs(PARTIAL_SHOOT_MS);
         gardenShootA.setDependentActions(trip1GoToGarden);
         auto.addAction(gardenShootA);
@@ -281,7 +284,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         // 2.2  Shoot the remaining 2 garden balls at Cell B.
         ShootAllAction f1FrontShootB = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         f1FrontShootB.setName("f1FrontShootB");
-        f1FrontShootB.setTargetPoint(ShooterConfig.TARGET_POINT_2);
+        f1FrontShootB.setTargetPoint(new Point(MANUAL_TARGET_X, 1504.553));
         f1FrontShootB.setDependentActions(crossToFlower1);
         auto.addAction(f1FrontShootB);
 
@@ -469,7 +472,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         // 5.3  Shoot the flower 2 balls at Cell B.
         ShootAllAction cornerShootB = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         cornerShootB.setName("cornerShootB");
-        cornerShootB.setTargetPoint(ShooterConfig.TARGET_POINT_2);
+        cornerShootB.setTargetPoint(new Point(MANUAL_TARGET_X, 1504.553));
         cornerShootB.setDependentActions(returnCrossField);
         auto.addAction(cornerShootB);
 

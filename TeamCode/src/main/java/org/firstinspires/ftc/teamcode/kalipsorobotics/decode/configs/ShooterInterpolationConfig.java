@@ -50,7 +50,7 @@ public class ShooterInterpolationConfig {
     // ShooterInterpolationDataLookup returns DEFAULT_RPS / MIN_HOOD while it is empty.
     // TODO-measure: fill the table; the commented-out rows above are DECODE carry-over, do not reuse them.
 
-    static double adjustShooterRPS = 0;
+    static double adjustShooterRPS = 0.3;
     static double adjustHoodPos = 0.01;
 
     //Distance, ShooterRPS, HoodPos, IntakeRPS
@@ -61,11 +61,11 @@ public class ShooterInterpolationConfig {
             1194, 38.9 + adjustShooterRPS, 0.5001 + adjustHoodPos, FEED_RPS, //confirmed (near flower)
             1255, 39.2 + adjustShooterRPS, 0.4976 + adjustHoodPos, FEED_RPS, // 4/4 Cell B 12-11 (was 0.5001)
             1316, 39.4 + adjustShooterRPS, 0.4938 + adjustHoodPos, FEED_RPS, // confirmed
-            1376, 39.7 + adjustShooterRPS, 0.478 + adjustHoodPos, FEED_RPS, // confirmed
-            1462, 40.0 + adjustShooterRPS, 0.464 + adjustHoodPos, FEED_RPS, //confirmed (near robot start pos)
-            1514, 40.5 + adjustShooterRPS, 0.4510 + adjustHoodPos, FEED_RPS, // 4/4 x2, 2/4 x1 Cell B 12-11 (was 1516, 0.4620)
+            1376, 39.8 + adjustShooterRPS, 0.478 + adjustHoodPos, FEED_RPS, // confirmed
+            1462, 40.6 + adjustShooterRPS, 0.476 + adjustHoodPos, FEED_RPS, //confirmed (near robot start pos)
+            1514, 40.8 + adjustShooterRPS, 0.4510 + adjustHoodPos, FEED_RPS, // 4/4 x2, 2/4 x1 Cell B 12-11 (was 1516, 0.4620)
             1591, 41.4 + adjustShooterRPS, 0.4420 + adjustHoodPos, FEED_RPS, // 4/4
-            1677, 42 + adjustShooterRPS, 0.4328 + adjustHoodPos, FEED_RPS, //confirmed
+            1677, 42.5 + adjustShooterRPS, 0.435 + adjustHoodPos, FEED_RPS, //confirmed
             1761, 43 + adjustShooterRPS, 0.425 + adjustHoodPos, FEED_RPS, //confirmed (near corner pos)
             2274, 46.5 + adjustShooterRPS, 0.4153 + adjustHoodPos, FEED_RPS // confirmed
 
