@@ -45,8 +45,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  *   0. Preload -> Cell A.
  *   1. Garden: intake, shoot only 2 of 4 at Cell A (PARTIAL_SHOOT_MS feed window).
  *   2. Cross to FLOWER_1_FRONT (arm UP), shoot the other 2 at Cell B.
- *   3. Flower 1: straight away, arm DOWN, straight in (intake on), shoot Cell B in place, arm LIFT, straight out, arm UP.
- *   4. Flower 2: drive there turning (arm UP), arm DOWN, straight in (intake on), arm LIFT, straight out.
+ *   3. Flower 1: straight away, arm DOWN, straight in (intake on), shoot Cell B in place, straight out, arm UP.
+ *   4. Flower 2: drive there turning (arm UP), arm DOWN, straight in (intake on), straight out, arm LIFT.
  *   5. U back: straight across at y 2300 turning to -90, then down x ~750..900, out of the parking zone, to CORNER_PARK_POS, shoot Cell B,
  *      arm DOWN over the parking zone (x 0..300, y 600..1200).
  * Arm rule: it moves only while the robot is still, and is UP on every path except the U back (LIFT).
@@ -62,8 +62,8 @@ public class TwoTipSoloGardenSplit extends KOpMode {
     private static final String TAG = "Auto_GardenSplit";
 
     // ===================== Dashboard-tunable =====================
-    /** Garden shot feed window: long enough for 2 balls, ends before ball 3. TODO-measure */
-    public static double PARTIAL_SHOOT_MS = 450;
+    /** Garden shot feed window: long enough for 2 balls, ends before ball 3. 450 let all 4 out (12-11 log: 480 ms open). TODO-measure */
+    public static double PARTIAL_SHOOT_MS = 200;
     /** Flower 1: straight drive away from the flower before the arm drops. Must exceed the arm's swing reach. TODO-measure */
     public static double F1_BACKOFF_MM = 150;
     /** Flower 1: straight drive out of the flower (arm at LIFT) before stowing it UP. TODO-measure */
@@ -195,8 +195,9 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         crossToFlower1.setName("crossToFlower1");
         crossToFlower1.setMaxTimeOutMS(4000); // TODO-measure
         crossToFlower1.setPlanStartPosition(GARDEN_POS);
-        crossToFlower1.addPosition(550, 1600, 105);
-        crossToFlower1.addPosition(800, 425, 105);
+        // Same waypoints as TwoTipSoloAuto.nt2GoToShoot (shifted for the corrected start pose; the old 550,1600 / 800,425 were not).
+        crossToFlower1.addPosition(559.12, 1771.89, 105);
+        crossToFlower1.addPosition(809.12, 596.89, 105);
         crossToFlower1.addPosition(FLOWER_1_FRONT);
         crossToFlower1.setFinalSearchRadiusMM(50);
         crossToFlower1.setFinalAngleLockingThresholdDeg(5);
@@ -213,8 +214,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         auto.addAction(f1Intake);
 
         ShootAllAction f1ShootB = shoot("f1ShootB", ShooterConfig.TARGET_POINT_2, f1Intake); // arm DOWN, robot still
-        KServoAutoAction f1Lift = arm("f1Lift", FlowerMech.LIFT_POS, f1ShootB);
-        MoveStraightPIDAction f1Out = straight("f1Out", F1_EXIT_MM, f1Lift); // arm LIFT
+        MoveStraightPIDAction f1Out = straight("f1Out", F1_EXIT_MM, f1ShootB); // arm DOWN: straight out, then pivot up (as TwoTipSoloAuto's flower back-up)
         KServoAutoAction f1Stow = arm("f1Stow", FlowerMech.UP_POS, f1Out);
 
         //============================ TRIP 4: flower 2 ============================
@@ -235,11 +235,10 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         f2Intake.setDependentActions(toFlower2);
         auto.addAction(f2Intake);
 
-        KServoAutoAction f2Lift = arm("f2Lift", FlowerMech.LIFT_POS, f2Intake);
-
         //============================ TRIP 5: U back, Cell B, park ============================
-        // At 0 deg + drives away from the wall (+x): out of the flower before any turn.
-        MoveStraightPIDAction f2Out = straight("f2Out", F2_EXIT_MM, f2Lift); // arm LIFT
+        // At 0 deg + drives away from the wall (+x): straight out of the flower (arm DOWN), then lift, before any turn.
+        MoveStraightPIDAction f2Out = straight("f2Out", F2_EXIT_MM, f2Intake);
+        KServoAutoAction f2Lift = arm("f2Lift", FlowerMech.LIFT_POS, f2Out);
 
         // Two paths: only a path's last point is angle-locked, so the turn gets its own path and is done above the Hive.
         IPurePursuitAction uTurn = new AdaptivePurePursuitAction(driveTrain); // arm LIFT (Darren's call)
@@ -249,7 +248,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         uTurn.addPosition(U_HIGH_POINT);
         uTurn.setFinalSearchRadiusMM(50);
         uTurn.setFinalAngleLockingThresholdDeg(5);
-        uTurn.setDependentActions(f2Out);
+        uTurn.setDependentActions(f2Lift);
         auto.addAction(uTurn);
 
         IPurePursuitAction uDescend = new AdaptivePurePursuitAction(driveTrain); // arm LIFT, already facing -y

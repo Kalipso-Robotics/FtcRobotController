@@ -56,16 +56,16 @@ public class ShooterInterpolationConfig {
     public static double[] shooterData = {
 
             936, 35.7 + adjustShooterRPS, 0.5309, FEED_RPS, // confirmed
-            1067, 37.3 + adjustShooterRPS, 0.5261, FEED_RPS, //confirmed
+            1085, 37.3 + adjustShooterRPS, 0.5214, FEED_RPS, //confirmed
             1194, 38.9 + adjustShooterRPS, 0.5001, FEED_RPS, //confirmed (near flower)
-            1255, 39.2 + adjustShooterRPS, 0.5001, FEED_RPS, //confirmed
+            1255, 39.2 + adjustShooterRPS, 0.4976, FEED_RPS, // 4/4 Cell B 12-11 (was 0.5001)
             1316, 39.4 + adjustShooterRPS, 0.4938, FEED_RPS, // confirmed
-            1376, 39.7 + adjustShooterRPS, 0.4838, FEED_RPS, // confirmed
-            1436, 40.0 + adjustShooterRPS, 0.4737, FEED_RPS, //confirmed (near robot start pos)
-            1516, 40.5 + adjustShooterRPS, 0.4620, FEED_RPS, //confirmed
-            1594, 41.4 + adjustShooterRPS, 0.4504, FEED_RPS, //confirmed
+            1376, 39.7 + adjustShooterRPS, 0.478, FEED_RPS, // confirmed
+            1462, 40.0 + adjustShooterRPS, 0.464, FEED_RPS, //confirmed (near robot start pos)
+            1514, 40.5 + adjustShooterRPS, 0.4510, FEED_RPS, // 4/4 x2, 2/4 x1 Cell B 12-11 (was 1516, 0.4620)
+            1591, 41.4 + adjustShooterRPS, 0.4420, FEED_RPS, // 4/4
             1677, 42 + adjustShooterRPS, 0.4328, FEED_RPS, //confirmed
-            1761, 42.8 + adjustShooterRPS, 0.4153, FEED_RPS, //confirmed (near corner pos)
+            1761, 43 + adjustShooterRPS, 0.42, FEED_RPS, //confirmed (near corner pos)
             2274, 46.5 + adjustShooterRPS, 0.4153, FEED_RPS // confirmed
 
             //old values
