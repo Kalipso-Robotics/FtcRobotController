@@ -121,7 +121,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
     /** U back, descending leg facing -y. Side reach 188 mm keeps x <= 1058 beside the Hive (leg at 1165). */
     static final Position U_MID_POINT = new Position(900, 900, Math.toRadians(-90));
     /** Park: front to the low-y wall, back and arm toward the parking zone (+y). TODO-measure x (arm x must be < 300). */
-    static final Position CORNER_PARK_POS = new Position(300, 350, Math.toRadians(-90));
+    static final Position CORNER_PARK_POS = new Position(275, 350, Math.toRadians(-90));
 
     // ============================== Hardware and shared actions ==============================
 
@@ -236,6 +236,11 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         trip1GoToGarden.setDependentActions(trip0Shoot);
         auto.addAction(trip1GoToGarden);
 
+        KServoAutoAction flowerUp = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
+        flowerUp.setName("flowerUp");
+        flowerUp.setDependentActions(trip1GoToGarden);
+        auto.addAction(flowerUp);
+
         // 1.2  In parallel with 1.1: back intake on.
         IntakeFullAction trip1IntakeFullAction = new IntakeFullAction(stopper, intake.getModule(IntakeSide.BACK), 1_000_000, IntakeConfig.intakePower);
         trip1IntakeFullAction.setName("trip1IntakeFullAction");
@@ -267,7 +272,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         crossToFlower1.setPlanStartPosition(GARDEN_POS);
         crossToFlower1.addPosition(800, 1771.89, 105); // theta in degrees
         crossToFlower1.addPosition(900, 596.89, 105);  // theta in degrees
-        crossToFlower1.addPosition(new Position(FLOWER_1_FRONT.getX(), FLOWER_1_FRONT.getY() - 50, FLOWER_1_FRONT.getTheta()));
+        crossToFlower1.addPosition(new Position(FLOWER_1_FRONT.getX() + 25, FLOWER_1_FRONT.getY() - 25, FLOWER_1_FRONT.getTheta()));
         crossToFlower1.setFinalSearchRadiusMM(100);
         crossToFlower1.setFinalAngleLockingThresholdDeg(5);
         crossToFlower1.setDependentActions(gardenShootA);
@@ -300,11 +305,11 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         auto.addAction(f1IntakeOn);
 
         // 3.4  Drive backward into the flower: undo the 3.1 back-off, then PUSH_IN_MM. Overshoot is fine.
-        MoveStraightPIDAction f1DriveIn = new MoveStraightPIDAction(driveTrain, -(F1_BACKOFF_MM + FullFlowerAction.PUSH_IN_MM));
+        MoveStraightPIDAction f1DriveIn = new MoveStraightPIDAction(driveTrain, -(F1_BACKOFF_MM + FullFlowerAction.PUSH_IN_MM) + 10);
         f1DriveIn.setName("f1DriveIn");
         f1DriveIn.setTimeoutMS(STRAIGHT_TIMEOUT_MS);
         f1DriveIn.setFinishOnPass(true);
-        f1DriveIn.setDependentActions(f1ArmDown);
+        f1DriveIn.setDependentActions(f1FrontShootB);
         auto.addAction(f1DriveIn);
 
         // 3.5  Hold in the flower while the intake runs.
@@ -398,10 +403,15 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         f2Wait.setDependentActions(f2DriveIn);
         auto.addAction(f2Wait);
 
+        WaitAction intakeWhileDriveAway = new WaitAction(500);
+        intakeWhileDriveAway.setName("intakeWhileDriveAway");
+        intakeWhileDriveAway.setDependentActions(f2Wait);
+        auto.addAction(intakeWhileDriveAway);
+
         // 4.6  Flower intake off (stops and finishes 4.3).
         IntakeStop f2IntakeOff = new IntakeStop(f2IntakeOn);
         f2IntakeOff.setName("f2IntakeOff");
-        f2IntakeOff.setDependentActions(f2Wait);
+        f2IntakeOff.setDependentActions(intakeWhileDriveAway);
         auto.addAction(f2IntakeOff);
 
 //        // 4.7  Drive straight out of the flower (arm DOWN), before any turn.
@@ -420,8 +430,8 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         returnCrossField.setName("returnCrossField");
         returnCrossField.setMaxTimeOutMS(5000); // TODO-measure
         returnCrossField.setPlanStartPosition(flower2ExitPos);
-        returnCrossField.addPosition(U_MID_POINT);
         returnCrossField.addPosition(U_HIGH_POINT);
+        returnCrossField.addPosition(U_MID_POINT);
         returnCrossField.addPosition(CORNER_PARK_POS);
         returnCrossField.setFinalSearchRadiusMM(50);
         returnCrossField.setFinalAngleLockingThresholdDeg(5);
