@@ -106,7 +106,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
     static final boolean USE_LIMELIGHT = true;      // goal-state tracking only; autos never rezero odometry
     static final BallVision.Detector BALL_DETECTOR = BallVision.Detector.TFLITE;
 
-    final double MANUAL_TARGET_X = 1525;
+    static public final double MANUAL_TARGET_X = 1525;
 
     // ============================== Field positions (mm, theta in RADIANS) ==============================
     // Robot body reach, measured at CORNER_ZERO_POSITION: 278 mm back, 188 mm side, ~336 mm to a corner.

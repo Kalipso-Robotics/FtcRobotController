@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.FLOWER_INTAKE_POSITION_1;
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.PARK_POSITION;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloGardenSplit.MANUAL_TARGET_X;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.ams.AMSColorSensor;
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -115,7 +117,7 @@ public class ShootParkOnlyAuto extends KOpMode {
     // Robot body reach, measured at CORNER_ZERO_POSITION: 278 mm back, 188 mm side, ~336 mm to a corner.
 
 //    static final Position ROBOT_START_POS = new Position(787, 188, 0);
-    static final Position ROBOT_START_POS = FieldConfig.CORNER_ZERO_POSITION;
+    static final Position ROBOT_START_POS = new Position(400, 188, 0);
 
     // ============================== Hardware and shared actions ==============================
 
@@ -215,10 +217,11 @@ public class ShootParkOnlyAuto extends KOpMode {
         shooterRun.setDependentActions(waitToSpinUp);
         auto.addAction(shooterRun);
 
+
         // 0.3  Shoot the preload at Cell A.
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
-        trip0Shoot.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        trip0Shoot.setTargetPoint(new Point(MANUAL_TARGET_X, 1504.553));
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         trip0Shoot.setDependentActions(delayBeforeStart, waitForAlliance);
         auto.addAction(trip0Shoot);
@@ -265,6 +268,10 @@ public class ShootParkOnlyAuto extends KOpMode {
 
             intake.update();
             turretAutoAlign.updateCheckDone();
+
+            if (waitToSpinUp.getIsDone()) {
+                shooterRun.setShooterRunMode(ShooterRunMode.SHOOT_USING_CURRENT_POINT);
+            }
 
             if (park.getIsDone()) {
                 shooter.stop();
