@@ -187,7 +187,7 @@ public class ThreeTipFlowerOnlyAllianceAuto extends KOpMode {
         delayBeforeStart.setName("delayBeforeStart");
         auto.addAction(delayBeforeStart);
 
-        WaitAction waitForAlliance = new WaitAction(8_000);
+        WaitAction waitForAlliance = new WaitAction(14_000);
         waitForAlliance.setName("waitForAlliance");
         waitForAlliance.setDependentActions(delayBeforeStart);
         auto.addAction(waitForAlliance);
@@ -295,8 +295,8 @@ public class ThreeTipFlowerOnlyAllianceAuto extends KOpMode {
         park.setMaxTimeOutMS(3000);
         park.setName("park");
         park.setDependentActions(f1ShootB);
-        park.addPosition(429.12, 1000, 180);
-        park.addPosition(255, 1200, 180);
+        park.addPosition(429.12, 500, 180);
+        park.addPosition(255, 700, 180);
         auto.addAction(park);
 
         ShooterStop shooterStop = new ShooterStop(shooterRun);
