@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Apri
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
@@ -114,6 +115,65 @@ public class HiveTagLocalizerTest {
         HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(list, 0, 0, AllianceColor.RED);
         assertEquals(tag[0] - 1000 - TurretConfig.ROBOT_REL_TURRET_POINT.getX() - TURRET_REL_CAM_POS.getX(), fix.robot.getX(), 1e-6);
         assertEquals(tag[1] - 100 - TurretConfig.ROBOT_REL_TURRET_POINT.getY() - TURRET_REL_CAM_POS.getY(), fix.robot.getY(), 1e-6);
+    }
+
+    /** Turret turned, IMU heading 7 deg wrong: the tags give the true heading and the true x/y anyway. */
+    @Test
+    public void twoPlusTags_giveHeading_evenWithWrongImuAndTurnedTurret() {
+        double x = 1450, y = 2950, h = Math.toRadians(-85), t = Math.toRadians(25);
+        double wrongImu = h + Math.toRadians(7);
+        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+                cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), wrongImu, t, AllianceColor.RED);
+        assertEquals(h, fix.headingRad, 1e-9);
+        assertEquals(x, fix.robot.getX(), 1e-6);
+        assertEquals(y, fix.robot.getY(), 1e-6);
+    }
+
+    /** Two neighbouring tags (~95 mm apart) are enough. */
+    @Test
+    public void twoNeighbourTags_giveHeading() {
+        double x = 1500, y = 3000, h = Math.toRadians(-95), t = Math.toRadians(-30);
+        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+                cluster(new int[]{35, 36}, true, AllianceColor.RED, x, y, h, t), h + 0.1, t, AllianceColor.RED);
+        assertEquals(h, fix.headingRad, 1e-9);
+        assertEquals(x, fix.robot.getX(), 1e-6);
+    }
+
+    /** One tag: no heading from vision, x/y uses the IMU heading as before. */
+    @Test
+    public void oneTag_noHeading() {
+        double x = 1500, y = 3000, h = Math.toRadians(-90);
+        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+                cluster(new int[]{34}, true, AllianceColor.RED, x, y, h, 0), h, 0, AllianceColor.RED);
+        assertTrue(Double.isNaN(fix.headingRad));
+        assertEquals(x, fix.robot.getX(), 1e-6);
+    }
+
+    /** Per-tag details: every used tag reports the same (true) robot x/y. */
+    @Test
+    public void details_reportEachTagsRobotPosition() {
+        double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(-15);
+        List<HiveTagLocalizer.TagDetail> details = new ArrayList<>();
+        HiveTagLocalizer.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED, details);
+        assertEquals(4, details.size());
+        for (HiveTagLocalizer.TagDetail d : details) {
+            assertEquals(HiveTagLocalizer.TagDetail.Status.USED, d.status);
+            assertEquals(x, d.robotXMM, 1e-6);
+            assertEquals(y, d.robotYMM, 1e-6);
+        }
+    }
+
+    /** Per-tag heading delta (LimelightTagPoseTest): odometry x/y right, heading 5 deg too high -> every tag says -5. */
+    @Test
+    public void perTagHeadingDelta_matchesImuError() {
+        double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(20);
+        Position odo = new Position(x, y, h + Math.toRadians(5));
+        List<HiveTagLocalizer.TagDetail> details = new ArrayList<>();
+        HiveTagLocalizer.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), odo.getTheta(), t,
+                AllianceColor.RED, details);
+        for (HiveTagLocalizer.TagDetail d : details) {
+            assertEquals(-5, org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest.tagHeadingDeltaDeg(d, odo), 1e-6);
+        }
     }
 
     @Test

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
@@ -55,6 +56,9 @@ public class AprilTagDetectionAction extends Action {
     // behind while the robot drives: publishing adds the offset to where odometry is NOW.
     private final double[] windowOffsetX = new double[AprilTagConfig.HIVE_WINDOW_FRAMES];
     private final double[] windowOffsetY = new double[AprilTagConfig.HIVE_WINDOW_FRAMES];
+    // Heading the same way: tag heading minus odometry heading at that frame (only frames with 2+ tags have one).
+    private final boolean[] windowHasHeading = new boolean[AprilTagConfig.HIVE_WINDOW_FRAMES];
+    private final double[] windowOffsetTheta = new double[AprilTagConfig.HIVE_WINDOW_FRAMES];
     private final long[] windowNanos = new long[AprilTagConfig.HIVE_WINDOW_FRAMES]; // when the frame was handled
     private int nextSlot = 0;
     private int framesInWindow = 0;
@@ -112,6 +116,9 @@ public class AprilTagDetectionAction extends Action {
 
     @Override
     protected synchronized void update() {
+        // Action only logs "STARTED" until a subclass sets this; this runs every 10 ms, so without it the
+        // STARTED spam evicts every other log from logcat.
+        hasStarted = true;
         if (!enabled) return;
 
         // Odometry was reset: offsets measured before the jump would count the correction twice.
@@ -160,6 +167,10 @@ public class AprilTagDetectionAction extends Action {
             windowOffsetX[nextSlot] = fix.robot.getX() - odometryAtFrame.getX();
             windowOffsetY[nextSlot] = fix.robot.getY() - odometryAtFrame.getY();
         }
+        windowHasHeading[nextSlot] = positionUsable && fix.hasHeading();
+        if (windowHasHeading[nextSlot]) {
+            windowOffsetTheta[nextSlot] = MathFunctions.angleWrapRad(fix.headingRad - odometryAtFrame.getTheta());
+        }
         windowNanos[nextSlot] = nowNanos;
         nextSlot = (nextSlot + 1) % AprilTagConfig.HIVE_WINDOW_FRAMES;
         framesInWindow = Math.min(framesInWindow + 1, AprilTagConfig.HIVE_WINDOW_FRAMES);
@@ -197,6 +208,19 @@ public class AprilTagDetectionAction extends Action {
             if (isFresh(i, nowNanos) && windowTipping[i]) framesSayTipping++;
         }
         return framesSayTipping >= AprilTagConfig.HIVE_WINDOW_MIN_TIPPING;
+    }
+
+    /** Average recent heading offset (rad), NaN with fewer than HIVE_WINDOW_MIN_FIXES recent frames that had one. */
+    double windowHeadingOffset(long nowNanos) {
+        int count = 0;
+        double sumSin = 0, sumCos = 0; // angles: average on the circle
+        for (int i = 0; i < framesInWindow; i++) {
+            if (!isFresh(i, nowNanos) || !windowHasHeading[i]) continue;
+            sumSin += Math.sin(windowOffsetTheta[i]);
+            sumCos += Math.cos(windowOffsetTheta[i]);
+            count++;
+        }
+        return count < AprilTagConfig.HIVE_WINDOW_MIN_FIXES ? Double.NaN : Math.atan2(sumSin, sumCos);
     }
 
     /** Odometry now plus the average recent offset, or null with fewer than HIVE_WINDOW_MIN_FIXES recent fixes. */
@@ -316,12 +340,16 @@ public class AprilTagDetectionAction extends Action {
         if (fix == null) return;
         double offX = fix.getX() - odometryNow.getX();
         double offY = fix.getY() - odometryNow.getY();
-        SharedData.setLimelightFix(fix, offX, offY);
+        double offTheta = windowHeadingOffset(nowNanos);
+        if (!Double.isNaN(offTheta)) fix = new Position(fix.getX(), fix.getY(), MathFunctions.angleWrapRad(odometryNow.getTheta() + offTheta));
+        SharedData.setLimelightFix(fix, offX, offY, offTheta);
+        Position published = fix;
         if (KLog.isDebug()) {
             // Frame vs odometry side by side, to find why the fix error changes with heading / turret angle.
             KLog.d(TAG, () -> String.format(Locale.US,
-                    "event=fix x=%.0f y=%.0f offX=%.0f offY=%.0f frameX=%.0f frameY=%.0f odoX=%.0f odoY=%.0f odoDeg=%.1f turretDeg=%.1f tags=%d",
-                    fix.getX(), fix.getY(), offX, offY, frameFix.robot.getX(), frameFix.robot.getY(),
+                    "event=fix x=%.0f y=%.0f deg=%.1f offX=%.0f offY=%.0f offDeg=%.1f frameX=%.0f frameY=%.0f frameDeg=%.1f odoX=%.0f odoY=%.0f odoDeg=%.1f turretDeg=%.1f tags=%d",
+                    published.getX(), published.getY(), Math.toDegrees(published.getTheta()), offX, offY, Math.toDegrees(offTheta),
+                    frameFix.robot.getX(), frameFix.robot.getY(), Math.toDegrees(frameFix.headingRad),
                     odometryAtFrame.getX(), odometryAtFrame.getY(), Math.toDegrees(odometryAtFrame.getTheta()),
                     Math.toDegrees(turret.getAngleRad()), frameFix.tagsUsed));
         }

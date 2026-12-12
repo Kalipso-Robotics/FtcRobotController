@@ -160,11 +160,21 @@ public class SharedData {
     // pose NOW, so a fix published while driving does not snap the robot back to where it was.
     private static double limelightOffsetX = 0;
     private static double limelightOffsetY = 0;
-    /** Publishes the fix and its offset from odometry together (same timestamp). */
+    private static double limelightOffsetThetaRad = Double.NaN; // tag heading minus odometry heading, NaN = no heading
+    /** Publishes the fix and its offset from odometry together (same timestamp). No heading. */
     public static synchronized void setLimelightFix(Position fix, double offsetX, double offsetY) {
+        setLimelightFix(fix, offsetX, offsetY, Double.NaN);
+    }
+    /** Same, with the heading offset (tag heading minus odometry heading, rad; NaN = the tags gave no heading). */
+    public static synchronized void setLimelightFix(Position fix, double offsetX, double offsetY, double offsetThetaRad) {
         setLimelightGlobalPosition(fix);
         limelightOffsetX = offsetX;
         limelightOffsetY = offsetY;
+        limelightOffsetThetaRad = offsetThetaRad;
+    }
+    /** Heading offset of the last fix in rad (add to odometry heading), NaN if that fix had no heading. */
+    public static synchronized double getLimelightHeadingOffsetRad() {
+        return limelightOffsetThetaRad;
     }
     /** {offsetX, offsetY} of the last fix; check getLimelightFixAgeMs() first. */
     public static synchronized double[] getLimelightOffset() {
@@ -175,6 +185,7 @@ public class SharedData {
         limelightFixNanos = 0;
         limelightOffsetX = 0;
         limelightOffsetY = 0;
+        limelightOffsetThetaRad = Double.NaN;
     }
 
     // Bumped by every odometry reset (Limelight or corner), so the vision window drops offsets measured before the jump.

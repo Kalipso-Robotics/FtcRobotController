@@ -62,6 +62,12 @@ public class AprilTagConfig {
     public static double TAG_HEIGHT_TOLERANCE_MM = 120;
     /** All tags in one frame must put the robot within this of their average, or the frame gives no position. */
     public static double MAX_TAG_SPREAD_MM = 150;
+    /** Tags must span at least this (field mm) for a heading. Neighbouring tags in a cluster are ~95 mm apart. */
+    public static double HEADING_MIN_BASELINE_MM = 90;
+    /** Rezero also sets heading from the tags (2+ tags in view). false = x/y only, heading stays from the IMU. */
+    public static boolean REZERO_HEADING = true;
+    /** A tag heading further than this from the IMU is not applied (x/y still is): likely a bad turret angle. */
+    public static double MAX_HEADING_FIX_DEG = 20; // TODO-measure
     /** A Limelight fix older than this is not used to re-zero odometry. */
     public static double MAX_FIX_AGE_MS = 150;
 

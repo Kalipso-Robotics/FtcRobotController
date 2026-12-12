@@ -20,6 +20,11 @@ import java.util.List;
  *     against) wins.
  *   - Knowing where that tag really is on the field, we walk back from the tag through camera -> turret -> robot to
  *     get one robot x/y per tag, then average them.
+ *   - Heading: with 2+ of our tags in view, their spots in the robot frame (camera -> turret -> robot, so the turret
+ *     angle is in it) are rotated onto their known field spots; that best-fit rotation is the robot heading. The x/y
+ *     is then worked out with that heading. With 1 tag there is no heading and x/y uses the IMU heading.
+ *     Uses tag POSITIONS only, not a tag's own rotation: the printed orientation of the underside tags is not known.
+ *     No turret encoder: a turret that is not where it was commanded turns the vision heading by the same error.
  *
  * Pure Java math, no hardware, so HiveTagLocalizerTest checks it on the laptop.
  * The sliding window over several frames lives in AprilTagDetectionAction.
@@ -46,12 +51,66 @@ public final class HiveTagLocalizer {
         public final Cell upCell;     // which of our CELLs is up, null = not sure (too few tags, or tipping)
         public final boolean tipping; // true = a tag was between its up and down heights, or the tags disagreed
         public final int tagsUsed;    // tags that were ours and gave a clear up/down height
+        public final double headingRad; // robot heading from the tags, NaN = not solved (fewer than 2 tags, too close together)
 
         public Fix(Point robot, Cell upCell, boolean tipping, int tagsUsed) {
+            this(robot, upCell, tipping, tagsUsed, Double.NaN);
+        }
+
+        public Fix(Point robot, Cell upCell, boolean tipping, int tagsUsed, double headingRad) {
             this.robot = robot;
             this.upCell = upCell;
             this.tipping = tipping;
             this.tagsUsed = tagsUsed;
+            this.headingRad = headingRad;
+        }
+
+        public boolean hasHeading() {
+            return !Double.isNaN(headingRad);
+        }
+    }
+
+    /**
+     * What solve() did with ONE tag, for debugging the re-zero (LimelightTagPoseTest). Filled only when a list is
+     * passed to solve(); the match code passes none.
+     */
+    public static final class TagDetail {
+        public enum Status { NOT_OURS, BETWEEN_BANDS, USED }
+
+        public final int id;
+        public final Status status;
+        public final char cell;            // 'A' / 'B', 0 = not one of our CELLs
+        public final double camRightMM, camDownMM, camOutMM; // raw Limelight camera frame
+        public final double heightMM;       // tag height above the floor from camera pitch + height
+        public final double heightIfUpMM, heightIfDownMM;
+        public final boolean looksUp;       // meaningful only when USED
+        public final double tagForwardMM, tagRightMM;        // level camera frame
+        public final double tagInRobotXMM, tagInRobotYMM;    // robot frame (x forward, y right)
+        public final double tagFieldXMM, tagFieldYMM;        // where that tag is on the field (up or down spot)
+        public double robotXMM, robotYMM;                    // robot x/y this tag says, NaN unless USED (set after the heading)
+
+        TagDetail(int id, Status status, char cell, double camRightMM, double camDownMM, double camOutMM,
+                  double heightMM, double heightIfUpMM, double heightIfDownMM, boolean looksUp,
+                  double tagForwardMM, double tagRightMM, double tagInRobotXMM, double tagInRobotYMM,
+                  double tagFieldXMM, double tagFieldYMM, double robotXMM, double robotYMM) {
+            this.id = id;
+            this.status = status;
+            this.cell = cell;
+            this.camRightMM = camRightMM;
+            this.camDownMM = camDownMM;
+            this.camOutMM = camOutMM;
+            this.heightMM = heightMM;
+            this.heightIfUpMM = heightIfUpMM;
+            this.heightIfDownMM = heightIfDownMM;
+            this.looksUp = looksUp;
+            this.tagForwardMM = tagForwardMM;
+            this.tagRightMM = tagRightMM;
+            this.tagInRobotXMM = tagInRobotXMM;
+            this.tagInRobotYMM = tagInRobotYMM;
+            this.tagFieldXMM = tagFieldXMM;
+            this.tagFieldYMM = tagFieldYMM;
+            this.robotXMM = robotXMM;
+            this.robotYMM = robotYMM;
         }
     }
 
@@ -64,6 +123,12 @@ public final class HiveTagLocalizer {
      * @param turretAngleRad turret angle (commanded, there is no encoder)
      */
     public static Fix solve(List<TagObservation> observations, double headingRad, double turretAngleRad, AllianceColor allianceColor) {
+        return solve(observations, headingRad, turretAngleRad, allianceColor, null);
+    }
+
+    /** Same as solve(), and when details is not null, adds one TagDetail per observation to it. */
+    public static Fix solve(List<TagObservation> observations, double headingRad, double turretAngleRad, AllianceColor allianceColor,
+                            List<TagDetail> details) {
         double pitch = Math.toRadians(AprilTagConfig.CAM_PITCH_DEG);
 
         // Where the camera is in the robot frame (x forward, y right). The turret angle turns the camera the same way it
@@ -75,9 +140,11 @@ public final class HiveTagLocalizer {
         int votesBUp = 0;
         boolean someTagBetweenBands = false;
 
-        // Robot x/y from each tag, kept so we can check they agree.
-        double[] robotXs = new double[observations.size()];
-        double[] robotYs = new double[observations.size()];
+        // Each used tag: where it is in the robot frame and on the field. Robot x/y comes after the heading is known.
+        int n = observations.size();
+        double[] inRobotXs = new double[n], inRobotYs = new double[n];
+        double[] fieldXs = new double[n], fieldYs = new double[n];
+        TagDetail[] usedDetails = new TagDetail[n];
         int positions = 0;
 
         for (TagObservation tag : observations) {
@@ -85,7 +152,14 @@ public final class HiveTagLocalizer {
 
             // 1. Only our own CELLs' tags (backup for the Limelight's ID filter).
             char tagCell = AprilTagConfig.ownCellOf(id, allianceColor);
-            if (tagCell == 0) continue;
+            if (tagCell == 0) {
+                if (details != null) {
+                    details.add(new TagDetail(id, TagDetail.Status.NOT_OURS, tagCell, tag.getTagRelCamXMM(), tag.getTagRelCamYMM(),
+                            tag.getTagRelCamZMM(), Double.NaN, Double.NaN, Double.NaN, false, Double.NaN, Double.NaN,
+                            Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN));
+                }
+                continue;
+            }
 
             // 2. Camera frame (OpenCV: x right, y down, z out of the lens) -> level frame. The camera is pitched up.
             double camRight = tag.getTagRelCamXMM();
@@ -107,6 +181,11 @@ public final class HiveTagLocalizer {
                 KLog.d("Vision_TagBands", () -> String.format(java.util.Locale.US,
                         "event=betweenBands id=%d cell=%c heightMm=%.0f upZ=%.0f downZ=%.0f offUp=%.0f offDown=%.0f distMm=%.0f tol=%.0f tags=%d",
                         id, tagCell, h, upZ, downZ, h - upZ, h - downZ, dist, AprilTagConfig.TAG_HEIGHT_TOLERANCE_MM, observations.size()));
+                if (details != null) {
+                    details.add(new TagDetail(id, TagDetail.Status.BETWEEN_BANDS, tagCell, camRight, camDown, camOut, tagHeight,
+                            spotIfUp[2], spotIfDown[2], false, tagForward, tagRight, Double.NaN, Double.NaN,
+                            Double.NaN, Double.NaN, Double.NaN, Double.NaN));
+                }
                 continue;
             }
 
@@ -115,14 +194,37 @@ public final class HiveTagLocalizer {
             if (saysAUp) votesAUp++;
             else votesBUp++;
 
-            // 5. Robot position from this tag: tag's field spot minus (robot -> tag), turned by the robot heading.
+            // 5. Keep the tag's spot in the robot frame (camera -> turret -> robot) and on the field.
             double[] tagSpot = looksUp ? spotIfUp : spotIfDown;
             Position tagInRobot = new Position(tagForward, tagRight, 0).toNewFrame(camInRobot);
-            double cos = Math.cos(headingRad);
-            double sin = Math.sin(headingRad);
-            robotXs[positions] = tagSpot[0] - (tagInRobot.getX() * cos - tagInRobot.getY() * sin);
-            robotYs[positions] = tagSpot[1] - (tagInRobot.getX() * sin + tagInRobot.getY() * cos);
+            inRobotXs[positions] = tagInRobot.getX();
+            inRobotYs[positions] = tagInRobot.getY();
+            fieldXs[positions] = tagSpot[0];
+            fieldYs[positions] = tagSpot[1];
+            if (details != null) {
+                usedDetails[positions] = new TagDetail(id, TagDetail.Status.USED, tagCell, camRight, camDown, camOut, tagHeight,
+                        spotIfUp[2], spotIfDown[2], looksUp, tagForward, tagRight, tagInRobot.getX(), tagInRobot.getY(),
+                        tagSpot[0], tagSpot[1], Double.NaN, Double.NaN);
+                details.add(usedDetails[positions]);
+            }
             positions++;
+        }
+
+        // 6. Heading from the tags (2+), else the IMU's. Then robot x/y per tag: field spot minus (robot -> tag) turned
+        //    by that heading.
+        double visionHeading = fitHeading(inRobotXs, inRobotYs, fieldXs, fieldYs, positions);
+        double useHeading = Double.isNaN(visionHeading) ? headingRad : visionHeading;
+        double cos = Math.cos(useHeading);
+        double sin = Math.sin(useHeading);
+        double[] robotXs = new double[n];
+        double[] robotYs = new double[n];
+        for (int i = 0; i < positions; i++) {
+            robotXs[i] = fieldXs[i] - (inRobotXs[i] * cos - inRobotYs[i] * sin);
+            robotYs[i] = fieldYs[i] - (inRobotXs[i] * sin + inRobotYs[i] * cos);
+            if (usedDetails[i] != null) {
+                usedDetails[i].robotXMM = robotXs[i];
+                usedDetails[i].robotYMM = robotYs[i];
+            }
         }
 
         // Goal state: at least 2 votes on one side and none on the other.
@@ -139,7 +241,32 @@ public final class HiveTagLocalizer {
             KLog.d("Vision_TagBands", () -> "event=frameTipping votesAUp=" + a + " votesBUp=" + b + " betweenBands=" + between);
         }
 
-        return new Fix(averageIfTagsAgree(robotXs, robotYs, positions), upCell, tipping, positions);
+        Point robot = averageIfTagsAgree(robotXs, robotYs, positions);
+        // A heading from tags that disagree on the position is not trusted either.
+        return new Fix(robot, upCell, tipping, positions, robot == null ? Double.NaN : visionHeading);
+    }
+
+    /**
+     * Rotation that best turns the tags' robot-frame spots onto their field spots (2D least squares about the
+     * centroids), i.e. the robot heading. NaN with fewer than 2 tags or tags closer than HEADING_MIN_BASELINE_MM.
+     * Same rotation convention as the x/y step: field = R(heading) * robot.
+     */
+    static double fitHeading(double[] rx, double[] ry, double[] fx, double[] fy, int count) {
+        if (count < 2) return Double.NaN;
+        double rcx = 0, rcy = 0, fcx = 0, fcy = 0;
+        for (int i = 0; i < count; i++) {
+            rcx += rx[i]; rcy += ry[i]; fcx += fx[i]; fcy += fy[i];
+        }
+        rcx /= count; rcy /= count; fcx /= count; fcy /= count;
+        double cross = 0, dot = 0, maxBaseline = 0;
+        for (int i = 0; i < count; i++) {
+            double ax = rx[i] - rcx, ay = ry[i] - rcy, bx = fx[i] - fcx, by = fy[i] - fcy;
+            cross += ax * by - ay * bx;
+            dot += ax * bx + ay * by;
+            maxBaseline = Math.max(maxBaseline, Math.hypot(bx, by));
+        }
+        if (2 * maxBaseline < AprilTagConfig.HEADING_MIN_BASELINE_MM) return Double.NaN;
+        return Math.atan2(cross, dot);
     }
 
     /** Average robot spot, or null if any tag is further than MAX_TAG_SPREAD_MM from it or it is off the field. */

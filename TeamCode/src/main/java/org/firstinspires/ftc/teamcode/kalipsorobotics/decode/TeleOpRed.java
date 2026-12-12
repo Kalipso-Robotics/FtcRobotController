@@ -711,7 +711,9 @@ public class TeleOpRed extends KOpMode {
         double ageMs = SharedData.getLimelightFixAgeMs();
         if (Double.isInfinite(ageMs)) return "no fix";
         double[] offset = SharedData.getLimelightOffset();
-        return String.format(java.util.Locale.US, "off x=%.0f y=%.0f mm (%.0f ms ago)", offset[0], offset[1], ageMs);
+        double offDeg = Math.toDegrees(SharedData.getLimelightHeadingOffsetRad());
+        return String.format(java.util.Locale.US, "off x=%.0f y=%.0f mm heading %s (%.0f ms ago)", offset[0], offset[1],
+                Double.isNaN(offDeg) ? "none" : String.format(java.util.Locale.US, "%+.1f deg", offDeg), ageMs);
     }
 
     private void handleZeroing() {

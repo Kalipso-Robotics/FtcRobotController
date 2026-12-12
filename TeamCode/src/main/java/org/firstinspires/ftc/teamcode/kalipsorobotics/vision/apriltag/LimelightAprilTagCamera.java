@@ -47,9 +47,27 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
 
     @Override
     public List<TagObservation> getLatestObservations() {
-        LLResult result = limelight.getLatestResult();
-        KLog.d("AprilTag", () -> "AprilTagDetection is running. Is Result valid: " +
-                (result != null && result.isValid()) + " Full result:" + result);
+        return observationsFrom(limelight.getLatestResult());
+    }
+
+    private double lastLoggedTimestamp = Double.NaN;
+
+    /**
+     * Observations from ONE given Limelight result, so a caller can pair them with that same result's raw data.
+     * Logs one compact line per NEW Limelight frame (the full JSON on every call flooded logcat and Android's
+     * "chatty" filter then dropped the vision logs).
+     */
+    public List<TagObservation> observationsFrom(LLResult result) {
+        if (result != null && result.getTimestamp() != lastLoggedTimestamp) {
+            lastLoggedTimestamp = result.getTimestamp();
+            KLog.d("AprilTag", () -> {
+                StringBuilder ids = new StringBuilder();
+                for (LLResultTypes.FiducialResult f : result.getFiducialResults()) ids.append(f.getFiducialId()).append(' ');
+                return String.format(java.util.Locale.US, "event=llFrame ts=%.1f valid=%b pipe=%d captureMs=%.1f pipelineMs=%.1f staleMs=%d ids=[%s]",
+                        result.getTimestamp(), result.isValid(), result.getPipelineIndex(), result.getCaptureLatency(),
+                        result.getTargetingLatency(), result.getStaleness(), ids.toString().trim());
+            });
+        }
 
         if (result == null || !result.isValid()) {
             return Collections.emptyList();
