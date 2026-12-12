@@ -201,11 +201,11 @@ public class ShootParkOnlyAuto extends KOpMode {
         delayBeforeStart.setName("delayBeforeStart");
         auto.addAction(delayBeforeStart);
 
-        WaitAction waitToSpinUp = new WaitAction(10_000);
+        WaitAction waitToSpinUp = new WaitAction(13_000);
         waitToSpinUp.setName("waitToSpinUp");
         auto.addAction(waitToSpinUp);
 
-        WaitAction waitForAlliance = new WaitAction(14_000);
+        WaitAction waitForAlliance = new WaitAction(17_000);
         waitForAlliance.setName("waitForAlliance");
         waitForAlliance.setDependentActions(delayBeforeStart);
         auto.addAction(waitForAlliance);
@@ -222,16 +222,25 @@ public class ShootParkOnlyAuto extends KOpMode {
         ShootAllAction trip0Shoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         trip0Shoot.setName("trip0Shoot");
         trip0Shoot.setTargetPoint(new Point(MANUAL_TARGET_X, 1504.553));
+        trip0Shoot.setShootTimeMs(2000);
         trip0Shoot.setShooterReadyTimeoutMs(3500);
         trip0Shoot.setDependentActions(delayBeforeStart, waitForAlliance);
         auto.addAction(trip0Shoot);
+
+
+        KServoAutoAction flowerUp = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
+        flowerUp.setName("flowerUp");
+        flowerUp.setDependentActions(trip0Shoot);
+        auto.addAction(flowerUp);
+
 
         IPurePursuitAction park = new AdaptivePurePursuitAction(driveTrain);
         park.setMaxTimeOutMS(3000);
         park.setName("park");
         park.setDependentActions(trip0Shoot);
-        park.addPosition(255, 700, 0);
+        park.addPosition(255, 1275, -90);
         auto.addAction(park);
+
 
         ShooterStop shooterStop = new ShooterStop(shooterRun);
         shooterStop.setName("shooterStop");
