@@ -403,7 +403,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         f2Wait.setDependentActions(f2DriveIn);
         auto.addAction(f2Wait);
 
-        WaitAction intakeWhileDriveAway = new WaitAction(500);
+        WaitAction intakeWhileDriveAway = new WaitAction(1000);
         intakeWhileDriveAway.setName("intakeWhileDriveAway");
         intakeWhileDriveAway.setDependentActions(f2Wait);
         auto.addAction(intakeWhileDriveAway);
