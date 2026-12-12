@@ -18,36 +18,36 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  */
 public class Intake {
 
-    private final IntakeModule intakeSideA;
-    private final IntakeModule intakeSideB;
+    private final IntakeModule intakeSideFront;
+    private final IntakeModule intakeSideBack;
     private final FlowerMech flowerMech;
 
     private final IShooterPredictor predictor;
 
 
     public Intake(OpModeUtilities opModeUtilities) {
-        intakeSideA = new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT);
-        intakeSideB = new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK);
+        intakeSideFront = new IntakeModule(opModeUtilities, IntakeSide.FRONT, IntakeConfig.SIDE_FRONT);
+        intakeSideBack = new IntakeModule(opModeUtilities, IntakeSide.BACK, IntakeConfig.SIDE_BACK);
         flowerMech = new FlowerMech(opModeUtilities, getModule(ModuleConfig.FLOWER_SIDE));
 
         predictor = new ShooterInterpolationDataLookup();
     }
 
     /** Direct-injection constructor (unit tests, public so actions tests can build one). The flower must already be attached to one of the modules. */
-    public Intake(IntakeModule intakeSideA, IntakeModule intakeSideB, FlowerMech flowerMech) {
-        this.intakeSideA = intakeSideA;
-        this.intakeSideB = intakeSideB;
+    public Intake(IntakeModule intakeSideFront, IntakeModule intakeSideBack, FlowerMech flowerMech) {
+        this.intakeSideFront = intakeSideFront;
+        this.intakeSideBack = intakeSideBack;
         this.flowerMech = flowerMech;
         this.predictor = null;
     }
 
     public IntakeModule getModule(IntakeSide side) {
-        return side == IntakeSide.FRONT ? intakeSideA : intakeSideB;
+        return side == IntakeSide.FRONT ? intakeSideFront : intakeSideBack;
     }
 
     /** The module facing a robot-frame forward (+X) direction or velocity: A for forward or zero, B for backward. */
     public IntakeModule getModuleFacing(double robotForward) {
-        return robotForward >= 0 ? intakeSideA : intakeSideB;
+        return robotForward >= 0 ? intakeSideFront : intakeSideBack;
     }
 
     public FlowerMech getFlower() {
@@ -56,42 +56,42 @@ public class Intake {
 
     /** Open loop on both sides, the closest equivalent of last year's single intake motor. */
     public void run(double power) {
-        intakeSideA.run(power);
-        intakeSideB.run(power);
+        intakeSideFront.run(power);
+        intakeSideBack.run(power);
     }
 
     /** Closed loop on both sides at this motor RPS, each with its own gains. Call every loop; run() / stop() end it. */
     public void runRPS(double targetRPS) {
-        intakeSideA.runRPS(targetRPS);
-        intakeSideB.runRPS(targetRPS);
+        intakeSideFront.runRPS(targetRPS);
+        intakeSideBack.runRPS(targetRPS);
     }
 
     public void stop() {
-        intakeSideA.stop();
-        intakeSideB.stop();
+        intakeSideFront.stop();
+        intakeSideBack.stop();
     }
 
     /** Lowers both sides. Does not touch the flower. */
     public void lower() {
-        intakeSideA.lower();
-        intakeSideB.lower();
+        intakeSideFront.lower();
+        intakeSideBack.lower();
     }
 
     /** Raises both sides (the flower's side raises the flower first, see IntakeModule.raise). */
     public void raise() {
-        intakeSideA.raise();
-        intakeSideB.raise();
+        intakeSideFront.raise();
+        intakeSideBack.raise();
     }
 
     /** Call once per loop. */
     public void update() {
-        intakeSideA.update();
-        intakeSideB.update();
+        intakeSideFront.update();
+        intakeSideBack.update();
     }
 
     /** True when both sides are within toleranceRPS of targetRPS. */
     public boolean isAtRPS(double targetRPS, double toleranceRPS) {
-        return intakeSideA.isAtRPS(targetRPS, toleranceRPS) && intakeSideB.isAtRPS(targetRPS, toleranceRPS);
+        return intakeSideFront.isAtRPS(targetRPS, toleranceRPS) && intakeSideBack.isAtRPS(targetRPS, toleranceRPS);
     }
 
     /** Balls held, as last published by BeamBreakArray to SharedData. */
@@ -116,10 +116,10 @@ public class Intake {
     }
 
     public double getRPSSideA() {
-        return intakeSideA.getRPS();
+        return intakeSideFront.getRPS();
     }
     public double getRPSSideB() {
-        return intakeSideB.getRPS();
+        return intakeSideBack.getRPS();
     }
 
 }

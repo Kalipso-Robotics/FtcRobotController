@@ -96,6 +96,7 @@ public class TwoTipSoloAuto extends KOpMode {
     final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(787, 3417.5, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
+
     final Position PARK_POSITION = new Position(309.12, 1271.89, Math.toRadians(180)); // theta is RADIANS
 
     final double AUTO_LENGTH_MS = 30000;
