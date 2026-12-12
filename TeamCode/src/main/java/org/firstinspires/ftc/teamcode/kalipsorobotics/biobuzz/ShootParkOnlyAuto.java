@@ -174,9 +174,19 @@ public class ShootParkOnlyAuto extends KOpMode {
     public void runOpMode() throws InterruptedException {
         initializeRobot();
 
+
         KServoAutoAction innitUp = new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS);
         innitUp.setName("innitUp");
         auto.addAction(innitUp);
+
+        IntakeModuleLower intakeModuleLowerFront = new IntakeModuleLower(intake.getModule(IntakeSide.FRONT));
+        intakeModuleLowerFront.setName("intakeModuleLowerFront");
+        auto.addAction(intakeModuleLowerFront);
+
+        // 0.5  In parallel with 0.3: lower the back (flower) intake. It stays down all auto (see ARM RULES).
+        IntakeModuleLower intakeModuleLowerBack = new IntakeModuleLower(intake.getModule(IntakeSide.BACK));
+        intakeModuleLowerBack.setName("intakeModuleLowerBack");
+        auto.addAction(intakeModuleLowerBack);
 
         // Every action block below follows the same order: create, name, configure, set dependency, add.
 
@@ -189,6 +199,10 @@ public class ShootParkOnlyAuto extends KOpMode {
         delayBeforeStart.setName("delayBeforeStart");
         auto.addAction(delayBeforeStart);
 
+        WaitAction waitToSpinUp = new WaitAction(10_000);
+        waitToSpinUp.setName("waitToSpinUp");
+        auto.addAction(waitToSpinUp);
+
         WaitAction waitForAlliance = new WaitAction(14_000);
         waitForAlliance.setName("waitForAlliance");
         waitForAlliance.setDependentActions(delayBeforeStart);
@@ -198,7 +212,7 @@ public class ShootParkOnlyAuto extends KOpMode {
         shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_1, ROBOT_START_POS.toPoint());
         shooterRun.setName("shooterRun");
         shooterRun.setShooterRunMode(ShooterRunMode.STOP);
-        shooterRun.setDependentActions(delayBeforeStart);
+        shooterRun.setDependentActions(waitToSpinUp);
         auto.addAction(shooterRun);
 
         // 0.3  Shoot the preload at Cell A.
