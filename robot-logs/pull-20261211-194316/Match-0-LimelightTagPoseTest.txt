@@ -1,0 +1,164 @@
+--------- beginning of main
+12-11 18:51:16.010  1017 19498 D KLog_AprilTag: event=llFrame ts=5434505.6 valid=true pipe=0 captureMs=37.6 pipelineMs=77.1 staleMs=2 ids=[35 37 36 33]
+12-11 18:51:16.012  1017 19498 D KLog_Vision_Limelight: event=fix x=1245 y=3142 deg=30.6 offX=28 offY=-16 offDeg=-2.6 frameX=1262 frameY=3136 frameDeg=29.8 odoX=1217 odoY=3158 odoDeg=33.2 turretDeg=-110.5 tags=4
+12-11 18:51:16.013  1017 19498 D KLog_Vision_TagPose: event=frame n=3115 llIds=[33, 35, 36, 37] llFrameMs=78 llPipelineMs=77 llStaleMs=4 tags=4 used=35 37 36 33 odo=x=1217 y=3158 h=33.2 deg turretDeg=-110.5 turretMoving=false frameFix=x=1262 y=3136 tagDeg=29.8 dDeg=-3.4 maxSpreadMm=21 result=OK x=1262 y=3136 from 4 tags (spread 21 mm) upCell=A tipping=false
+12-11 18:51:16.014  1017 19498 D KLog_Vision_TagPose: event=tag n=3115 llTxDeg=-0.7 llTyDeg=9.7 llAreaPct=0.005 id=35 cell=A status=USED camR=-14 camD=-243 camO=1278 heightMm=1320 upZ=1265 downZ=902 looksUp=true fwd=908 right=-14 inRobotX=-362 inRobotY=-940 tagFieldX=1410 tagFieldY=2136 robotX=1257 robotY=3132 delta=(+40, -25, -1.46) dAvgMm=6
+12-11 18:51:16.015  1017 19498 D KLog_Vision_TagPose: event=tag n=3115 llTxDeg=9.3 llTyDeg=8.4 llAreaPct=0.005 id=37 cell=A status=USED camR=213 camD=-213 camO=1281 heightMm=1297 upZ=1265 downZ=902 looksUp=true fwd=927 right=213 inRobotX=-156 inRobotY=-1038 tagFieldX=1645 tagFieldY=2136 robotX=1264 robotY=3115 delta=(+47, -43, -1.93) dAvgMm=21
+12-11 18:51:16.016  1017 19498 D KLog_Vision_TagPose: event=tag n=3115 llTxDeg=5.3 llTyDeg=8.9 llAreaPct=0.005 id=36 cell=A status=USED camR=124 camD=-230 camO=1308 heightMm=1326 upZ=1265 downZ=902 looksUp=true fwd=939 right=124 inRobotX=-244 inRobotY=-1018 tagFieldX=1550 tagFieldY=2136 robotX=1255 robotY=3141 delta=(+38, -16, -1.69) dAvgMm=9
+12-11 18:51:16.018  1017 19498 D KLog_Vision_TagPose: event=tag n=3115 llTxDeg=-8.2 llTyDeg=-14.6 llAreaPct=0.003 id=33 cell=B status=USED camR=-227 camD=385 camO=1600 heightMm=990 upZ=1265 downZ=902 looksUp=false fwd=1531 right=-227 inRobotX=-781 inRobotY=-1449 tagFieldX=1315 tagFieldY=1509 robotX=1271 robotY=3154 delta=(+54, -3, -1.52) dAvgMm=21
+12-11 18:51:16.032  1017  1194 V Robocol : received command: CMD_INIT_OP_MODE(36263) $Stop$Robot$
+12-11 18:51:16.052  1017 19498 D KLog_Robot_Turret: targetDeg=-110.54 servoPos=0.7125
+12-11 18:51:16.057  1017 19498 D KLog_Vision_TagDelta: event=summary reason=final why="stop" odo=x=1217 y=3158 h=33.2 deg tags=6 format=(dX mm, dY mm, dHeading deg) +-(sd) n
+12-11 18:51:16.057  1017 19498 D KLog_Vision_TagDelta: reason=final tag 32: (+18, -23, -1.17) +-(26, 35, 0.25) n=647 newSinceLastLine=0 lastSeenSAgo=40.0
+12-11 18:51:16.058  1017 19498 D KLog_Vision_TagDelta: reason=final tag 33: (+29, -11, -0.92) +-(27, 21, 0.75) n=2598 newSinceLastLine=3 lastSeenSAgo=0.0
+12-11 18:51:16.059  1017 19498 D KLog_Vision_TagDelta: reason=final tag 34: (+16, -34, -1.22) +-(42, 17, 0.48) n=1040 newSinceLastLine=0 lastSeenSAgo=21.7
+12-11 18:51:16.059  1017 19498 D KLog_Vision_TagDelta: reason=final tag 35: (+24, -26, -0.86) +-(40, 11, 0.93) n=2729 newSinceLastLine=3 lastSeenSAgo=0.0
+12-11 18:51:16.059  1017 19498 D KLog_Vision_TagDelta: reason=final tag 36: (+23, -20, -0.95) +-(38, 12, 0.99) n=2207 newSinceLastLine=3 lastSeenSAgo=0.0
+12-11 18:51:16.060  1017 19498 D KLog_Vision_TagDelta: reason=final tag 37: (+49, -41, -1.19) +-(58, 20, 0.95) n=773 newSinceLastLine=1 lastSeenSAgo=0.0
+12-11 18:51:16.060  1017 19498 D KLog_Vision_TagDelta: reason=final all-tags heading: -1.70 +-1.92 deg n=2953
+12-11 18:51:16.061  1017 19498 D KLog_CleanupRobot: Executor service shutdown started. Executor Service: java.util.concurrent.Executors$FinalizableDelegatedExecutorService@390f60f
+12-11 18:51:16.061  1017 19498 D KLog_ExecutorService_Shutdown: shutdownExecutorService called
+12-11 18:51:16.061  1017 19498 D KLog_ExecutorService_Shutdown: Requested shutdown, waiting for tasks to complete...
+12-11 18:51:16.062  1017 19498 D KLog_KOpMode: Executor service shutdown interrupted (normal during stop)
+12-11 18:51:16.062  1017 19513 D KLog_ExecutorService_Run: Octoquad executor finished
+12-11 18:51:16.062  1017 19498 D RobotCore: User runOpModeMethod exited
+12-11 18:51:16.072  1017 19498 V RobotCore: thread: ...terminating 'OpModeThread'
+12-11 18:51:16.076  1017  1216 I RobotCore: Attempting to switch to OpMode $Stop$Robot$
+12-11 18:51:16.079  1017  1216 I RobotCore: ******************** STOP - OPMODE /storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt ********************
+12-11 18:51:16.085  1017 20478 I RobotCore: saving match logcat to /storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt
+12-11 18:51:16.085  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.085  1017 20478 I RobotCore: logging command line: exec logcat -d -T '12-11 18:46:59.000' -f '/storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt' -n4 -v threadtime UsbRequestJNI:S UsbRequest:S art:W ThreadPool:W System:W ExtendedExtractor:W OMXClient:W MediaPlayer:W dalvikvm:W  *:V
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.086  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:16.092  1017 20480 V RobotCore: thread: 'OpModeThread' starting...
+12-11 18:51:16.095  1017  1205 V Robocol : sending CMD_NOTIFY_INIT_OP_MODE(12198), attempt: 0
+12-11 18:51:16.096  1017  1205 V Robocol : sending CMD_NOTIFY_RUN_OP_MODE(12199), attempt: 0
+12-11 18:51:16.912  1017  1194 V Robocol : received command: CMD_SET_MATCH_NUMBER(36281) 0
+12-11 18:51:16.913  1017  1194 V Robocol : received command: CMD_INIT_OP_MODE(36282) LimelightTagPoseTest
+12-11 18:51:16.934  1017 20480 V RobotCore: thread: ...terminating 'OpModeThread'
+12-11 18:51:16.939  1017  1216 I RobotCore: Attempting to switch to OpMode LimelightTagPoseTest
+12-11 18:51:16.942  1017  1216 I RobotCore: ******************** START - OPMODE LimelightTagPoseTest ********************
+12-11 18:51:17.031  1017  1196 D RobotCore: system telemetry: key=$System$Warning$ msg="Unable to find webcam "Arducam" with serial number UC852.
+12-11 18:51:17.031  1017  1196 D RobotCore: 
+12-11 18:51:17.031  1017  1196 D RobotCore: The Driver Station app is obsolete. You should install the new version for this FTC season."
+12-11 18:51:17.038  1017  1208 D SoundPlayer: playing volume=0.000000 samp=4|ms=2509
+12-11 18:51:17.054  1017  1205 V Robocol : sending CMD_PLAY_SOUND(12229), attempt: 0
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.122  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:17.126  1017 20484 V RobotCore: thread: 'OpModeThread' starting...
+12-11 18:51:17.126  1017 20484 D KLog_OpModeUtilities: Constructor called. OpMode: org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest
+12-11 18:51:17.127  1017 20484 D KLog_drive: fleft port #:0
+12-11 18:51:17.127  1017 20484 D KLog_drive: fRight port #:1
+12-11 18:51:17.127  1017 20484 D KLog_drive: bLeft port #:2
+12-11 18:51:17.128  1017 20484 D KLog_drive: bRight port #:3
+12-11 18:51:17.135  1017  1205 V Robocol : sending CMD_NOTIFY_INIT_OP_MODE(12231), attempt: 0
+12-11 18:51:17.159  1017 20484 D KLog_debug_OpMode_Transfer: Reset Encoders478
+12-11 18:51:17.160  1017 20484 D KLog_debug_OpMode_Transfer: resetWheelOdom() called from:
+12-11 18:51:17.160  1017 20484 D KLog_debug_OpMode_Transfer:   [0] dalvik.system.VMStack.getThreadStackTrace(Native Method)
+12-11 18:51:17.160  1017 20484 D KLog_debug_OpMode_Transfer:   [1] java.lang.Thread.getStackTrace(Thread.java:1566)
+12-11 18:51:17.160  1017 20484 D KLog_debug_OpMode_Transfer:   [2] org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain.resetDrivetrainOdometryEncoders(DriveTrain.java:186)
+12-11 18:51:17.160  1017 20484 D KLog_debug_OpMode_Transfer:   [3] org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain.<init>(DriveTrain.java:41)
+12-11 18:51:17.160  1017 20484 D KLog_debug_OpMode_Transfer:   [4] org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain.getInstance(DriveTrain.java:48)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [5] org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest.runOpMode(LimelightTagPoseTest.java:112)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [6] com.qualcomm.robotcore.eventloop.opmode.LinearOpMode.internalRunOpMode(LinearOpMode.java:199)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [7] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal.lambda$internalInit$1$com-qualcomm-robotcore-eventloop-opmode-OpModeInternal(OpModeInternal.java:184)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [8] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [9] com.qualcomm.robotcore.util.ThreadPool.logThreadLifeCycle(ThreadPool.java:737)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [10] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal.lambda$internalInit$2$com-qualcomm-robotcore-eventloop-opmode-OpModeInternal(OpModeInternal.java:182)
+12-11 18:51:17.161  1017 20484 D KLog_debug_OpMode_Transfer:   [11] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-11 18:51:17.166  1017 20484 D KLog_debug_OpMode_Transfer:   [12] java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-11 18:51:17.166  1017 20484 D KLog_debug_OpMode_Transfer:   [13] java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-11 18:51:17.166  1017 20484 D KLog_debug_OpMode_Transfer:   [14] com.qualcomm.robotcore.util.ThreadPool$ThreadFactoryImpl$1.run(ThreadPool.java:793)
+12-11 18:51:17.167  1017 20484 D KLog_debug_OpMode_Transfer:   [15] java.lang.Thread.run(Thread.java:761)
+12-11 18:51:17.228  1017 20484 I I2C     : Automatically initializing I2C device BHI260IMU (BHI260 IMU on USB (embedded); module 173; bus 0; addr7=0x28)
+12-11 18:51:17.230  1017 20484 V BHI260IMU: Suppressing I2C warnings while we check for a BHI260AP IMU
+12-11 18:51:17.233  1017 20484 V BHI260IMU: Found BHI260AP IMU
+12-11 18:51:17.251  1017 20484 D BHI260IMU: Firmware version: 20
+12-11 18:51:17.272  1017 20484 V BHI260IMU: Suppressing I2C warnings while we check for a BHI260AP IMU
+12-11 18:51:17.274  1017 20484 V BHI260IMU: Found BHI260AP IMU
+12-11 18:51:17.290  1017 20484 D BHI260IMU: Firmware version: 20
+12-11 18:51:17.312  1017 20484 D KLog_Robot_Turret: targetDeg=0.00 servoPos=0.4544
+12-11 18:51:17.319  1017 20484 D KLog_Vision_TagPose: event=init alliance=RED
+12-11 18:51:17.320  1017 20484 D KLog_AprilTag: event=llFrame ts=5434505.6 valid=true pipe=0 captureMs=37.6 pipelineMs=77.1 staleMs=1246 ids=[35 37 36 33]
+12-11 18:51:17.331  1017 20484 D KLog_AprilTag: event=llFrame ts=5435785.4 valid=true pipe=0 captureMs=37.6 pipelineMs=84.7 staleMs=1 ids=[35 36 33]
+12-11 18:51:17.357  1017 20484 D KLog_AprilTag: event=llFrame ts=5435866.8 valid=true pipe=0 captureMs=37.6 pipelineMs=79.7 staleMs=7 ids=[35 36 33]
+12-11 18:51:17.444  1017 20484 D KLog_AprilTag: event=llFrame ts=5435949.4 valid=true pipe=0 captureMs=37.6 pipelineMs=80.7 staleMs=1 ids=[35 36 33]
+12-11 18:51:17.518  1017 20484 D KLog_AprilTag: event=llFrame ts=5436032.4 valid=true pipe=0 captureMs=37.6 pipelineMs=81.9 staleMs=0 ids=[35 36 33]
+12-11 18:51:17.604  1017 20484 D KLog_AprilTag: event=llFrame ts=5436113.6 valid=true pipe=0 captureMs=37.6 pipelineMs=80.0 staleMs=0 ids=[35 36 33]
+12-11 18:51:17.687  1017 20484 D KLog_AprilTag: event=llFrame ts=5436197.0 valid=true pipe=0 captureMs=37.6 pipelineMs=81.8 staleMs=0 ids=[35 36 33]
+12-11 18:51:17.764  1017 20484 D KLog_AprilTag: event=llFrame ts=5436280.7 valid=true pipe=0 captureMs=37.6 pipelineMs=82.6 staleMs=0 ids=[35 36 33]
+12-11 18:51:17.860  1017 20484 D KLog_AprilTag: event=llFrame ts=5436358.7 valid=true pipe=0 captureMs=37.6 pipelineMs=76.6 staleMs=2 ids=[35 36 33]
+12-11 18:51:17.930  1017 20484 D KLog_AprilTag: event=llFrame ts=5436445.6 valid=true pipe=0 captureMs=37.6 pipelineMs=85.5 staleMs=1 ids=[35 37 36 33]
+12-11 18:51:18.006  1017 20484 D KLog_AprilTag: event=llFrame ts=5436522.0 valid=false pipe=0 captureMs=37.6 pipelineMs=75.2 staleMs=0 ids=[]
+12-11 18:51:18.086  1017 20484 D KLog_AprilTag: event=llFrame ts=5436605.2 valid=false pipe=0 captureMs=37.6 pipelineMs=82.2 staleMs=0 ids=[]
+12-11 18:51:18.174  1017 20484 D KLog_AprilTag: event=llFrame ts=5436694.3 valid=false pipe=0 captureMs=37.6 pipelineMs=88.2 staleMs=0 ids=[]
+12-11 18:51:18.274  1017 20484 D KLog_AprilTag: event=llFrame ts=5436796.8 valid=false pipe=0 captureMs=37.6 pipelineMs=101.2 staleMs=1 ids=[]
+12-11 18:51:18.364  1017 20484 D KLog_AprilTag: event=llFrame ts=5436885.6 valid=false pipe=0 captureMs=37.6 pipelineMs=87.8 staleMs=0 ids=[]
+12-11 18:51:18.457  1017 20484 D KLog_AprilTag: event=llFrame ts=5436974.7 valid=false pipe=0 captureMs=37.6 pipelineMs=88.0 staleMs=1 ids=[]
+12-11 18:51:18.546  1017 20484 D KLog_AprilTag: event=llFrame ts=5437065.7 valid=false pipe=0 captureMs=37.6 pipelineMs=90.2 staleMs=0 ids=[]
+12-11 18:51:18.644  1017 20484 D KLog_AprilTag: event=llFrame ts=5437157.9 valid=false pipe=0 captureMs=37.6 pipelineMs=91.2 staleMs=0 ids=[]
+12-11 18:51:18.735  1017 20484 D KLog_AprilTag: event=llFrame ts=5437251.1 valid=false pipe=0 captureMs=37.6 pipelineMs=92.4 staleMs=1 ids=[]
+12-11 18:51:18.825  1017 20484 D KLog_AprilTag: event=llFrame ts=5437344.1 valid=false pipe=0 captureMs=37.6 pipelineMs=92.1 staleMs=1 ids=[]
+12-11 18:51:18.922  1017 20484 D KLog_AprilTag: event=llFrame ts=5437434.6 valid=false pipe=0 captureMs=37.6 pipelineMs=89.6 staleMs=5 ids=[]
+12-11 18:51:19.005  1017 20484 D KLog_AprilTag: event=llFrame ts=5437522.1 valid=false pipe=0 captureMs=37.6 pipelineMs=86.7 staleMs=1 ids=[]
+12-11 18:51:19.094  1017 20484 D KLog_AprilTag: event=llFrame ts=5437614.1 valid=false pipe=0 captureMs=37.6 pipelineMs=91.1 staleMs=0 ids=[]
+12-11 18:51:19.198  1017 20484 D KLog_AprilTag: event=llFrame ts=5437705.4 valid=false pipe=0 captureMs=37.6 pipelineMs=90.5 staleMs=7 ids=[]
+12-11 18:51:19.277  1017 20484 D KLog_AprilTag: event=llFrame ts=5437793.9 valid=false pipe=0 captureMs=37.6 pipelineMs=87.7 staleMs=0 ids=[]
+12-11 18:51:19.354  1017 20484 D KLog_AprilTag: event=llFrame ts=5437876.6 valid=false pipe=0 captureMs=37.6 pipelineMs=81.9 staleMs=0 ids=[]
+12-11 18:51:19.463  1017 20484 D KLog_AprilTag: event=llFrame ts=5437979.6 valid=false pipe=0 captureMs=37.6 pipelineMs=84.6 staleMs=0 ids=[]
+12-11 18:51:19.547  1017 20484 D KLog_AprilTag: event=llFrame ts=5438062.1 valid=false pipe=0 captureMs=37.6 pipelineMs=81.0 staleMs=0 ids=[]
+12-11 18:51:19.623  1017 20484 D KLog_AprilTag: event=llFrame ts=5438145.1 valid=false pipe=0 captureMs=37.6 pipelineMs=81.9 staleMs=1 ids=[]
+12-11 18:51:19.715  1017 20484 D KLog_AprilTag: event=llFrame ts=5438235.4 valid=false pipe=0 captureMs=37.6 pipelineMs=88.3 staleMs=0 ids=[]
+12-11 18:51:19.804  1017 20484 D KLog_AprilTag: event=llFrame ts=5438322.0 valid=false pipe=0 captureMs=37.6 pipelineMs=85.3 staleMs=0 ids=[]
+12-11 18:51:19.894  1017 20484 D KLog_AprilTag: event=llFrame ts=5438412.7 valid=false pipe=0 captureMs=37.6 pipelineMs=88.4 staleMs=0 ids=[]
+12-11 18:51:19.983  1017 20484 D KLog_AprilTag: event=llFrame ts=5438498.9 valid=false pipe=0 captureMs=37.6 pipelineMs=85.3 staleMs=0 ids=[]
+12-11 18:51:20.029  1017 20478 I RobotCore: Done running exec logcat -d -T '12-11 18:46:59.000' -f '/storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt' -n4 -v threadtime UsbRequestJNI:S UsbRequest:S art:W ThreadPool:W System:W ExtendedExtractor:W OMXClient:W MediaPlayer:W dalvikvm:W  *:V
+12-11 18:51:20.029  1017 20478 I RobotCore: exiting match logcat for /storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt
+12-11 18:51:20.063  1017 20484 D KLog_AprilTag: event=llFrame ts=5438579.4 valid=false pipe=0 captureMs=37.6 pipelineMs=79.6 staleMs=0 ids=[]
+12-11 18:51:20.143  1017 20484 D KLog_AprilTag: event=llFrame ts=5438664.7 valid=false pipe=0 captureMs=37.6 pipelineMs=84.2 staleMs=0 ids=[]
+12-11 18:51:20.234  1017 20484 D KLog_AprilTag: event=llFrame ts=5438755.7 valid=false pipe=0 captureMs=37.6 pipelineMs=88.9 staleMs=0 ids=[]
+12-11 18:51:20.323  1017 20484 D KLog_AprilTag: event=llFrame ts=5438842.8 valid=false pipe=0 captureMs=37.6 pipelineMs=83.6 staleMs=0 ids=[]
+12-11 18:51:20.415  1017 20484 D KLog_AprilTag: event=llFrame ts=5438932.8 valid=false pipe=0 captureMs=37.6 pipelineMs=89.0 staleMs=3 ids=[]
+12-11 18:51:20.503  1017 20484 D KLog_AprilTag: event=llFrame ts=5439018.5 valid=false pipe=0 captureMs=37.6 pipelineMs=84.9 staleMs=0 ids=[]
+12-11 18:51:20.514  1017  1194 V Robocol : received command: CMD_INIT_OP_MODE(36340) $Stop$Robot$
+12-11 18:51:20.528  1017 20484 D KLog_CleanupRobot: Executor service shutdown started. Executor Service: java.util.concurrent.Executors$FinalizableDelegatedExecutorService@4934593
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: shutdownExecutorService called
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: Requested shutdown, waiting for tasks to complete...
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: terminated status true
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: shutdownExecutorService called
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: Requested shutdown, waiting for tasks to complete...
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: terminated status true
+12-11 18:51:20.528  1017 20484 D KLog_ExecutorService_Shutdown: shutdownExecutorService called
+12-11 18:51:20.529  1017 20484 D KLog_ExecutorService_Shutdown: Requested shutdown, waiting for tasks to complete...
+12-11 18:51:20.529  1017 20484 D KLog_ExecutorService_Shutdown: terminated status true
+12-11 18:51:20.529  1017 20484 D RobotCore: User runOpModeMethod exited
+12-11 18:51:20.532  1017 20484 V RobotCore: thread: ...terminating 'OpModeThread'
+12-11 18:51:20.534  1017  1216 I RobotCore: Attempting to switch to OpMode $Stop$Robot$
+12-11 18:51:20.536  1017  1216 I RobotCore: ******************** STOP - OPMODE /storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt ********************
+12-11 18:51:20.546  1017 20501 I RobotCore: saving match logcat to /storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017 20501 I RobotCore: logging command line: exec logcat -d -T '12-11 18:51:16.000' -f '/storage/emulated/0/FIRST/matchlogs/Match-0-LimelightTagPoseTest.txt' -n4 -v threadtime UsbRequestJNI:S UsbRequest:S art:W ThreadPool:W System:W ExtendedExtractor:W OMXClient:W MediaPlayer:W dalvikvm:W  *:V
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.546  1017  1216 D HardwareMap: Clearing which device instances have been retrieved
+12-11 18:51:20.553  1017 20503 V RobotCore: thread: 'OpModeThread' starting...
+12-11 18:51:20.574  1017  1205 V Robocol : sending CMD_NOTIFY_INIT_OP_MODE(12288), attempt: 0
+12-11 18:51:20.575  1017  1205 V Robocol : sending CMD_NOTIFY_RUN_OP_MODE(12289), attempt: 0

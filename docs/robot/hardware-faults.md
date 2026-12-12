@@ -1,0 +1,2 @@
+# Hardware faults seen on the real robot (one line each, with evidence)
+- 2026-12-11 OctoQuad I2C comms error mid-auto, then pose jumped 12.6 deg / 25 mm in 50 ms; odoBad hit 5 in one 30 s auto; parked pose ~58 mm off in x vs Limelight (stationary, 3 tags) and carried into TeleOp — OpModeUtilities.startOdometry (start=null reuses pose) — TwoTipSoloAuto robotControllerLog 14:57:09.047 RobotCore "Error communicating with I2C device(s) octoquad"; TeleOp 14:57:25.111 Vision_Limelight offX=58 offY=-4

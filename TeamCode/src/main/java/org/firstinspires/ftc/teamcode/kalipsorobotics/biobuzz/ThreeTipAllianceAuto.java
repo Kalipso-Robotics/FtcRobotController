@@ -43,7 +43,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceCo
  *   Trip 1: shoot the garden balls, drive to flower 2, get balls, drive back and shoot them.
  *   Park at PARK_POSITION. With FORCE_PARK_MS_LEFT left in the match, it drops everything and parks.
  */
-@Autonomous
+@Autonomous(name = "ThreeTipAllianceAuto", group = "Auto")
 public class ThreeTipAllianceAuto extends KOpMode {
     private static final String TAG = "ThreeTipAllianceAuto";
 

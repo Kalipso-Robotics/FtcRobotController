@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -53,6 +55,7 @@ import java.util.List;
  * A - reset filters and the min/max voltage windows.
  * B - toggle the plausibility correction.
  */
+@Disabled
 @TeleOp(name = "Beam Break Test", group = "test")
 public class BeamBreakTest extends LinearOpMode {
 

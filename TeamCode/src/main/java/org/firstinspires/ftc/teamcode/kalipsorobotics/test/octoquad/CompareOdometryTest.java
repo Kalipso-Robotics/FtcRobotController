@@ -46,7 +46,7 @@ import java.util.Locale;
  *
  *   adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs ~/
  */
-@TeleOp
+@TeleOp(name = "CompareOdometryTest", group = "Tune")
 public class CompareOdometryTest extends LinearOpMode {
 
     // Pod geometry comes from OctoConfig so legacy tracks the SAME point and track width as the

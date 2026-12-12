@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -21,6 +23,7 @@ import com.qualcomm.robotcore.hardware.Servo;
  * Range is the full servo 0..1, and bypasses the KServo hard limits, so you can find limits outside the old values.
  * The flywheel is never powered.
  */
+@Disabled
 @TeleOp
 public class HoodServoToZero extends LinearOpMode {
     private static final double STEP = 0.001;      // ~0.05/s at 50 Hz

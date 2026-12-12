@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.turret;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -36,6 +38,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  * Stay inside the turret's travel: do not wind the cables past +-180 deg of turret. Positions are limited to
  * [MIN_POS, MAX_POS] below. GP2 only.
  */
+@Disabled
 @TeleOp(name = "TurretRangeTest", group = "Test")
 public class TurretRangeTest extends KOpMode {
     public static final String TAG = "Test_TurretRange";

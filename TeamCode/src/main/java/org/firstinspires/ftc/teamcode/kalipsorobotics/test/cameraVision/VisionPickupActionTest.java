@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
@@ -32,6 +34,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceCo
  * Test auto for VisionPickupAction: shoot the preload, drive to LOOK_POSITION, then run VisionPickupAction again and
  * again (a new one each time the last one ends) until the auto is over. No shooting after the preload, no park.
  */
+@Disabled
 @Autonomous
 public class VisionPickupActionTest extends KOpMode {
     KActionSet visionPickupActionTest;

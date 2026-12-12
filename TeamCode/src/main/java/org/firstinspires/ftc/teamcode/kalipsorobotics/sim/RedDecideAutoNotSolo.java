@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
  * So Flower A and the Garden are crossed off our list; we only have Flower B, and loose balls the camera sees on the B half.
  * Everything else is the same: we start at the B end, wait for Cell B to be up, and then RedDecideAuto decides every move.
  */
-@Autonomous(name = "Red Decide Auto (not solo)", group = "biobuzz")
+@Autonomous(name = "Red Decide Auto (not solo)", group = "Smart Auto")
 public class RedDecideAutoNotSolo extends RedDecideAutoPartnerFirst {
 
     private static final double PARTNER_TIPS_A_AT_SECONDS = 18.5;   // GUESS: the sim partner's second batch (shot from 14.8 s) tips A about now. We cannot see A from B's end yet

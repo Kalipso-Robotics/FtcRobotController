@@ -58,7 +58,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  * no-tags time) are in AprilTagConfig. Logs: Vision_WaitForHive, Auto_PickByHive, Vision_Limelight event=goalState.
  */
 @Config
-@Autonomous
+@Autonomous(name = "TwoTipSoloAuto", group = "Auto")
 public class TwoTipSoloAuto extends KOpMode {
     // ===================== HIVE CHECK (Dashboard-tunable) =====================
 
@@ -368,7 +368,7 @@ public class TwoTipSoloAuto extends KOpMode {
         notTipped.addAction(nt2WaitBeforeLower);
 
         // LIFT_POS, not DOWN_POS: a fully lowered arm catches flower 2's side on the way in. FullFlowerAction drops it at the flower.
-        KServoAutoAction nt2FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.LIFT_POS);
+        KServoAutoAction nt2FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.HOVER_POS);
         nt2FlowerLower.setName("nt2FlowerLower");
         nt2FlowerLower.setDependentActions(nt2WaitBeforeLower);
         notTipped.addAction(nt2FlowerLower);

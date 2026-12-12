@@ -25,7 +25,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
  * It only changes the start, and what we believe at the start: "A already tipped, B is up and empty".
  * The numbers marked GUESS are unmeasured.
  */
-@Autonomous(name = "Red Decide Auto (partner first)", group = "biobuzz")
+@Autonomous(name = "Red Decide Auto (partner first)", group = "Smart Auto")
 public class RedDecideAutoPartnerFirst extends RedDecideAuto {
 
     private static final double START_X_MM = 1500;                  // GUESS: far enough from Flower B (x 1155-1283) that our body does not touch it

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import android.util.Size;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -19,6 +21,7 @@ import java.util.Locale;
  * NOTE: change PREFIX between runs. Numbering restarts at 0 every run, so a
  * second run with the same prefix overwrites the first run's frames.
  */
+@Disabled
 @TeleOp(name = "Capture Frames", group = "Data")
 public class CaptureFrames extends LinearOpMode {
 

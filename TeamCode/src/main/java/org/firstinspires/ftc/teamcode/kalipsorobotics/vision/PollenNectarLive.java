@@ -1,4 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
+
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import java.util.List;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -8,6 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.vision.VisionPortal;
 
 import java.util.Locale;
+@Disabled
 
 @TeleOp(name = "Pollen Nectar Live", group = "test")
 public class PollenNectarLive extends LinearOpMode {

@@ -132,7 +132,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  * Shooter debug: same tag, "event=shooter" every SHOOTER_LOG_MS: RPS, target RPS, power, voltage, hood, distance, shot state.
  */
 @Config
-@TeleOp(name = "RPS Prediction Data Collector", group = "Test")
+@TeleOp(name = "RPS Prediction Data Collector", group = "Tune")
 public class RPSPredictionDataCollector extends KOpMode {
     public static final String TAG = "Test_Shooter";
     public static double TURRET_TOLERANCE_DEG = 2;

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -41,6 +43,7 @@ import java.util.Locale;
  *
  * Controls: LT burst, Y save + next shot, A discard, DPad R/L next/previous shot.
  */
+@Disabled
 @TeleOp(name = "Raytracing Ground Truth", group = "Test")
 public class RaytracingGroundTruth extends LinearOpMode {
 

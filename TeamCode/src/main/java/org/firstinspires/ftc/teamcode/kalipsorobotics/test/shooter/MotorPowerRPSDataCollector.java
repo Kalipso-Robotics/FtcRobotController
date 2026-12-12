@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
@@ -47,6 +49,7 @@ import java.util.ArrayList;
  *
  * Every value found stays on screen while running and at the end.
  */
+@Disabled
 
 @TeleOp(name = "MotorPowerRPSDataCollector", group = "Test")
 public class MotorPowerRPSDataCollector extends LinearOpMode {

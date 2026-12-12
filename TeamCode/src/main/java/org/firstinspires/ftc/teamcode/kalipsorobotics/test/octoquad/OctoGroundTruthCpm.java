@@ -45,7 +45,7 @@ import java.util.Locale;
  *
  * BUTTONS:  A record   B zero   Y undo last trial
  */
-@TeleOp(name = "Octo Ground Truth CPM", group = "Calibration")
+@TeleOp(name = "Octo Ground Truth CPM", group = "Tune")
 public class OctoGroundTruthCpm extends LinearOpMode {
 
     // goBILDA 4-Bar Odometry Pod (3110-0001-0001), from goBILDA's product page: 2000 counts per

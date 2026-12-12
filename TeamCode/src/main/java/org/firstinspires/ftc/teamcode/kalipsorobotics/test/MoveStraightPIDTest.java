@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -37,6 +39,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  *   X                  cancel the run
  */
 @Config
+@Disabled
 @TeleOp
 public class MoveStraightPIDTest extends KOpMode {
     public static final String TAG = "Test_MoveStraightPID";

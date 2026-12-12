@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -23,6 +25,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  *   X / B          = flower to FlowerMech.DOWN_POS / UP_POS
  * Nudge to the real up and down stops, then copy the shown positions into FlowerMech.
  */
+@Disabled
 @TeleOp(name = "FlowerCRTuner", group = "Test")
 public class FlowerCRTuner extends KOpMode {
     public static final String TAG = "Test_Flower";

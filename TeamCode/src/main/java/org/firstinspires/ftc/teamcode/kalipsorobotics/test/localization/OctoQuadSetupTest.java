@@ -20,6 +20,8 @@
  */
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.localization;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.MovingStatistics;
@@ -34,6 +36,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
  * FTC Edition MK2. It is STRONGLY recommended to read the Quick Start guide for the
  * localizer feature, located here:
  */
+@Disabled
 @TeleOp
 public class OctoQuadSetupTest extends LinearOpMode
 {

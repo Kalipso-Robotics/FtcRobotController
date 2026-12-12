@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -58,6 +60,7 @@ import java.util.TreeMap;
  *   RB                  rezero: robot in the loading-zone corner facing +x
  */
 @Config
+@Disabled
 @TeleOp(name = "Intake Ratio Shot Test", group = "Test")
 public class IntakeRatioShotTest extends KOpMode {
     public static final String TAG = "Test_IntakeRatio";

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.linearSlides;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -12,6 +14,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
  * Left stick drives both motors at full (ceiling) speed in whichever direction it's pushed.
  * Right/left bumper tunes the shared power ceiling down/up from the default [-1, 1] range.
  */
+@Disabled
 @TeleOp
 public class BetterLinearSlideTest extends LinearOpMode {
 

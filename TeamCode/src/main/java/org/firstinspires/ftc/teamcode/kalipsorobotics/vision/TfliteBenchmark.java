@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import android.content.res.AssetFileDescriptor;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -22,6 +24,7 @@ import java.util.List;
  * No camera, no preprocessing, no decode - just interpreter.run() in a loop.
  * Runs each model in MODELS for RUN_SECONDS, then reports.
  */
+@Disabled
 @TeleOp(name = "TFLite Benchmark", group = "test")
 public class TfliteBenchmark extends LinearOpMode {
 

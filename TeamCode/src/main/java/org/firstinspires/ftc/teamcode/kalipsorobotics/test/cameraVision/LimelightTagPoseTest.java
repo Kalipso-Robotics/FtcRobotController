@@ -56,7 +56,7 @@ import java.util.TreeMap;
  * heading minus odometry heading). Written every STATS_LOG_MS, and as reason=final at stop / before every clear
  * (Y, a dpad set, an applied A rezero): grep reason=final for the end-of-run list.
  */
-@TeleOp(name = "LimelightTagPoseTest", group = "Test")
+@TeleOp(name = "LimelightTagPoseTest", group = "Check")
 public class LimelightTagPoseTest extends KOpMode {
     public static final String TAG = "Vision_TagPose";
     public static final String DELTA_TAG = "Vision_TagDelta";

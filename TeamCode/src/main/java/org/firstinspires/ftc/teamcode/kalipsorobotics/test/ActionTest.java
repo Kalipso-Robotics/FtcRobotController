@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -36,6 +38,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  * GP1 (RB held):      dpad down = hood MIN   dpad left/right = hood mid   dpad up = hood MAX
  *                     X = turret -90   Y = turret 0   B = turret +90
  */
+@Disabled
 @TeleOp(name = "ActionTest", group = "Test")
 public class ActionTest extends KOpMode {
     public static final String TAG = "Test_Action";

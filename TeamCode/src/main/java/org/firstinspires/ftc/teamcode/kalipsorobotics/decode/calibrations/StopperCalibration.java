@@ -1,11 +1,14 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.calibrations;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+@Disabled
 
 @TeleOp
 public class StopperCalibration extends KOpMode {

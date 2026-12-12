@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  *   X              = FlowerMech.LIFT_POS
  *   dpad up / down = nudge +/- POS_STEP
  */
-@TeleOp(name = "FlowerServoTest", group = "Test")
+@TeleOp(name = "FlowerServoTest", group = "Check")
 public class FlowerServoTest extends KOpMode {
     public static final String TAG = "Test_FlowerServo";
     private static final double POS_STEP = 0.01;
@@ -37,7 +37,7 @@ public class FlowerServoTest extends KOpMode {
             } else if (kGamePad1.isButtonBFirstPressed()) {
                 next = FlowerMech.DOWN_POS;
             } else if (kGamePad1.isButtonXFirstPressed()) {
-                next = FlowerMech.LIFT_POS;
+                next = FlowerMech.HOVER_POS;
             } else if (kGamePad1.isDpadUpFirstPressed()) {
                 next = MathFunctions.clamp(target + POS_STEP, 0, 1);
             } else if (kGamePad1.isDpadDownFirstPressed()) {
@@ -54,7 +54,7 @@ public class FlowerServoTest extends KOpMode {
             telemetry.addLine("A up | B down | X lift | dpad up/down nudge " + POS_STEP);
             telemetry.addData("flower target", "%.3f", target);
             telemetry.addData("FlowerMech", "UP %.3f  LIFT %.3f  DOWN %.3f",
-                    FlowerMech.UP_POS, FlowerMech.LIFT_POS, FlowerMech.DOWN_POS);
+                    FlowerMech.UP_POS, FlowerMech.HOVER_POS, FlowerMech.DOWN_POS);
             telemetry.update();
         }
         cleanupRobot();

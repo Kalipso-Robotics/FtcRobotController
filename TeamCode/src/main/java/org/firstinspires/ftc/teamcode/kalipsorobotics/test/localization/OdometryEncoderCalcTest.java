@@ -22,6 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 
+@Disabled
 @com.qualcomm.robotcore.eventloop.opmode.TeleOp(name = "OdometryEncoderCalcTest")
 public class OdometryEncoderCalcTest extends LinearOpMode {
 

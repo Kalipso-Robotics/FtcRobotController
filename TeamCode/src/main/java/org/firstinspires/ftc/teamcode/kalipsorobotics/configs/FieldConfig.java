@@ -96,6 +96,11 @@ public class FieldConfig {
     // (3349, 182, -1 deg after driving there from CORNER_ZERO_POSE).
     public final static Position FAR_CORNER_ZERO_POSITION = new Position(3315, 193, 0);
 
+    // Low x, high y corner (other end of the back wall), robot still facing +x: back on the low-x wall, side on the high-y
+    // wall. TODO-measure: mirrored from CORNER_ZERO_POSITION (278 back, 188 side -> y = FIELD_MM - 188 = 3418.8); agrees
+    // with TwoTipSoloAuto's start y 3417.5 against the same wall.
+    public final static Position FAR_Y_CORNER_ZERO_POSITION = new Position(278, FIELD_MM - 188, 0);
+
 
     public final static Point FLOWER_1_POINT = new Point(1200.15, 30);
 

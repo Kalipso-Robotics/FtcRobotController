@@ -60,7 +60,7 @@ import java.util.Locale;
  *
  * BUTTONS:  A record   B zero   Y undo last trial
  */
-@TeleOp(name = "Octo Ground Truth Spin", group = "Calibration")
+@TeleOp(name = "Octo Ground Truth Spin", group = "Tune")
 public class OctoGroundTruthSpin extends LinearOpMode {
 
     private static final int TURNS = OctoConfig.SPIN_ROTATIONS;

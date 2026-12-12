@@ -30,7 +30,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-@Autonomous
+@Autonomous(name = "RedTippingAuto", group = "Smart Auto")
 public class RedTippingAuto extends KOpMode {
 
     // =============================================================================================

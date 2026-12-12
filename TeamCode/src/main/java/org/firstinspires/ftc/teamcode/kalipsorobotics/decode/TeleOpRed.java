@@ -29,7 +29,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceCo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+
+import java.util.Locale;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
@@ -88,11 +91,13 @@ public class TeleOpRed extends KOpMode {
     private boolean intakeRunHeld = false;
     private double intakePowerSent = Double.NaN; // last power handleIntake wrote; NaN = something else drove the motors
     private boolean intakeReversePressed = false;
+    private int intakePivotStick = 0; // GP2 left stick: 1 = pushed up, -1 = pushed down, 0 = centered (edge-detected)
+    private int intakePivotBand = 0; // debug: last logged GP2 left stick y, in quarter steps
     private boolean flowerDownToggle = false; // GP1 dpad down toggles: true = flower down
     private boolean stopShooterPressed = false;
     private boolean zeroLimelightPressed = false;
     private boolean zeroCornerPressed = false;
-    private boolean zeroFarCornerPressed = false;
+    private boolean zeroFarYCornerPressed = false;
     private boolean releaseStopperPressed = false;
     private boolean toggleTurretAlign = false;
     private boolean incrementRPSPressed;
@@ -107,8 +112,8 @@ public class TeleOpRed extends KOpMode {
     private boolean toggleWallSquarePressed;
     private boolean passButtonPressed;
     // GP2 right-stick click: re-zero x/y to the Limelight after every shot. Manual rezero (GP2 left-stick click) works either way.
-    private boolean autoRezeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
-    private boolean toggleAutoRezeroPressed = false;
+    private boolean autoReZeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
+    private boolean toggleAutoReZeroPressed = false;
 
     private Point hiveTarget = null; // the Hive Cell we aim at, see updateHiveTarget()
     private int shootCount = 0;
@@ -117,6 +122,7 @@ public class TeleOpRed extends KOpMode {
     private String lastShotSnapshot = "none"; // aim/shooter state when the last shot started
     private int lastShotSnapshotNumber = 0;
     private String lastMissText = "none"; // telemetry
+    private String lastCornerZeroText = "none"; // telemetry: how far odometry was off at the last corner zero
     private double lastLoopTime = 0;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
@@ -198,7 +204,8 @@ public class TeleOpRed extends KOpMode {
 
         KLog.d("TeleOp_Run", "closeStopper created successfully");
 
-        intake.lower(); // TeleOp never raises the intake
+        intake.lower(); // starts down; GP2 left stick up / down raises / lowers both sides
+        KLog.d("TeleOp_IntakePivot", "event=init build=pivotDebug1"); // debug: proves this build is on the robot
         while (opModeIsActive()) {
             // Dashboard may flip SOTM on mid-match; the thread exits itself when it's turned off.
             if (SOTMConfig.aimTurret && !sotm.isRunning()) OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
@@ -252,10 +259,10 @@ public class TeleOpRed extends KOpMode {
 
 
             zeroLimelightPressed = kGamePad2.isLeftStickButtonFirstPressed();
-            toggleAutoRezeroPressed = kGamePad2.isRightStickButtonFirstPressed();
+            toggleAutoReZeroPressed = kGamePad2.isRightStickButtonFirstPressed();
             // Robot parked in the loading-zone corner, facing +x. Not while Start is held: Start+B pairs a controller.
             zeroCornerPressed = kGamePad2.isButtonBFirstPressed() && !kGamePad2.isStartButtonPressed();
-            zeroFarCornerPressed = kGamePad2.isBackButtonFirstPressed();
+            zeroFarYCornerPressed = kGamePad2.isBackButtonFirstPressed(); // low x, high y corner (FieldConfig.FAR_Y_CORNER_ZERO_POSITION), robot facing +x
 
             // Right stick flick = how the last shot missed: up overshoot, down undershoot, right / left of the Hive.
             String shotMiss = readShotMissFlick();
@@ -284,7 +291,9 @@ public class TeleOpRed extends KOpMode {
             handleTurret();
             // ========== HANDLE INTAKE (Priority Order: Shoot > Stall > Manual > Idle) ==========
             handleIntake();
+            handleIntakePivot();
             handleFlower();
+            intake.update(); // finishes a raise that waits for the flower to go up
 
             // ========== HANDLE STOPPER ==========
             handleStopper();
@@ -297,6 +306,7 @@ public class TeleOpRed extends KOpMode {
             telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());
             telemetry.addData("Shot: ", shootCount);
             telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
+            telemetry.addData("Corner zero off", lastCornerZeroText);
             telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
             telemetry.addData("Intake running", intakeRunHeld);
             telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
@@ -309,7 +319,7 @@ public class TeleOpRed extends KOpMode {
             telemetry.addData("Hive Cell ", hiveTarget == TARGET_POINT_1 ? "A" : "B");
             telemetry.addData("Up CELL (seen) ", upCellText());
             telemetry.addData("Hive tipping ", SharedData.isHiveTipping());
-            telemetry.addData("Auto rezero ", (autoRezeroEnabled ? "ON" : "OFF") + " (GP2 R-stick)  manual: GP2 L-stick");
+            telemetry.addData("Auto rezero ", (autoReZeroEnabled ? "ON" : "OFF") + " (GP2 R-stick)  manual: GP2 L-stick");
             telemetry.addData("Limelight fix ", limelightFixText());
             telemetry.addData("Distance ", "%.0f", shooterRun.getDistanceMM());
             telemetry.addData("Rps Offset ", "%.2f", ShooterInterpolationConfig.rpsOffset);
@@ -458,7 +468,7 @@ public class TeleOpRed extends KOpMode {
     }
 
     /**
-     * Both intake sides stay down the whole TeleOp: lowered at start, on every shot / pass, and after the flower assist.
+     * Intake sides start down and are lowered on every shot / pass and after the flower assist; GP2 left stick can raise them.
      * Priority: shot / pass / flower assist own the motors > GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
@@ -472,6 +482,38 @@ public class TeleOpRed extends KOpMode {
             intake.run(power);
             intakePowerSent = power;
         }
+    }
+
+    /**
+     * GP2 left stick flick up raises both intake sides, flick down lowers them (one command per flick).
+     * Ignored while a shot / pass / flower assist runs: those lower the intake themselves.
+     */
+    private void handleIntakePivot() {
+        double y = kGamePad2.getLeftStickY(); // up is negative
+        int band = (int) Math.round(y * 4); // debug: quarter-stick steps, so a push that never reaches 0.8 still shows
+        if (band != intakePivotBand) {
+            intakePivotBand = band;
+            KLog.d("TeleOp_IntakePivot", () -> String.format(java.util.Locale.US, "event=stick y=%.2f", y));
+        }
+        int stick = y < -0.8 ? 1 : y > 0.8 ? -1 : 0;
+        boolean flicked = stick != 0 && stick != intakePivotStick;
+        intakePivotStick = stick;
+        if (!flicked) {
+            return;
+        }
+        if (shotOrPassPending() || shootAllActionPressed || isPending(flowerAssist)) {
+            KLog.d("TeleOp_IntakePivot", () -> "event=blocked stick=" + stick + " shotOrPass=" + shotOrPassPending()
+                    + " shootPressed=" + shootAllActionPressed + " flowerAssist=" + isPending(flowerAssist));
+            return;
+        }
+        if (stick == 1) {
+            kGamePad1.setToggleDpadDown(false); // flower must come up first, else handleFlower keeps pushing it down
+            flowerDownToggle = false;
+            intake.raise();
+        } else {
+            intake.lower();
+        }
+        KLog.d("TeleOp_Button", () -> "intakePivot " + (stick == 1 ? "raise" : "lower"));
     }
 
     /**
@@ -585,7 +627,7 @@ public class TeleOpRed extends KOpMode {
 
                 intake.lower(); // shoot with both sides down
                 shootAllAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
-                shootAllAction.setEnableLimelightZeroing(USE_LIMELIGHT && autoRezeroEnabled);
+                shootAllAction.setEnableLimelightZeroing(USE_LIMELIGHT && autoReZeroEnabled);
                 setLastShooterAction(shootAllAction);
                 setLastStopperAction(null);  // Clear stopper - shoot action controls it
                 shootCount++;
@@ -717,9 +759,9 @@ public class TeleOpRed extends KOpMode {
     }
 
     private void handleZeroing() {
-        if (toggleAutoRezeroPressed) {
-            autoRezeroEnabled = !autoRezeroEnabled;
-            KLog.d("TeleOp_Zeroing", () -> "event=autoRezeroToggle on=" + autoRezeroEnabled);
+        if (toggleAutoReZeroPressed) {
+            autoReZeroEnabled = !autoReZeroEnabled;
+            KLog.d("TeleOp_Zeroing", () -> "event=autoRezeroToggle on=" + autoReZeroEnabled);
         }
         if (zeroLimelightPressed && USE_LIMELIGHT) {
             if (!isPending(resetToLimelight)) {
@@ -733,10 +775,19 @@ public class TeleOpRed extends KOpMode {
             return;
         }
 
-        if (zeroCornerPressed || zeroFarCornerPressed) {
+        if (zeroCornerPressed || zeroFarYCornerPressed) {
             if (!isPending(resetOdometryToPos)) {
-                resetOdometryToPos = new ResetOdometryToPos(zeroFarCornerPressed
-                        ? FieldConfig.FAR_CORNER_ZERO_POSITION : FieldConfig.CORNER_ZERO_POSITION);
+                Position zeroPos = zeroFarYCornerPressed ? FieldConfig.FAR_Y_CORNER_ZERO_POSITION : FieldConfig.CORNER_ZERO_POSITION;
+                // How far odometry was off: pose just before the reset minus the known corner pose.
+                Position before = SharedData.getOdometryWheelIMUPosition();
+                double dx = before.getX() - zeroPos.getX();
+                double dy = before.getY() - zeroPos.getY();
+                double dDeg = Math.toDegrees(MathFunctions.angleWrapRad(before.getTheta() - zeroPos.getTheta()));
+                lastCornerZeroText = String.format(Locale.US, "%.0f mm (dx %.0f, dy %.0f, %.1f deg)", Math.hypot(dx, dy), dx, dy, dDeg);
+                KLog.d("TeleOp_Zeroing", () -> String.format(Locale.US,
+                        "event=cornerZeroDelta corner=%s dx=%.1f dy=%.1f dist=%.1f dDeg=%.2f before=%s",
+                        zeroFarYCornerPressed ? "farY" : "near", dx, dy, Math.hypot(dx, dy), dDeg, before));
+                resetOdometryToPos = new ResetOdometryToPos(zeroPos);
                 setLastZeroAction(resetOdometryToPos);
                 KLog.d("TeleOp_Zeroing", () -> "Corner zero started - Position: " + SharedData.getOdometryWheelIMUPosition());
             }

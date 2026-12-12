@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -52,6 +54,7 @@ import java.util.Locale;
  *   [B]  enable the blob processor
  */
 @Config
+@Disabled
 @TeleOp(name = "Test: Multi-Processor Vision", group = "Test Vision")
 public class MultiProcessorVisionTest extends LinearOpMode {
 

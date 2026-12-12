@@ -65,7 +65,7 @@ public class ShooterInterpolationConfig {
             1514, 40.5 + adjustShooterRPS, 0.4510, FEED_RPS, // 4/4 x2, 2/4 x1 Cell B 12-11 (was 1516, 0.4620)
             1591, 41.4 + adjustShooterRPS, 0.4420, FEED_RPS, // 4/4
             1677, 42 + adjustShooterRPS, 0.4328, FEED_RPS, //confirmed
-            1761, 43 + adjustShooterRPS, 0.42, FEED_RPS, //confirmed (near corner pos)
+            1761, 43 + adjustShooterRPS, 0.425, FEED_RPS, //confirmed (near corner pos)
             2274, 46.5 + adjustShooterRPS, 0.4153, FEED_RPS // confirmed
 
             //old values

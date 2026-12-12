@@ -46,7 +46,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  *      shrinks without the speed hunting. Repeat for the other side (LB), then hold B to check both together.
  */
 @Config
-@TeleOp(name = "IntakeTest", group = "Test")
+@TeleOp(name = "IntakeTest", group = "Check")
 public class IntakeTest extends KOpMode {
     public static final String TAG = "Test_Intake";
     public static double PIVOT_STEP = 0.01;

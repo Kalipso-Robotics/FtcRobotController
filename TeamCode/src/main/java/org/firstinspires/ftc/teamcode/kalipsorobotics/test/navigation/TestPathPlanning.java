@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
@@ -22,6 +24,7 @@ import java.util.List;
  * Hive lines before pressing start. Tape the real (un-buffered) Hive outline on the floor first.
  * Telemetry reports the closest the robot center got to the Hive box.
  */
+@Disabled
 @Autonomous(name = "TestPathPlanning", group = "test")
 public class TestPathPlanning extends KOpMode {
     // TODO: tune. Half the robot's diagonal plus a margin.
