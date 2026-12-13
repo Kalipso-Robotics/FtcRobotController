@@ -286,6 +286,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
         f1FrontShootB.setName("f1FrontShootB");
         f1FrontShootB.setTargetPoint(new Point(MANUAL_TARGET_X, 1504.553));
         f1FrontShootB.setDependentActions(crossToFlower1);
+        f1FrontShootB.setShootTimeMs(600);
         auto.addAction(f1FrontShootB);
 
         //======================================================================================
