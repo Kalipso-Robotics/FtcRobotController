@@ -80,6 +80,8 @@ public class AprilTagDetectionAction extends Action {
         this.allianceColor = allianceColor;
         this.camera = camera;
         this.camera.start();
+        // Newest exposure from AprilTagCalibrationAction's files; none = the camera's default.
+        if (camera instanceof LimelightAprilTagCamera) ((LimelightAprilTagCamera) camera).applySavedExposure();
     }
 
     public AprilTagCamera getCamera() {

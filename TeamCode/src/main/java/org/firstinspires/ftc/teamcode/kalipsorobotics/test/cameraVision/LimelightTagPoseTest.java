@@ -43,7 +43,7 @@ import java.util.TreeMap;
  *
  * Push the robot by hand onto a known spot (or start at one), then compare.
  * INIT: GP1 X auto pose/corner, dpad up near corner, right far corner, left TwoTipSolo start, down ShootSecond start.
- *       GP1 LB = BLUE, RB = RED (sets the Limelight pipeline: its ID filter hides the other alliance's tags).
+ *       GP1 LB = BLUE, RB = RED (which tags our code uses; the Limelight pipeline is the same for both).
  * RUN:  GP1 dpad = set odometry to an exact constant pose (ResetOdometryToPos), same mapping as INIT:
  *         up near corner, right far corner, left TwoTipSolo start, down ShootSecond start
  *       GP1 A = re-zero odometry to the Limelight's windowed fix (real ResetOdometryToLimelight)
@@ -130,10 +130,8 @@ public class LimelightTagPoseTest extends KOpMode {
             AllianceColor picked = kGamePad1.isLeftBumperFirstPressed() ? AllianceColor.BLUE
                     : kGamePad1.isRightBumperFirstPressed() ? AllianceColor.RED : null;
             if (picked != null && picked != allianceColor) {
-                allianceColor = picked;
-                // same mapping as LimelightAprilTagCamera: pipeline 0 = red, 1 = blue
-                boolean ok = camera.getLimelight().pipelineSwitch(picked == AllianceColor.RED ? 0 : 1);
-                KLog.d(TAG, () -> "event=alliance to=" + picked + " pipelineSwitchOk=" + ok);
+                allianceColor = picked; // one Limelight pipeline for both alliances: only our code's tag choice changes
+                KLog.d(TAG, () -> "event=alliance to=" + picked);
             }
             List<TagObservation> obs = camera.getLatestObservations();
             telemetry.addLine("Pick start pose, then press play:");
