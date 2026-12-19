@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -27,6 +29,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  * at a time. filteredMA is graphed; set BALL_1..4_MA a bit below each step. Packed against the closed stopper, set
  * STALL_CURRENT_MA below that current and STALL_RPS above that RPS. "peak" is the highest filteredMA this run.
  */
+@Disabled
 @TeleOp(name = "IntakeMotorTest", group = "Test")
 public class IntakeMotorTest extends KOpMode {
     public static final String TAG = "Test_Intake";

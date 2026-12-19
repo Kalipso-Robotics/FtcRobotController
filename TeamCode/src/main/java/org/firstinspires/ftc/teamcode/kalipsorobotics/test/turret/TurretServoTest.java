@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  * Finding true zero: INIT holds SERVO_ZERO_POS; nudge with bumper + dpad until the turret points straight ahead, then
  * copy the servoPos telemetry into TurretConfig.SERVO_ZERO_POS. Positive deg = turret turns right (clockwise from above).
  */
-@TeleOp(name = "TurretServoTest", group = "Test")
+@TeleOp(name = "TurretServoTest", group = "Check")
 public class TurretServoTest extends KOpMode {
     public static final String TAG = "Test_Turret";
     private static final double STEP_DEG = 5;

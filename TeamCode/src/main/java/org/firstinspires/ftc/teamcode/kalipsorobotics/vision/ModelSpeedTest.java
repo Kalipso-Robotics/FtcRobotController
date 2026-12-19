@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 
@@ -23,6 +25,7 @@ import java.util.Locale;
  * Measures interpreter.run() only (no camera, no resize, no drawing),
  * same as TfliteBenchmark, so the numbers are directly comparable.
  */
+@Disabled
 @TeleOp(name = "Model Speed Test", group = "test")
 public class ModelSpeedTest extends LinearOpMode {
 

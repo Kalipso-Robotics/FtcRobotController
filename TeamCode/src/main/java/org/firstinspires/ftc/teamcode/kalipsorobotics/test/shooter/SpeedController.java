@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 
 import com.acmerobotics.dashboard.config.Config;
@@ -25,6 +27,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 
 @Config
+@Disabled
 @TeleOp
 public class SpeedController extends KOpMode {
 

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.calibrations;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -26,6 +28,7 @@ import java.util.List;
  *   python3 pythonScripts/pidf_rps_graph.py ~/OdometryLog/PIDFDataGraph_*.csv
  */
 @Config
+@Disabled
 @TeleOp(name = "PIDFDataGraph", group = "Data")
 public class PIDFDataGraph extends KOpMode {
     private static final String TAG = "PIDFDataGraph";

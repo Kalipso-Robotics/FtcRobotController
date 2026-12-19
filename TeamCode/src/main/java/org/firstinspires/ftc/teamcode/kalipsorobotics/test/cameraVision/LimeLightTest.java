@@ -39,7 +39,7 @@ import java.util.Locale;
  * FTC Dashboard Camera card: the Limelight's own video (LimelightStreamSource), from INIT on.
  * Logcat tag Vision_Limelight: event=init/start/reset/upCell/tags, plus a state line every STATE_LOG_MS.
  */
-@TeleOp(name = "LimeLightTest", group = "Test")
+@TeleOp(name = "LimeLightTest", group = "Check")
 public class LimeLightTest extends KOpMode {
     public static final String TAG = "Vision_Limelight";
     static final long STATE_LOG_MS = 250;

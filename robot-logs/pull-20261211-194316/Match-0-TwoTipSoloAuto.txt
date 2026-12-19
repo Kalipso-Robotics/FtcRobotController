@@ -1,0 +1,1951 @@
+--------- beginning of main
+12-11 19:22:21.247  1019  1214 V Robocol : received command: CMD_SET_MATCH_NUMBER(20419) 0
+12-11 19:22:21.248  1019  1214 V Robocol : received command: CMD_INIT_OP_MODE(20420) TwoTipSoloAuto
+12-11 19:22:21.280  1019  3321 V RobotCore: thread: ...terminating 'OpModeThread'
+12-11 19:22:21.284  1019  1238 I RobotCore: Attempting to switch to OpMode TwoTipSoloAuto
+12-11 19:22:21.310  1019  1238 I RobotCore: ******************** START - OPMODE TwoTipSoloAuto ********************
+12-11 19:22:21.489  1019  1238 D HardwareMap: Clearing which device instances have been retrieved
+12-11 19:22:21.489  1019  1238 D HardwareMap: Clearing which device instances have been retrieved
+12-11 19:22:21.493  1019  3553 V RobotCore: thread: 'OpModeThread' starting...
+12-11 19:22:21.512  1019  1225 V Robocol : sending CMD_NOTIFY_INIT_OP_MODE(10585), attempt: 0
+12-11 19:22:21.554  1019  3553 D KLog_OpModeUtilities: Constructor called. OpMode: org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto
+12-11 19:22:21.560  1019  3553 D KLog_drive: fleft port #:0
+12-11 19:22:21.560  1019  3553 D KLog_drive: fRight port #:1
+12-11 19:22:21.561  1019  3553 D KLog_drive: bLeft port #:2
+12-11 19:22:21.561  1019  3553 D KLog_drive: bRight port #:3
+12-11 19:22:21.579  1019  3553 D KLog_debug_OpMode_Transfer: Reset Encoders181
+12-11 19:22:21.579  1019  3553 D KLog_debug_OpMode_Transfer: resetWheelOdom() called from:
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [0] dalvik.system.VMStack.getThreadStackTrace(Native Method)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [1] java.lang.Thread.getStackTrace(Thread.java:1566)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [2] org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain.resetDrivetrainOdometryEncoders(DriveTrain.java:186)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [3] org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain.<init>(DriveTrain.java:41)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [4] org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain.getInstance(DriveTrain.java:48)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [5] org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.initializeRobot(TwoTipSoloAuto.java:132)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [6] org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.runOpMode(TwoTipSoloAuto.java:159)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [7] com.qualcomm.robotcore.eventloop.opmode.LinearOpMode.internalRunOpMode(LinearOpMode.java:199)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [8] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal.lambda$internalInit$1$com-qualcomm-robotcore-eventloop-opmode-OpModeInternal(OpModeInternal.java:184)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [9] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-11 19:22:21.580  1019  3553 D KLog_debug_OpMode_Transfer:   [10] com.qualcomm.robotcore.util.ThreadPool.logThreadLifeCycle(ThreadPool.java:737)
+12-11 19:22:21.581  1019  3553 D KLog_debug_OpMode_Transfer:   [11] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal.lambda$internalInit$2$com-qualcomm-robotcore-eventloop-opmode-OpModeInternal(OpModeInternal.java:182)
+12-11 19:22:21.581  1019  3553 D KLog_debug_OpMode_Transfer:   [12] com.qualcomm.robotcore.eventloop.opmode.OpModeInternal$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-11 19:22:21.581  1019  3553 D KLog_debug_OpMode_Transfer:   [13] java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-11 19:22:21.581  1019  3553 D KLog_debug_OpMode_Transfer:   [14] java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-11 19:22:21.581  1019  3553 D KLog_debug_OpMode_Transfer:   [15] com.qualcomm.robotcore.util.ThreadPool$ThreadFactoryImpl$1.run(ThreadPool.java:793)
+12-11 19:22:21.581  1019  3553 D KLog_debug_OpMode_Transfer:   [16] java.lang.Thread.run(Thread.java:761)
+12-11 19:22:21.639  1019  3553 I I2C     : Automatically initializing I2C device BHI260IMU (BHI260 IMU on USB (embedded); module 173; bus 0; addr7=0x28)
+12-11 19:22:21.642  1019  3553 V BHI260IMU: Suppressing I2C warnings while we check for a BHI260AP IMU
+12-11 19:22:21.646  1019  3553 V BHI260IMU: Found BHI260AP IMU
+12-11 19:22:21.665  1019  3553 D BHI260IMU: Firmware version: 20
+12-11 19:22:21.680  1019  3553 V BHI260IMU: Suppressing I2C warnings while we check for a BHI260AP IMU
+12-11 19:22:21.683  1019  3553 V BHI260IMU: Found BHI260AP IMU
+12-11 19:22:21.702  1019  3553 D BHI260IMU: Firmware version: 20
+12-11 19:22:22.754  1019  3553 D KLog_Octoquad_debug_OpMode_Transfer: New Instance
+12-11 19:22:22.755  1019  3553 I I2C     : Automatically initializing I2C device OctoQuadImpl (USB (embedded); module 173; bus 3; addr7=0x30)
+12-11 19:22:22.769  1019  1238 D RobotCore: system telemetry: key=$System$Warning$ msg="OctoQuad is running a newer minor firmware revision than this driver was built for; (current=1; expected=0). You will not be able to access new features in the updated firmware without an updated I2C driver.
+12-11 19:22:22.769  1019  1238 D RobotCore: 
+12-11 19:22:22.769  1019  1238 D RobotCore: The Driver Station app is obsolete. You should install the new version for this FTC season."
+12-11 19:22:24.507  1019  3553 D KLog_ExecutorService_Run: runOdometryExecutorService(OctoQuadOdo) called
+12-11 19:22:24.510  1019  3553 D KLog_Robot_Odometry: event=start source=octo start=x=787.00 (30.98 in), y=3417.50 (134.55 in), theta=0.0000 (0.0 deg)
+12-11 19:22:24.551  1019  3553 D KLog_Robot_Intake: pivotPosition: 0.4
+12-11 19:22:24.552  1019  3553 D KLog_Robot_Intake: side=FRONT event=init pivot=up
+12-11 19:22:24.566  1019  3553 D KLog_Robot_Intake: pivotPosition: 0.55
+12-11 19:22:24.567  1019  3553 D KLog_Robot_Intake: side=BACK event=init pivot=up
+12-11 19:22:24.572  1019  3553 D KLog_Robot_Flower: side=BACK event=init flower=up
+12-11 19:22:24.603  1019  3553 D KLog_KFileReader: Directory does not exist: /storage/emulated/0/Android/data/com.qualcomm.ftcrobotcontroller/files/OdometryLog
+12-11 19:22:24.603  1019  3553 D KLog_Robot_ShooterILC: event=noProfile Directory does not exist: /storage/emulated/0/Android/data/com.qualcomm.ftcrobotcontroller/files/OdometryLog
+12-11 19:22:24.609  1019  3553 D KLog_Robot_Stopper: event=init stopper=closed
+12-11 19:22:24.619  1019  3553 D KLog_Robot_Turret: targetDeg=0.00 servoPos=0.4544
+12-11 19:22:24.637  1019  3553 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-11 19:22:24.649  1019  3570 D KLog_ExecutorService: Executor is running
+12-11 19:22:24.650  1019  3570 D KLog_ExecutorService_Run: April tag executor task started / running
+12-11 19:22:24.678  1019  3553 I System.out: OpenCvCameraBase ctor: EasyOpenCV version 1.7.3
+12-11 19:22:24.680  1019  3572 D CameraManager: doOpenCamera()...
+12-11 19:22:24.680  1019  3572 D CameraManager: requesting permission for camera: Webcam(UC852)
+12-11 19:22:24.686  1019  3553 D KLog_ShooterRun_Set_Mode: Mode Change -> Force Update. New Mode: STOP
+12-11 19:22:24.686  1019  3572 D WebcamNameImpl: requesting permission for /dev/bus/usb/003/004
+12-11 19:22:24.687  1019  3572 V WebcamNameImpl: asyncRequestUsbPermission()...
+12-11 19:22:24.687  1019  3553 D KLog_KMotor: getRPS: -0.0
+12-11 19:22:24.688  1019  3553 D KLog_Shooting_ShooterRun: event=start targetRps=0.0 targetHood=0.0 distanceMm=0.0 pidf=KMotor_Motor [VELOCITY] kP 0.142500, kI 0.000000, kD 0.000000, kV 0.015800, kS 0.000000, kA 0.000000, kG 0.000000
+12-11 19:22:24.689  1019  3553 D KLog_Shooting_ShooterRun: currentRps=-0.0 isDone=false
+12-11 19:22:24.689  1019  3572 D WebcamNameImpl: permission already available for /dev/bus/usb/003/004
+12-11 19:22:24.690  1019  3572 V WebcamNameImpl: ...asyncRequestUsbPermission()
+12-11 19:22:24.691  1019  3572 D ContinuationSynchronizer: awaiting(camera open)...
+12-11 19:22:24.691  1019  3553 D KLog_Robot_Shooter: event=stop
+12-11 19:22:24.693  1019  3573 D WebcamNameImpl: permission for /dev/bus/usb/003/004=true
+12-11 19:22:24.694  1019  3573 D CameraManager: permission granted for camera: Webcam(UC852)
+12-11 19:22:24.698  1019  1019 I com.qualcomm.ftcrobotcontroller: type=1400 audit(0.0:142): avc: denied { read } for comm=64656661756C742074687265616470 name="devices" dev="sysfs" ino=7267 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=1
+12-11 19:22:24.698  1019  1019 I com.qualcomm.ftcrobotcontroller: type=1400 audit(0.0:143): avc: denied { open } for comm=64656661756C742074687265616470 path="/sys/bus/usb/devices" dev="sysfs" ino=7267 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=1
+12-11 19:22:24.695  1019  3573 D CameraManager: asyncOpenCamera(Webcam(UC852))...
+12-11 19:22:24.695  1019  3573 D CameraManager: asyncOpenWebcam(Webcam(UC852))...
+12-11 19:22:24.695  1019  3573 V UsbResiliantWebcam: construct(0x05038305)
+12-11 19:22:24.697  1019  3573 D UsbResiliantWebcam: openAssumingPermission()...
+12-11 19:22:24.700  1019  3573 D UvcContext: found webcam: usbPath=/dev/bus/usb/003/004 vid=0xC45 pid=0x6366 serial=UC852 product=Arducam OV9782 USB Camera
+12-11 19:22:24.701  1019  3553 D KLog_Shooting_Stopper: event=start open
+12-11 19:22:24.701  1019  3573 D Uvc     : [jni_context.cpp:120] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice()...
+12-11 19:22:24.702  1019  3573 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice: enter...
+12-11 19:22:24.704  1019  3553 D KLog_Intake Target RPS: 0.00
+12-11 19:22:24.709  1019  3553 D KLog_ppDebugFollow: trip3GoToGarden added point: x=259.12 (10.20 in), y=3401.89 (133.93 in), theta=0.0000 (0.0 deg)
+12-11 19:22:24.710  1019  3573 D libusb  : [1797045707.612741] [00000df5] libusb: debug [op_create] op_create: szUsbPath=/dev/bus/usb/003/004 szSysfsDir=3-1.4
+12-11 19:22:24.710  1019  3573 D libusb  : [1797045707.612976] [00000df5] libusb: debug [initialize_device] initialize_device(szUsbPath=/dev/bus/usb/003/004 szSysfsDir=3-1.4)
+12-11 19:22:24.711  1019  3573 D libusb  : [1797045707.613415] [00000df5] libusb: debug [initialize_device] initialize_device(szUsbPath=(null) szSysfsDir=3-1)
+12-11 19:22:24.711  1019  3573 E libusb  : [1797045707.613667] [00000df5] libusb: error [initialize_device] unable to open serial number sysfs; error ignored
+12-11 19:22:24.711  1019  3573 D libusb  : [1797045707.613874] [00000df5] libusb: debug [initialize_device] initialize_device(szUsbPath=(null) szSysfsDir=usb3)
+12-11 19:22:24.711  1019  3573 D Uvc     : [device.cpp:613] uvc_create_uvc_device()...
+12-11 19:22:24.711  1019  3573 D Uvc     : [libuvc_internal.h:347] uvc_device::uvc_device()...
+12-11 19:22:24.711  1019  3573 D Uvc     : [libuvc_internal.h:376] acquired vid=3141 & pid=25446
+12-11 19:22:24.711  1019  3573 D Uvc     : [libuvc_internal.h:347] ...uvc_device::uvc_device()
+12-11 19:22:24.711  1019  3573 D Uvc     : [device.cpp:613] ...uvc_create_uvc_device() rc=0
+12-11 19:22:24.711  1019  3573 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice: ...exit
+12-11 19:22:24.712  1019  1225 V Robocol : sending CMD_STREAM_CHANGE(10619), attempt: 0
+12-11 19:22:24.712  1019  3553 D KLog_Shooting_Stopper: event=start open
+12-11 19:22:24.712  1019  3553 D KLog_Intake Target RPS: 0.00
+12-11 19:22:24.714  1019  3573 D Uvc     : [jni_context.cpp:120] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice()
+12-11 19:22:24.714  1019  3553 D KLog_ppDebugFollow: null added point: 472.62, 2472.19
+12-11 19:22:24.715  1019  3553 D KLog_ppDebugFollow: null added point: x=472.62 (18.61 in), y=2372.19 (93.39 in), theta=0.0000 (0.0 deg)
+12-11 19:22:24.715  1019  3573 V UvcDevice: construct(pointer=0x7188a351c0|null)
+12-11 19:22:24.719  1019  3573 D Uvc     : [jni_device.cpp:108] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetLibUsbDevice()...
+12-11 19:22:24.719  1019  3573 D Uvc     : [jni_device.cpp:108] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetLibUsbDevice()
+12-11 19:22:24.719  1019  3573 V LibUsbDevice: construct(pointer=0x718d193640)
+12-11 19:22:24.720  1019  3573 D UvcContext: usb device is *not* UVC compatible, /dev/bus/usb/001/004
+12-11 19:22:24.720  1019  3573 D UvcContext: usb device is *not* UVC compatible, /dev/bus/usb/003/003
+12-11 19:22:24.722  1019  3553 D KLog_ppDebugFollow: nt2GoToShoot added point: 559.12, 1771.89
+12-11 19:22:24.722  1019  3553 D KLog_ppDebugFollow: nt2GoToShoot added point: 809.12, 596.89
+12-11 19:22:24.722  1019  3553 D KLog_ppDebugFollow: nt2GoToShoot added point: x=722.72 (28.45 in), y=321.89 (12.67 in), theta=1.5708 (90.0 deg)
+12-11 19:22:24.723  1019  3553 D KLog_Shooting_Stopper: event=start open
+12-11 19:22:24.723  1019  3553 D KLog_Intake Target RPS: 0.00
+12-11 19:22:24.724  1019  3553 D KLog_ppDebugFollow: null added point: 1209.27, 626.8899999999999
+12-11 19:22:24.724  1019  3553 D KLog_ppDebugFollow: null added point: x=1209.27 (47.61 in), y=526.89 (20.74 in), theta=1.5708 (90.0 deg)
+12-11 19:22:24.725  1019  3553 D KLog_Shooting_Stopper: event=start open
+12-11 19:22:24.725  1019  3573 D UvcDevice: open()...
+12-11 19:22:24.725  1019  3553 D KLog_Intake Target RPS: 0.00
+12-11 19:22:24.726  1019  3553 D KLog_ppDebugFollow: ntPark added point: 809.12, 1036.89
+12-11 19:22:24.726  1019  3553 D KLog_ppDebugFollow: ntPark added point: x=309.12 (12.17 in), y=1271.89 (50.07 in), theta=3.1416 (180.0 deg)
+12-11 19:22:24.727  1019  3553 D KLog_ppDebugFollow: forcePark added point: x=309.12 (12.17 in), y=1271.89 (50.07 in), theta=3.1416 (180.0 deg)
+12-11 19:22:24.734  1019  3553 D KLog_ppDebug: trip3GoToGarden injected point: 662.054617358806, 3413.8052257652703, 0.0
+12-11 19:22:24.735  1019  3553 D KLog_ppDebug: goToFlower injected point: 287.0972646590515, 3280.061133707165, 0.0
+12-11 19:22:24.735  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 240.2881272187907, 2267.089930738836, 0.3208494694845034
+12-11 19:22:24.736  1019  3553 D KLog_ppDebug: goToFlower injected point: 828.6310322613942, 388.2816654808863, 1.2348369200339127
+12-11 19:22:24.736  1019  3553 D KLog_ppDebug: ntPark injected point: 1153.9057766295055, 338.96052587804684, 1.7881296235741664
+12-11 19:22:24.737  1019  3553 D KLog_ppDebug: injection fin
+12-11 19:22:24.739  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.744  1019  3553 D KLog_ActionLifecycle: [unnamed] STARTED
+12-11 19:22:24.744  1019  3553 D KLog_Shooting_TurretAlign: event=start mode=RUN_USING_ODOMETRY offsetDeg=0.0
+12-11 19:22:24.747  1019  3553 D KLog_Shooting_TurretAlign: event=aimTrace cell=A targetX=1456.9 targetY=2114.9 poseX=787.0 poseY=3417.5 headingDeg=0.00 pivotX=792.6 pivotY=3417.5 bearingDeg=-27.2 centerDeg=-62.98 distMm=1462 inPerDeg=1.00 offsetDeg=0.0 sotm=false turretDeg=-62.98 servoPos=0.6014 servoBackDeg=-62.98 clamped=false
+12-11 19:22:24.749  1019  3553 D KLog_Robot_Turret: targetDeg=-62.98 servoPos=0.6014
+12-11 19:22:24.750  1019  3553 D KLog_ppDebug: trip3GoToGarden injected point: 537.109234717612, 3410.110451530541, 0.0
+12-11 19:22:24.750  1019  3553 D KLog_ppDebug: goToFlower injected point: 315.07452931810303, 3158.2322674143306, 0.0
+12-11 19:22:24.750  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 307.9562544375814, 2161.989861477671, 0.6416989389690068
+12-11 19:22:24.751  1019  3553 D KLog_ppDebug: goToFlower injected point: 934.5420645227885, 454.6733309617726, 0.8988775132729288
+12-11 19:22:24.751  1019  3553 D KLog_ppDebug: ntPark injected point: 1098.5415532590112, 451.0310517560938, 2.005462920353436
+12-11 19:22:24.755  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.756  1019  3553 D KLog_ppDebug: trip3GoToGarden injected point: 412.16385207641804, 3406.4156772958113, 0.0
+12-11 19:22:24.756  1019  3553 D KLog_ppDebug: goToFlower injected point: 343.0517939771546, 3036.403401121496, 0.0
+12-11 19:22:24.757  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 375.62438165637207, 2056.889792216507, 0.9625484084535101
+12-11 19:22:24.757  1019  3553 D KLog_ppDebug: goToFlower injected point: 1040.4530967841827, 521.0649964426589, 0.5629181065119448
+12-11 19:22:24.757  1019  3553 D KLog_ppDebug: ntPark injected point: 1043.1773298885166, 563.1015776341408, 2.2227962171327063
+12-11 19:22:24.758  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.759  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.760  1019  3553 D KLog_ppDebug: trip3GoToGarden injected point: 362.18569901994044, 3404.9377676019194, 0.0
+12-11 19:22:24.760  1019  3553 D KLog_ppDebug: goToFlower injected point: 371.0290586362061, 2914.5745348286614, 0.0
+12-11 19:22:24.761  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 443.29250887516275, 1951.7897229553423, 1.2833978779380135
+12-11 19:22:24.761  1019  3553 D KLog_ppDebug: goToFlower injected point: 1082.8175096887403, 547.6216626350134, 0.4285343438075513
+12-11 19:22:24.761  1019  3553 D KLog_ppDebug: ntPark injected point: 987.8131065180223, 675.1721035121877, 2.440129513911976
+12-11 19:22:24.761  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.762  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.763  1019  3553 D KLog_ppDebug: trip3GoToGarden injected point: 312.20754596346285, 3403.4598579080275, 0.0
+12-11 19:22:24.764  1019  3553 D KLog_ppDebug: goToFlower injected point: 399.00632329525763, 2792.7456685358266, 0.0
+12-11 19:22:24.764  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 470.35975976267906, 1909.7496952508766, 1.4117376657318148
+12-11 19:22:24.764  1019  3553 D KLog_ppDebug: goToFlower injected point: 1125.1819225932982, 574.178328827368, 0.2941505811031577
+12-11 19:22:24.764  1019  3553 D KLog_ppDebug: ntPark injected point: 932.4488831475278, 787.2426293902347, 2.6574628106912455
+12-11 19:22:24.765  1019  3553 D KLog_adaptive pure pursuit velocity: set calcpoint to last point: -1
+12-11 19:22:24.766  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.767  1019  3553 D KLog_ppDebug: trip3GoToGarden injected point: 262.22939290698525, 3401.9819482141356, 0.0
+12-11 19:22:24.767  1019  3553 D KLog_ppDebug: goToFlower injected point: 426.9835879543092, 2670.916802242992, 0.0
+12-11 19:22:24.768  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 497.4270106501953, 1867.7096675464109, 1.5400774535256163
+12-11 19:22:24.768  1019  3553 D KLog_ppDebug: goToFlower injected point: 1167.5463354978558, 600.7349950197224, 0.1597668183987644
+12-11 19:22:24.769  1019  3553 D KLog_ppDebug: ntPark injected point: 877.0846597770335, 899.3131552682817, 2.8747961074705155
+12-11 19:22:24.769  1019  3553 D KLog_ppDebug: estimated path time 0.0 ms
+12-11 19:22:24.770  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.771  1019  3553 D KLog_ppDebug: trip3GoToGarden segment endpoint: 259.12, 3401.89, 0.0
+12-11 19:22:24.771  1019  3553 D KLog_ppDebug: goToFlower injected point: 438.1744938179298, 2622.185255725858, 0.0
+12-11 19:22:24.772  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 524.4942615377115, 1825.6696398419451, 1.6684172413194174
+12-11 19:22:24.772  1019  3553 D KLog_ppDebug: goToFlower segment endpoint: 1209.27, 626.8899999999999, 0.027415567780803774
+12-11 19:22:24.772  1019  3553 D KLog_ppDebug: ntPark injected point: 854.9389704288357, 944.1413656195004, 2.9617294261822233
+12-11 19:22:24.773  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.774  1019  3553 D KLog_ppDebug: injection fin
+12-11 19:22:24.775  1019  3553 D KLog_ppDebug: goToFlower injected point: 449.3653996815504, 2573.4537092087244, 0.0
+12-11 19:22:24.775  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 551.5615124252279, 1783.6296121374794, 1.7967570291132189
+12-11 19:22:24.776  1019  3553 D KLog_ppDebug: goToFlower injected point: 1209.27, 576.8899999999999, 0.7991059472878502
+12-11 19:22:24.776  1019  3553 D KLog_ppDebug: ntPark injected point: 832.7932810806378, 988.9695759707192, 3.048662744893931
+12-11 19:22:24.777  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.779  1019  3553 D KLog_ppDebug: goToFlower injected point: 460.55630554517097, 2524.7221626915903, 0.0
+12-11 19:22:24.780  1019  3553 D KLog_ppDebug: nt2GoToShoot segment endpoint: 559.12, 1771.89, 1.8325957145940461
+12-11 19:22:24.780  1019  3553 D KLog_ppDebug: goToFlower segment endpoint: 1209.27, 526.8899999999999, 1.5707963267948966
+12-11 19:22:24.780  1019  3553 D KLog_ppDebug: ntPark injected point: 810.6475917324401, 1033.797786321938, 3.1355960636056395
+12-11 19:22:24.781  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.782  1019  3553 D KLog_ppDebug: goToFlower injected point: 471.7472114087916, 2475.9906161744566, 0.0
+12-11 19:22:24.783  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 569.5253822232429, 1722.9847035507582, 1.8325957145940461
+12-11 19:22:24.783  1019  3553 D KLog_ppDebug: injection fin
+12-11 19:22:24.783  1019  3553 D KLog_ppDebug: ntPark segment endpoint: 809.12, 1036.89, 3.141592653589793
+12-11 19:22:24.784  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.785  1019  3553 D KLog_ppDebug: goToFlower segment endpoint: 472.62, 2472.19, 0.0
+12-11 19:22:24.785  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 579.9307644464859, 1674.0794071015166, 1.8325957145940461
+12-11 19:22:24.787  1019  3553 D KLog_ppDebug: ntPark injected point: 763.8688149125084, 1058.1580569911212, 3.141592653589793
+12-11 19:22:24.788  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.789  1019  3553 D KLog_ppDebug: goToFlower injected point: 472.62, 2422.19, 0.0
+12-11 19:22:24.791  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 605.9442200045931, 1551.816165978412, 1.8325957145940461
+12-11 19:22:24.792  1019  3553 D KLog_ppDebug: ntPark injected point: 718.6176298250167, 1079.4261139822422, 3.141592653589793
+12-11 19:22:24.793  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.794  1019  3553 D KLog_ppDebug: goToFlower segment endpoint: 472.62, 2372.19, 0.0
+12-11 19:22:24.794  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 631.9576755627005, 1429.5529248553075, 1.8325957145940461
+12-11 19:22:24.795  1019  3553 D KLog_ppDebug: ntPark injected point: 605.4896671062877, 1132.596256460045, 3.141592653589793
+12-11 19:22:24.796  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.798  1019  3553 D KLog_PPTest: smoother pass 1: change=51.80 mm total, 8.633 mm/point (stop below 6.00)
+12-11 19:22:24.798  1019  3553 D KLog_ppDebug: injection fin
+12-11 19:22:24.799  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 657.9711311208079, 1307.2896837322032, 1.8325957145940461
+12-11 19:22:24.800  1019  3553 D KLog_ppDebug: ntPark injected point: 492.3617043875586, 1185.7663989378475, 3.141592653589793
+12-11 19:22:24.801  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.804  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 683.9845866789152, 1185.026442609099, 1.8325957145940461
+12-11 19:22:24.805  1019  3553 D KLog_ppDebug: ntPark injected point: 447.1105193000669, 1207.0344559289688, 3.141592653589793
+12-11 19:22:24.806  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.808  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 709.9980422370224, 1062.7632014859944, 1.8325957145940461
+12-11 19:22:24.808  1019  3553 D KLog_ppDebug: ntPark injected point: 401.8593342125753, 1228.3025129200896, 3.141592653589793
+12-11 19:22:24.809  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.811  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 736.0114977951298, 940.49996036289, 1.8325957145940461
+12-11 19:22:24.811  1019  3553 D KLog_ppDebug: ntPark injected point: 356.6081491250836, 1249.570569911211, 3.141592653589793
+12-11 19:22:24.813  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.814  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 762.0249533532372, 818.2367192397854, 1.8325957145940461
+12-11 19:22:24.815  1019  3553 D KLog_PPTest: smoother pass 1: change=42.25 mm total, 5.281 mm/point (stop below 8.00)
+12-11 19:22:24.816  1019  3553 D KLog_ppDebug: ntPark injected point: 311.35696403759204, 1270.838626902332, 3.141592653589793
+12-11 19:22:24.817  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.818  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 788.0384089113445, 695.973478116681, 1.8325957145940461
+12-11 19:22:24.819  1019  3553 D KLog_ppDebug: ntPark segment endpoint: 309.12, 1271.89, 3.141592653589793
+12-11 19:22:24.820  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.821  1019  3553 D KLog_PPTest: smoother pass 2: change=20.77 mm total, 3.462 mm/point (stop below 6.00)
+12-11 19:22:24.822  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 798.4437911345874, 647.0681816674394, 1.8325957145940461
+12-11 19:22:24.822  1019  3553 D KLog_ppDebug: injection fin
+12-11 19:22:24.823  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.825  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 808.8491733578303, 598.1628852181975, 1.8325957145940461
+12-11 19:22:24.827  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.828  1019  3553 D KLog_ppDebug: nt2GoToShoot segment endpoint: 809.12, 596.89, 1.8325957145940461
+12-11 19:22:24.830  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.831  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 794.133180667965, 549.1888968019717, 1.7871843705409993
+12-11 19:22:24.833  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.834  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 779.1463613359299, 501.4877936039435, 1.7417730264879527
+12-11 19:22:24.835  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.837  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 764.1595420038949, 453.78669040591524, 1.696361682434906
+12-11 19:22:24.838  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.839  1019  3553 D KLog_PPTest: smoother pass 3: change=5.78 mm total, 0.963 mm/point (stop below 6.00)
+12-11 19:22:24.840  1019  3553 D KLog_PPTest: smoother pass 1: change=57.58 mm total, 4.798 mm/point (stop below 12.00)
+12-11 19:22:24.840  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 749.1727226718598, 406.085587207887, 1.6509503383818593
+12-11 19:22:24.841  1019  3553 D KLog_PPTest: smoother pass 2: change=12.60 mm total, 1.575 mm/point (stop below 8.00)
+12-11 19:22:24.842  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.843  1019  3553 D KLog_PPTest: smoother loops19.0
+12-11 19:22:24.844  1019  3553 D KLog_ppDebug: nt2GoToShoot injected point: 734.1859033398248, 358.38448400985874, 1.6055389943288125
+12-11 19:22:24.845  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.846  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.847  1019  3553 D KLog_ppDebug: nt2GoToShoot segment endpoint: 722.72, 321.89, 1.5707963267948966
+12-11 19:22:24.848  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.850  1019  3553 D KLog_ppDebug: set distance of point 1 to: 123.82812499999996
+12-11 19:22:24.850  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.850  1019  3553 D KLog_ppDebug: injection fin
+12-11 19:22:24.851  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.852  1019  3553 D KLog_ppDebug: set distance of point 2 to: 246.7773437499999
+12-11 19:22:24.852  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.855  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.856  1019  3553 D KLog_ppDebug: set distance of point 3 to: 358.6669921875
+12-11 19:22:24.856  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.858  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.859  1019  3553 D KLog_ppDebug: set distance of point 4 to: 419.07033252765007
+12-11 19:22:24.859  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.861  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.865  1019  3553 D KLog_ppDebug: set distance of point 5 to: 463.74744539461517
+12-11 19:22:24.865  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.867  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.868  1019  3553 D KLog_ppDebug: set distance of point 6 to: 501.7432790040464
+12-11 19:22:24.868  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.869  1019  3553 D KLog_PPTest: smoother pass 3: change=4.12 mm total, 0.515 mm/point (stop below 8.00)
+12-11 19:22:24.871  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.872  1019  3553 D KLog_ppDebug: set distance of point 7 to: 528.1107521155009
+12-11 19:22:24.872  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.872  1019  3553 D KLog_PPTest: smoother loops25.0
+12-11 19:22:24.874  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.874  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.875  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.876  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.878  1019  3553 D KLog_adaptive pure pursuit velocity: set calcpoint to last point: 6
+12-11 19:22:24.878  1019  3553 D KLog_ppDebug: velocity of 6 set to v_f
+12-11 19:22:24.879  1019  3553 D KLog_ppDebug: set velocity of point 6 to 344.46136068004057
+12-11 19:22:24.879  1019  3553 D KLog_ppDebug: set acceleration of point 6 using vPrev: 0.0, sPrev: 463.74744539461517, vCurr: 344.46136068004057, sCurr: 501.7432790040464
+12-11 19:22:24.879  1019  3553 D KLog_ppDebug: set acceleration of point 6 to: 1561.4031556882728
+12-11 19:22:24.880  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 6
+12-11 19:22:24.880  1019  3553 D KLog_ppDebug: set distance of point 1 to: 123.82812499999999
+12-11 19:22:24.880  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.882  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.883  1019  3553 D KLog_ppDebug: velocity of 5 set to v_f
+12-11 19:22:24.883  1019  3553 D KLog_ppDebug: set velocity of point 5 to 538.1773687586516
+12-11 19:22:24.883  1019  3553 D KLog_ppDebug: set acceleration of point 5 using vPrev: 0.0, sPrev: 419.07033252765007, vCurr: 538.1773687586516, sCurr: 463.74744539461517
+12-11 19:22:24.883  1019  3553 D KLog_ppDebug: set acceleration of point 5 to: 3241.423423067092
+12-11 19:22:24.883  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 5
+12-11 19:22:24.884  1019  3553 D KLog_PPTest: smoother pass 2: change=25.74 mm total, 2.145 mm/point (stop below 12.00)
+12-11 19:22:24.884  1019  3553 D KLog_ppDebug: set distance of point 2 to: 246.77734374999994
+12-11 19:22:24.884  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.885  1019  3553 D KLog_PPTest: smoother pass 1: change=182.99 mm total, 10.166 mm/point (stop below 18.00)
+12-11 19:22:24.886  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.889  1019  3553 D KLog_ppDebug: velocity of 4 set to v_f
+12-11 19:22:24.889  1019  3553 D KLog_ppDebug: set velocity of point 4 to 700.4868936285166
+12-11 19:22:24.889  1019  3553 D KLog_ppDebug: set acceleration of point 4 using vPrev: 0.0, sPrev: 358.6669921875, vCurr: 700.4868936285166, sCurr: 419.07033252765007
+12-11 19:22:24.889  1019  3553 D KLog_ppDebug: set acceleration of point 4 to: 4061.7115326912863
+12-11 19:22:24.889  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 4
+12-11 19:22:24.890  1019  3553 D KLog_ppDebug: set distance of point 3 to: 358.6669921875
+12-11 19:22:24.890  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.891  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.892  1019  3553 D KLog_ppDebug: velocity of 3 set to v_f
+12-11 19:22:24.892  1019  3553 D KLog_ppDebug: set velocity of point 3 to 873.2106960384784
+12-11 19:22:24.892  1019  3553 D KLog_ppDebug: set acceleration of point 3 using vPrev: 0.0, sPrev: 246.7773437499999, vCurr: 873.2106960384784, sCurr: 358.6669921875
+12-11 19:22:24.892  1019  3553 D KLog_ppDebug: set acceleration of point 3 to: 3407.3613168153056
+12-11 19:22:24.893  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 3
+12-11 19:22:24.893  1019  3553 D KLog_ppDebug: set distance of point 4 to: 421.37698320925574
+12-11 19:22:24.893  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.894  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.895  1019  3553 D KLog_ppDebug: velocity of 2 set to v_f
+12-11 19:22:24.895  1019  3553 D KLog_ppDebug: set velocity of point 2 to 1125.1668043649147
+12-11 19:22:24.896  1019  3553 D KLog_ppDebug: set acceleration of point 2 using vPrev: 0.0, sPrev: 123.82812499999996, vCurr: 1125.1668043649147, sCurr: 246.7773437499999
+12-11 19:22:24.896  1019  3553 D KLog_ppDebug: set acceleration of point 2 to: 4500.0
+12-11 19:22:24.896  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 2
+12-11 19:22:24.898  1019  3553 D KLog_ppDebug: set distance of point 5 to: 473.2047131891984
+12-11 19:22:24.898  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.899  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.900  1019  3553 D KLog_ppDebug: velocity of 1 set to v_f
+12-11 19:22:24.900  1019  3553 D KLog_ppDebug: set velocity of point 1 to 1348.8038486080004
+12-11 19:22:24.901  1019  3553 D KLog_ppDebug: set acceleration of point 1 using vPrev: 0.0, sPrev: 0.0, vCurr: 1348.8038486080004, sCurr: 123.82812499999996
+12-11 19:22:24.901  1019  3553 D KLog_ppDebug: set acceleration of point 1 to: 4500.0
+12-11 19:22:24.901  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 1
+12-11 19:22:24.901  1019  3553 D KLog_ppDebug: set distance of point 6 to: 523.9793915747248
+12-11 19:22:24.902  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.903  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.904  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 0
+12-11 19:22:24.905  1019  3553 D KLog_ppDebug: set distance of point 7 to: 574.2437657476133
+12-11 19:22:24.905  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.906  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.907  1019  3553 D KLog_ppDebug: set distance of point 8 to: 624.2437657476133
+12-11 19:22:24.907  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.908  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.910  1019  3553 D KLog_ppDebug: set distance of point 9 to: 674.2437657476133
+12-11 19:22:24.910  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.911  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.912  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.913  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.914  1019  3553 D KLog_adaptive pure pursuit velocity: set calcpoint to last point: 8
+12-11 19:22:24.915  1019  3553 D KLog_ppDebug: velocity of 8 set to v_f
+12-11 19:22:24.915  1019  3553 D KLog_ppDebug: set velocity of point 8 to 474.3416490252569
+12-11 19:22:24.915  1019  3553 D KLog_ppDebug: set acceleration of point 8 using vPrev: 0.0, sPrev: 574.2437657476133, vCurr: 474.3416490252569, sCurr: 624.2437657476133
+12-11 19:22:24.915  1019  3553 D KLog_ppDebug: set acceleration of point 8 to: 2250.0
+12-11 19:22:24.915  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 8
+12-11 19:22:24.917  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.918  1019  3553 D KLog_ppDebug: velocity of 7 set to calculated vel
+12-11 19:22:24.919  1019  3553 D KLog_ppDebug: set velocity of point 7 to 71.62095182202955
+12-11 19:22:24.919  1019  3553 D KLog_ppDebug: set acceleration of point 7 using vPrev: 0.0, sPrev: 523.9793915747248, vCurr: 71.62095182202955, sCurr: 574.2437657476133
+12-11 19:22:24.919  1019  3553 D KLog_ppDebug: set acceleration of point 7 to: 51.025809276466084
+12-11 19:22:24.919  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 7
+12-11 19:22:24.920  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.921  1019  3553 D KLog_ppDebug: velocity of 6 set to v_f
+12-11 19:22:24.922  1019  3553 D KLog_ppDebug: set velocity of point 6 to 480.9565931743653
+12-11 19:22:24.922  1019  3553 D KLog_ppDebug: set acceleration of point 6 using vPrev: 0.0, sPrev: 473.2047131891984, vCurr: 480.9565931743653, sCurr: 523.9793915747248
+12-11 19:22:24.922  1019  3553 D KLog_ppDebug: set acceleration of point 6 to: 2277.8996526724513
+12-11 19:22:24.922  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 6
+12-11 19:22:24.923  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.924  1019  3553 D KLog_PPTest: smoother pass 3: change=6.98 mm total, 0.582 mm/point (stop below 12.00)
+12-11 19:22:24.925  1019  3553 D KLog_ppDebug: velocity of 5 set to v_f
+12-11 19:22:24.925  1019  3553 D KLog_ppDebug: set velocity of point 5 to 678.0894463511142
+12-11 19:22:24.925  1019  3553 D KLog_ppDebug: set acceleration of point 5 using vPrev: 0.0, sPrev: 421.37698320925574, vCurr: 678.0894463511142, sCurr: 473.2047131891984
+12-11 19:22:24.925  1019  3553 D KLog_ppDebug: set acceleration of point 5 to: 4435.900409208597
+12-11 19:22:24.926  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 5
+12-11 19:22:24.927  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.928  1019  3553 D KLog_ppDebug: estimated path time 847.422764487576 ms
+12-11 19:22:24.928  1019  3553 D KLog_PPTest: smoother loops37.0
+12-11 19:22:24.928  1019  3553 D KLog_ppDebug: velocity of 4 set to v_f
+12-11 19:22:24.928  1019  3553 D KLog_ppDebug: set velocity of point 4 to 832.484283432728
+12-11 19:22:24.928  1019  3553 D KLog_ppDebug: set acceleration of point 4 using vPrev: 0.0, sPrev: 358.6669921875, vCurr: 832.484283432728, sCurr: 421.37698320925574
+12-11 19:22:24.929  1019  3553 D KLog_ppDebug: set acceleration of point 4 to: 4500.0
+12-11 19:22:24.929  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 4
+12-11 19:22:24.930  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.931  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.931  1019  3553 D KLog_ppDebug: velocity of 3 set to v_f
+12-11 19:22:24.931  1019  3553 D KLog_ppDebug: set velocity of point 3 to 987.5348306568247
+12-11 19:22:24.932  1019  3553 D KLog_ppDebug: set acceleration of point 3 using vPrev: 0.0, sPrev: 246.77734374999994, vCurr: 987.5348306568247, sCurr: 358.6669921875
+12-11 19:22:24.932  1019  3553 D KLog_ppDebug: set acceleration of point 3 to: 4357.977057659406
+12-11 19:22:24.932  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 3
+12-11 19:22:24.933  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.934  1019  3553 D KLog_ppDebug: set distance of point 1 to: 125.00000000000017
+12-11 19:22:24.934  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.934  1019  3553 D KLog_ppDebug: velocity of 2 set to v_f
+12-11 19:22:24.935  1019  3553 D KLog_ppDebug: set velocity of point 2 to 1216.0297939315276
+12-11 19:22:24.936  1019  3553 D KLog_ppDebug: set acceleration of point 2 using vPrev: 0.0, sPrev: 123.82812499999999, vCurr: 1216.0297939315276, sCurr: 246.77734374999994
+12-11 19:22:24.936  1019  3553 D KLog_ppDebug: set acceleration of point 2 to: 4500.0
+12-11 19:22:24.936  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 2
+12-11 19:22:24.937  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.938  1019  3553 D KLog_ppDebug: set distance of point 2 to: 249.9999999999999
+12-11 19:22:24.938  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.939  1019  3553 D KLog_ppDebug: velocity of 1 set to v_f
+12-11 19:22:24.939  1019  3553 D KLog_ppDebug: set velocity of point 1 to 1425.4823548904958
+12-11 19:22:24.939  1019  3553 D KLog_ppDebug: set acceleration of point 1 using vPrev: 0.0, sPrev: 0.0, vCurr: 1425.4823548904958, sCurr: 123.82812499999999
+12-11 19:22:24.939  1019  3553 D KLog_ppDebug: set acceleration of point 1 to: 4500.0
+12-11 19:22:24.939  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 1
+12-11 19:22:24.940  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.941  1019  3553 D KLog_ppDebug: set distance of point 3 to: 375.00000000000006
+12-11 19:22:24.941  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.942  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 0
+12-11 19:22:24.943  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.944  1019  3553 D KLog_ppDebug: set distance of point 4 to: 498.82812499999983
+12-11 19:22:24.944  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.944  1019  3553 D KLog_PPTest: smoother pass 1: change=190.22 mm total, 7.045 mm/point (stop below 27.00)
+12-11 19:22:24.945  1019  3553 D KLog_PPTest: smoother pass 2: change=77.71 mm total, 4.317 mm/point (stop below 18.00)
+12-11 19:22:24.946  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.947  1019  3553 D KLog_ppDebug: set distance of point 5 to: 621.7773437499998
+12-11 19:22:24.947  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.948  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.949  1019  3553 D KLog_ppDebug: set distance of point 6 to: 733.7402343749995
+12-11 19:22:24.949  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.950  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.951  1019  3553 D KLog_ppDebug: set distance of point 7 to: 796.5759277343748
+12-11 19:22:24.951  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.952  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.953  1019  3553 D KLog_ppDebug: set distance of point 8 to: 846.9360050308932
+12-11 19:22:24.953  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.954  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.955  1019  3553 D KLog_ppDebug: set distance of point 9 to: 890.1970200407259
+12-11 19:22:24.955  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.956  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.957  1019  3553 D KLog_ppDebug: set distance of point 10 to: 927.6386256071894
+12-11 19:22:24.957  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.958  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.959  1019  3553 D KLog_ppDebug: set distance of point 11 to: 953.8995439772469
+12-11 19:22:24.959  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.960  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.961  1019  3553 D KLog_ppDebug: set distance of point 12 to: 1003.8995439772469
+12-11 19:22:24.961  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.962  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.963  1019  3553 D KLog_ppDebug: set distance of point 13 to: 1053.899543977247
+12-11 19:22:24.963  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.963  1019  3553 D KLog_ppDebug: estimated path time 1245.4461295439505 ms
+12-11 19:22:24.964  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.965  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:24.966  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.966  1019  3553 D KLog_adaptive pure pursuit velocity: set calcpoint to last point: 12
+12-11 19:22:24.967  1019  3553 D KLog_ppDebug: velocity of 12 set to v_f
+12-11 19:22:24.967  1019  3553 D KLog_ppDebug: set velocity of point 12 to 474.3416490252574
+12-11 19:22:24.967  1019  3553 D KLog_ppDebug: set acceleration of point 12 using vPrev: 0.0, sPrev: 953.8995439772469, vCurr: 474.3416490252574, sCurr: 1003.8995439772469
+12-11 19:22:24.967  1019  3553 D KLog_ppDebug: set acceleration of point 12 to: 2250.000000000005
+12-11 19:22:24.967  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 12
+12-11 19:22:24.968  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.969  1019  3553 D KLog_ppDebug: velocity of 11 set to calculated vel
+12-11 19:22:24.969  1019  3553 D KLog_ppDebug: set velocity of point 11 to 423.46248236515544
+12-11 19:22:24.969  1019  3553 D KLog_ppDebug: set acceleration of point 11 using vPrev: 0.0, sPrev: 927.6386256071894, vCurr: 423.46248236515544, sCurr: 953.8995439772469
+12-11 19:22:24.970  1019  3553 D KLog_ppDebug: set acceleration of point 11 to: 3414.207977115514
+12-11 19:22:24.970  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 11
+12-11 19:22:24.971  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.972  1019  3553 D KLog_ppDebug: velocity of 10 set to v_f
+12-11 19:22:24.972  1019  3553 D KLog_ppDebug: set velocity of point 10 to 545.4306616208137
+12-11 19:22:24.972  1019  3553 D KLog_ppDebug: set acceleration of point 10 using vPrev: 0.0, sPrev: 890.1970200407259, vCurr: 545.4306616208137, sCurr: 927.6386256071894
+12-11 19:22:24.972  1019  3553 D KLog_ppDebug: set acceleration of point 10 to: 3972.7811098809384
+12-11 19:22:24.972  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 10
+12-11 19:22:24.973  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.976  1019  3553 D KLog_ppDebug: velocity of 9 set to v_f
+12-11 19:22:24.976  1019  3553 D KLog_ppDebug: set velocity of point 9 to 682.6286191518815
+12-11 19:22:24.976  1019  3553 D KLog_ppDebug: set acceleration of point 9 using vPrev: 0.0, sPrev: 846.9360050308932, vCurr: 682.6286191518815, sCurr: 890.1970200407259
+12-11 19:22:24.977  1019  3553 D KLog_ppDebug: set acceleration of point 9 to: 4500.0
+12-11 19:22:24.977  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 9
+12-11 19:22:24.978  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.979  1019  3553 D KLog_ppDebug: velocity of 8 set to v_f
+12-11 19:22:24.979  1019  3553 D KLog_ppDebug: set velocity of point 8 to 812.807725867226
+12-11 19:22:24.979  1019  3553 D KLog_ppDebug: set acceleration of point 8 using vPrev: 0.0, sPrev: 796.5759277343748, vCurr: 812.807725867226, sCurr: 846.9360050308932
+12-11 19:22:24.979  1019  3553 D KLog_ppDebug: set acceleration of point 8 to: 4500.0
+12-11 19:22:24.979  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 8
+12-11 19:22:24.980  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.981  1019  3553 D KLog_ppDebug: velocity of 7 set to v_f
+12-11 19:22:24.981  1019  3553 D KLog_ppDebug: set velocity of point 7 to 941.9536862626444
+12-11 19:22:24.981  1019  3553 D KLog_ppDebug: set acceleration of point 7 using vPrev: 0.0, sPrev: 733.7402343749995, vCurr: 941.9536862626444, sCurr: 796.5759277343748
+12-11 19:22:24.981  1019  3553 D KLog_ppDebug: set acceleration of point 7 to: 4500.0
+12-11 19:22:24.982  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 7
+12-11 19:22:24.983  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.984  1019  3553 D KLog_ppDebug: velocity of 6 set to v_f
+12-11 19:22:24.984  1019  3553 D KLog_ppDebug: set velocity of point 6 to 1081.682655486799
+12-11 19:22:24.984  1019  3553 D KLog_ppDebug: set acceleration of point 6 using vPrev: 0.0, sPrev: 621.7773437499998, vCurr: 1081.682655486799, sCurr: 733.7402343749995
+12-11 19:22:24.984  1019  3553 D KLog_ppDebug: set acceleration of point 6 to: 4500.0
+12-11 19:22:24.984  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 6
+12-11 19:22:24.985  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.986  1019  3553 D KLog_ppDebug: velocity of 5 set to v_f
+12-11 19:22:24.986  1019  3553 D KLog_ppDebug: set velocity of point 5 to 1293.781424736602
+12-11 19:22:24.986  1019  3553 D KLog_ppDebug: set acceleration of point 5 using vPrev: 0.0, sPrev: 498.82812499999983, vCurr: 1293.781424736602, sCurr: 621.7773437499998
+12-11 19:22:24.986  1019  3553 D KLog_ppDebug: set acceleration of point 5 to: 4500.0
+12-11 19:22:24.987  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 5
+12-11 19:22:24.987  1019  3553 D KLog_PPTest: smoother pass 3: change=18.01 mm total, 1.001 mm/point (stop below 18.00)
+12-11 19:22:24.988  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.989  1019  3553 D KLog_ppDebug: velocity of 4 set to v_f
+12-11 19:22:24.989  1019  3553 D KLog_ppDebug: set velocity of point 4 to 1492.3611692108823
+12-11 19:22:24.989  1019  3553 D KLog_ppDebug: set acceleration of point 4 using vPrev: 0.0, sPrev: 375.00000000000006, vCurr: 1492.3611692108823, sCurr: 498.82812499999983
+12-11 19:22:24.989  1019  3553 D KLog_ppDebug: set acceleration of point 4 to: 4500.0
+12-11 19:22:24.989  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 4
+12-11 19:22:24.990  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.991  1019  3553 D KLog_ppDebug: velocity of 3 set to v_f
+12-11 19:22:24.991  1019  3553 D KLog_ppDebug: set velocity of point 3 to 1668.6426884951945
+12-11 19:22:24.992  1019  3553 D KLog_ppDebug: set acceleration of point 3 using vPrev: 0.0, sPrev: 249.9999999999999, vCurr: 1668.6426884951945, sCurr: 375.00000000000006
+12-11 19:22:24.992  1019  3553 D KLog_ppDebug: set acceleration of point 3 to: 4500.0
+12-11 19:22:24.992  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 3
+12-11 19:22:24.993  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.994  1019  3553 D KLog_ppDebug: velocity of 2 set to v_f
+12-11 19:22:24.994  1019  3553 D KLog_ppDebug: set velocity of point 2 to 1829.4448397993506
+12-11 19:22:24.994  1019  3553 D KLog_ppDebug: set acceleration of point 2 using vPrev: 0.0, sPrev: 125.00000000000017, vCurr: 1829.4448397993506, sCurr: 249.9999999999999
+12-11 19:22:24.994  1019  3553 D KLog_ppDebug: set acceleration of point 2 to: 4500.0
+12-11 19:22:24.994  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 2
+12-11 19:22:24.995  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:24.998  1019  3553 D KLog_ppDebug: velocity of 1 set to v_f
+12-11 19:22:24.998  1019  3553 D KLog_ppDebug: set velocity of point 1 to 1977.2122854839006
+12-11 19:22:24.998  1019  3553 D KLog_ppDebug: set acceleration of point 1 using vPrev: 0.0, sPrev: 0.0, vCurr: 1977.2122854839006, sCurr: 125.00000000000017
+12-11 19:22:24.998  1019  3553 D KLog_ppDebug: set acceleration of point 1 to: 4500.0
+12-11 19:22:24.998  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 1
+12-11 19:22:25.000  1019  3573 D Uvc     : [jni_device.cpp:50] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeSetUsbDeviceInfo()...
+12-11 19:22:25.000  1019  3573 D Uvc     : [jni_device.cpp:50] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeSetUsbDeviceInfo()
+12-11 19:22:25.001  1019  3573 D Uvc     : [jni_device.cpp:233] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeOpenDeviceHandle()...
+12-11 19:22:25.001  1019  3573 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeOpenDeviceHandle: enter...
+12-11 19:22:25.001  1019  3573 D Uvc     : [device.cpp:279] uvc_open()...
+12-11 19:22:25.001  1019  3573 D Uvc     : [libuvc_internal.h:357] uvc_device::open()...
+12-11 19:22:25.001  1019  3573 D libusb  : [1797045707.904077] [00000df5] libusb: debug [op_open] op_open: szUsbPath=/dev/bus/usb/003/004
+12-11 19:22:25.001  1019  3573 D Uvc     : [libuvc_internal.h:357] ...uvc_device::open() rc=0
+12-11 19:22:25.001  1019  3573 D Uvc     : [device.cpp:291] libusb_reset_device() not called
+12-11 19:22:25.001  1019  3573 D Uvc     : [device.cpp:311] libusb_open() = 0
+12-11 19:22:25.001  1019  3573 D Uvc     : [libuvc_internal.h:733] uvc_device_handle::uvc_device_handle()...
+12-11 19:22:25.001  1019  3573 D Uvc     : [libuvc_internal.h:733] ...uvc_device_handle::uvc_device_handle()
+12-11 19:22:25.001  1019  3573 D Uvc     : [device.cpp:386] uvc_get_device_info()...
+12-11 19:22:25.001  1019  3573 D libusb  : [1797045707.904317] [00000df5] libusb: debug [op_get_config_descriptor] op_get_config_descriptor: config_index=0
+12-11 19:22:25.001  1019  3573 D libusb  : [1797045707.904358] [00000df5] libusb: debug [op_get_config_descriptor] op_get_config_descriptor: config_index=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:986] uvc_scan_control()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1041] uvc_parse_vc_header()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1284] uvc_scan_streaming()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1340] uvc_parse_vs_input_header()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1340] ...uvc_parse_vs_input_header() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1449] uvc_parse_vs_format_mjpeg()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1449] ...uvc_parse_vs_format_mjpeg() rc=0
+12-11 19:22:25.002  1019  3573 V Uvc     : [device.cpp:1630] unsupported descriptor subtype: 3 UVC_VS_STILL_IMAGE_FRAME
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1389] uvc_parse_vs_format_uncompressed()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1389] ...uvc_parse_vs_format_uncompressed() rc=0
+12-11 19:22:25.002  1019  3573 V Uvc     : [device.cpp:1630] unsupported descriptor subtype: 13 UVC_VS_COLORFORMAT
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1284] ...uvc_scan_streaming() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1041] ...uvc_parse_vc_header() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1083] uvc_parse_vc_input_terminal()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1083] ...uvc_parse_vc_input_terminal() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1156] uvc_parse_vc_processing_unit()...
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:1156] ...uvc_parse_vc_processing_unit() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:986] ...uvc_scan_control() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:386] ...uvc_get_device_info() rc=0
+12-11 19:22:25.002  1019  3573 D Uvc     : [device.cpp:326] claiming control interface 0
+12-11 19:22:25.002  1019  3573 D Uvc     : [libuvc_internal.h:771] uvc_device_handle::claimInterface(idx=0)...
+12-11 19:22:25.002  1019  3573 D UvcDevice: claimInterface(0)
+12-11 19:22:25.003  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.004  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 0
+12-11 19:22:25.009  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.011  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.012  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.014  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.015  1019  3553 D KLog_PPTest: smoother pass 2: change=72.38 mm total, 2.681 mm/point (stop below 27.00)
+12-11 19:22:25.016  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.017  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.019  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.020  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.022  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.024  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.025  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.027  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.028  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.029  1019  3553 D KLog_PPTest: smoother pass 4: change=7.94 mm total, 0.441 mm/point (stop below 18.00)
+12-11 19:22:25.030  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.031  1019  3553 D KLog_ppDebug: estimated path time 1287.8462734494674 ms
+12-11 19:22:25.031  1019  3553 D KLog_PPTest: smoother loops73.0
+12-11 19:22:25.032  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.033  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.034  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.034  1019  3553 D KLog_ppDebug: set distance of point 1 to: 125.00000000000003
+12-11 19:22:25.034  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.036  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.037  1019  3553 D KLog_ppDebug: set distance of point 2 to: 250.00000000000006
+12-11 19:22:25.037  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.037  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.038  1019  3553 D KLog_ppDebug: set distance of point 3 to: 374.70703125000006
+12-11 19:22:25.038  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.039  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.040  1019  3553 D KLog_ppDebug: set distance of point 4 to: 499.41406249999994
+12-11 19:22:25.040  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.041  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.042  1019  3553 D KLog_ppDebug: set distance of point 5 to: 621.575927734375
+12-11 19:22:25.042  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.043  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.044  1019  3553 D KLog_ppDebug: set distance of point 6 to: 732.9990446114795
+12-11 19:22:25.044  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.044  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.045  1019  3553 D KLog_ppDebug: set distance of point 7 to: 794.432144907441
+12-11 19:22:25.045  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.046  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.047  1019  3553 D KLog_ppDebug: set distance of point 8 to: 839.0241865706619
+12-11 19:22:25.047  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.048  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.049  1019  3553 D KLog_ppDebug: set distance of point 9 to: 876.9892584456131
+12-11 19:22:25.049  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.050  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.051  1019  3553 D KLog_ppDebug: set distance of point 10 to: 903.4489595433713
+12-11 19:22:25.051  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.051  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.052  1019  3553 D KLog_ppDebug: set distance of point 11 to: 967.5442720433712
+12-11 19:22:25.052  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.053  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.054  1019  3553 D KLog_ppDebug: set distance of point 12 to: 1039.5740571996212
+12-11 19:22:25.054  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.055  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.056  1019  3553 D KLog_ppDebug: set distance of point 13 to: 1132.7325838109493
+12-11 19:22:25.056  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.057  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.057  1019  3553 D KLog_ppDebug: set distance of point 14 to: 1238.6711259862423
+12-11 19:22:25.058  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.058  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.059  1019  3553 D KLog_ppDebug: set distance of point 15 to: 1299.761601556711
+12-11 19:22:25.059  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.060  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.061  1019  3553 D KLog_PPTest: smoother pass 3: change=15.22 mm total, 0.564 mm/point (stop below 27.00)
+12-11 19:22:25.062  1019  3553 D KLog_ppDebug: set distance of point 16 to: 1350.7771006551854
+12-11 19:22:25.062  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.063  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.063  1019  3553 D KLog_PPTest: smoother loops82.0
+12-11 19:22:25.064  1019  3553 D KLog_ppDebug: set distance of point 17 to: 1393.6133121934283
+12-11 19:22:25.064  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.064  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.065  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.065  1019  3553 D KLog_ppDebug: set distance of point 18 to: 1430.5033880966685
+12-11 19:22:25.065  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.067  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.069  1019  3573 D UvcDevice: claimInterface(0) succeeded
+12-11 19:22:25.069  1019  3553 D KLog_ppDebug: set distance of point 1 to: 125.0000000000002
+12-11 19:22:25.069  1019  3573 D Uvc     : [libuvc_internal.h:784] claimInterface(0) succeeded
+12-11 19:22:25.069  1019  3573 D Uvc     : [libuvc_internal.h:771] ...uvc_device_handle::claimInterface() rc=0
+12-11 19:22:25.069  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.070  1019  3573 D Uvc     : [device.cpp:279] ...uvc_open() rc=0
+12-11 19:22:25.070  1019  3573 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeOpenDeviceHandle: ...exit
+12-11 19:22:25.070  1019  3573 D Uvc     : [jni_device.cpp:233] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeOpenDeviceHandle()
+12-11 19:22:25.070  1019  3553 D KLog_ppDebug: set distance of point 19 to: 1455.920678276557
+12-11 19:22:25.070  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.070  1019  3573 V UvcDeviceHandle: construct(pointer=0x71837e01c0)
+12-11 19:22:25.070  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.071  1019  3573 V CameraImpl: construct(0x0b5c3f67)
+12-11 19:22:25.071  1019  3553 D KLog_ppDebug: set distance of point 2 to: 248.82812500000017
+12-11 19:22:25.072  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.072  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.072  1019  3573 D UsbResiliantWebcam.InterveningStateCallback: onOpened() camera=CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))...
+12-11 19:22:25.072  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.073  1019  3573 D UsbResiliantWebcam: changeDelegatedCamera(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))...
+12-11 19:22:25.073  1019  3553 D KLog_ppDebug: set distance of point 3 to: 371.77734375
+12-11 19:22:25.073  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.073  1019  3553 D KLog_adaptive pure pursuit velocity: set calcpoint to last point: 18
+12-11 19:22:25.074  1019  3573 D UvcApiFocusControl: isModeSupported(Auto)...
+12-11 19:22:25.074  1019  3553 D KLog_ppDebug: velocity of 18 set to v_f
+12-11 19:22:25.074  1019  3553 D KLog_ppDebug: set velocity of point 18 to 338.19787966440396
+12-11 19:22:25.074  1019  3553 D KLog_ppDebug: set acceleration of point 18 using vPrev: 0.0, sPrev: 1393.6133121934283, vCurr: 338.19787966440396, sCurr: 1430.5033880966685
+12-11 19:22:25.074  1019  3553 D KLog_ppDebug: set acceleration of point 18 to: 1550.251700613235
+12-11 19:22:25.074  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 18
+12-11 19:22:25.075  1019  3573 D UvcApiFocusControl: ...isModeSupported(Auto): false
+12-11 19:22:25.075  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.075  1019  3573 D UvcApiFocusControl: isModeSupported(ContinuousAuto)...
+12-11 19:22:25.075  1019  3573 D UvcApiFocusControl: ...isModeSupported(ContinuousAuto): false
+12-11 19:22:25.075  1019  3573 D UvcApiFocusControl: isModeSupported(Macro)...
+12-11 19:22:25.075  1019  3573 D UvcApiFocusControl: ...isModeSupported(Macro): false
+12-11 19:22:25.076  1019  3553 D KLog_ppDebug: set distance of point 4 to: 483.740234375
+12-11 19:22:25.076  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.076  1019  3573 D UvcApiFocusControl: isModeSupported(Infinity)...
+12-11 19:22:25.076  1019  3573 D UvcApiFocusControl: ...isModeSupported(Infinity): false
+12-11 19:22:25.076  1019  3553 D KLog_ppDebug: velocity of 17 set to v_f
+12-11 19:22:25.076  1019  3553 D KLog_ppDebug: set velocity of point 17 to 529.5121786834362
+12-11 19:22:25.076  1019  3573 D UvcApiFocusControl: isModeSupported(Fixed)...
+12-11 19:22:25.076  1019  3553 D KLog_ppDebug: set acceleration of point 17 using vPrev: 0.0, sPrev: 1350.7771006551854, vCurr: 529.5121786834362, sCurr: 1393.6133121934283
+12-11 19:22:25.076  1019  3553 D KLog_ppDebug: set acceleration of point 17 to: 3272.735114819405
+12-11 19:22:25.076  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 17
+12-11 19:22:25.077  1019  3573 D UvcApiFocusControl: ...isModeSupported(Fixed): true
+12-11 19:22:25.077  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.077  1019  3573 D UvcApiFocusControl: isFocusLengthSupported...
+12-11 19:22:25.078  1019  3553 D KLog_ppDebug: set distance of point 5 to: 546.5759277343751
+12-11 19:22:25.078  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.079  1019  3573 D UvcApiFocusControl: ...isFocusLengthSupported: false
+12-11 19:22:25.079  1019  3553 D KLog_ppDebug: velocity of 16 set to v_f
+12-11 19:22:25.079  1019  3553 D KLog_ppDebug: set velocity of point 16 to 687.8561617781528
+12-11 19:22:25.079  1019  3553 D KLog_ppDebug: set acceleration of point 16 using vPrev: 0.0, sPrev: 1299.761601556711, vCurr: 687.8561617781528, sCurr: 1350.7771006551854
+12-11 19:22:25.079  1019  3553 D KLog_ppDebug: set acceleration of point 16 to: 4500.0
+12-11 19:22:25.079  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 16
+12-11 19:22:25.080  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.081  1019  3553 D KLog_ppDebug: set distance of point 6 to: 597.4391489310469
+12-11 19:22:25.081  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.081  1019  3553 D KLog_ppDebug: velocity of 15 set to v_f
+12-11 19:22:25.081  1019  3553 D KLog_ppDebug: set velocity of point 15 to 838.281483297411
+12-11 19:22:25.081  1019  3553 D KLog_ppDebug: set acceleration of point 15 using vPrev: 0.0, sPrev: 1238.6711259862423, vCurr: 838.281483297411, sCurr: 1299.761601556711
+12-11 19:22:25.082  1019  3553 D KLog_ppDebug: set acceleration of point 15 to: 4500.0
+12-11 19:22:25.082  1019  3573 D CachingExposureControl: onCameraChanged(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))...
+12-11 19:22:25.082  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 15
+12-11 19:22:25.082  1019  3573 D UvcApiExposureControl: isModeSupported(Auto)...
+12-11 19:22:25.082  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.083  1019  3553 D KLog_ppDebug: set distance of point 7 to: 642.2599100313554
+12-11 19:22:25.083  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.083  1019  3553 D KLog_ppDebug: velocity of 14 set to v_f
+12-11 19:22:25.083  1019  3573 D UvcApiExposureControl: ...isModeSupported(Auto): false
+12-11 19:22:25.084  1019  3553 D KLog_ppDebug: set velocity of point 14 to 988.7481910508948
+12-11 19:22:25.084  1019  3553 D KLog_ppDebug: set acceleration of point 14 using vPrev: 0.0, sPrev: 1132.7325838109493, vCurr: 988.7481910508948, sCurr: 1238.6711259862423
+12-11 19:22:25.084  1019  3573 D UvcApiExposureControl: isModeSupported(ContinuousAuto)...
+12-11 19:22:25.084  1019  3553 D KLog_ppDebug: set acceleration of point 14 to: 4500.0
+12-11 19:22:25.084  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 14
+12-11 19:22:25.084  1019  3573 D UvcApiExposureControl: ...isModeSupported(ContinuousAuto): false
+12-11 19:22:25.084  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.085  1019  3573 D UvcApiExposureControl: isModeSupported(Manual)...
+12-11 19:22:25.085  1019  3553 D KLog_ppDebug: set distance of point 8 to: 682.4889328046688
+12-11 19:22:25.085  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.086  1019  3553 D KLog_ppDebug: velocity of 13 set to v_f
+12-11 19:22:25.086  1019  3573 D UvcApiExposureControl: ...isModeSupported(Manual): true
+12-11 19:22:25.086  1019  3553 D KLog_ppDebug: set velocity of point 13 to 1205.9628622371565
+12-11 19:22:25.086  1019  3553 D KLog_ppDebug: set acceleration of point 13 using vPrev: 0.0, sPrev: 1039.5740571996212, vCurr: 1205.9628622371565, sCurr: 1132.7325838109493
+12-11 19:22:25.086  1019  3573 D UvcApiExposureControl: isModeSupported(ShutterPriority)...
+12-11 19:22:25.086  1019  3553 D KLog_ppDebug: set acceleration of point 13 to: 4500.0
+12-11 19:22:25.086  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 13
+12-11 19:22:25.086  1019  3573 D UvcApiExposureControl: ...isModeSupported(ShutterPriority): false
+12-11 19:22:25.087  1019  3573 D UvcApiExposureControl: isModeSupported(AperturePriority)...
+12-11 19:22:25.087  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.088  1019  3553 D KLog_ppDebug: set distance of point 9 to: 713.9624219803169
+12-11 19:22:25.088  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.088  1019  3553 D KLog_ppDebug: velocity of 12 set to v_f
+12-11 19:22:25.088  1019  3553 D KLog_ppDebug: set velocity of point 12 to 1368.7804041723464
+12-11 19:22:25.088  1019  3553 D KLog_ppDebug: set acceleration of point 12 using vPrev: 0.0, sPrev: 967.5442720433712, vCurr: 1368.7804041723464, sCurr: 1039.5740571996212
+12-11 19:22:25.088  1019  3553 D KLog_ppDebug: set acceleration of point 12 to: 4500.0
+12-11 19:22:25.088  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 12
+12-11 19:22:25.089  1019  3573 D UvcApiExposureControl: ...isModeSupported(AperturePriority): true
+12-11 19:22:25.089  1019  3573 D UvcApiExposureControl: isExposureSupported()...
+12-11 19:22:25.089  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.090  1019  3553 D KLog_ppDebug: set distance of point 10 to: 779.3374219803169
+12-11 19:22:25.090  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.090  1019  3573 D UvcApiExposureControl: ...isExposureSupported(): true
+12-11 19:22:25.090  1019  3553 D KLog_ppDebug: velocity of 11 set to v_f
+12-11 19:22:25.090  1019  3553 D KLog_ppDebug: set velocity of point 11 to 1482.46208317425
+12-11 19:22:25.090  1019  3573 D UvcApiExposureControl: getMinExposure(NANOSECONDS)...
+12-11 19:22:25.091  1019  3553 D KLog_ppDebug: set acceleration of point 11 using vPrev: 0.0, sPrev: 903.4489595433713, vCurr: 1482.46208317425, sCurr: 967.5442720433712
+12-11 19:22:25.091  1019  3553 D KLog_ppDebug: set acceleration of point 11 to: 4500.0
+12-11 19:22:25.091  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 11
+12-11 19:22:25.091  1019  3573 D Uvc     : [jni_devicehandle.cpp:654] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMinExposure()...
+12-11 19:22:25.092  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.092  1019  3553 D KLog_ppDebug: set distance of point 11 to: 851.5444532303169
+12-11 19:22:25.092  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.093  1019  3553 D KLog_ppDebug: velocity of 10 set to calculated vel
+12-11 19:22:25.093  1019  3553 D KLog_ppDebug: set velocity of point 10 to 173.31073290918906
+12-11 19:22:25.093  1019  3553 D KLog_ppDebug: set acceleration of point 10 using vPrev: 0.0, sPrev: 876.9892584456131, vCurr: 173.31073290918906, sCurr: 903.4489595433713
+12-11 19:22:25.093  1019  3553 D KLog_ppDebug: set acceleration of point 10 to: 567.5916373837109
+12-11 19:22:25.093  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 10
+12-11 19:22:25.094  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.095  1019  3553 D KLog_ppDebug: set distance of point 12 to: 946.7758985428169
+12-11 19:22:25.095  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.095  1019  3553 D KLog_ppDebug: velocity of 9 set to v_f
+12-11 19:22:25.095  1019  3573 D Uvc     : [jni_devicehandle.cpp:654] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMinExposure()
+12-11 19:22:25.095  1019  3553 D KLog_ppDebug: set velocity of point 9 to 386.14150914066727
+12-11 19:22:25.095  1019  3553 D KLog_ppDebug: set acceleration of point 9 using vPrev: 0.0, sPrev: 839.0241865706619, vCurr: 386.14150914066727, sCurr: 876.9892584456131
+12-11 19:22:25.095  1019  3573 D UvcApiExposureControl: ...getMinExposure(NANOSECONDS): 100000
+12-11 19:22:25.095  1019  3553 D KLog_ppDebug: set acceleration of point 9 to: 1963.7163545027984
+12-11 19:22:25.095  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 9
+12-11 19:22:25.095  1019  3573 D UvcApiExposureControl: getMaxExposure(NANOSECONDS)...
+12-11 19:22:25.096  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.097  1019  3553 D KLog_ppDebug: set distance of point 13 to: 1065.6026807693795
+12-11 19:22:25.097  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.097  1019  3553 D KLog_ppDebug: velocity of 8 set to v_f
+12-11 19:22:25.097  1019  3553 D KLog_ppDebug: set velocity of point 8 to 565.6395393876852
+12-11 19:22:25.097  1019  3553 D KLog_ppDebug: set acceleration of point 8 using vPrev: 0.0, sPrev: 794.432144907441, vCurr: 565.6395393876852, sCurr: 839.0241865706619
+12-11 19:22:25.097  1019  3553 D KLog_ppDebug: set acceleration of point 8 to: 3587.502125772854
+12-11 19:22:25.097  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 8
+12-11 19:22:25.098  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.099  1019  3573 D UvcApiExposureControl: ...getMaxExposure(NANOSECONDS): 500000000
+12-11 19:22:25.099  1019  3573 D UvcApiExposureControl: getMode()...
+12-11 19:22:25.099  1019  3553 D KLog_ppDebug: set distance of point 14 to: 1189.3148084549264
+12-11 19:22:25.099  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.099  1019  3553 D KLog_ppDebug: velocity of 7 set to v_f
+12-11 19:22:25.100  1019  3573 D Uvc     : [jni_devicehandle.cpp:502] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetExposureModeId()...
+12-11 19:22:25.100  1019  3553 D KLog_ppDebug: set velocity of point 7 to 721.5346672220305
+12-11 19:22:25.100  1019  3553 D KLog_ppDebug: set acceleration of point 7 using vPrev: 0.0, sPrev: 732.9990446114795, vCurr: 721.5346672220305, sCurr: 794.432144907441
+12-11 19:22:25.100  1019  3553 D KLog_ppDebug: set acceleration of point 7 to: 4237.229388514433
+12-11 19:22:25.100  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 7
+12-11 19:22:25.100  1019  3573 D Uvc     : [jni_devicehandle.cpp:502] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetExposureModeId()
+12-11 19:22:25.100  1019  3573 D UvcApiExposureControl: ...getMode(): AperturePriority
+12-11 19:22:25.101  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.102  1019  3553 D KLog_ppDebug: set distance of point 15 to: 1314.0412488846137
+12-11 19:22:25.102  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.102  1019  3553 D KLog_ppDebug: velocity of 6 set to v_f
+12-11 19:22:25.103  1019  3553 D KLog_ppDebug: set velocity of point 6 to 892.7828556457799
+12-11 19:22:25.103  1019  3553 D KLog_ppDebug: set acceleration of point 6 using vPrev: 0.0, sPrev: 621.575927734375, vCurr: 892.7828556457799, sCurr: 732.9990446114795
+12-11 19:22:25.103  1019  3553 D KLog_ppDebug: set acceleration of point 6 to: 3576.7318742939233
+12-11 19:22:25.103  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 6
+12-11 19:22:25.104  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.104  1019  3553 D KLog_ppDebug: set distance of point 16 to: 1438.9810987381293
+12-11 19:22:25.105  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.105  1019  3553 D KLog_ppDebug: velocity of 5 set to v_f
+12-11 19:22:25.105  1019  3553 D KLog_ppDebug: set velocity of point 5 to 1139.5021953827047
+12-11 19:22:25.105  1019  3573 D CachingExposureControl: ...onCameraChanged(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))
+12-11 19:22:25.105  1019  3553 D KLog_ppDebug: set acceleration of point 5 using vPrev: 0.0, sPrev: 499.41406249999994, vCurr: 1139.5021953827047, sCurr: 621.575927734375
+12-11 19:22:25.105  1019  3553 D KLog_ppDebug: set acceleration of point 5 to: 4500.0
+12-11 19:22:25.105  1019  3573 D UvcApiPtzControl: getMinZoom()...
+12-11 19:22:25.105  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 5
+12-11 19:22:25.106  1019  3573 E UvcDeviceHandle: [jni_devicehandle.cpp:218] Failed to get min zoom : error -9
+12-11 19:22:25.106  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.107  1019  3573 D UvcApiPtzControl: ...getMinZoom(): 0
+12-11 19:22:25.107  1019  3573 D UvcApiPtzControl: getMaxZoom()...
+12-11 19:22:25.107  1019  3553 D KLog_ppDebug: set distance of point 17 to: 1562.7952805427863
+12-11 19:22:25.107  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.108  1019  3553 D KLog_ppDebug: velocity of 4 set to v_f
+12-11 19:22:25.108  1019  3553 D KLog_ppDebug: set velocity of point 4 to 1359.4828600746284
+12-11 19:22:25.108  1019  3553 D KLog_ppDebug: set acceleration of point 4 using vPrev: 0.0, sPrev: 374.70703125000006, vCurr: 1359.4828600746284, sCurr: 499.41406249999994
+12-11 19:22:25.108  1019  3553 D KLog_ppDebug: set acceleration of point 4 to: 4500.0
+12-11 19:22:25.108  1019  3573 E UvcDeviceHandle: [jni_devicehandle.cpp:241] Failed to get max zoom : error -9
+12-11 19:22:25.108  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 4
+12-11 19:22:25.108  1019  3573 D UvcApiPtzControl: ...getMaxZoom(): 0
+12-11 19:22:25.109  1019  3573 D UvcApiPtzControl: getMinPanTilt()...
+12-11 19:22:25.109  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.110  1019  3553 D KLog_ppDebug: set distance of point 18 to: 1685.4480858711556
+12-11 19:22:25.110  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.110  1019  3573 E UvcDeviceHandle: [jni_devicehandle.cpp:364] Failed to get min pan/tilt : error -9
+12-11 19:22:25.110  1019  3553 D KLog_ppDebug: velocity of 3 set to v_f
+12-11 19:22:25.110  1019  3553 D KLog_ppDebug: set velocity of point 3 to 1552.2162502247204
+12-11 19:22:25.110  1019  3573 D UvcApiPtzControl: ...getMinPanTilt(): org.firstinspires.ftc.robotcore.external.hardware.camera.controls.PtzControl$PanTiltHolder@1ef730a
+12-11 19:22:25.110  1019  3553 D KLog_ppDebug: set acceleration of point 3 using vPrev: 0.0, sPrev: 250.00000000000006, vCurr: 1552.2162502247204, sCurr: 374.70703125000006
+12-11 19:22:25.110  1019  3573 D UvcApiPtzControl: getMaxPanTilt()...
+12-11 19:22:25.110  1019  3553 D KLog_ppDebug: set acceleration of point 3 to: 4500.0
+12-11 19:22:25.111  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 3
+12-11 19:22:25.111  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.111  1019  3573 E UvcDeviceHandle: [jni_devicehandle.cpp:332] Failed to get max pan/tilt : error -9
+12-11 19:22:25.112  1019  3573 D UvcApiPtzControl: ...getMaxPanTilt(): org.firstinspires.ftc.robotcore.external.hardware.camera.controls.PtzControl$PanTiltHolder@bbd377b
+12-11 19:22:25.112  1019  3573 D UvcApiPtzControl: getZoom()...
+12-11 19:22:25.112  1019  3553 D KLog_ppDebug: set distance of point 19 to: 1794.4911248501808
+12-11 19:22:25.112  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.112  1019  3553 D KLog_ppDebug: velocity of 2 set to v_f
+12-11 19:22:25.113  1019  3553 D KLog_ppDebug: set velocity of point 2 to 1723.530367613722
+12-11 19:22:25.113  1019  3553 D KLog_ppDebug: set acceleration of point 2 using vPrev: 0.0, sPrev: 125.00000000000003, vCurr: 1723.530367613722, sCurr: 250.00000000000006
+12-11 19:22:25.113  1019  3553 D KLog_ppDebug: set acceleration of point 2 to: 4500.0
+12-11 19:22:25.113  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 2
+12-11 19:22:25.113  1019  3573 E UvcDeviceHandle: [jni_devicehandle.cpp:195] Failed to get zoom : error -9
+12-11 19:22:25.113  1019  3573 D UvcApiPtzControl: ...getZoom(): 0
+12-11 19:22:25.114  1019  3573 D UvcApiPtzControl: getPanTilt()...
+12-11 19:22:25.114  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.114  1019  3553 D KLog_ppDebug: set distance of point 20 to: 1846.8525370792536
+12-11 19:22:25.115  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.115  1019  3553 D KLog_ppDebug: velocity of 1 set to v_f
+12-11 19:22:25.115  1019  3573 E UvcDeviceHandle: [jni_devicehandle.cpp:300] Failed to get pan/tilt : error -9
+12-11 19:22:25.115  1019  3553 D KLog_ppDebug: set velocity of point 1 to 1879.6427660826118
+12-11 19:22:25.115  1019  3573 D UvcApiPtzControl: ...getPanTilt(): org.firstinspires.ftc.robotcore.external.hardware.camera.controls.PtzControl$PanTiltHolder@a9a4998
+12-11 19:22:25.115  1019  3553 D KLog_ppDebug: set acceleration of point 1 using vPrev: 0.0, sPrev: 0.0, vCurr: 1879.6427660826118, sCurr: 125.00000000000003
+12-11 19:22:25.115  1019  3553 D KLog_ppDebug: set acceleration of point 1 to: 4500.0
+12-11 19:22:25.115  1019  3573 D UvcApiGainControl: getMinGain()...
+12-11 19:22:25.115  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 1
+12-11 19:22:25.116  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.116  1019  3573 D Uvc     : [jni_devicehandle.cpp:903] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMinGain()...
+12-11 19:22:25.117  1019  3553 D KLog_ppDebug: set distance of point 21 to: 1889.0642276882957
+12-11 19:22:25.117  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.117  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 0
+12-11 19:22:25.118  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.118  1019  3573 D Uvc     : [jni_devicehandle.cpp:903] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMinGain()
+12-11 19:22:25.118  1019  3573 D UvcApiGainControl: ...getMinGain(): 0
+12-11 19:22:25.119  1019  3573 D UvcApiGainControl: getMaxGain()...
+12-11 19:22:25.119  1019  3553 D KLog_ppDebug: set distance of point 22 to: 1916.0682511622338
+12-11 19:22:25.119  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.119  1019  3573 D Uvc     : [jni_devicehandle.cpp:926] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMaxGain()...
+12-11 19:22:25.120  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.120  1019  3573 D Uvc     : [jni_devicehandle.cpp:926] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMaxGain()
+12-11 19:22:25.120  1019  3573 D UvcApiGainControl: ...getMaxGain(): 100
+12-11 19:22:25.120  1019  3573 D UvcApiGainControl: getGain()...
+12-11 19:22:25.121  1019  3553 D KLog_Shooting_TurretAlign: event=aligned targetDeg=-63.0 deltaDeg=0.0
+12-11 19:22:25.121  1019  3553 D KLog_ppDebug: set distance of point 23 to: 1964.8856729637928
+12-11 19:22:25.121  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.121  1019  3573 D Uvc     : [jni_devicehandle.cpp:949] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetGain()...
+12-11 19:22:25.122  1019  3573 D Uvc     : [jni_devicehandle.cpp:949] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetGain()
+12-11 19:22:25.122  1019  3573 D UvcApiGainControl: ...getGain(): 0
+12-11 19:22:25.122  1019  3573 D UvcApiWhiteBalanceControl: getMinWhiteBalanceTemperature()...
+12-11 19:22:25.123  1019  3573 D Uvc     : [jni_devicehandle.cpp:735] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMinWhiteBalanceTemperature()...
+12-11 19:22:25.124  1019  3573 D Uvc     : [jni_devicehandle.cpp:735] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMinWhiteBalanceTemperature()
+12-11 19:22:25.124  1019  3573 D UvcApiWhiteBalanceControl: ...getMinWhiteBalanceTemperature(): 2800
+12-11 19:22:25.124  1019  3573 D UvcApiWhiteBalanceControl: getMaxWhiteBalanceTemperature()...
+12-11 19:22:25.125  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.125  1019  3573 D Uvc     : [jni_devicehandle.cpp:757] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMaxWhiteBalanceTemperature()...
+12-11 19:22:25.126  1019  3573 D Uvc     : [jni_devicehandle.cpp:757] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetMaxWhiteBalanceTemperature()
+12-11 19:22:25.126  1019  3573 D UvcApiWhiteBalanceControl: ...getMaxWhiteBalanceTemperature(): 6500
+12-11 19:22:25.126  1019  3553 D KLog_ppDebug: set distance of point 24 to: 2015.88785514438
+12-11 19:22:25.126  1019  3573 D UvcApiWhiteBalanceControl: getWhiteBalanceTemperature()...
+12-11 19:22:25.126  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.127  1019  3573 D Uvc     : [jni_devicehandle.cpp:802] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetWhiteBalanceTemperature()...
+12-11 19:22:25.127  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.128  1019  3573 D Uvc     : [jni_devicehandle.cpp:802] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetWhiteBalanceTemperature()
+12-11 19:22:25.128  1019  3573 D UvcApiWhiteBalanceControl: ...getWhiteBalanceTemperature(): 4600
+12-11 19:22:25.128  1019  3553 D KLog_ppDebug: set distance of point 25 to: 2065.8382045863264
+12-11 19:22:25.128  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.128  1019  3573 D UsbResiliantWebcam: ...changeDelegatedCamera(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))
+12-11 19:22:25.128  1019  3573 D UsbResiliantWebcam: openSelfAndReport()...
+12-11 19:22:25.129  1019  3573 V CameraImpl: construct(0x09add5f1)
+12-11 19:22:25.129  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.129  1019  3553 D KLog_ppDebug: set distance of point 26 to: 2114.0950055377084
+12-11 19:22:25.130  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.130  1019  3573 D UsbResiliantWebcam: ...openSelfAndReport()
+12-11 19:22:25.130  1019  3573 D UsbResiliantWebcam.InterveningStateCallback: ...onOpened() camera=CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))
+12-11 19:22:25.130  1019  3573 D UvcDevice: ...open()
+12-11 19:22:25.130  1019  3573 D UsbResiliantWebcam: ...openAssumingPermission()
+12-11 19:22:25.130  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.130  1019  3573 D CameraManager: ...asyncOpenWebcam(Webcam(UC852))
+12-11 19:22:25.130  1019  3573 D CameraManager: ...asyncOpenCamera(Webcam(UC852))
+12-11 19:22:25.131  1019  3553 D KLog_ppDebug: set distance of point 27 to: 2160.8797644270853
+12-11 19:22:25.131  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.132  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.133  1019  3553 D KLog_ppDebug: set distance of point 28 to: 2204.8206567592088
+12-11 19:22:25.133  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.133  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.134  1019  3553 D KLog_ppDebug: calc distance done
+12-11 19:22:25.136  1019  3574 D CameraManager: camera reports opened: CameraImpl(UsbResiliantWebcam(Webcam(UC852)))
+12-11 19:22:25.137  1019  3574 D ContinuationSynchronizer: finish("camera reports opened: Webcam(UC852)": CameraImpl(UsbResiliantWebcam(Webcam(UC852))))...
+12-11 19:22:25.137  1019  3574 D ContinuationSynchronizer: ...finish("camera reports opened: Webcam(UC852)": CameraImpl(UsbResiliantWebcam(Webcam(UC852))))
+12-11 19:22:25.137  1019  3572 D ContinuationSynchronizer: ...awaiting(camera open)
+12-11 19:22:25.137  1019  3572 D CameraManager: ...doOpenCamera()
+12-11 19:22:25.140  1019  3572 D UvcContext: found webcam: usbPath=/dev/bus/usb/003/004 vid=0xC45 pid=0x6366 serial=UC852 product=Arducam OV9782 USB Camera
+12-11 19:22:25.140  1019  3572 D Uvc     : [jni_context.cpp:120] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice()...
+12-11 19:22:25.140  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice: enter...
+12-11 19:22:25.140  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.141  1019  3553 D KLog_adaptive pure pursuit velocity: set calcpoint to last point: 27
+12-11 19:22:25.142  1019  3572 D libusb  : [1797045708.044380] [00000df4] libusb: debug [op_create] op_create: szUsbPath=/dev/bus/usb/003/004 szSysfsDir=3-1.4
+12-11 19:22:25.142  1019  3553 D KLog_ppDebug: velocity of 27 set to v_f
+12-11 19:22:25.142  1019  3572 D Uvc     : [device.cpp:613] uvc_create_uvc_device()...
+12-11 19:22:25.142  1019  3572 D Uvc     : [libuvc_internal.h:347] uvc_device::uvc_device()...
+12-11 19:22:25.142  1019  3572 D Uvc     : [libuvc_internal.h:376] acquired vid=3141 & pid=25446
+12-11 19:22:25.142  1019  3572 D Uvc     : [libuvc_internal.h:347] ...uvc_device::uvc_device()
+12-11 19:22:25.142  1019  3572 D Uvc     : [device.cpp:613] ...uvc_create_uvc_device() rc=0
+12-11 19:22:25.142  1019  3553 D KLog_ppDebug: set velocity of point 27 to 444.672930921768
+12-11 19:22:25.142  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice: ...exit
+12-11 19:22:25.142  1019  3572 D Uvc     : [jni_context.cpp:120] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcContext_nativeCreateUvcDevice()
+12-11 19:22:25.142  1019  3553 D KLog_ppDebug: set acceleration of point 27 using vPrev: 0.0, sPrev: 2114.0950055377084, vCurr: 444.672930921768, sCurr: 2160.8797644270853
+12-11 19:22:25.142  1019  3553 D KLog_ppDebug: set acceleration of point 27 to: 2113.2311054771035
+12-11 19:22:25.142  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 27
+12-11 19:22:25.142  1019  3572 V UvcDevice: construct(pointer=0x7188a35480|null)
+12-11 19:22:25.142  1019  3572 D Uvc     : [jni_device.cpp:108] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetLibUsbDevice()...
+12-11 19:22:25.142  1019  3572 D Uvc     : [jni_device.cpp:108] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetLibUsbDevice()
+12-11 19:22:25.143  1019  3572 V LibUsbDevice: construct(pointer=0x718d193640)
+12-11 19:22:25.143  1019  3572 D UvcContext: usb device is *not* UVC compatible, /dev/bus/usb/001/004
+12-11 19:22:25.143  1019  3572 D UvcContext: usb device is *not* UVC compatible, /dev/bus/usb/003/003
+12-11 19:22:25.143  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.144  1019  3572 V UvcApiCameraCharacteristicsBuilder: construct(0x035dd057)
+12-11 19:22:25.144  1019  3553 D KLog_ppDebug: velocity of 26 set to v_f
+12-11 19:22:25.144  1019  3553 D KLog_ppDebug: set velocity of point 26 to 638.9565169060814
+12-11 19:22:25.145  1019  3553 D KLog_ppDebug: set acceleration of point 26 using vPrev: 0.0, sPrev: 2065.8382045863264, vCurr: 638.9565169060814, sCurr: 2114.0950055377084
+12-11 19:22:25.145  1019  3553 D KLog_ppDebug: set acceleration of point 26 to: 4230.133602391841
+12-11 19:22:25.145  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 26
+12-11 19:22:25.145  1019  3572 D Uvc     : [jni_device.cpp:289] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetDeviceInfo()...
+12-11 19:22:25.145  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetDeviceInfo: enter...
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:386] uvc_get_device_info()...
+12-11 19:22:25.145  1019  3572 D libusb  : [1797045708.048111] [00000df4] libusb: debug [op_get_config_descriptor] op_get_config_descriptor: config_index=0
+12-11 19:22:25.145  1019  3572 D libusb  : [1797045708.048147] [00000df4] libusb: debug [op_get_config_descriptor] op_get_config_descriptor: config_index=0
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:986] uvc_scan_control()...
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1041] uvc_parse_vc_header()...
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1284] uvc_scan_streaming()...
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1340] uvc_parse_vs_input_header()...
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1340] ...uvc_parse_vs_input_header() rc=0
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1449] uvc_parse_vs_format_mjpeg()...
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1449] ...uvc_parse_vs_format_mjpeg() rc=0
+12-11 19:22:25.145  1019  3572 V Uvc     : [device.cpp:1630] unsupported descriptor subtype: 3 UVC_VS_STILL_IMAGE_FRAME
+12-11 19:22:25.145  1019  3572 D Uvc     : [device.cpp:1389] uvc_parse_vs_format_uncompressed()...
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1389] ...uvc_parse_vs_format_uncompressed() rc=0
+12-11 19:22:25.146  1019  3572 V Uvc     : [device.cpp:1630] unsupported descriptor subtype: 13 UVC_VS_COLORFORMAT
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1284] ...uvc_scan_streaming() rc=0
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1041] ...uvc_parse_vc_header() rc=0
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1083] uvc_parse_vc_input_terminal()...
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1083] ...uvc_parse_vc_input_terminal() rc=0
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1156] uvc_parse_vc_processing_unit()...
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:1156] ...uvc_parse_vc_processing_unit() rc=0
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:986] ...uvc_scan_control() rc=0
+12-11 19:22:25.146  1019  3572 D Uvc     : [device.cpp:386] ...uvc_get_device_info() rc=0
+12-11 19:22:25.146  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetDeviceInfo: ...exit
+12-11 19:22:25.146  1019  3572 D Uvc     : [jni_device.cpp:289] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeGetDeviceInfo()
+12-11 19:22:25.146  1019  3572 V UvcDeviceInfo: construct(pointer=0x718362a110)
+12-11 19:22:25.146  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.147  1019  3553 D KLog_ppDebug: velocity of 25 set to v_f
+12-11 19:22:25.147  1019  3553 D KLog_ppDebug: set velocity of point 25 to 790.8356559854714
+12-11 19:22:25.148  1019  3553 D KLog_ppDebug: set acceleration of point 25 using vPrev: 0.0, sPrev: 2015.88785514438, vCurr: 790.8356559854714, sCurr: 2065.8382045863264
+12-11 19:22:25.148  1019  3553 D KLog_ppDebug: set acceleration of point 25 to: 4500.0
+12-11 19:22:25.148  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 25
+12-11 19:22:25.148  1019  3572 V UvcStreamingInterface: construct(pointer=0x7188a35540)
+12-11 19:22:25.149  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.149  1019  3553 D KLog_ppDebug: velocity of 24 set to v_f
+12-11 19:22:25.150  1019  3553 D KLog_ppDebug: set velocity of point 24 to 922.0616070885554
+12-11 19:22:25.150  1019  3553 D KLog_ppDebug: set acceleration of point 24 using vPrev: 0.0, sPrev: 1964.8856729637928, vCurr: 922.0616070885554, sCurr: 2015.88785514438
+12-11 19:22:25.150  1019  3553 D KLog_ppDebug: set acceleration of point 24 to: 4500.0
+12-11 19:22:25.150  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 24
+12-11 19:22:25.151  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.152  1019  3553 D KLog_ppDebug: velocity of 23 set to calculated vel
+12-11 19:22:25.152  1019  3553 D KLog_ppDebug: set velocity of point 23 to 671.5516755818684
+12-11 19:22:25.153  1019  3553 D KLog_ppDebug: set acceleration of point 23 using vPrev: 0.0, sPrev: 1916.0682511622338, vCurr: 671.5516755818684, sCurr: 1964.8856729637928
+12-11 19:22:25.153  1019  3553 D KLog_ppDebug: set acceleration of point 23 to: 4500.0
+12-11 19:22:25.153  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 23
+12-11 19:22:25.154  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.155  1019  3553 D KLog_ppDebug: velocity of 22 set to calculated vel
+12-11 19:22:25.155  1019  3553 D KLog_ppDebug: set velocity of point 22 to 536.6085659335414
+12-11 19:22:25.155  1019  3553 D KLog_ppDebug: set acceleration of point 22 using vPrev: 0.0, sPrev: 1889.0642276882957, vCurr: 536.6085659335414, sCurr: 1916.0682511622338
+12-11 19:22:25.155  1019  3553 D KLog_ppDebug: set acceleration of point 22 to: 4500.0
+12-11 19:22:25.155  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 22
+12-11 19:22:25.157  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.158  1019  3553 D KLog_ppDebug: velocity of 21 set to calculated vel
+12-11 19:22:25.158  1019  3553 D KLog_ppDebug: set velocity of point 21 to 292.62914170051
+12-11 19:22:25.159  1019  3553 D KLog_ppDebug: set acceleration of point 21 using vPrev: 0.0, sPrev: 1846.8525370792536, vCurr: 292.62914170051, sCurr: 1889.0642276882957
+12-11 19:22:25.159  1019  3553 D KLog_ppDebug: set acceleration of point 21 to: 1014.3139653595649
+12-11 19:22:25.159  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 21
+12-11 19:22:25.160  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.160  1019  3553 D KLog_ppDebug: velocity of 20 set to v_f
+12-11 19:22:25.161  1019  3553 D KLog_ppDebug: set velocity of point 20 to 524.9613531614175
+12-11 19:22:25.161  1019  3553 D KLog_ppDebug: set acceleration of point 20 using vPrev: 0.0, sPrev: 1794.4911248501808, vCurr: 524.9613531614175, sCurr: 1846.8525370792536
+12-11 19:22:25.161  1019  3553 D KLog_ppDebug: set acceleration of point 20 to: 2631.5602519220515
+12-11 19:22:25.161  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 20
+12-11 19:22:25.162  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.163  1019  3553 D KLog_ppDebug: velocity of 19 set to v_f
+12-11 19:22:25.163  1019  3553 D KLog_ppDebug: set velocity of point 19 to 714.9900540174626
+12-11 19:22:25.164  1019  3553 D KLog_ppDebug: set acceleration of point 19 using vPrev: 0.0, sPrev: 1685.4480858711556, vCurr: 714.9900540174626, sCurr: 1794.4911248501808
+12-11 19:22:25.164  1019  3553 D KLog_ppDebug: set acceleration of point 19 to: 2344.077999523782
+12-11 19:22:25.164  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 19
+12-11 19:22:25.164  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.165  1019  3553 D KLog_ppDebug: velocity of 18 set to v_f
+12-11 19:22:25.166  1019  3553 D KLog_ppDebug: set velocity of point 18 to 1000.9517734384146
+12-11 19:22:25.166  1019  3553 D KLog_ppDebug: set acceleration of point 18 using vPrev: 0.0, sPrev: 1562.7952805427863, vCurr: 1000.9517734384146, sCurr: 1685.4480858711556
+12-11 19:22:25.166  1019  3553 D KLog_ppDebug: set acceleration of point 18 to: 4084.31119886407
+12-11 19:22:25.166  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 18
+12-11 19:22:25.167  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.168  1019  3553 D KLog_ppDebug: velocity of 17 set to v_f
+12-11 19:22:25.168  1019  3553 D KLog_ppDebug: set velocity of point 17 to 1246.5320199365797
+12-11 19:22:25.168  1019  3553 D KLog_ppDebug: set acceleration of point 17 using vPrev: 0.0, sPrev: 1438.9810987381293, vCurr: 1246.5320199365797, sCurr: 1562.7952805427863
+12-11 19:22:25.169  1019  3553 D KLog_ppDebug: set acceleration of point 17 to: 4500.0
+12-11 19:22:25.169  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 17
+12-11 19:22:25.169  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.170  1019  3553 D KLog_ppDebug: velocity of 16 set to v_f
+12-11 19:22:25.170  1019  3553 D KLog_ppDebug: set velocity of point 16 to 1452.9301066631272
+12-11 19:22:25.170  1019  3553 D KLog_ppDebug: set acceleration of point 16 using vPrev: 0.0, sPrev: 1314.0412488846137, vCurr: 1452.9301066631272, sCurr: 1438.9810987381293
+12-11 19:22:25.171  1019  3553 D KLog_ppDebug: set acceleration of point 16 to: 4500.0
+12-11 19:22:25.171  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 16
+12-11 19:22:25.171  1019  3553 D KLog_ppDebug: estimated path time 1854.4219479469011 ms
+12-11 19:22:25.171  1019  3572 V UvcStreamingInterface: destroy(pointer=0x7188a35540)
+12-11 19:22:25.171  1019  3572 V UvcDeviceInfo: destroy(pointer=0x718362a110)
+12-11 19:22:25.171  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.172  1019  3572 D Uvc     : [jni_deviceinfo.cpp:63] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceInfo_nativeFreeDeviceInfo()...
+12-11 19:22:25.172  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceInfo_nativeFreeDeviceInfo: enter...
+12-11 19:22:25.172  1019  3572 D Uvc     : [device.cpp:433] uvc_free_device_info()...
+12-11 19:22:25.172  1019  3572 D Uvc     : [device.cpp:433] ...uvc_free_device_info()
+12-11 19:22:25.172  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceInfo_nativeFreeDeviceInfo: ...exit
+12-11 19:22:25.172  1019  3572 D Uvc     : [jni_deviceinfo.cpp:63] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceInfo_nativeFreeDeviceInfo()
+12-11 19:22:25.172  1019  3553 D KLog_ppDebug: velocity of 15 set to v_f
+12-11 19:22:25.172  1019  3572 V UvcApiCameraCharacteristicsBuilder: destroy(hash=0x035dd057)
+12-11 19:22:25.172  1019  3553 D KLog_ppDebug: set velocity of point 15 to 1635.0031251312478
+12-11 19:22:25.172  1019  3553 D KLog_ppDebug: set acceleration of point 15 using vPrev: 0.0, sPrev: 1189.3148084549264, vCurr: 1635.0031251312478, sCurr: 1314.0412488846137
+12-11 19:22:25.173  1019  3553 D KLog_ppDebug: set acceleration of point 15 to: 4500.0
+12-11 19:22:25.173  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 15
+12-11 19:22:25.173  1019  3572 V UvcDevice: destroy(pointer=0x7188a35480|/dev/bus/usb/003/004)
+12-11 19:22:25.173  1019  3572 D Uvc     : [jni_device.cpp:126] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice()...
+12-11 19:22:25.173  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice: enter...
+12-11 19:22:25.173  1019  3572 D Uvc     : [device.cpp:882] uvc_unref_device()...
+12-11 19:22:25.173  1019  3572 D Uvc     : [device.cpp:882] ...uvc_unref_device()
+12-11 19:22:25.173  1019  3572 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice: ...exit
+12-11 19:22:25.173  1019  3572 D Uvc     : [jni_device.cpp:126] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice()
+12-11 19:22:25.174  1019  3572 V LibUsbDevice: destroy(pointer=0x718d193640)
+12-11 19:22:25.174  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.174  1019  3572 D Uvc     : [jni_libusb_device.cpp:64] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_LibUsbDevice_nativeReleaseRefDevice()...
+12-11 19:22:25.175  1019  3553 D KLog_ppDebug: velocity of 14 set to v_f
+12-11 19:22:25.175  1019  3553 D KLog_ppDebug: set velocity of point 14 to 1798.472741278705
+12-11 19:22:25.175  1019  3553 D KLog_ppDebug: set acceleration of point 14 using vPrev: 0.0, sPrev: 1065.6026807693795, vCurr: 1798.472741278705, sCurr: 1189.3148084549264
+12-11 19:22:25.175  1019  3553 D KLog_ppDebug: set acceleration of point 14 to: 4500.0
+12-11 19:22:25.175  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 14
+12-11 19:22:25.176  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.175  1019  3572 D Uvc     : [jni_libusb_device.cpp:64] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_LibUsbDevice_nativeReleaseRefDevice()
+12-11 19:22:25.177  1019  3553 D KLog_ppDebug: velocity of 13 set to v_f
+12-11 19:22:25.177  1019  3553 D KLog_ppDebug: set velocity of point 13 to 1947.1026618305211
+12-11 19:22:25.177  1019  3553 D KLog_ppDebug: set acceleration of point 13 using vPrev: 0.0, sPrev: 946.7758985428169, vCurr: 1947.1026618305211, sCurr: 1065.6026807693795
+12-11 19:22:25.178  1019  3553 D KLog_ppDebug: set acceleration of point 13 to: 4500.0
+12-11 19:22:25.178  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 13
+12-11 19:22:25.179  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.181  1019  3553 D KLog_ppDebug: velocity of 12 set to v_f
+12-11 19:22:25.181  1019  3553 D KLog_ppDebug: set velocity of point 12 to 2079.886846856586
+12-11 19:22:25.181  1019  3553 D KLog_ppDebug: set acceleration of point 12 using vPrev: 0.0, sPrev: 851.5444532303169, vCurr: 2079.886846856586, sCurr: 946.7758985428169
+12-11 19:22:25.181  1019  3553 D KLog_ppDebug: set acceleration of point 12 to: 4500.0
+12-11 19:22:25.181  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 12
+12-11 19:22:25.182  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.183  1019  3553 D KLog_ppDebug: velocity of 11 set to calculated vel
+12-11 19:22:25.183  1019  3553 D KLog_ppDebug: set velocity of point 11 to 2100.0
+12-11 19:22:25.183  1019  3553 D KLog_ppDebug: set acceleration of point 11 using vPrev: 0.0, sPrev: 779.3374219803169, vCurr: 2100.0, sCurr: 851.5444532303169
+12-11 19:22:25.183  1019  3553 D KLog_ppDebug: set acceleration of point 11 to: 4500.0
+12-11 19:22:25.183  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 11
+12-11 19:22:25.184  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.185  1019  3553 D KLog_ppDebug: velocity of 10 set to calculated vel
+12-11 19:22:25.186  1019  3553 D KLog_ppDebug: set velocity of point 10 to 2100.0
+12-11 19:22:25.186  1019  3553 D KLog_ppDebug: set acceleration of point 10 using vPrev: 0.0, sPrev: 713.9624219803169, vCurr: 2100.0, sCurr: 779.3374219803169
+12-11 19:22:25.186  1019  3553 D KLog_ppDebug: set acceleration of point 10 to: 4500.0
+12-11 19:22:25.186  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 10
+12-11 19:22:25.187  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.188  1019  3553 D KLog_ppDebug: velocity of 9 set to calculated vel
+12-11 19:22:25.188  1019  3553 D KLog_ppDebug: set velocity of point 9 to 336.581070889732
+12-11 19:22:25.188  1019  3553 D KLog_ppDebug: set acceleration of point 9 using vPrev: 0.0, sPrev: 682.4889328046688, vCurr: 336.581070889732, sCurr: 713.9624219803169
+12-11 19:22:25.188  1019  3553 D KLog_ppDebug: set acceleration of point 9 to: 1799.7181159204304
+12-11 19:22:25.188  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 9
+12-11 19:22:25.189  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.194  1019  3553 D KLog_ppDebug: velocity of 8 set to v_f
+12-11 19:22:25.194  1019  3553 D KLog_ppDebug: set velocity of point 8 to 504.8935715293819
+12-11 19:22:25.194  1019  3553 D KLog_ppDebug: set acceleration of point 8 using vPrev: 0.0, sPrev: 642.2599100313554, vCurr: 504.8935715293819, sCurr: 682.4889328046688
+12-11 19:22:25.194  1019  3553 D KLog_ppDebug: set acceleration of point 8 to: 3168.328497663616
+12-11 19:22:25.194  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 8
+12-11 19:22:25.195  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.196  1019  3553 D KLog_ppDebug: velocity of 7 set to v_f
+12-11 19:22:25.196  1019  3553 D KLog_ppDebug: set velocity of point 7 to 660.2636753991586
+12-11 19:22:25.196  1019  3553 D KLog_ppDebug: set acceleration of point 7 using vPrev: 0.0, sPrev: 597.4391489310469, vCurr: 660.2636753991586, sCurr: 642.2599100313554
+12-11 19:22:25.196  1019  3553 D KLog_ppDebug: set acceleration of point 7 to: 4500.0
+12-11 19:22:25.196  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 7
+12-11 19:22:25.197  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.198  1019  3553 D KLog_ppDebug: velocity of 6 set to v_f
+12-11 19:22:25.198  1019  3553 D KLog_ppDebug: set velocity of point 6 to 798.5246057592675
+12-11 19:22:25.198  1019  3553 D KLog_ppDebug: set acceleration of point 6 using vPrev: 0.0, sPrev: 546.5759277343751, vCurr: 798.5246057592675, sCurr: 597.4391489310469
+12-11 19:22:25.198  1019  3553 D KLog_ppDebug: set acceleration of point 6 to: 4500.0
+12-11 19:22:25.198  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 6
+12-11 19:22:25.200  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.201  1019  3553 D KLog_ppDebug: velocity of 5 set to v_f
+12-11 19:22:25.201  1019  3553 D KLog_ppDebug: set velocity of point 5 to 930.8738052969461
+12-11 19:22:25.202  1019  3553 D KLog_ppDebug: set acceleration of point 5 using vPrev: 0.0, sPrev: 483.740234375, vCurr: 930.8738052969461, sCurr: 546.5759277343751
+12-11 19:22:25.202  1019  3553 D KLog_ppDebug: set acceleration of point 5 to: 4500.0
+12-11 19:22:25.202  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 5
+12-11 19:22:25.202  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.203  1019  3553 D KLog_ppDebug: velocity of 4 set to v_f
+12-11 19:22:25.204  1019  3553 D KLog_ppDebug: set velocity of point 4 to 1072.047882095387
+12-11 19:22:25.204  1019  3553 D KLog_ppDebug: set acceleration of point 4 using vPrev: 0.0, sPrev: 371.77734375, vCurr: 1072.047882095387, sCurr: 483.740234375
+12-11 19:22:25.204  1019  3553 D KLog_ppDebug: set acceleration of point 4 to: 4500.0
+12-11 19:22:25.204  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 4
+12-11 19:22:25.205  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.206  1019  3553 D KLog_ppDebug: velocity of 3 set to v_f
+12-11 19:22:25.206  1019  3553 D KLog_ppDebug: set velocity of point 3 to 1285.737014057581
+12-11 19:22:25.206  1019  3553 D KLog_ppDebug: set acceleration of point 3 using vPrev: 0.0, sPrev: 248.82812500000017, vCurr: 1285.737014057581, sCurr: 371.77734375
+12-11 19:22:25.206  1019  3553 D KLog_ppDebug: set acceleration of point 3 to: 4500.0
+12-11 19:22:25.207  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 3
+12-11 19:22:25.208  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.209  1019  3572 D CameraCalibrationManager: CameraCalibration(VendorProductCalibrationIdentity(vid=0x0c45,pid=0x6366) 1280x720)=null
+12-11 19:22:25.209  1019  3572 D CameraCalibrationManager: getCameraCalibration(): CameraCalibration(VendorProductCalibrationIdentity(vid=0x0c45,pid=0x6366) 1280x720 f=0.000,0.000)
+12-11 19:22:25.209  1019  3553 D KLog_ppDebug: velocity of 2 set to v_f
+12-11 19:22:25.209  1019  3553 D KLog_ppDebug: set velocity of point 2 to 1485.3925924457492
+12-11 19:22:25.209  1019  3553 D KLog_ppDebug: set acceleration of point 2 using vPrev: 0.0, sPrev: 125.0000000000002, vCurr: 1485.3925924457492, sCurr: 248.82812500000017
+12-11 19:22:25.210  1019  3572 D UsbResiliantWebcam: createCaptureSession()...
+12-11 19:22:25.210  1019  3553 D KLog_ppDebug: set acceleration of point 2 to: 4500.0
+12-11 19:22:25.210  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 2
+12-11 19:22:25.210  1019  3572 V DelCaptureSession: construct(0x07d35962)
+12-11 19:22:25.211  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.213  1019  3553 D KLog_ppDebug: velocity of 1 set to v_f
+12-11 19:22:25.214  1019  3553 D KLog_ppDebug: set velocity of point 1 to 1662.41322065024
+12-11 19:22:25.214  1019  3553 D KLog_ppDebug: set acceleration of point 1 using vPrev: 0.0, sPrev: 0.0, vCurr: 1662.41322065024, sCurr: 125.0000000000002
+12-11 19:22:25.214  1019  3553 D KLog_ppDebug: set acceleration of point 1 to: 4500.0
+12-11 19:22:25.214  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 1
+12-11 19:22:25.215  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.217  1019  3572 D UsbResiliantWebcam|DelCaptureSession: onCameraChange(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))...
+12-11 19:22:25.218  1019  3572 D UsbResiliantWebcam|DelCaptureSession: ...onCameraChange(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))
+12-11 19:22:25.219  1019  3572 D CachingExposureControl: onCameraChanged(CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))...
+12-11 19:22:25.219  1019  3572 D CachingExposureControl: ...onCameraChanged(CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))
+12-11 19:22:25.219  1019  3572 D UsbResiliantWebcam: ...createCaptureSession()
+12-11 19:22:25.221  1019  3553 D KLog_adaptive pure pursuit velocity: calculated point: 0
+12-11 19:22:25.221  1019  3575 D UsbResiliantWebcam|DelCaptureSession: startCapture()...
+12-11 19:22:25.221  1019  3575 V DelCaptureSequence: construct(0x0154b3b0)
+12-11 19:22:25.221  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.223  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: onCameraChange(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))...
+12-11 19:22:25.223  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: pauseStreaming(Stopped)...
+12-11 19:22:25.224  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: ...pauseStreaming(Stopped)
+12-11 19:22:25.224  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: resumeStreaming(Stopped)...
+12-11 19:22:25.224  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: ...resumeStreaming(Stopped)
+12-11 19:22:25.224  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: ...onCameraChange(null->CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004))))
+12-11 19:22:25.225  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: startStreaming(Stopped)...
+12-11 19:22:25.225  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: doStreaming()...
+12-11 19:22:25.225  1019  3575 V UvcApiCaptureSession: construct(0x09f05229)
+12-11 19:22:25.226  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.226  1019  3574 D UsbResiliantWebcam|DelCaptureSession: camera session is configured: Webcam(UC852)
+12-11 19:22:25.227  1019  3575 V UvcApiCameraCaptureSequence: construct(0x0911a9ae)
+12-11 19:22:25.227  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.227  1019  3575 D UvcDeviceHandle: getStreamControl(1280x720 120)...
+12-11 19:22:25.228  1019  3575 V UvcStreamCtrl: construct(0x08cc734f)
+12-11 19:22:25.228  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.230  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.230  1019  3575 D Uvc     : [jni_devicehandle.cpp:114] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetStreamControlFormatSize()...
+12-11 19:22:25.230  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetStreamControlFormatSize: enter...
+12-11 19:22:25.230  1019  3575 D Uvc     : [stream.cpp:373] uvc_get_stream_ctrl_format_size()...
+12-11 19:22:25.230  1019  3575 D Uvc     : [libuvc_internal.h:771] uvc_device_handle::claimInterface(idx=1)...
+12-11 19:22:25.230  1019  3575 D UvcDevice: claimInterface(1)
+12-11 19:22:25.231  1019  3575 D UvcDevice: claimInterface(1) succeeded
+12-11 19:22:25.231  1019  3575 D Uvc     : [libuvc_internal.h:784] claimInterface(1) succeeded
+12-11 19:22:25.231  1019  3575 D Uvc     : [libuvc_internal.h:771] ...uvc_device_handle::claimInterface() rc=0
+12-11 19:22:25.231  1019  3575 D UvcStream: [stream.cpp:412] 1280x720 120fps
+12-11 19:22:25.231  1019  3575 D Uvc     : [stream.cpp:162] uvc_query_stream_ctrl()...
+12-11 19:22:25.232  1019  3575 D Uvc     : [stream.cpp:162] ...uvc_query_stream_ctrl() rc=0
+12-11 19:22:25.232  1019  3575 D Uvc     : [libuvc_internal.h:794] uvc_device_handle::releaseInterface()...
+12-11 19:22:25.232  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.232  1019  3575 D UvcDevice: releaseInterface(1)
+12-11 19:22:25.232  1019  3575 D UvcDevice: releaseInterface(1) succeeded
+12-11 19:22:25.232  1019  3575 D Uvc     : [libuvc_internal.h:794] ...uvc_device_handle::releaseInterface() rc=0
+12-11 19:22:25.232  1019  3575 D Uvc     : [stream.cpp:523] uvc_probe_stream_ctrl()...
+12-11 19:22:25.232  1019  3575 D Uvc     : [libuvc_internal.h:771] uvc_device_handle::claimInterface(idx=1)...
+12-11 19:22:25.233  1019  3575 D UvcDevice: claimInterface(1)
+12-11 19:22:25.233  1019  3575 D UvcDevice: claimInterface(1) succeeded
+12-11 19:22:25.233  1019  3575 D Uvc     : [libuvc_internal.h:784] claimInterface(1) succeeded
+12-11 19:22:25.233  1019  3575 D Uvc     : [libuvc_internal.h:771] ...uvc_device_handle::claimInterface() rc=0
+12-11 19:22:25.233  1019  3575 D Uvc     : [stream.cpp:162] uvc_query_stream_ctrl()...
+12-11 19:22:25.233  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.234  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.236  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.238  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.240  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.241  1019  3575 D Uvc     : [stream.cpp:162] ...uvc_query_stream_ctrl() rc=0
+12-11 19:22:25.241  1019  3575 D Uvc     : [stream.cpp:162] uvc_query_stream_ctrl()...
+12-11 19:22:25.242  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.242  1019  3575 D Uvc     : [stream.cpp:162] ...uvc_query_stream_ctrl() rc=0
+12-11 19:22:25.242  1019  3575 D Uvc     : [stream.cpp:523] ...uvc_probe_stream_ctrl() rc=0
+12-11 19:22:25.242  1019  3575 D Uvc     : [stream.cpp:373] ...uvc_get_stream_ctrl_format_size() rc=0
+12-11 19:22:25.242  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetStreamControlFormatSize: ...exit
+12-11 19:22:25.242  1019  3575 D Uvc     : [jni_devicehandle.cpp:114] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeGetStreamControlFormatSize()
+12-11 19:22:25.242  1019  3575 D UvcDeviceHandle: ...getStreamControl(1280x720 120)
+12-11 19:22:25.243  1019  3575 D Uvc     : [jni_streamcontrol.cpp:101] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamCtrl_nativeOpen()...
+12-11 19:22:25.243  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamCtrl_nativeOpen: enter...
+12-11 19:22:25.243  1019  3575 D Uvc     : [devicehandle.cpp:46] uvc_device_handle::openStreamControl()...
+12-11 19:22:25.243  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.245  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.245  1019  3575 D Uvc     : [streamhandle.cpp:58] uvc_stream_handle::claimInterface()...
+12-11 19:22:25.246  1019  3575 D Uvc     : [libuvc_internal.h:771] uvc_device_handle::claimInterface(idx=1)...
+12-11 19:22:25.246  1019  3575 D UvcDevice: claimInterface(1)
+12-11 19:22:25.246  1019  3575 D UvcDevice: claimInterface(1) succeeded
+12-11 19:22:25.246  1019  3575 D Uvc     : [libuvc_internal.h:784] claimInterface(1) succeeded
+12-11 19:22:25.246  1019  3575 D Uvc     : [libuvc_internal.h:771] ...uvc_device_handle::claimInterface() rc=0
+12-11 19:22:25.246  1019  3575 D Uvc     : [streamhandle.cpp:58] ...uvc_stream_handle::claimInterface() rc=0
+12-11 19:22:25.246  1019  3575 D Uvc     : [stream.cpp:162] uvc_query_stream_ctrl()...
+12-11 19:22:25.246  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.248  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.254  1019  3575 D Uvc     : [stream.cpp:162] ...uvc_query_stream_ctrl() rc=0
+12-11 19:22:25.254  1019  3575 D Uvc     : [devicehandle.cpp:46] ...uvc_device_handle::openStreamControl() rc=0
+12-11 19:22:25.254  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamCtrl_nativeOpen: ...exit
+12-11 19:22:25.254  1019  3575 D Uvc     : [jni_streamcontrol.cpp:101] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamCtrl_nativeOpen()
+12-11 19:22:25.255  1019  3575 V UvcStreamHandle: construct(pointer=0x7188bb1200)
+12-11 19:22:25.256  1019  3575 D Uvc     : [jni_streamhandle.cpp:184] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming()...
+12-11 19:22:25.256  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming: enter...
+12-11 19:22:25.256  1019  3575 D Uvc     : [stream.cpp:1515] uvc_stream_stop()...
+12-11 19:22:25.256  1019  3575 D Uvc     : [stream.cpp:1515] ...uvc_stream_stop() rc=0
+12-11 19:22:25.256  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming: ...exit
+12-11 19:22:25.256  1019  3575 D Uvc     : [jni_streamhandle.cpp:184] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming()
+12-11 19:22:25.256  1019  3575 V UvcFrameCallback: construct(0x08495adc)
+12-11 19:22:25.258  1019  3575 V UvcFrameCallbackData: construct(pointer=0x718341e610)
+12-11 19:22:25.259  1019  3553 D KLog_Robot_Turret: targetDeg=-62.98 servoPos=0.6014
+12-11 19:22:25.259  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStartStreaming: enter...
+12-11 19:22:25.259  1019  3575 D Uvc     : [stream.cpp:970] uvc_stream_start_bandwidth()...
+12-11 19:22:25.259  1019  3575 D Uvc     : [stream.cpp:1173] uvc_stream_handle::startIsochronousStreaming()...
+12-11 19:22:25.259  1019  3575 D Uvc     : [libuvc_internal.h:826] uvc_device_handle::setInterfaceAltSetting(setInterfaceAltSetting(intf=1 alt=6))...
+12-11 19:22:25.259  1019  3575 D UvcDevice: setInterfaceAltSetting(1,6)
+12-11 19:22:25.260  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.261  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.262  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.264  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.266  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.267  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.269  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.270  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.272  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.273  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.275  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.277  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.279  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.279  1019  3553 D KLog_ppDebug: estimated path time 2528.679033573497 ms
+12-11 19:22:25.280  1019  3553 D KLog_ppDebug: event=allPathsPlanned paths=6 ms=551
+12-11 19:22:25.281  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.282  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.284  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.286  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.287  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.289  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.290  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.292  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.293  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.295  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.297  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.298  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.300  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.301  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.303  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.304  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.305  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.307  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.308  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.309  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.310  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.312  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.313  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.314  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.316  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.323  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.324  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.326  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.328  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.329  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.330  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.332  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.334  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.335  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.336  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.339  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.341  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.343  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.344  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.345  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.346  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.347  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.349  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.350  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.351  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.352  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.354  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.355  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.356  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.357  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.360  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.361  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.362  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.363  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.365  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.366  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.367  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.368  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.370  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.371  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.372  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.373  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.374  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.376  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.377  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.379  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.380  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.381  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.382  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.383  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.384  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.386  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.387  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.388  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.389  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.390  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.392  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.393  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.394  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.396  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.397  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.398  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.399  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.401  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.402  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.403  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.404  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.406  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.407  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.408  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.409  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.410  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.411  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.412  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.414  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.415  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.416  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.418  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.419  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.420  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.421  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.422  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.423  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.424  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.426  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.427  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.428  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.429  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.430  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.432  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.433  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.434  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.435  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.437  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.438  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.439  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.440  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.441  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.443  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.444  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.445  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.446  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.447  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.448  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.450  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.451  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.452  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.453  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.454  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.455  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.457  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.458  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.459  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.460  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.462  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.463  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.464  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.465  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.466  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.467  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.468  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.469  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.470  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.471  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.472  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.473  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.474  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.475  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.477  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.478  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.479  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.480  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.481  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.482  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.483  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.483  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.484  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.486  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.487  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.488  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.489  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.490  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.491  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.492  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.493  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.494  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.495  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.497  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.498  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.499  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.501  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.503  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.504  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.505  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.507  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.508  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.509  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.510  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.511  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.512  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.514  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.515  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.516  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.517  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.518  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.520  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.521  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.522  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.523  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.524  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.526  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.527  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.528  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.529  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.530  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.532  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.533  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.534  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.536  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.537  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.538  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.539  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.541  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.542  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.546  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.547  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.549  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.551  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.553  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.554  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.555  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.556  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.557  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.559  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.562  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.564  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.566  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.567  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.568  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.571  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.572  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.573  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.575  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.576  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.578  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.580  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.581  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.582  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.583  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.584  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.585  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.586  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.587  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.588  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.589  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.590  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.591  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.592  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.593  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.594  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.595  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.597  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.598  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.599  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.600  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.601  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.602  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.603  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.604  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.605  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.606  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.607  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.608  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.609  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.610  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.611  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.612  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.615  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.616  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.617  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.618  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.619  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.620  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.622  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.623  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.624  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.628  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.629  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.630  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.631  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.632  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.633  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.634  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.635  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.636  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.637  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.639  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.639  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.641  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.642  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.643  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.644  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.645  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.646  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.647  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.648  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.650  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.651  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.652  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.653  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.654  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.655  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.656  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.657  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.658  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.659  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.660  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.662  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.663  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.664  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.665  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.666  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.667  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.668  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.669  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.670  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.671  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.672  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.673  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.674  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.675  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.677  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.678  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.679  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.680  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.683  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.685  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.685  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.686  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.687  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.688  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.689  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.689  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.690  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.691  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.692  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.693  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.694  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.695  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.696  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.697  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.697  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.698  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.699  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.700  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.701  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.702  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.703  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.704  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.704  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.705  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.706  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.707  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.708  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.708  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.709  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.710  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.711  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.712  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.713  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.714  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.714  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.715  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.716  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.717  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.718  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.719  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.719  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.720  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.720  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.721  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.722  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.723  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.724  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.725  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.726  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.726  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.727  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.728  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.729  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.730  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.731  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.732  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.733  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.733  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.734  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.735  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.736  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.737  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.738  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.739  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.740  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.740  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.741  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.742  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.743  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.744  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.744  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.745  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.746  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.747  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.748  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.748  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.749  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.750  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.751  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.752  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.756  1019  3553 D KLog_Robot_Turret: targetDeg=-62.98 servoPos=0.6014
+12-11 19:22:25.757  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.758  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.759  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.759  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.760  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.761  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.762  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.763  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.764  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.764  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.765  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.766  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.767  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.767  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.768  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.769  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.770  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.771  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.772  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.772  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.773  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.774  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.775  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.776  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.777  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.778  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.778  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.779  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.780  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.781  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.782  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.783  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.784  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.784  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.785  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.786  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.787  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.788  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.788  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.789  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.791  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.792  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.792  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.793  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.794  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.795  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.795  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.796  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.797  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.797  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.798  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.799  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.800  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.801  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.802  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.803  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.803  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.804  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.805  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.806  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.807  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.808  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.809  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.809  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.810  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.811  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.812  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.813  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.814  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.814  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.816  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.817  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.818  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.818  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.820  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.820  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.821  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.822  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.823  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.824  1019  3575 D UvcDevice: setInterfaceAltSetting(1,6) succeeded
+12-11 19:22:25.824  1019  3575 D Uvc     : [libuvc_internal.h:826] ...uvc_device_handle::setInterfaceAltSetting() rc=0
+12-11 19:22:25.824  1019  3575 D Uvc     : [stream.cpp:1173] ...uvc_stream_handle::startIsochronousStreaming() rc=0
+12-11 19:22:25.824  1019  3575 D Uvc     : [stream.cpp:1201] uvc_stream_handle::startUserCallbackThread()...
+12-11 19:22:25.825  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.826  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.827  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.828  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.829  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.830  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.831  1019  3578 D UvcStream: [stream.cpp:1265] User Callback thread started
+12-11 19:22:25.832  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.833  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.834  1019  3575 D Uvc     : [stream.cpp:1201] ...uvc_stream_handle::startUserCallbackThread() rc=0
+12-11 19:22:25.834  1019  3575 D Uvc     : [stream.cpp:1221] uvc_stream_handle::submitTransfers()...
+12-11 19:22:25.834  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.835  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.836  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.837  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.838  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.839  1019  3575 D Uvc     : [stream.cpp:1221] ...uvc_stream_handle::submitTransfers() rc=0
+12-11 19:22:25.839  1019  3575 D Uvc     : [stream.cpp:970] ...uvc_stream_start_bandwidth() rc=0
+12-11 19:22:25.839  1019  3575 D UvcStreamHandle: [jni_streamhandle.cpp:150] successfully started streaming
+12-11 19:22:25.839  1019  3575 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStartStreaming: ...exit
+12-11 19:22:25.839  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.840  1019  3575 V UvcStreamCtrl: destroy(pointer=0x718d173980)
+12-11 19:22:25.840  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.841  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: ...doStreaming()
+12-11 19:22:25.841  1019  3575 D UsbResiliantWebcam|DelCaptureSequence: ...startStreaming(Stopped)
+12-11 19:22:25.841  1019  3575 D UsbResiliantWebcam|DelCaptureSession: ...startCapture()
+12-11 19:22:25.841  1019  3575 I System.out: OpenCvWebcam: onConfigured
+12-11 19:22:25.841  1019  3572 I System.out: OpenCvWebcam: streaming started
+12-11 19:22:25.841  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.842  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.843  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.844  1019  1222 D UvcStream: [stream.cpp:729] this is the UVC processTransfer() stream processing thread
+12-11 19:22:25.844  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.844  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.845  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.846  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.847  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.848  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.849  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.850  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.851  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.852  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.853  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.854  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.855  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.856  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.857  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.858  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.860  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.861  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.866  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.866  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.867  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.868  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.869  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.870  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.871  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.873  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.873  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.874  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.875  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.876  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.877  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.878  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.879  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.880  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.881  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.882  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.883  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.884  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.885  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.886  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.886  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.886  1019  1214 V Robocol : received command: CMD_INIT_OP_MODE(20481) $Stop$Robot$
+12-11 19:22:25.888  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.889  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.890  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.891  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.892  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.892  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.893  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.894  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.895  1019  3553 D KLog_ActionLifecycle: [setAutoDelayAction] STARTED
+12-11 19:22:25.901  1019  3553 D KLog_Robot_Turret: targetDeg=-62.98 servoPos=0.6014
+12-11 19:22:25.901  1019  3553 D KLog_Robot_Shooter: event=stop
+12-11 19:22:25.902  1019  3553 D KLog_CleanupRobot: Executor service shutdown started. Executor Service: java.util.concurrent.Executors$FinalizableDelegatedExecutorService@7f48c8
+12-11 19:22:25.902  1019  3553 D KLog_ExecutorService_Shutdown: shutdownExecutorService called
+12-11 19:22:25.903  1019  3553 D KLog_ExecutorService_Shutdown: Requested shutdown, waiting for tasks to complete...
+12-11 19:22:25.903  1019  3553 D KLog_KOpMode: Executor service shutdown interrupted (normal during stop)
+12-11 19:22:25.903  1019  3553 D RobotCore: User runOpModeMethod exited
+12-11 19:22:25.904  1019  3567 D KLog_ExecutorService_Run: Octoquad executor finished
+12-11 19:22:25.909  1019  3553 V RobotCore: thread: ...terminating 'OpModeThread'
+12-11 19:22:25.926  1019  3581 D UsbResiliantWebcam|DelCaptureSession: stopCapture()...
+12-11 19:22:25.927  1019  3581 D UsbResiliantWebcam|DelCaptureSequence: undoStreaming()...
+12-11 19:22:25.927  1019  3581 D UvcApiCaptureSession: stopCapture()...
+12-11 19:22:25.927  1019  3581 D Uvc     : [jni_streamhandle.cpp:184] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming()...
+12-11 19:22:25.927  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming: enter...
+12-11 19:22:25.927  1019  3581 D Uvc     : [stream.cpp:1515] uvc_stream_stop()...
+12-11 19:22:25.927  1019  3581 D UvcStream: [stream.cpp:1543] cancelling extant transfers
+12-11 19:22:25.964  1019  3581 D Uvc     : [stream.cpp:1472] (waitForAllTransfers(waiting for cancelled transfers))...
+12-11 19:22:25.964  1019  3578 D UvcStream: [stream.cpp:1330] user callback thread stopped
+12-11 19:22:25.965  1019  3581 D UvcStream: [stream.cpp:1486] no extant active transfers: continuing
+12-11 19:22:25.966  1019  3581 D Uvc     : [stream.cpp:1472] ...()
+12-11 19:22:25.966  1019  3581 D Uvc     : [stream.cpp:1189] uvc_stream_handle::stopIsochronousStreaming()...
+12-11 19:22:25.966  1019  3581 D Uvc     : [libuvc_internal.h:826] uvc_device_handle::setInterfaceAltSetting(setInterfaceAltSetting(intf=1 alt=0))...
+12-11 19:22:25.966  1019  3581 D UvcDevice: setInterfaceAltSetting(1,0)
+12-11 19:22:25.978  1019  3581 D UvcDevice: setInterfaceAltSetting(1,0) succeeded
+12-11 19:22:25.978  1019  3581 D Uvc     : [libuvc_internal.h:826] ...uvc_device_handle::setInterfaceAltSetting() rc=0
+12-11 19:22:25.979  1019  3581 D Uvc     : [stream.cpp:1189] ...uvc_stream_handle::stopIsochronousStreaming() rc=0
+12-11 19:22:25.979  1019  3581 D UvcStream: [stream.cpp:1559] awakening user thread
+12-11 19:22:25.979  1019  3581 D UvcStream: [stream.cpp:1568] waiting for user callback thread to finish
+12-11 19:22:25.979  1019  3581 D Uvc     : [stream.cpp:1515] ...uvc_stream_stop() rc=0
+12-11 19:22:25.979  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming: ...exit
+12-11 19:22:25.979  1019  3581 D Uvc     : [jni_streamhandle.cpp:184] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming()
+12-11 19:22:25.979  1019  3581 V UvcFrameCallback: destroy(hash=0x08495adc)
+12-11 19:22:25.980  1019  3581 V UvcFrameCallbackData: destroy(pointer=0x718341e610)
+12-11 19:22:25.980  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcFrameCallback_nativeReleaseCallbackState: enter...
+12-11 19:22:25.980  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcFrameCallback_nativeReleaseCallbackState: ...exit
+12-11 19:22:25.981  1019  3581 V UvcStreamHandle: destroy(pointer=0x7188bb1200)
+12-11 19:22:25.981  1019  3581 D Uvc     : [jni_streamhandle.cpp:184] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming()...
+12-11 19:22:25.981  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming: enter...
+12-11 19:22:25.981  1019  3581 D Uvc     : [stream.cpp:1515] uvc_stream_stop()...
+12-11 19:22:25.981  1019  3581 D Uvc     : [stream.cpp:1515] ...uvc_stream_stop() rc=0
+12-11 19:22:25.981  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming: ...exit
+12-11 19:22:25.981  1019  3581 D Uvc     : [jni_streamhandle.cpp:184] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeStopStreaming()
+12-11 19:22:25.982  1019  3581 D Uvc     : [jni_streamhandle.cpp:200] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeCloseStreamHandle()...
+12-11 19:22:25.982  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeCloseStreamHandle: enter...
+12-11 19:22:25.982  1019  3581 D Uvc     : [stream.cpp:1585] uvc_stream_close()...
+12-11 19:22:25.982  1019  3581 D Uvc     : [streamhandle.cpp:45] uvc_stream_handle::~uvc_stream_handle()...
+12-11 19:22:25.982  1019  3581 D Uvc     : [streamhandle.cpp:66] uvc_stream_handle::releaseInterface()...
+12-11 19:22:25.982  1019  3581 D Uvc     : [libuvc_internal.h:794] uvc_device_handle::releaseInterface()...
+12-11 19:22:25.982  1019  3581 D UvcDevice: releaseInterface(1)
+12-11 19:22:25.983  1019  3581 D UvcDevice: releaseInterface(1) succeeded
+12-11 19:22:25.983  1019  3581 D Uvc     : [libuvc_internal.h:794] ...uvc_device_handle::releaseInterface() rc=0
+12-11 19:22:25.983  1019  3581 D Uvc     : [streamhandle.cpp:66] ...uvc_stream_handle::releaseInterface()
+12-11 19:22:25.983  1019  3581 D Uvc     : [streamhandle.cpp:45] ...uvc_stream_handle::~uvc_stream_handle()
+12-11 19:22:25.983  1019  3581 D Uvc     : [stream.cpp:1585] ...uvc_stream_close()
+12-11 19:22:25.983  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeCloseStreamHandle: ...exit
+12-11 19:22:25.983  1019  3581 D Uvc     : [jni_streamhandle.cpp:200] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcStreamHandle_nativeCloseStreamHandle()
+12-11 19:22:25.984  1019  3575 D RobotCore: capture sequence DelegatingCaptureSequenceId(1) reports completed: lastFrame=1
+12-11 19:22:25.985  1019  3581 V UvcApiCameraCaptureSequence: destroy(hash=0x0911a9ae)
+12-11 19:22:25.985  1019  3581 D UvcApiCaptureSession: ...stopCapture()
+12-11 19:22:25.985  1019  3581 D UvcApiCaptureSession: doClose()...
+12-11 19:22:25.986  1019  3581 D UvcApiCaptureSession: ...doClose()
+12-11 19:22:25.986  1019  3581 D UsbResiliantWebcam|DelCaptureSequence: ...undoStreaming()
+12-11 19:22:25.986  1019  3574 D UsbResiliantWebcam|DelCaptureSession: camera session is closed: Webcam(UC852)
+12-11 19:22:25.986  1019  3575 D RobotCore: capture sequence DelegatingCaptureSequenceId(1) reports completed: lastFrame=1
+12-11 19:22:25.986  1019  3574 V UvcApiCaptureSession: destroy(hash=0x09f05229)
+12-11 19:22:25.987  1019  3574 D UvcApiCaptureSession: destructor...
+12-11 19:22:25.987  1019  3574 D UvcApiCaptureSession: ...destructor
+12-11 19:22:25.987  1019  3581 V UsbResiliantWebcam|DelCaptureSequence: destroy(hash=0x0154b3b0)
+12-11 19:22:25.987  1019  3581 D UsbResiliantWebcam|DelCaptureSession: ...stopCapture()
+12-11 19:22:25.987  1019  3581 D UsbResiliantWebcam|DelCaptureSession: doClose()...
+12-11 19:22:25.988  1019  3581 D UsbResiliantWebcam|DelCaptureSession: ...doClose()
+12-11 19:22:25.988  1019  3581 V UsbResiliantWebcam|DelCaptureSession: destroy(hash=0x07d35962)
+12-11 19:22:25.989  1019  3581 D UsbResiliantWebcam|DelCaptureSession: destructor()...
+12-11 19:22:25.989  1019  3581 D UsbResiliantWebcam|DelCaptureSession: ...destructor()
+12-11 19:22:25.989  1019  3581 V CameraImpl: destroy(hash=0x09add5f1)
+12-11 19:22:25.990  1019  3581 D UsbResiliantWebcam: CameraImpl.destructor()...
+12-11 19:22:25.990  1019  3581 D UsbResiliantWebcam: externalDestructor()...
+12-11 19:22:25.990  1019  3581 V CameraImpl: destroy(hash=0x0b5c3f67)
+12-11 19:22:25.990  1019  3581 D UvcDeviceHandle: CameraImpl.destructor()...
+12-11 19:22:25.991  1019  3581 D UvcDeviceHandle: externalDestructor()...
+12-11 19:22:25.991  1019  3574 D CameraManager: camera reports closed: CameraImpl(UsbResiliantWebcam(Webcam(UC852)))
+12-11 19:22:25.992  1019  3581 D UsbResiliantWebcam: changeDelegatedCamera(CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))->null)...
+12-11 19:22:25.992  1019  3581 D CachingExposureControl: onCameraChanged(CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))->null)...
+12-11 19:22:25.992  1019  3581 D CachingExposureControl: ...onCameraChanged(CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))->null)
+12-11 19:22:25.993  1019  3581 D UsbResiliantWebcam: ...changeDelegatedCamera(CameraImpl(UvcDeviceHandle(pointer=0x71837e01c0|UvcDevice(/dev/bus/usb/003/004)))->null)
+12-11 19:22:25.993  1019  3581 D UvcDeviceHandle: ...externalDestructor()
+12-11 19:22:25.993  1019  3581 V UvcDeviceHandle: destroy(pointer=0x71837e01c0)
+12-11 19:22:25.993  1019  3581 D UvcDeviceHandle: destructor...
+12-11 19:22:25.994  1019  3581 D Uvc     : [jni_devicehandle.cpp:86] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeReleaseRefDeviceHandle()...
+12-11 19:22:25.994  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeReleaseRefDeviceHandle: enter...
+12-11 19:22:25.994  1019  3581 D Uvc     : [libuvc_internal.h:873] uvc_device_handle::~uvc_device_handle()...
+12-11 19:22:25.994  1019  3581 D Uvc     : [libuvc_internal.h:841] uvc_device_handle::deconstruct()...
+12-11 19:22:25.994  1019  3581 D Uvc     : [libuvc_internal.h:752] uvc_device_handle::stop()...
+12-11 19:22:25.994  1019  3581 D Uvc     : [libuvc_internal.h:752] ...uvc_device_handle::stop()
+12-11 19:22:25.994  1019  3581 D Uvc     : [libuvc_internal.h:866] uvc_device_handle::close()...
+12-11 19:22:25.994  1019  3581 E libusb  : [1797045708.897282] [00000dfd] libusb: error [do_close] Device handle closed while transfer was still being processed, but the device is still connected as far as we know
+12-11 19:22:25.994  1019  3581 E libusb  : [1797045708.897356] [00000dfd] libusb: error [do_close] A cancellation hasn't even been scheduled on the transfer for which the device is closing
+12-11 19:22:25.994  1019  3581 D Uvc     : [libuvc_internal.h:866] ...uvc_device_handle::close()
+12-11 19:22:25.995  1019  3581 D Uvc     : [libuvc_internal.h:841] ...uvc_device_handle::deconstruct()
+12-11 19:22:25.995  1019  3581 D Uvc     : [device.cpp:433] uvc_free_device_info()...
+12-11 19:22:25.995  1019  3581 D Uvc     : [device.cpp:433] ...uvc_free_device_info()
+12-11 19:22:25.995  1019  3581 D Uvc     : [libuvc_internal.h:873] ...uvc_device_handle::~uvc_device_handle()
+12-11 19:22:25.995  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeReleaseRefDeviceHandle: ...exit
+12-11 19:22:25.995  1019  3581 D Uvc     : [jni_devicehandle.cpp:86] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDeviceHandle_nativeReleaseRefDeviceHandle()
+12-11 19:22:25.995  1019  3581 V UvcDevice: destroy(pointer=0x7188a351c0|/dev/bus/usb/003/004)
+12-11 19:22:25.995  1019  3581 D UsbDeviceConnectionJNI: close
+12-11 19:22:25.995  1019  3581 D Uvc     : [jni_device.cpp:126] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice()...
+12-11 19:22:25.996  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice: enter...
+12-11 19:22:25.996  1019  3581 D Uvc     : [device.cpp:882] uvc_unref_device()...
+12-11 19:22:25.998  1019  3581 D Uvc     : [device.cpp:882] ...uvc_unref_device()
+12-11 19:22:25.998  1019  3581 V Uvc     : API: Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice: ...exit
+12-11 19:22:25.998  1019  3581 D Uvc     : [jni_device.cpp:126] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_UvcDevice_nativeReleaseRefDevice()
+12-11 19:22:25.999  1019  3581 V LibUsbDevice: destroy(pointer=0x718d193640)
+12-11 19:22:25.999  1019  3581 D Uvc     : [jni_libusb_device.cpp:64] Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_LibUsbDevice_nativeReleaseRefDevice()...
+12-11 19:22:25.999  1019  3581 D Uvc     : [jni_libusb_device.cpp:64] ...Java_org_firstinspires_ftc_robotcore_internal_camera_libuvc_nativeobject_LibUsbDevice_nativeReleaseRefDevice()
+12-11 19:22:25.999  1019  3581 D UvcDeviceHandle: ...destructor
+12-11 19:22:25.999  1019  3581 D UvcDeviceHandle: ...CameraImpl.destructor()
+12-11 19:22:25.999  1019  3581 D UsbResiliantWebcam: ...externalDestructor()
+12-11 19:22:26.000  1019  3581 V UsbResiliantWebcam: destroy(hash=0x05038305)
+12-11 19:22:26.000  1019  3581 D UsbResiliantWebcam: destructor()...
+12-11 19:22:26.000  1019  3581 D UsbResiliantWebcam: ...destructor()
+12-11 19:22:26.000  1019  3581 D UsbResiliantWebcam: ...CameraImpl.destructor()
+12-11 19:22:26.001  1019  1238 I RobotCore: Attempting to switch to OpMode $Stop$Robot$
+12-11 19:22:26.003  1019  1238 I RobotCore: ******************** STOP - OPMODE /storage/emulated/0/FIRST/matchlogs/Match-0-TwoTipSoloAuto.txt ********************
+12-11 19:22:26.009  1019  3585 I RobotCore: saving match logcat to /storage/emulated/0/FIRST/matchlogs/Match-0-TwoTipSoloAuto.txt
+12-11 19:22:26.009  1019  1238 D HardwareMap: Clearing which device instances have been retrieved
+12-11 19:22:26.009  1019  1238 D HardwareMap: Clearing which device instances have been retrieved
+12-11 19:22:26.009  1019  3585 I RobotCore: logging command line: exec logcat -d -T '12-11 19:22:21.000' -f '/storage/emulated/0/FIRST/matchlogs/Match-0-TwoTipSoloAuto.txt' -n4 -v threadtime UsbRequestJNI:S UsbRequest:S art:W ThreadPool:W System:W ExtendedExtractor:W OMXClient:W MediaPlayer:W dalvikvm:W  *:V
+12-11 19:22:26.018  1019  3588 V RobotCore: thread: 'OpModeThread' starting...
+12-11 19:22:26.018  3586  3586 I sh      : type=1400 audit(0.0:145): avc: denied { read } for name="/" dev="rootfs" ino=1 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:rootfs:s0 tclass=dir permissive=1
+12-11 19:22:26.018  3586  3586 I sh      : type=1400 audit(0.0:146): avc: denied { open } for path="/" dev="rootfs" ino=1 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:rootfs:s0 tclass=dir permissive=1
+12-11 19:22:26.032  1019  1225 V Robocol : sending CMD_STREAM_CHANGE(10644), attempt: 0
+12-11 19:22:26.032  1019  1225 V Robocol : sending CMD_NOTIFY_INIT_OP_MODE(10650), attempt: 0
+12-11 19:22:26.033  1019  1225 V Robocol : sending CMD_NOTIFY_RUN_OP_MODE(10651), attempt: 0

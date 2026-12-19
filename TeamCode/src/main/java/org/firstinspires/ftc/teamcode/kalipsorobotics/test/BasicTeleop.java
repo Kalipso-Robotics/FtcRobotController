@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
@@ -32,6 +34,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  *      dpad right/left = selected servo +/- BASIC_SERVO_STEP (with A held: BASIC_SERVO_FINE_STEP)
  * Steps live in ModuleConfig BASIC_*.
  */
+@Disabled
 @TeleOp(name = "BasicTeleop", group = "Test")
 public class BasicTeleop extends KOpMode {
     public static final String TAG = "Test_Basic";

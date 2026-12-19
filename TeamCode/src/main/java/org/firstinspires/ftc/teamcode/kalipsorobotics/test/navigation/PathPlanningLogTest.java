@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -17,6 +19,7 @@ import java.util.List;
  * "PathPlanningLog") and shows them on the Driver Hub. All values are mm in the FieldConfig frame.
  */
 @Config
+@Disabled
 @TeleOp(name = "PathPlanningLogTest", group = "test")
 public class PathPlanningLogTest extends LinearOpMode {
     private static final String TAG = "PathPlanningLog";

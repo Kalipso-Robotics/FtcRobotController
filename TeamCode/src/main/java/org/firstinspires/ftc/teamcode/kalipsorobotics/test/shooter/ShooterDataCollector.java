@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 
 import com.acmerobotics.dashboard.FtcDashboard;
@@ -57,6 +59,7 @@ import java.util.ArrayDeque;
  * Each sweep step also goes to RobotLogs/ShooterKfSamples_*.csv (two batteries at one power give ShooterConfig.VOLTAGE_COMP_EXPONENT).
  */
 @Config
+@Disabled
 @TeleOp(name = "ShooterDataCollector", group = "Test")
 public class ShooterDataCollector extends KOpMode {
     public static final String TAG = "Test_Shooter";

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.octoquad;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -50,6 +52,7 @@ import java.util.Locale;
  *
  *   adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs ~/
  */
+@Disabled
 @TeleOp
 public class OctoStartup extends LinearOpMode {
     public static final String TAG = "Test_Odometry";

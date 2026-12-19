@@ -67,7 +67,7 @@ import java.util.Set;
  *
  * Every number marked GUESS is unmeasured.
  */
-@Autonomous(name = "Red Decide Auto", group = "biobuzz")
+@Autonomous(name = "Red Decide Auto", group = "Smart Auto")
 public class RedDecideAuto extends KOpMode {
 
     // =============================================================================================

@@ -42,7 +42,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
 
 import java.util.List;
 
-@Autonomous
+@Autonomous(name = "RedSmartSoloAuto", group = "Smart Auto")
 public class RedSmartSoloAuto extends KOpMode {
     final Position ROBOT_START_POS = new Position(973, 3303, Math.toRadians(-90)); // theta is RADIANS; faces -y like ThreeTipSoloAuto
     KActionSet redSmartSoloAuto;

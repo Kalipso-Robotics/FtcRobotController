@@ -54,7 +54,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  * Trip 0 waits for the partner to tip Cell A (Cell B up), or times out, then shoots Cell B.
  * A check can end at either end of the Hive, so every move after one is built from both (PickBySideAction).
  */
-@Autonomous
+@Autonomous(name = "ShootSecondCheckAuto", group = "Auto")
 public class ShootSecondCheckAuto extends KOpMode {
     KActionSet auto;
     public DriveTrain driveTrain;

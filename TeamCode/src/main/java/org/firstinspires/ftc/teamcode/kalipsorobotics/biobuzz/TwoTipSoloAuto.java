@@ -58,7 +58,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLoc
  * no-tags time) are in AprilTagConfig. Logs: Vision_WaitForHive, Auto_PickByHive, Vision_Limelight event=goalState.
  */
 @Config
-@Autonomous
+@Autonomous(name = "TwoTipSoloAuto", group = "Auto")
 public class TwoTipSoloAuto extends KOpMode {
     // ===================== HIVE CHECK (Dashboard-tunable) =====================
 
@@ -97,7 +97,7 @@ public class TwoTipSoloAuto extends KOpMode {
     final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(787, 3417.5, Math.toRadians(0)); // faces -y (into the field); theta is RADIANS. -90 confirmed from 2026-11-26 TeleOp drive log
 
-    final Position PARK_POSITION = new Position(309.12, 1271.89, Math.toRadians(180)); // theta is RADIANS
+    final static Position PARK_POSITION = new Position(309.12, 1271.89, Math.toRadians(180)); // theta is RADIANS
 
     final double AUTO_LENGTH_MS = 30000;
     static final boolean USE_LIMELIGHT = true; // goal-state tracking only (up Cell / tipping); autos never rezero odometry
@@ -368,7 +368,7 @@ public class TwoTipSoloAuto extends KOpMode {
         notTipped.addAction(nt2WaitBeforeLower);
 
         // LIFT_POS, not DOWN_POS: a fully lowered arm catches flower 2's side on the way in. FullFlowerAction drops it at the flower.
-        KServoAutoAction nt2FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.LIFT_POS);
+        KServoAutoAction nt2FlowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.HOVER_POS);
         nt2FlowerLower.setName("nt2FlowerLower");
         nt2FlowerLower.setDependentActions(nt2WaitBeforeLower);
         notTipped.addAction(nt2FlowerLower);

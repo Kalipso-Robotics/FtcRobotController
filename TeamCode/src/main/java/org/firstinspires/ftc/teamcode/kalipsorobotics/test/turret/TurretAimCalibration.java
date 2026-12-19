@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.turret;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
@@ -28,6 +30,7 @@ import java.util.List;
  * "TurretAim" (event=sightingA / sightingB / sightingC / result).
  * Y snaps the turret to where the code aims, to see the error. Back clears all sightings. B does not count with Start held.
  */
+@Disabled
 @TeleOp(name = "TurretAimCalibration", group = "Test")
 public class TurretAimCalibration extends KOpMode {
     public static final String TAG = "TurretAim";

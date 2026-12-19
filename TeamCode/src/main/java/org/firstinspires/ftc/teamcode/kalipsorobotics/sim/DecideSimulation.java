@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.sim;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -41,6 +43,7 @@ import java.util.Set;
  *   - logcat: search for "KLog_DecideSim" (everything is written once, right after Start)
  *   - Driver Hub: shows the same lines, one match at a time. It switches by itself.
  */
+@Disabled
 @TeleOp(name = "Decide Simulation", group = "biobuzz")
 public class DecideSimulation extends LinearOpMode {
 

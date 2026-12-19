@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -11,6 +13,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
  * the right wheel, turning forward, and its encoder counts up.
  * GP1: A = fLeft, B = fRight, X = bLeft, Y = bRight.
  */
+@Disabled
 @TeleOp(name = "HardwareTest", group = "Test")
 public class HardwareTest extends LinearOpMode {
     public static final String TAG = "Test_Hardware";

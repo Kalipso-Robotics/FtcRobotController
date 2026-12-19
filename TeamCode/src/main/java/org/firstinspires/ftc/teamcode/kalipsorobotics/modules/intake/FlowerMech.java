@@ -1,9 +1,5 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake;
 
-import com.qualcomm.robotcore.util.ElapsedTime;
-
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KCRServo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -36,7 +32,7 @@ public class FlowerMech {
 //    private boolean isBlocked = false;
 
     public static final double UP_POS = 0.44;
-    public static final double LIFT_POS = 0.655;
+    public static final double HOVER_POS = 0.655;
     public static final double DOWN_POS = 0.69; //0.779
 
 

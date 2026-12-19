@@ -37,7 +37,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallVision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 
-@Autonomous
+@Autonomous(name = "ShootSecondAuto", group = "Auto")
 public class ShootSecondAuto extends KOpMode {
     KActionSet shootSecondAuto;
     public DriveTrain driveTrain;

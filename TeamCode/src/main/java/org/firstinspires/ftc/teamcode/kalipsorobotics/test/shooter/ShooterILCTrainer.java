@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -39,6 +41,7 @@ import java.util.TreeMap;
  * Load the balls the protocol sheet says, set the tag, press A.
  */
 @Config
+@Disabled
 @TeleOp(name = "ShooterILCTrainer", group = "Data")
 public class ShooterILCTrainer extends KOpMode {
     private static final String TAG = "ShooterILCTrainer";

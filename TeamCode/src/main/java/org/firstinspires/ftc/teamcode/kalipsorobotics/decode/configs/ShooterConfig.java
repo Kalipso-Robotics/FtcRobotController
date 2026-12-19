@@ -32,7 +32,7 @@ public class ShooterConfig {
     public static double TARGET_SWITCH_DEADBAND_MM = 150;
     /** The target is re-checked once every this many odometry updates, not every loop. */
     public static int TARGET_CHECK_EVERY_N_LOOPS = 4;
-    public static double timeToStabilize = 50; // TODO-measure
+    public static double timeToStabilize = 120; // TODO-measure
     public static double kp_rampDown = 0.085; // 0.003
     public static double ki = 0;
     public static double kd = 0;
@@ -61,7 +61,7 @@ public class ShooterConfig {
     // TeleOp never fires on timeout: RPS or turret not ready by then aborts the shot (flywheel keeps spinning).
     public static double SHOOT_ALL_ACTION_TIMEOUT_MS = 3000; // TODO-measure
     /** TeleOp's auto-rezero toggle (GP2 right-stick click) starts here: true = re-zero x/y to the Limelight after each shot. Autos never rezero. */
-    public static boolean TELEOP_AUTO_REZERO_DEFAULT = true;
+    public static boolean TELEOP_AUTO_REZERO_DEFAULT = false;
 
     // Weak pass shot, GP1 Y. Placeholders below the shortest distance-table shot.
     public static double PASS_RPS = 25; // TODO-measure

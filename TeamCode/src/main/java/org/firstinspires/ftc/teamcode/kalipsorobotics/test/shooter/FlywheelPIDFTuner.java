@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -49,6 +51,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  *  overshoot    < 3% good. More means kP is too high (the next ball leaves fast).
  */
 @Config
+@Disabled
 @TeleOp(name = "FlywheelPIDFTuner", group = "Test")
 public class FlywheelPIDFTuner extends KOpMode {
     private static final String TAG = "Test_FlywheelPIDF";
