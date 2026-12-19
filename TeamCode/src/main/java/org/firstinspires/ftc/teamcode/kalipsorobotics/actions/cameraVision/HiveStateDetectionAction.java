@@ -17,7 +17,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Turns ONE camera frame of HIVE tags into two answers:
+ * WHICH CELL IS UP (the Action, every frame): the team's rule, checked on the Cell we are looking at (the auto's look
+ * Cell on SharedData, else the Cell on the robot's side). Looking at A: A's tags in view = A up, not in view = B up.
+ * Looking at B: B's tags in view = B up, not in view = A up. Several frames must agree
+ * (the window below) before SharedData changes, so one frame that misses a tag does not flip it.
+ * The tag-height math below (solve) is still used for "tipping" and for the robot position; its own up-Cell answer
+ * (Fix.upCell) is no longer what goes on SharedData.
+ *
+ * solve() turns ONE camera frame of HIVE tags into two answers:
  *   1. the goal state: which of our CELLs is up (A or B), or "tipping" when the HIVE is swinging or the tags disagree;
  *   2. the robot's field x/y (heading stays from the IMU).
  *
@@ -315,6 +322,8 @@ public class HiveStateDetectionAction extends Action {
     private long lastFrameCount = -1;
     private long seenCameraOnCount;
     private boolean wasEnabled = true;
+    private volatile Cell lookCell = null;          // the Cell the last frame was checked on
+    private volatile boolean lookCellFromAuto = false;
 
     // Sliding window (ring buffer): slot nextSlot is overwritten next. Each slot is one camera frame.
     private final Cell[] windowUpCell = new Cell[AprilTagConfig.HIVE_WINDOW_FRAMES];
@@ -386,18 +395,43 @@ public class HiveStateDetectionAction extends Action {
 
         long now = System.nanoTime();
         boolean turretMoving = turret != null && turret.isMoving();
-        boolean frameSaysSomething = false;
         List<TagObservation> observations = detection.getLatestTags();
-        if (!observations.isEmpty()) {
-            Position odometry = SharedData.getOdometryWheelIMUPosition();
-            Fix fix = solve(observations, odometry.getTheta(), turret.getAngleRad(), allianceColor);
-            frameSaysSomething = fix.tagsUsed > 0 || fix.tipping;
-            if (frameSaysSomething) {
-                // No turret encoder: mid-swing, the commanded angle is not where the camera points, so that position is not kept.
-                boolean positionUsable = fix.robot != null && !turretMoving;
-                addToWindow(fix, positionUsable, now, odometry);
-                if (positionUsable) publishPosition(now, fix, odometry);
-            }
+
+        Position odometry = SharedData.getOdometryWheelIMUPosition();
+
+        // Which Cell we are looking at: the one the auto asked for (SharedData look Cell, set by WaitForHiveAction),
+        // else the Cell on the robot's side of the Hive (the nearer one).
+        Cell askedLook = SharedData.getHiveLookCell();
+        Cell lookingAt = askedLook != null ? askedLook : nearerCell(odometry);
+        lookCell = lookingAt;
+        lookCellFromAuto = askedLook != null;
+
+        // Which Cell is up, by the team's rule, checked on the Cell we are looking at:
+        //   Looking at Cell A: its tags in view (red 34-37, blue 42-45) = A is up; not in view = A is down (B up).
+        //   Looking at Cell B: its tags in view (red 30-33, blue 38-41) = A is down (B up); not in view = A is up.
+        Cell upVote;
+        if (lookingAt == Cell.A) {
+            boolean seesCellATags = seesAnyTag(observations, AprilTagConfig.cellATagIds(allianceColor));
+            upVote = seesCellATags ? Cell.A : Cell.B;
+        } else {
+            boolean seesCellBTags = seesAnyTag(observations, AprilTagConfig.cellBTagIds(allianceColor));
+            upVote = seesCellBTags ? Cell.B : Cell.A;
+        }
+
+        // Tipping and the robot position still come from the tag heights (solve).
+        Fix fix = null;
+        if (!observations.isEmpty()) fix = solve(observations, odometry.getTheta(), turret.getAngleRad(), allianceColor);
+        boolean tipping = fix != null && fix.tipping;
+        boolean frameSaysSomething = (fix != null && fix.tagsUsed > 0) || tipping;
+
+        // A frame only votes while the camera is really looking at the Hive:
+        //  - the turret is still (no turret encoder: mid-swing the camera points somewhere else), and
+        //  - an empty frame only counts if the camera numbers its frames (else a dead camera looks like "no tags").
+        boolean frameCanVote = !turretMoving && (cameraKnowsFrames || !observations.isEmpty());
+        if (frameCanVote) {
+            boolean positionUsable = fix != null && fix.robot != null;
+            addToWindow(upVote, tipping, fix, positionUsable, now, odometry);
+            if (positionUsable) publishPosition(now, fix, odometry);
         }
         // Every new frame, even one without our tags, so old frames (and an old "tipping") age out.
         // A camera that cannot number its frames gets no "no tags" reading: a dead one would look the same.
@@ -406,10 +440,37 @@ public class HiveStateDetectionAction extends Action {
 
     // ---- Sliding window: the last HIVE_WINDOW_FRAMES frames, at most HIVE_WINDOW_MAX_AGE_MS old ----
 
-    /** Put one frame into the window. */
-    void addToWindow(Fix fix, boolean positionUsable, long nowNanos, Position odometryAtFrame) {
-        windowUpCell[nextSlot] = fix.upCell;
-        windowTipping[nextSlot] = fix.tipping;
+    /** The Cell whose target point is nearer the robot: the Cell on the robot's side of the Hive. */
+    private static Cell nearerCell(Position robot) {
+        double toA = Math.hypot(robot.getX() - ShooterConfig.TARGET_POINT_1.getX(), robot.getY() - ShooterConfig.TARGET_POINT_1.getY());
+        double toB = Math.hypot(robot.getX() - ShooterConfig.TARGET_POINT_2.getX(), robot.getY() - ShooterConfig.TARGET_POINT_2.getY());
+        return toA <= toB ? Cell.A : Cell.B;
+    }
+
+    /** The Cell the last frame was checked on. */
+    public Cell getLookCell() {
+        return lookCell;
+    }
+
+    /** True if that Cell came from the auto's look (SharedData), false if it was the robot's side. */
+    public boolean isLookCellFromAuto() {
+        return lookCellFromAuto;
+    }
+
+    /** True if any of these tag ids is in this frame. */
+    private static boolean seesAnyTag(List<TagObservation> observations, int[] ids) {
+        for (TagObservation tag : observations) {
+            for (int id : ids) {
+                if (tag.getTagId() == id) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Put one frame into the window: its up-Cell vote, whether it says tipping, and (if usable) its position. */
+    void addToWindow(Cell upVote, boolean tipping, Fix fix, boolean positionUsable, long nowNanos, Position odometryAtFrame) {
+        windowUpCell[nextSlot] = upVote;
+        windowTipping[nextSlot] = tipping;
         windowHasPosition[nextSlot] = positionUsable;
         if (positionUsable) {
             windowOffsetX[nextSlot] = fix.robot.getX() - odometryAtFrame.getX();
