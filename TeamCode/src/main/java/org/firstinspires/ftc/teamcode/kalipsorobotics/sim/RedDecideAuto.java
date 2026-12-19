@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallCluster;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallVision;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
@@ -241,7 +241,7 @@ public class RedDecideAuto extends KOpMode {
     /** Called before every decision. A subclass can correct what we believe about the Hive. */
     void syncWithHive() {
         // The Limelight (started in initializeRobot) saw which CELL is up recently enough to trust.
-        HiveTagLocalizer.Cell seen = SharedData.getHiveUpCell();
+        HiveStateDetectionAction.Cell seen = SharedData.getHiveUpCell();
         if (seen == null || SharedData.getHiveUpCellAgeMs() > AprilTagConfig.HIVE_STATE_MAX_AGE_MS) {
             return;
         }

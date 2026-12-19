@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision;
 
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig.*;
 
@@ -9,14 +9,14 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class HiveTagLocalizerTest {
+public class HiveStateDetectionActionTest {
 
     /** What the Limelight would report (OpenCV camera frame) for a robot at (x, y, heading) with the turret at turretRad. */
     static TagObservation see(int id, boolean cellUp, AllianceColor alliance, double x, double y, double heading, double turretRad) {
@@ -46,29 +46,29 @@ public class HiveTagLocalizerTest {
     @Test
     public void ownCellUp_recoversRobotAndGoalState() {
         double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(-15);
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
                 cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED);
         assertEquals(x, fix.robot.getX(), 1e-6);
         assertEquals(y, fix.robot.getY(), 1e-6);
         assertEquals(4, fix.tagsUsed);
-        assertEquals(HiveTagLocalizer.Cell.A, fix.upCell);
+        assertEquals(HiveStateDetectionAction.Cell.A, fix.upCell);
     }
 
     @Test
     public void ownCellDown_meansTheOtherCellIsUp() {
         double x = 1600, y = 2700, h = Math.toRadians(-100), t = 0.2;
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
                 cluster(cellATagIds(AllianceColor.RED), false, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED);
         assertEquals(x, fix.robot.getX(), 1e-6);
         assertEquals(y, fix.robot.getY(), 1e-6);
-        assertEquals(HiveTagLocalizer.Cell.B, fix.upCell);
+        assertEquals(HiveStateDetectionAction.Cell.B, fix.upCell);
     }
 
     @Test
     public void blue_opponentTagsLocalizeButSayNothingAboutOurGoal() {
         double x = 2300, y = 700, h = Math.toRadians(95), t = -0.4;
         // Red's far CELL (30-33) seen from the blue frame.
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
                 cluster(new int[]{30, 31, 32, 33}, true, AllianceColor.BLUE, x, y, h, t), h, t, AllianceColor.BLUE);
         assertEquals(x, fix.robot.getX(), 1e-6);
         assertEquals(y, fix.robot.getY(), 1e-6);
@@ -86,7 +86,7 @@ public class HiveTagLocalizerTest {
                 o.getTagRelCamYMM() + midDrop * Math.cos(p), o.getTagRelCamZMM() - midDrop * Math.sin(p));
         List<TagObservation> list = new ArrayList<>();
         list.add(tipping);
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(list, h, 0, AllianceColor.RED);
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(list, h, 0, AllianceColor.RED);
         assertNull(fix.robot);
         assertNull(fix.upCell);
     }
@@ -97,7 +97,7 @@ public class HiveTagLocalizerTest {
         List<TagObservation> list = cluster(new int[]{34, 35}, true, AllianceColor.RED, x, y, h, 0);
         TagObservation off = list.get(1);
         list.set(1, new TagObservation(35, new Position(0, 0, 0), 0, off.getTagRelCamXMM() + 400, off.getTagRelCamYMM(), off.getTagRelCamZMM()));
-        assertNull(HiveTagLocalizer.solve(list, h, 0, AllianceColor.RED).robot);
+        assertNull(HiveStateDetectionAction.solve(list, h, 0, AllianceColor.RED).robot);
     }
 
     /**
@@ -112,7 +112,7 @@ public class HiveTagLocalizerTest {
         double upCam = -levelFwd * Math.sin(p) + dz * Math.cos(p);
         List<TagObservation> list = new ArrayList<>();
         list.add(new TagObservation(34, new Position(0, 0, 0), 0, 100, -upCam, fwd));
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(list, 0, 0, AllianceColor.RED);
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(list, 0, 0, AllianceColor.RED);
         assertEquals(tag[0] - 1000 - TurretConfig.ROBOT_REL_TURRET_POINT.getX() - TURRET_REL_CAM_POS.getX(), fix.robot.getX(), 1e-6);
         assertEquals(tag[1] - 100 - TurretConfig.ROBOT_REL_TURRET_POINT.getY() - TURRET_REL_CAM_POS.getY(), fix.robot.getY(), 1e-6);
     }
@@ -122,7 +122,7 @@ public class HiveTagLocalizerTest {
     public void twoPlusTags_giveHeading_evenWithWrongImuAndTurnedTurret() {
         double x = 1450, y = 2950, h = Math.toRadians(-85), t = Math.toRadians(25);
         double wrongImu = h + Math.toRadians(7);
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
                 cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), wrongImu, t, AllianceColor.RED);
         assertEquals(h, fix.headingRad, 1e-9);
         assertEquals(x, fix.robot.getX(), 1e-6);
@@ -133,7 +133,7 @@ public class HiveTagLocalizerTest {
     @Test
     public void twoNeighbourTags_giveHeading() {
         double x = 1500, y = 3000, h = Math.toRadians(-95), t = Math.toRadians(-30);
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
                 cluster(new int[]{35, 36}, true, AllianceColor.RED, x, y, h, t), h + 0.1, t, AllianceColor.RED);
         assertEquals(h, fix.headingRad, 1e-9);
         assertEquals(x, fix.robot.getX(), 1e-6);
@@ -143,7 +143,7 @@ public class HiveTagLocalizerTest {
     @Test
     public void oneTag_noHeading() {
         double x = 1500, y = 3000, h = Math.toRadians(-90);
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
                 cluster(new int[]{34}, true, AllianceColor.RED, x, y, h, 0), h, 0, AllianceColor.RED);
         assertTrue(Double.isNaN(fix.headingRad));
         assertEquals(x, fix.robot.getX(), 1e-6);
@@ -153,11 +153,11 @@ public class HiveTagLocalizerTest {
     @Test
     public void details_reportEachTagsRobotPosition() {
         double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(-15);
-        List<HiveTagLocalizer.TagDetail> details = new ArrayList<>();
-        HiveTagLocalizer.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED, details);
+        List<HiveStateDetectionAction.TagDetail> details = new ArrayList<>();
+        HiveStateDetectionAction.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED, details);
         assertEquals(4, details.size());
-        for (HiveTagLocalizer.TagDetail d : details) {
-            assertEquals(HiveTagLocalizer.TagDetail.Status.USED, d.status);
+        for (HiveStateDetectionAction.TagDetail d : details) {
+            assertEquals(HiveStateDetectionAction.TagDetail.Status.USED, d.status);
             assertEquals(x, d.robotXMM, 1e-6);
             assertEquals(y, d.robotYMM, 1e-6);
         }
@@ -168,10 +168,10 @@ public class HiveTagLocalizerTest {
     public void perTagHeadingDelta_matchesImuError() {
         double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(20);
         Position odo = new Position(x, y, h + Math.toRadians(5));
-        List<HiveTagLocalizer.TagDetail> details = new ArrayList<>();
-        HiveTagLocalizer.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), odo.getTheta(), t,
+        List<HiveStateDetectionAction.TagDetail> details = new ArrayList<>();
+        HiveStateDetectionAction.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), odo.getTheta(), t,
                 AllianceColor.RED, details);
-        for (HiveTagLocalizer.TagDetail d : details) {
+        for (HiveStateDetectionAction.TagDetail d : details) {
             assertEquals(-5, org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest.tagHeadingDeltaDeg(d, odo), 1e-6);
         }
     }
@@ -180,7 +180,7 @@ public class HiveTagLocalizerTest {
     public void nonHiveTags_areIgnored() {
         List<TagObservation> list = new ArrayList<>();
         list.add(new TagObservation(24, new Position(0, 0, 0), 0, 0, -500, 2000));
-        HiveTagLocalizer.Fix fix = HiveTagLocalizer.solve(list, 0, 0, AllianceColor.RED);
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(list, 0, 0, AllianceColor.RED);
         assertNull(fix.robot);
         assertEquals(0, fix.tagsUsed);
     }

@@ -32,7 +32,7 @@
 ## Phase 6: Polish
 - [X] T012 Update the class javadoc to describe the route, the arm-state rule and the Dashboard knobs. Remove leftover unused `nt*` / `FLOWER_SIDE_ONLY` branches and imports in the OpMode.
 - [X] T013 Walk data-model.md's arm-state invariants 1–3 against the final dependency lines in the OpMode, one action at a time.
-- [X] T014 Run `./gradlew :TeamCode:testDebugUnitTest` (and `:TeamCode:compileDebugJavaWithJavac` if tests don't compile main). Fix any failures. **Result 2026-12-10**: compile clean (not re-run on a clean tree); unit tests 415 run, 33 fail, all in classes that never touch ShootAllAction or the TwoTip autos (servo-travel timeouts, FlowerMechInterlock, RobotFootprint, HiveTagLocalizer, sim), so they are not from this change.
+- [X] T014 Run `./gradlew :TeamCode:testDebugUnitTest` (and `:TeamCode:compileDebugJavaWithJavac` if tests don't compile main). Fix any failures. **Result 2026-12-10**: compile clean (not re-run on a clean tree); unit tests 415 run, 33 fail, all in classes that never touch ShootAllAction or the TwoTip autos (servo-travel timeouts, FlowerMechInterlock, RobotFootprint, HiveStateDetectionAction, sim), so they are not from this change.
 
 - [X] T015 [US3] (review fix) `f2Out` straight drive after `f2Lift`; split `uReturn` into `uTurn` (angle-locked at `U_HIGH_POINT` (750, 2300)) and `uDescend`; corrected the force-park plan-start comment in `K/biobuzz/TwoTipSoloGardenSplit.java`.
 

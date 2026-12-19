@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInte
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -154,8 +154,9 @@ public class TeleOpRed extends KOpMode {
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, null);
 //        odometry.setShouldFallbackToWheelTheta(true);
         if (USE_LIMELIGHT) {
-            aprilTagDetectionAction = new AprilTagDetectionAction(opModeUtilities, turret, allianceColor);
-            OpModeUtilities.runAprilTagExecutorService(aprilTagExecutorService, aprilTagDetectionAction);
+            aprilTagDetectionAction = new AprilTagDetectionAction(opModeUtilities, allianceColor);
+            hiveStateDetectionAction = new HiveStateDetectionAction(aprilTagDetectionAction, turret, allianceColor);
+            OpModeUtilities.runAprilTagExecutorService(aprilTagExecutorService, aprilTagDetectionAction, hiveStateDetectionAction);
         }
         sotm = new SOTM(opModeUtilities);
         if (SOTMConfig.aimTurret) OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
@@ -719,7 +720,7 @@ public class TeleOpRed extends KOpMode {
 
     /** Doubt = shoot: only a confirmed, fresh camera answer passes (SharedData.isCellConfirmedDown). */
     private boolean isOurCellDown() {
-        return SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveTagLocalizer.Cell.A : HiveTagLocalizer.Cell.B);
+        return SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveStateDetectionAction.Cell.A : HiveStateDetectionAction.Cell.B);
     }
 
     /** Weak fixed RPS/hood shot under the Hive to the far half (FieldConfig.passTarget). */

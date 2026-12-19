@@ -151,7 +151,7 @@ Decisions made during execution (owner answers and orchestrator rulings).
 - New `TODO-measure` items are listed in section 5 of `teleop-to-sim-handoff.md`.
 
 **Orchestrator rulings (Limelight + SOTM pass, 2026-11-17)**
-- BIOBUZZ tags sit under tipping CELLs, so the DECODE 2D wall-tag chain (tag orientation, `TagPoseFilter`, goal offset) is replaced by `HiveTagLocalizer`: tag position in the camera + odometry heading (MegaTag2 idea). Each tag has a CELL-up and a CELL-down 3D point from manual geometry (`AprilTagConfig.tagFieldXYZ`, VERIFY); the measured tag height picks one, which gives both the robot x/y and the goal state. All 16 tags localize; only our own CELL tags set the goal state. Re-zero keeps the IMU heading and needs a fix under `MAX_FIX_AGE_MS`.
+- BIOBUZZ tags sit under tipping CELLs, so the DECODE 2D wall-tag chain (tag orientation, `TagPoseFilter`, goal offset) is replaced by `HiveStateDetectionAction`: tag position in the camera + odometry heading (MegaTag2 idea). Each tag has a CELL-up and a CELL-down 3D point from manual geometry (`AprilTagConfig.tagFieldXYZ`, VERIFY); the measured tag height picks one, which gives both the robot x/y and the goal state. All 16 tags localize; only our own CELL tags set the goal state. Re-zero keeps the IMU heading and needs a fix under `MAX_FIX_AGE_MS`.
 - Goal state is the last sighting (`SharedData.getHiveUpCell`). Only the up CELL scores: GP1 LB on the end whose CELL is seen down passes instead (`TeleOpRed.isOurCellDown`). The pass is a low flat shot under the Hive, aimed through the gap between the legs and clamped 1 m inside the walls (`FieldConfig.passTarget`).
 - Removed DECODE goal-aim plumbing: `LimelightPos`, `SharedData` raw/unfiltered Limelight positions, `ShooterRun` limelight distance, `AprilTagConfig` goal offsets/field layout. `TagPoseFilter` / `AprilTagFieldLayout` (Vu's) are left in place, now unused by the action.
 - SOTM: launcher offset = `TurretConfig.ROBOT_REL_TURRET_POINT` (was a second zeroed copy). Removed the SOTM shortcuts that marked `TurretReadyTeleOp` and `ShooterReady` done while unaligned / below RPS. `SOTMClosedLoopTest` flies the ball from the true robot state through the real fit + solve + turret math.
@@ -161,7 +161,7 @@ Decisions made during execution (owner answers and orchestrator rulings).
 
 **Targeting fixes (2026-11-22)**
 - `ShooterConfig.TARGET_POINT_1/2` are the only Cell aim points (A = (1466.8, 2189.8) high y, x/y were swapped; B = (1466.8, 1391.9)). `FieldConfig.a/bTargetPoint` deleted. `TARGET_SWITCH_Y_MM` = Hive center 1828.8.
-- `HiveTagLocalizer` turns the camera by `+turretAngle` (was `-`, so every off-center re-zero was wrong by hundreds of mm).
+- `HiveStateDetectionAction` turns the camera by `+turretAngle` (was `-`, so every off-center re-zero was wrong by hundreds of mm).
 - Static aim and shot distance are measured from the turret pivot (`Turret.launcherPoint`), same as SOTM, so the distance table means the same thing with SOTM on or off. A pass never uses the SOTM solution.
 - `ShooterDataCollector` is now the kF/kP tuner (no turret); `RPSPredictionDataCollector` fills the shot table. Rigid autos keep per-trip RPS by Cell; the turret follows `SharedData.getTargetPoint()`.
-- Open: `HiveTagLocalizer` skips opponent tags, but `blue_opponentTagsLocalizeButSayNothingAboutOurGoal` (and the 2026-11-17 ruling) expect all 16 to localize. Owner call.
+- Open: `HiveStateDetectionAction` skips opponent tags, but `blue_opponentTagsLocalizeButSayNothingAboutOurGoal` (and the 2026-11-17 ruling) expect all 16 to localize. Owner call.

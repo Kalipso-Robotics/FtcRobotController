@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.VisionRecognition;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
@@ -214,21 +214,21 @@ public class SharedData {
 
     // Best answer for which Cell is up. While tipping it is already the Cell that will be up (a tip only goes one way),
     // so movement code only ever reads hiveUpCell and never has to look at tipping to decide where to shoot.
-    private static volatile HiveTagLocalizer.Cell hiveUpCell = null;
+    private static volatile HiveStateDetectionAction.Cell hiveUpCell = null;
     private static volatile HiveUpCellSource hiveUpCellSource = HiveUpCellSource.NONE;
     private static volatile boolean hiveTipping = false;
     private static volatile long hiveReadingNanos = 0; // the camera last gave a real answer (SEEN or NO_TAGS), 0 = never
     private static volatile long hiveFrameNanos = 0;   // the camera last delivered a new frame, tags or not, 0 = never
     private static volatile long hiveUpCellSinceNanos = 0; // hiveUpCell last changed value, 0 = never set
 
-    public static void setHiveUpCell(HiveTagLocalizer.Cell cell, HiveUpCellSource source) {
+    public static void setHiveUpCell(HiveStateDetectionAction.Cell cell, HiveUpCellSource source) {
         if (cell != hiveUpCell) hiveUpCellSinceNanos = System.nanoTime();
         hiveUpCell = cell;
         hiveUpCellSource = source;
     }
 
     /** Null only before anything is known. */
-    public static HiveTagLocalizer.Cell getHiveUpCell() {
+    public static HiveStateDetectionAction.Cell getHiveUpCell() {
         return hiveUpCell;
     }
 
@@ -285,8 +285,8 @@ public class SharedData {
      * that answer has held without a break for AprilTagConfig.HIVE_DOWN_CONFIRM_MS, and the camera repeated it within
      * HIVE_STATE_MAX_AGE_MS. Anything less = not down = shoot. getHiveUpCell() itself is unchanged: still vision's best answer.
      */
-    public static boolean isCellConfirmedDown(HiveTagLocalizer.Cell cell) {
-        HiveTagLocalizer.Cell up = hiveUpCell;
+    public static boolean isCellConfirmedDown(HiveStateDetectionAction.Cell cell) {
+        HiveStateDetectionAction.Cell up = hiveUpCell;
         HiveUpCellSource source = hiveUpCellSource;
         if (up == null || up == cell) return false;
         if (source != HiveUpCellSource.SEEN && source != HiveUpCellSource.NO_TAGS) return false;
@@ -295,7 +295,7 @@ public class SharedData {
     }
 
     /** Forget the goal state and start from an assumption (e.g. Cell A up: the partner has not tipped yet). */
-    public static void resetHiveState(HiveTagLocalizer.Cell assumedUp) {
+    public static void resetHiveState(HiveStateDetectionAction.Cell assumedUp) {
         resetHiveState();
         setHiveUpCell(assumedUp, HiveUpCellSource.ASSUMED);
     }
@@ -304,11 +304,11 @@ public class SharedData {
     // Only during a look may vision read "frames but no tags" as "this Cell is down"; anywhere else the tags may just be
     // out of range or blocked. Written by the main loop, read by the vision thread. The start time is written before
     // the Cell and read after it, so vision never pairs a new Cell with an older start.
-    private static volatile HiveTagLocalizer.Cell hiveLookCell = null;
+    private static volatile HiveStateDetectionAction.Cell hiveLookCell = null;
     private static volatile long hiveLookStartNanos = 0;
 
     /** The turret (camera) now points at this Cell. */
-    public static void startHiveLook(HiveTagLocalizer.Cell cell) {
+    public static void startHiveLook(HiveStateDetectionAction.Cell cell) {
         hiveLookStartNanos = System.nanoTime();
         hiveLookCell = cell;
     }
@@ -318,7 +318,7 @@ public class SharedData {
     }
 
     /** The Cell being looked at, or null when no look is on. */
-    public static HiveTagLocalizer.Cell getHiveLookCell() {
+    public static HiveStateDetectionAction.Cell getHiveLookCell() {
         return hiveLookCell;
     }
 

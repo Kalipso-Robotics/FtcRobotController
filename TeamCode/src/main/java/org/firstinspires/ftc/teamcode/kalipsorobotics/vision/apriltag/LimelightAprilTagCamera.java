@@ -49,7 +49,7 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
         this.opModeUtilities = opModeUtilities;
         limelight = opModeUtilities.getHardwareMap().get(Limelight3A.class, "limelight");
         // One pipeline for both alliances, saved on the Limelight with NO tag ID filter: it reports every tag it sees
-        // and HiveTagLocalizer keeps only this alliance's tags (TagDetail.Status.NOT_OURS for the rest).
+        // and HiveStateDetectionAction keeps only this alliance's tags (TagDetail.Status.NOT_OURS for the rest).
         switchPipeline(0);
     }
 

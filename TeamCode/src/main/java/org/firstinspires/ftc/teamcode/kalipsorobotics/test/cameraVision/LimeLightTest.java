@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
@@ -55,8 +55,9 @@ public class LimeLightTest extends KOpMode {
         Turret turret = Turret.getInstance(opModeUtilities);
 
         LimelightAprilTagCamera camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
-        AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, turret, allianceColor, camera); // starts the camera once
+        AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, camera); // starts the camera once
         detection.setName("limelightTest");
+        HiveStateDetectionAction hiveState = new HiveStateDetectionAction(detection, turret, allianceColor);
         // The Limelight's video on FTC Dashboard (Camera card), from INIT on.
         LimelightStreamSource stream = new LimelightStreamSource();
         FtcDashboard.getInstance().startCameraStream(stream, 0);
@@ -72,6 +73,7 @@ public class LimeLightTest extends KOpMode {
             if (kGamePad1.isDpadLeftFirstPressed()) { start = TwoTipSoloAuto.ROBOT_START_POS; startName = "ThreeTipSoloAuto start"; }
             if (kGamePad1.isDpadDownFirstPressed()) { start = ShootSecondAuto.ROBOT_START_POS; startName = "ShootSecondAuto start"; }
             detection.updateCheckDone(); // the camera can be checked before play (no odometry yet, so no fix)
+            hiveState.updateCheckDone();
             telemetry.addLine("Pick start pose, then press play:");
             telemetry.addLine("  X auto pose/corner  ^ near corner  > far corner");
             telemetry.addLine("  < ThreeTip start  v ShootSecond start");
@@ -91,7 +93,7 @@ public class LimeLightTest extends KOpMode {
         KLog.d(TAG, () -> "event=start startPose=" + startLog + " odometry=" + fmt(SharedData.getOdometryWheelIMUPosition()));
 
         String lastReset = "none yet";
-        HiveTagLocalizer.Cell lastUpCell = null;
+        HiveStateDetectionAction.Cell lastUpCell = null;
         int lastTagCount = -1;
         long lastStateLog = 0;
         while (opModeIsActive()) {
@@ -103,11 +105,12 @@ public class LimeLightTest extends KOpMode {
             }
             turretAim.updateCheckDone(); // the turret only moves while this is updated
             detection.updateCheckDone();
+            hiveState.updateCheckDone();
             List<TagObservation> observations = camera.getLatestObservations();
             double fixAgeMs = SharedData.getLimelightFixAgeMs();
             boolean fixFresh = fixAgeMs <= AprilTagConfig.MAX_FIX_AGE_MS;
             double[] offset = SharedData.getLimelightOffset();
-            HiveTagLocalizer.Cell upCell = SharedData.getHiveUpCell();
+            HiveStateDetectionAction.Cell upCell = SharedData.getHiveUpCell();
             double upAgeMs = SharedData.getHiveUpCellAgeMs();
             Position odo = SharedData.getOdometryWheelIMUPosition();
 
@@ -124,7 +127,7 @@ public class LimeLightTest extends KOpMode {
                 KLog.d(TAG, () -> "event=reset " + logged + " before=" + fmt(before) + " after=" + fmt(after));
             }
             if (upCell != lastUpCell) {
-                HiveTagLocalizer.Cell from = lastUpCell;
+                HiveStateDetectionAction.Cell from = lastUpCell;
                 KLog.d(TAG, () -> "event=upCell from=" + from + " to=" + upCell + " odometry=" + fmt(odo));
                 lastUpCell = upCell;
             }

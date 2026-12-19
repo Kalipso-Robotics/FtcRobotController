@@ -57,7 +57,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * starts at the last saved exposure and tries +10, -10, +20, -20 ... around it until all four of our tags are steady, sets it and saves it to a new file on the Control Hub, which
  * every AprilTagDetectionAction loads (newest file) at start. Start also saves it on the Limelight pipeline.
  * Pipeline 0 only: it is the one pipeline the robot uses (both alliances) and is saved with NO tag ID filter, so
- * every tag in view gets a label. Our code picks its alliance's tags itself (HiveTagLocalizer).
+ * every tag in view gets a label. Our code picks its alliance's tags itself (HiveStateDetectionAction).
  * CAMERA TUNING (for bright sun vs dim rooms): dpad up/down exposure, RB/LB sensor gain, RT/LT black level. Changes
  * are live on the Limelight but NOT saved: Start saves them to the current pipeline, X goes back to the saved values,
  * and stopping the OpMode drops anything unsaved. Telemetry "bright" / "clipped" = how washed out the image is.

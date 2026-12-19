@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 import android.os.Process;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
@@ -205,7 +206,9 @@ public class OpModeUtilities {
         });
     }
 
-    public static void runAprilTagExecutorService(ExecutorService executorService, AprilTagDetectionAction aprilTagDetectionAction) {
+    /** Vision thread: AprilTagDetectionAction (tags), then each of alsoRun (e.g. HiveStateDetectionAction, which reads those tags). */
+    public static void runAprilTagExecutorService(ExecutorService executorService, AprilTagDetectionAction aprilTagDetectionAction,
+                                                  Action... alsoRun) {
         executorService.submit(() -> {
             try {
                 KLog.d("ExecutorService", "Executor is running");
@@ -222,6 +225,7 @@ public class OpModeUtilities {
                     try {
                         if (aprilTagDetectionAction.getOpModeUtilities().getOpMode().opModeIsActive()) {
                             aprilTagDetectionAction.updateCheckDone();
+                            for (Action action : alsoRun) action.updateCheckDone();
                         }
                         // ponytail: fixed nap instead of busy-spinning on the same frame (Limelight <= 90 fps ~ 11 ms);
                         // it used to burn a core the main loop needs. Wait on the frame timestamp if this ever lags.

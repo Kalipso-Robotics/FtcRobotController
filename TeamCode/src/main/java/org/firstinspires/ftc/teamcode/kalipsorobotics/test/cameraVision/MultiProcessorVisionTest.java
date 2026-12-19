@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -100,11 +101,13 @@ public class MultiProcessorVisionTest extends LinearOpMode {
         // ---- Hand the tag processor to the action that relocalizes off it ----
         int targetTagId = AprilTagConfig.cellATagIds(ALLIANCE)[0];
         AprilTagDetectionAction relocalize = null;
+        HiveStateDetectionAction hiveState = null; // relocalizes off the tags relocalize sees
         String relocalizeError = null;
         if (RUN_RELOCALIZATION) {
             try {
                 Turret turret = Turret.getInstance(opModeUtilities);
-                relocalize = new AprilTagDetectionAction(opModeUtilities, turret, ALLIANCE, aprilTags);
+                relocalize = new AprilTagDetectionAction(opModeUtilities, aprilTags);
+                hiveState = new HiveStateDetectionAction(relocalize, turret, ALLIANCE);
             } catch (RuntimeException e) {
                 // Bench runs with no turret wired up still get to see raw detections.
                 relocalizeError = e.getMessage();
@@ -135,6 +138,7 @@ public class MultiProcessorVisionTest extends LinearOpMode {
 
             if (relocalize != null) {
                 relocalize.updateCheckDone();
+                hiveState.updateCheckDone();
             }
 
             renderTelemetry(camera, aprilTags, artifacts, relocalize, relocalizeError, targetTagId);
