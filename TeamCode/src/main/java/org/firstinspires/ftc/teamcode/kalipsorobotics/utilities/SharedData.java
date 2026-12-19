@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConf
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.PositionHistory;
@@ -22,6 +23,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 public class SharedData {
 
@@ -502,5 +504,68 @@ public class SharedData {
 
     public static void setTargetClusterXY(Point xy) {
         targetClusterXY = xy;
+    }
+
+    // ---- Raw sensor layer (spec 004): facts as hardware reports them; see RawSensors ----
+    // Separate from the pose estimate above. Four immutable slots, swapped whole, never null.
+    // Board slots from one read share seq: re-read until the seq values you need match.
+    // HubImu has its own seq: match it to board data by tNanos. Don't compare seq across resetRawSensors().
+    // Writer: the odometry thread only (documented, not enforced). No conversion happens here.
+
+    private static volatile RawSensors.PodCounts podCounts = RawSensors.PodCounts.EMPTY;
+    private static volatile RawSensors.OctoImu octoImu = RawSensors.OctoImu.EMPTY;
+    private static volatile RawSensors.OctoLocalizer octoLocalizer = RawSensors.OctoLocalizer.EMPTY;
+    private static volatile RawSensors.HubImu hubImu = RawSensors.HubImu.EMPTY;
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.PodCounts getPodCounts() {
+        return podCounts;
+    }
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.OctoImu getOctoImu() {
+        return octoImu;
+    }
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.OctoLocalizer getOctoLocalizer() {
+        return octoLocalizer;
+    }
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.HubImu getHubImu() {
+        return hubImu;
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setPodCounts(RawSensors.PodCounts sample) {
+        podCounts = Objects.requireNonNull(sample, "PodCounts");
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setOctoImu(RawSensors.OctoImu sample) {
+        octoImu = Objects.requireNonNull(sample, "OctoImu");
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setOctoLocalizer(RawSensors.OctoLocalizer sample) {
+        octoLocalizer = Objects.requireNonNull(sample, "OctoLocalizer");
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setHubImu(RawSensors.HubImu sample) {
+        hubImu = Objects.requireNonNull(sample, "HubImu");
+    }
+
+    /**
+     * All four raw slots back to EMPTY. Safe any time; belongs first in startOdometry, every time,
+     * before the odometry thread starts. Called first in OpModeUtilities.startOdometry (spec 005).
+     * Raw facts are per-read, so nothing is lost.
+     */
+    public static void resetRawSensors() {
+        podCounts = RawSensors.PodCounts.EMPTY;
+        octoImu = RawSensors.OctoImu.EMPTY;
+        octoLocalizer = RawSensors.OctoLocalizer.EMPTY;
+        hubImu = RawSensors.HubImu.EMPTY;
     }
 }

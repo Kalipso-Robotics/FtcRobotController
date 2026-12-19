@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.octoquad;
 
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -10,6 +9,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
@@ -46,7 +46,6 @@ import java.util.concurrent.Executors;
  *
  *   adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs ~/
  */
-@Disabled
 @TeleOp
 public class OctoQuadSharedDataTest extends LinearOpMode {
 
@@ -74,12 +73,14 @@ public class OctoQuadSharedDataTest extends LinearOpMode {
         csv.writeLine("# INIT,t_s,board_valid,board_x,board_y,board_hdg_deg");
         csv.writeLine("# LOOP,t_s,loop_ms,fwd,strafe,turn,shared_x,shared_y,shared_hdg_deg,"
                 + "tick_count,ticks_this_loop,tick_interval_ms,tick_read_ms,"
-                + "board_x,board_y,board_hdg_deg,tick_x,tick_y,tick_hdg_deg,unhealthy");
+                + "board_raw_x_mm,board_raw_y_mm,board_raw_hdg_deg,tick_x,tick_y,tick_hdg_deg,unhealthy,"
+                + "raw_seq,pod_seq"); // board_raw_*: SharedData raw slots, BOARD frame (spec 005), not robot frame
         csv.writeLine("# RESET,t_s / TRIAL,t_s,trial,rel_x,rel_y,rel_hdg_deg,closure_mm");
         csv.writeLine(String.format(Locale.US, "# START %.1f,%.1f,%.1f deg", START_X_MM, START_Y_MM, START_THETA_DEG));
 
         // Robot must be still: the constructor configures the board and calibrates its IMU.
         runtime.reset();
+        SharedData.resetRawSensors(); // same rule as startOdometry (spec 005)
         OctoQuadOdo.setInstanceNull();
         OctoQuadOdo octo = OctoQuadOdo.getInstance(opModeUtilities, start);
         csv.writeLine(String.format(Locale.US, "# calibrated at %.3f s", runtime.seconds()));
@@ -168,19 +169,28 @@ public class OctoQuadSharedDataTest extends LinearOpMode {
                     }
                 }
 
+                // Same-read board facts: re-read until seq matches (spec 004 consumer rule).
+                RawSensors.PodCounts pods = SharedData.getPodCounts();
+                RawSensors.OctoLocalizer loc = SharedData.getOctoLocalizer();
+                RawSensors.OctoImu octoImu = SharedData.getOctoImu();
+                for (int i = 0; i < 3 && (pods.seq != loc.seq || loc.seq != octoImu.seq); i++) {
+                    pods = SharedData.getPodCounts();
+                    loc = SharedData.getOctoLocalizer();
+                    octoImu = SharedData.getOctoImu();
+                }
+
                 long tickCount = tick == null ? 0 : tick.count;
                 csv.writeLine(String.format(Locale.US,
-                        "LOOP,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%d,%d,%.2f,%.2f,%.2f,%.2f,%.3f,%.2f,%.2f,%.3f,%d",
+                        "LOOP,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%d,%d,%.2f,%.2f,%d,%d,%.3f,%.2f,%.2f,%.3f,%d,%d,%d",
                         runtime.seconds(), loopMs,
                         -gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x,
                         pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                         tickCount, tickCount - lastTickCount,
                         tick == null ? 0 : tick.intervalMs, tick == null ? 0 : tick.readMs,
-                        tick == null ? 0 : tick.boardX, tick == null ? 0 : tick.boardY,
-                        tick == null ? 0 : Math.toDegrees(tick.boardThetaRad),
+                        loc.xMm, loc.yMm, Math.toDegrees(octoImu.headingRad),
                         tick == null ? 0 : tick.pose.getX(), tick == null ? 0 : tick.pose.getY(),
                         tick == null ? 0 : Math.toDegrees(tick.pose.getTheta()),
-                        SharedData.getUnhealthyCounter()));
+                        SharedData.getUnhealthyCounter(), loc.seq, pods.seq));
                 lastTickCount = tickCount;
 
                 windowLoops++;
