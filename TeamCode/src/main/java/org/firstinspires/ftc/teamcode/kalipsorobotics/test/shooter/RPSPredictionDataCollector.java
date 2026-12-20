@@ -84,7 +84,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 
 /**
  * Shot-table rows: the flywheel runs through ShooterRun in SHOOT_USING_TARGET_RPS_HOOD at the set target RPS and hood
@@ -776,7 +776,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         // driver's right while looking from the pivot at the Cell center = (sin, -cos) of the line of fire
         double lateralMm = (aimSpot.getX() - cell.getX()) * Math.sin(toCenter) - (aimSpot.getY() - cell.getY()) * Math.cos(toCenter);
         Velocity v = SharedData.getOdometryWheelIMUVelocity();
-        HiveTagLocalizer.Cell up = SharedData.getHiveUpCell();
+        HiveStateDetectionAction.Cell up = SharedData.getHiveUpCell();
         return String.format(java.util.Locale.US, "%s,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.1f,%.2f,%.2f,%d,%d,%d,%.4f,%.4f,%.5f,%s",
                 cellFacing(cell) > 0 ? "A" : "B", pivot.getX(), pivot.getY(), pivot.distanceTo(aimSpot),
                 Math.toDegrees(toCenter), Math.toDegrees(toAim), Math.toDegrees(MathFunctions.angleWrapRad(toAim - toCenter)), lateralMm,

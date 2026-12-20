@@ -80,3 +80,10 @@ lint/outputs/
 lint/tmp/
 # lint/reports/__pycache__/
 .claude/worktrees/
+
+# graphify output
+graphify-out/
+
+# spec-kit tooling
+.specify/
+.claude/skills/speckit-*/

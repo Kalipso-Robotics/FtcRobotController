@@ -4,11 +4,13 @@ import android.os.SystemClock;
 
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.ExponentialVelocityFiltering;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
@@ -42,6 +44,7 @@ public class OctoQuadOdo {
     private OctoQuad board;
 
     private final OctoQuad.LocalizerDataBlock localizerData = new OctoQuad.LocalizerDataBlock();
+    private final OctoQuad.EncoderDataBlock encoderData = new OctoQuad.EncoderDataBlock();
     private final OctoConfig.Pose boardPose = new OctoConfig.Pose();
 
     private final PositionHistory wheelIMUPositionHistory = new PositionHistory();
@@ -55,21 +58,23 @@ public class OctoQuadOdo {
     private long prevTime;
     private long unhealthyCounter = 0;
 
-    /** One executor tick, for diagnostics. Immutable, so a reader on another thread never sees a
-     *  board pose from one tick next to our pose from another. Board pose is robot frame, rad. */
+    // Raw slot writer (spec 005). seq counts every published board read, valid or not, and keeps
+    // counting across an auto -> TeleOp reuse. The hub gyro has its own seq.
+    private long rawSeq, hubSeq;
+    private volatile IMUModule hubImu;
+    private boolean hubMissingLogged;
+
+    /** One valid executor tick, for timing diagnostics. Immutable. Board facts are not here: they
+     *  live in the SharedData raw slots (getPodCounts / getOctoImu / getOctoLocalizer, spec 005). */
     public static final class Tick {
         public final long count;
-        public final double boardX, boardY, boardThetaRad;
         public final Position pose;
-        /** Time since the previous valid tick started, and time spent in the I2C read. */
+        /** Time since the previous valid tick started, and time spent in the combined board read
+         *  only (the optional hub gyro read comes after and is not included). */
         public final double intervalMs, readMs;
 
-        Tick(long count, double boardX, double boardY, double boardThetaRad, Position pose,
-             double intervalMs, double readMs) {
+        Tick(long count, Position pose, double intervalMs, double readMs) {
             this.count = count;
-            this.boardX = boardX;
-            this.boardY = boardY;
-            this.boardThetaRad = boardThetaRad;
             this.pose = pose;
             this.intervalMs = intervalMs;
             this.readMs = readMs;
@@ -142,9 +147,10 @@ public class OctoQuadOdo {
         }
     }
 
-    /** Reads the board into prevBoard*; false (and a counted failure) if the block is invalid. */
+    /** One combined read (localizer + all encoders) into prevBoard*; false (and a counted failure)
+     *  if the localizer block is invalid. Encoder validity never affects the pose. Doesn't publish. */
     private boolean readBoard() {
-        board.readLocalizerData(localizerData);
+        board.readLocalizerDataAndAllEncoderData(localizerData, encoderData);
         if (!localizerData.isDataValid()) {
             unhealthyCounter++;
             SharedData.setUnhealthyCounter(unhealthyCounter);
@@ -157,6 +163,48 @@ public class OctoQuadOdo {
         prevBoardY = boardPose.y;
         prevBoardThetaRad = Math.toRadians(boardPose.headingDeg);
         return true;
+    }
+
+    /** Publishes the last read to the three board raw slots, one shared seq, valid or not. */
+    private void publishBoard(long tNanos) {
+        long seq = ++rawSeq;
+        RawSensors.PodCounts pods = RawSensors.PodCounts.from(encoderData, seq, tNanos);
+        RawSensors.OctoImu imu = RawSensors.OctoImu.from(localizerData, seq, tNanos);
+        RawSensors.OctoLocalizer loc = RawSensors.OctoLocalizer.from(localizerData, seq, tNanos);
+        SharedData.setPodCounts(pods);
+        SharedData.setOctoImu(imu);
+        SharedData.setOctoLocalizer(loc);
+    }
+
+    /** Hub gyro into its raw slot when OdometryConfig.PUBLISH_HUB_IMU is on. A failed read publishes
+     *  an invalid sample and never disturbs the board read or the pose. */
+    private void publishHub() {
+        if (!OdometryConfig.PUBLISH_HUB_IMU) {
+            return;
+        }
+        IMUModule module = hubImu;
+        if (module == null) {
+            if (!hubMissingLogged) {
+                hubMissingLogged = true;
+                KLog.d("Octoquad_Update", () -> "PUBLISH_HUB_IMU on but no IMUModule handed to odometry");
+            }
+            return;
+        }
+        long t = System.nanoTime();
+        double yaw, rate;
+        try {
+            yaw = module.getIMU().getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+            rate = module.getIMU().getRobotAngularVelocity(AngleUnit.RADIANS).zRotationRate;
+        } catch (RuntimeException e) {
+            KLog.e("Octoquad_Update", "hub IMU read failed", e);
+            yaw = rate = Double.NaN;
+        }
+        SharedData.setHubImu(RawSensors.HubImu.of(++hubSeq, t, yaw, rate));
+    }
+
+    /** The Control Hub gyro the odometry thread reads when PUBLISH_HUB_IMU is on. Set before the thread starts. */
+    public void setHubImu(IMUModule hubImu) {
+        this.hubImu = hubImu;
     }
 
     public OpModeUtilities getOpModeUtilities() {
@@ -177,10 +225,13 @@ public class OctoQuadOdo {
         long currentTime = SystemClock.elapsedRealtime();
         double timeElapsedMS = currentTime - prevTime;
         double lastBoardX = prevBoardX, lastBoardY = prevBoardY, lastBoardTheta = prevBoardThetaRad;
-        if (!readBoard()) {
+        boolean boardOk = readBoard();
+        double readMs = (System.nanoTime() - sampleNanos) / 1e6;
+        publishBoard(sampleNanos); // every read, valid or not
+        if (!boardOk) {
+            publishHub();
             return odometryPositionHistoryHashMap; // hold last pose, failure already counted
         }
-        double readMs = (System.nanoTime() - sampleNanos) / 1e6;
         prevTime = currentTime;
 
         // Re-read each tick so resets written to SharedData (ResetOdometryToPos etc.) take effect.
@@ -209,7 +260,6 @@ public class OctoQuadOdo {
         Velocity relDelta = new Velocity(fieldDx * cosP + fieldDy * sinP,
                 fieldDy * cosP - fieldDx * sinP, dTheta);
 
-        wheelIMUPositionHistory.setRawIMU(prevBoardThetaRad);
         wheelIMUPositionHistory.setCurrentPosition(pos);
         wheelIMUPositionHistory.setCurrentVelocity(relDelta, timeElapsedMS);
 
@@ -219,7 +269,8 @@ public class OctoQuadOdo {
 
         double intervalMs = lastTickNanos == 0 ? 0 : (sampleNanos - lastTickNanos) / 1e6;
         lastTickNanos = sampleNanos;
-        lastTick = new Tick(++tickCount, prevBoardX, prevBoardY, prevBoardThetaRad, pos, intervalMs, readMs);
+        lastTick = new Tick(++tickCount, pos, intervalMs, readMs);
+        publishHub();
         return odometryPositionHistoryHashMap;
     }
 

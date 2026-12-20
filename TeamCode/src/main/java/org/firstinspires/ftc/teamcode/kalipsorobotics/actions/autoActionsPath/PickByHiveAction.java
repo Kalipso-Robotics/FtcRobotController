@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer.Cell;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.Cell;
 
 /**
  * Runs one of two actions, picked when it starts by SharedData.getHiveUpCell() (pattern: PickBySideAction). Vision

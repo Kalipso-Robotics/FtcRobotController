@@ -23,8 +23,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer.TagDetail;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.TagDetail;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
 
@@ -36,14 +36,14 @@ import java.util.TreeMap;
 
 /**
  * Re-zero check, one tag at a time. For every Limelight frame it runs the SAME math the re-zero uses
- * (HiveTagLocalizer.solve, with per-tag details turned on) and shows, per tag:
+ * (HiveStateDetectionAction.solve, with per-tag details turned on) and shows, per tag:
  *   camera frame xyz -> height (up/down band) -> tag in robot frame -> tag's field spot -> robot x/y that tag says,
  * plus how far that robot x/y is from odometry and from the frame average (spread > MAX_TAG_SPREAD_MM drops the frame).
  * Per-tag running mean / spread of the robot x/y over the session shows which tag is biased.
  *
  * Push the robot by hand onto a known spot (or start at one), then compare.
  * INIT: GP1 X auto pose/corner, dpad up near corner, right far corner, left TwoTipSolo start, down ShootSecond start.
- *       GP1 LB = BLUE, RB = RED (sets the Limelight pipeline: its ID filter hides the other alliance's tags).
+ *       GP1 LB = BLUE, RB = RED (which tags our code uses; the Limelight pipeline is the same for both).
  * RUN:  GP1 dpad = set odometry to an exact constant pose (ResetOdometryToPos), same mapping as INIT:
  *         up near corner, right far corner, left TwoTipSolo start, down ShootSecond start
  *       GP1 A = re-zero odometry to the Limelight's windowed fix (real ResetOdometryToLimelight)
@@ -96,7 +96,7 @@ public class LimelightTagPoseTest extends KOpMode {
     /**
      * Robot heading ONE tag gives, assuming the robot x/y is the odometry x/y (true when parked on a dpad spot):
      * field direction odometry -> tag, minus the direction to the tag in the robot frame (camera -> turret -> robot,
-     * turret angle included). Same convention as HiveTagLocalizer: field = R(heading) * robot. Returned as
+     * turret angle included). Same convention as HiveStateDetectionAction: field = R(heading) * robot. Returned as
      * that heading minus the odometry heading, in degrees.
      */
     public static double tagHeadingDeltaDeg(TagDetail d, Position odo) {
@@ -130,10 +130,8 @@ public class LimelightTagPoseTest extends KOpMode {
             AllianceColor picked = kGamePad1.isLeftBumperFirstPressed() ? AllianceColor.BLUE
                     : kGamePad1.isRightBumperFirstPressed() ? AllianceColor.RED : null;
             if (picked != null && picked != allianceColor) {
-                allianceColor = picked;
-                // same mapping as LimelightAprilTagCamera: pipeline 0 = red, 1 = blue
-                boolean ok = camera.getLimelight().pipelineSwitch(picked == AllianceColor.RED ? 0 : 1);
-                KLog.d(TAG, () -> "event=alliance to=" + picked + " pipelineSwitchOk=" + ok);
+                allianceColor = picked; // one Limelight pipeline for both alliances: only our code's tag choice changes
+                KLog.d(TAG, () -> "event=alliance to=" + picked);
             }
             List<TagObservation> obs = camera.getLatestObservations();
             telemetry.addLine("Pick start pose, then press play:");
@@ -149,8 +147,9 @@ public class LimelightTagPoseTest extends KOpMode {
         }
         if (isStopRequested()) { camera.stop(); cleanupRobot(); return; }
 
-        AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, turret, allianceColor, camera);
+        AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, camera);
         detection.setName("tagPoseTest");
+        HiveStateDetectionAction hiveState = new HiveStateDetectionAction(detection, turret, allianceColor);
 
         TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret);
         boolean aiming = false;
@@ -164,7 +163,7 @@ public class LimelightTagPoseTest extends KOpMode {
         Map<Integer, TagStats> stats = new TreeMap<>();
         TagStats headingStats = new TagStats(); // whole-frame heading (2+ tags): h = frame heading minus odometry (deg)
         List<TagDetail> details = new ArrayList<>();
-        HiveTagLocalizer.Fix frameFix = null;
+        HiveStateDetectionAction.Fix frameFix = null;
         Position odoAtFrame = SharedData.getOdometryWheelIMUPosition();
         double turretDegAtFrame = turret.getAngleDeg();
         double maxSpread = 0;
@@ -232,7 +231,8 @@ public class LimelightTagPoseTest extends KOpMode {
                 KLog.d(TAG, "event=statsCleared");
             }
             turretAim.updateCheckDone();
-            detection.updateCheckDone(); // the real windowed fix -> SharedData
+            detection.updateCheckDone();
+            hiveState.updateCheckDone(); // the real windowed fix -> SharedData
 
             // ---- per-tag breakdown, once per new Limelight frame ----
             // One Limelight result per frame: our observations AND its raw numbers come from the same capture.
@@ -252,7 +252,7 @@ public class LimelightTagPoseTest extends KOpMode {
                 turretDegAtFrame = turret.getAngleDeg();
                 boolean turretMoving = turret.isMoving();
                 details = new ArrayList<>();
-                frameFix = HiveTagLocalizer.solve(observations, odoAtFrame.getTheta(), turret.getAngleRad(), allianceColor, details);
+                frameFix = HiveStateDetectionAction.solve(observations, odoAtFrame.getTheta(), turret.getAngleRad(), allianceColor, details);
                 frameCount++;
                 String rawIds = raw.keySet().toString();
                 double fMs = llFrameMs, pMs = llPipelineMs;
@@ -277,7 +277,7 @@ public class LimelightTagPoseTest extends KOpMode {
                         headingStats.add(0, 0, Math.toDegrees(MathFunctions.angleWrapRad(frameFix.headingRad - odoAtFrame.getTheta())));
                     }
                     long n = frameCount;
-                    HiveTagLocalizer.Fix f = frameFix;
+                    HiveStateDetectionAction.Fix f = frameFix;
                     Position odo = odoAtFrame;
                     double tDeg = turretDegAtFrame, spread = maxSpread;
                     List<TagDetail> dets = details;
@@ -459,8 +459,8 @@ public class LimelightTagPoseTest extends KOpMode {
         return n == 0 ? new double[]{Double.NaN, Double.NaN} : new double[]{sx / n, sy / n};
     }
 
-    /** Why this frame's position is (not) going into the window. Mirrors HiveTagLocalizer + AprilTagDetectionAction. */
-    private static String frameVerdict(HiveTagLocalizer.Fix f, double[] avg, double maxSpread, boolean turretMoving) {
+    /** Why this frame's position is (not) going into the window. Mirrors HiveStateDetectionAction + AprilTagDetectionAction. */
+    private static String frameVerdict(HiveStateDetectionAction.Fix f, double[] avg, double maxSpread, boolean turretMoving) {
         if (f.tagsUsed == 0) return "NO POSITION: no usable tag";
         if (f.robot == null) {
             if (maxSpread > AprilTagConfig.MAX_TAG_SPREAD_MM) {

@@ -38,7 +38,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallVision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 
 import java.util.List;
 
@@ -263,12 +263,12 @@ public class RedSmartSoloAuto extends KOpMode {
             lastPlace.subtractIntakeValue();
         }
 
-        HiveTagLocalizer.Cell cellWeShotAt = shootDecision.getAimedCell();
-        HiveTagLocalizer.Cell cellUpNow = SharedData.getHiveUpCell();
+        HiveStateDetectionAction.Cell cellWeShotAt = shootDecision.getAimedCell();
+        HiveStateDetectionAction.Cell cellUpNow = SharedData.getHiveUpCell();
         boolean itTipped = (cellUpNow != null && cellUpNow != cellWeShotAt);
 
         if (itTipped) {
-            if (cellWeShotAt == HiveTagLocalizer.Cell.A) {
+            if (cellWeShotAt == HiveStateDetectionAction.Cell.A) {
                 IntakeSources.TIP_ZONE_1.addIntakeValue();   // Cell A side
             } else {
                 IntakeSources.TIP_ZONE_2.addIntakeValue();   // Cell B side

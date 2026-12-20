@@ -6,12 +6,13 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.VisionRecognition;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.HiveTagLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.PositionHistory;
@@ -22,6 +23,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 public class SharedData {
 
@@ -214,21 +216,21 @@ public class SharedData {
 
     // Best answer for which Cell is up. While tipping it is already the Cell that will be up (a tip only goes one way),
     // so movement code only ever reads hiveUpCell and never has to look at tipping to decide where to shoot.
-    private static volatile HiveTagLocalizer.Cell hiveUpCell = null;
+    private static volatile HiveStateDetectionAction.Cell hiveUpCell = null;
     private static volatile HiveUpCellSource hiveUpCellSource = HiveUpCellSource.NONE;
     private static volatile boolean hiveTipping = false;
     private static volatile long hiveReadingNanos = 0; // the camera last gave a real answer (SEEN or NO_TAGS), 0 = never
     private static volatile long hiveFrameNanos = 0;   // the camera last delivered a new frame, tags or not, 0 = never
     private static volatile long hiveUpCellSinceNanos = 0; // hiveUpCell last changed value, 0 = never set
 
-    public static void setHiveUpCell(HiveTagLocalizer.Cell cell, HiveUpCellSource source) {
+    public static void setHiveUpCell(HiveStateDetectionAction.Cell cell, HiveUpCellSource source) {
         if (cell != hiveUpCell) hiveUpCellSinceNanos = System.nanoTime();
         hiveUpCell = cell;
         hiveUpCellSource = source;
     }
 
     /** Null only before anything is known. */
-    public static HiveTagLocalizer.Cell getHiveUpCell() {
+    public static HiveStateDetectionAction.Cell getHiveUpCell() {
         return hiveUpCell;
     }
 
@@ -285,8 +287,8 @@ public class SharedData {
      * that answer has held without a break for AprilTagConfig.HIVE_DOWN_CONFIRM_MS, and the camera repeated it within
      * HIVE_STATE_MAX_AGE_MS. Anything less = not down = shoot. getHiveUpCell() itself is unchanged: still vision's best answer.
      */
-    public static boolean isCellConfirmedDown(HiveTagLocalizer.Cell cell) {
-        HiveTagLocalizer.Cell up = hiveUpCell;
+    public static boolean isCellConfirmedDown(HiveStateDetectionAction.Cell cell) {
+        HiveStateDetectionAction.Cell up = hiveUpCell;
         HiveUpCellSource source = hiveUpCellSource;
         if (up == null || up == cell) return false;
         if (source != HiveUpCellSource.SEEN && source != HiveUpCellSource.NO_TAGS) return false;
@@ -295,7 +297,7 @@ public class SharedData {
     }
 
     /** Forget the goal state and start from an assumption (e.g. Cell A up: the partner has not tipped yet). */
-    public static void resetHiveState(HiveTagLocalizer.Cell assumedUp) {
+    public static void resetHiveState(HiveStateDetectionAction.Cell assumedUp) {
         resetHiveState();
         setHiveUpCell(assumedUp, HiveUpCellSource.ASSUMED);
     }
@@ -304,11 +306,11 @@ public class SharedData {
     // Only during a look may vision read "frames but no tags" as "this Cell is down"; anywhere else the tags may just be
     // out of range or blocked. Written by the main loop, read by the vision thread. The start time is written before
     // the Cell and read after it, so vision never pairs a new Cell with an older start.
-    private static volatile HiveTagLocalizer.Cell hiveLookCell = null;
+    private static volatile HiveStateDetectionAction.Cell hiveLookCell = null;
     private static volatile long hiveLookStartNanos = 0;
 
     /** The turret (camera) now points at this Cell. */
-    public static void startHiveLook(HiveTagLocalizer.Cell cell) {
+    public static void startHiveLook(HiveStateDetectionAction.Cell cell) {
         hiveLookStartNanos = System.nanoTime();
         hiveLookCell = cell;
     }
@@ -318,7 +320,7 @@ public class SharedData {
     }
 
     /** The Cell being looked at, or null when no look is on. */
-    public static HiveTagLocalizer.Cell getHiveLookCell() {
+    public static HiveStateDetectionAction.Cell getHiveLookCell() {
         return hiveLookCell;
     }
 
@@ -502,5 +504,68 @@ public class SharedData {
 
     public static void setTargetClusterXY(Point xy) {
         targetClusterXY = xy;
+    }
+
+    // ---- Raw sensor layer (spec 004): facts as hardware reports them; see RawSensors ----
+    // Separate from the pose estimate above. Four immutable slots, swapped whole, never null.
+    // Board slots from one read share seq: re-read until the seq values you need match.
+    // HubImu has its own seq: match it to board data by tNanos. Don't compare seq across resetRawSensors().
+    // Writer: the odometry thread only (documented, not enforced). No conversion happens here.
+
+    private static volatile RawSensors.PodCounts podCounts = RawSensors.PodCounts.EMPTY;
+    private static volatile RawSensors.OctoImu octoImu = RawSensors.OctoImu.EMPTY;
+    private static volatile RawSensors.OctoLocalizer octoLocalizer = RawSensors.OctoLocalizer.EMPTY;
+    private static volatile RawSensors.HubImu hubImu = RawSensors.HubImu.EMPTY;
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.PodCounts getPodCounts() {
+        return podCounts;
+    }
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.OctoImu getOctoImu() {
+        return octoImu;
+    }
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.OctoLocalizer getOctoLocalizer() {
+        return octoLocalizer;
+    }
+
+    /** Never null, immutable, hold freely. EMPTY until the first publish. */
+    public static RawSensors.HubImu getHubImu() {
+        return hubImu;
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setPodCounts(RawSensors.PodCounts sample) {
+        podCounts = Objects.requireNonNull(sample, "PodCounts");
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setOctoImu(RawSensors.OctoImu sample) {
+        octoImu = Objects.requireNonNull(sample, "OctoImu");
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setOctoLocalizer(RawSensors.OctoLocalizer sample) {
+        octoLocalizer = Objects.requireNonNull(sample, "OctoLocalizer");
+    }
+
+    /** Odometry thread only. Null throws NullPointerException. */
+    public static void setHubImu(RawSensors.HubImu sample) {
+        hubImu = Objects.requireNonNull(sample, "HubImu");
+    }
+
+    /**
+     * All four raw slots back to EMPTY. Safe any time; belongs first in startOdometry, every time,
+     * before the odometry thread starts. Called first in OpModeUtilities.startOdometry (spec 005).
+     * Raw facts are per-read, so nothing is lost.
+     */
+    public static void resetRawSensors() {
+        podCounts = RawSensors.PodCounts.EMPTY;
+        octoImu = RawSensors.OctoImu.EMPTY;
+        octoLocalizer = RawSensors.OctoLocalizer.EMPTY;
+        hubImu = RawSensors.HubImu.EMPTY;
     }
 }

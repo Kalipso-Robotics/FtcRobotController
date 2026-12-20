@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 import android.os.Process;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
@@ -85,10 +86,13 @@ public class OpModeUtilities {
      * start != null: a fresh instance at that pose (both singletons are cleared first).
      * start == null: reuse the instance the last OpMode left (auto -> TeleOp pose carry-over), or FieldConfig.CORNER_ZERO_POSE if none.
      * The OctoQuad calibrates its IMU the first time (up to 15 s, keep the robot still) and throws if "octoquad" is not in the config.
+     * Raw sensor slots are reset first, every start, fresh or reuse (spec 005); the OctoQuad path then
+     * refills them each tick after Start and, if OdometryConfig.PUBLISH_HUB_IMU, reads imuModule too.
      * Pattern source: the Odometry.getInstance + runOdometryExecutorService pairs this replaces.
      */
     public static void startOdometry(OpModeUtilities opModeUtilities, ExecutorService executorService,
                                      DriveTrain driveTrain, IMUModule imuModule, Position start) {
+        SharedData.resetRawSensors(); // before any instance or thread: no stale raw data from the last OpMode
         if (start != null) {
             Odometry.setInstanceNull();
             OctoQuadOdo.setInstanceNull();
@@ -97,7 +101,9 @@ public class OpModeUtilities {
         Position fresh = (start == null) ? new Position(FieldConfig.CORNER_ZERO_POSITION) : start;
         boolean octo = OdometryConfig.USE_OCTOQUAD;
         if (octo) {
-            runOdometryExecutorService(executorService, OctoQuadOdo.getInstance(opModeUtilities, fresh));
+            OctoQuadOdo octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities, fresh);
+            octoQuadOdo.setHubImu(imuModule);
+            runOdometryExecutorService(executorService, octoQuadOdo);
         } else {
             runOdometryExecutorService(executorService, Odometry.getInstance(opModeUtilities, driveTrain, imuModule, fresh));
         }
@@ -205,7 +211,9 @@ public class OpModeUtilities {
         });
     }
 
-    public static void runAprilTagExecutorService(ExecutorService executorService, AprilTagDetectionAction aprilTagDetectionAction) {
+    /** Vision thread: AprilTagDetectionAction (tags), then each of alsoRun (e.g. HiveStateDetectionAction, which reads those tags). */
+    public static void runAprilTagExecutorService(ExecutorService executorService, AprilTagDetectionAction aprilTagDetectionAction,
+                                                  Action... alsoRun) {
         executorService.submit(() -> {
             try {
                 KLog.d("ExecutorService", "Executor is running");
@@ -222,6 +230,7 @@ public class OpModeUtilities {
                     try {
                         if (aprilTagDetectionAction.getOpModeUtilities().getOpMode().opModeIsActive()) {
                             aprilTagDetectionAction.updateCheckDone();
+                            for (Action action : alsoRun) action.updateCheckDone();
                         }
                         // ponytail: fixed nap instead of busy-spinning on the same frame (Limelight <= 90 fps ~ 11 ms);
                         // it used to burn a core the main loop needs. Wait on the frame timestamp if this ever lags.

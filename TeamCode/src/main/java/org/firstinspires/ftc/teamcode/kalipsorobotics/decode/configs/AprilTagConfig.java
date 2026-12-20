@@ -65,7 +65,8 @@ public class AprilTagConfig {
     /** Tags must span at least this (field mm) for a heading. Neighbouring tags in a cluster are ~95 mm apart. */
     public static double HEADING_MIN_BASELINE_MM = 90;
     /** Rezero also sets heading from the tags (2+ tags in view). false = x/y only, heading stays from the IMU. */
-    public static boolean REZERO_HEADING = true;
+    // [2026-12-19] off: Dec 11 Vision_OdoReset swung heading ±15-20° with alternating signs (docs/odometry-drift-investigation-2026-12-19.md)
+    public static boolean REZERO_HEADING = false;
     /** A tag heading further than this from the IMU is not applied (x/y still is): likely a bad turret angle. */
     public static double MAX_HEADING_FIX_DEG = 20; // TODO-measure
     /** A Limelight fix older than this is not used to re-zero odometry. */

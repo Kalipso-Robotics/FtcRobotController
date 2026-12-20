@@ -40,6 +40,11 @@ public class LimelightStreamSource implements CameraStreamSource {
         continuation.dispatch(consumer -> consumer.accept(frame));
     }
 
+    /** Newest decoded frame, null until the first one arrives. */
+    public Bitmap getLatestFrame() {
+        return latest;
+    }
+
     public void close() {
         running = false;
         reader.interrupt();

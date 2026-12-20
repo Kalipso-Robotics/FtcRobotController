@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
@@ -35,7 +36,8 @@ public abstract class KOpMode extends LinearOpMode {
     protected Action lastZeroAction = null;
     protected TurretAutoAlign turretAutoAlignTeleOp = null;
     protected ShooterRun shooterRun = null;
-    protected AprilTagDetectionAction aprilTagDetectionAction = null;
+    protected AprilTagDetectionAction aprilTagDetectionAction = null;     // sees the tags
+    protected HiveStateDetectionAction hiveStateDetectionAction = null;   // tags -> Hive state + position fix on SharedData
     protected ResetOdometryToLimelight resetOdometryToPosition = null;
 
 
@@ -84,8 +86,9 @@ public abstract class KOpMode extends LinearOpMode {
 
     /** Starts the Limelight on its own thread (hive state, tipping, re-zero fixes). Call after the turret exists; cleanupRobot() stops it. */
     protected void startAprilTagDetection(Turret turret) {
-        aprilTagDetectionAction = new AprilTagDetectionAction(opModeUtilities, turret, allianceColor);
-        OpModeUtilities.runAprilTagExecutorService(aprilTagExecutorService, aprilTagDetectionAction);
+        aprilTagDetectionAction = new AprilTagDetectionAction(opModeUtilities, allianceColor);
+        hiveStateDetectionAction = new HiveStateDetectionAction(aprilTagDetectionAction, turret, allianceColor);
+        OpModeUtilities.runAprilTagExecutorService(aprilTagExecutorService, aprilTagDetectionAction, hiveStateDetectionAction);
     }
 
     /**
