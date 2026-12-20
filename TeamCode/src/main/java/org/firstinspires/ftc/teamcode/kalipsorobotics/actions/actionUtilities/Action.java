@@ -10,7 +10,7 @@ import java.util.Collections;
 public abstract class Action {
 
     protected ArrayList<Action> dependentActions = new ArrayList<>();
-    protected ActionResult actionResult = null;
+    protected ActionResult<?> actionResult = null;
     protected boolean hasStarted = false;
     protected boolean isDone = false;
 

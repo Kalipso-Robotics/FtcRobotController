@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 
 /**
@@ -43,7 +44,7 @@ public class DecideBranchAction<T> extends Action {
             ActionResult<?> result = toCheck.actionResult;
             Object value = result == null ? null : result.get();
 
-            boolean matched = Objects.equals(value, matchState);
+            boolean matched = resultsMatch(value, matchState);
             if (matched) {
                 toRun = matchAction;
             } else {
@@ -57,5 +58,22 @@ public class DecideBranchAction<T> extends Action {
         }
 
         isDone = toRun == null || toRun.updateCheckDone();
+    }
+
+    /**
+     * Like Objects.equals, but numbers match by value whatever their type:
+     * 1 (Integer), 1L (Long) and 1.0 (Double) all match each other.
+     */
+    static boolean resultsMatch(Object a, Object b) {
+        if (a instanceof Number && b instanceof Number) {
+            try {
+                // toString keeps a float's 0.1f as "0.1", so it matches the double 0.1.
+                return new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString())) == 0;
+            } catch (NumberFormatException e) {
+                // NaN or Infinity: no decimal form.
+                return Double.compare(((Number) a).doubleValue(), ((Number) b).doubleValue()) == 0;
+            }
+        }
+        return Objects.equals(a, b);
     }
 }
