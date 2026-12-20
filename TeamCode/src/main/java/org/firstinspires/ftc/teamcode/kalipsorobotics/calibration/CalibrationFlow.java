@@ -1,12 +1,14 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.calibration;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Axis;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.FlipResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.PushResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.SpinResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Stats;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Verdict;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
 
 import java.text.SimpleDateFormat;
@@ -18,27 +20,31 @@ import java.util.Locale;
 /**
  * Spec 006: the CalibrateOdometryPods state machine and session (data-model.md, CalibrationFlow).
  * Pure: buttons arrive already edge-detected, samples arrive from the spec 004 raw slots.
- * A never records anything; only B ends a trial, and a push is recorded only after A on the
- * distance screen following a dpad press made on that trial (FR-005, FR-007).
+ * A never records anything in READY/RUNNING; only B ends a trial. A push is recorded by A on the
+ * distance screen, which starts every trial at the clean preset (FR-005, FR-007).
  */
 public final class CalibrationFlow {
 
     public enum State { MENU, READY, RUNNING, ENTER_DISTANCE, RESULT, SUMMARY }
 
     public enum Task {
-        SIGNS("SIGNS"), PUSH_X("PUSH X"), PUSH_Y("PUSH Y"), SPIN("SPIN"), SUMMARY("SUMMARY");
+        SIGNS("SIGNS"), PUSH_X("PUSH X"), PUSH_Y("PUSH Y"), SPIN("SPIN"), FLIP("FLIP"), SUMMARY("SUMMARY");
         public final String label;
         Task(String label) { this.label = label; }
     }
 
     public enum Button { A, B, Y, UP, DOWN, LEFT, RIGHT }
 
+    /** Clean push length: 3 field tiles, seam to seam. Every push trial starts here; dpad only if the push missed. */
     public static final double DEFAULT_DISTANCE_IN = 72.0;
     public static final String LOG_HEADER = "t_s,task,outcome,reasons,start_x,start_y,start_x2,end_x,end_y,end_x2,"
-            + "distance_mm,turns,reported_deg,cpm_x,cpm_x2,cpm_y,scalar,track_mm,invalid_samples";
+            + "distance_mm,turns,reported_deg,cpm_x,cpm_x2,cpm_y,scalar,track_mm,invalid_samples,"
+            + "board_x0,board_y0,hdg0_deg,board_x1,board_y1,hdg1_deg,rot_deg,tcp_x,tcp_y";
+    /** Empty FLIP columns on push/spin/undo rows, so every row has the header's column count. */
+    private static final String NO_FLIP = ",,,,,,,,,";
 
     // current constants (OctoConfig by default; injected in tests)
-    final double curCpmX, curCpmX2, curCpmY, curScalar, curTrack;
+    final double curCpmX, curCpmX2, curCpmY, curScalar, curTrack, curTcpX, curTcpY;
 
     private State state = State.MENU;
     private Task selected = Task.SIGNS;
@@ -50,6 +56,7 @@ public final class CalibrationFlow {
     private boolean latestOk = false;
     private PodCounts latest = null;
     private OctoImu latestImu = null;
+    private OctoLocalizer latestLoc = OctoLocalizer.EMPTY;
     private long nowNanos, firstNanos = Long.MIN_VALUE;
     private int invalidCount = 0;
     private boolean still = false;
@@ -62,7 +69,8 @@ public final class CalibrationFlow {
     private PodCounts pendingEnd = null;
     private double pendingMaxDev = 0;
     private double distanceIn = DEFAULT_DISTANCE_IN;
-    private boolean dialed = false;
+    private OctoLocalizer baseLoc = OctoLocalizer.EMPTY;
+    private double baseHeading = 0;
 
     // session
     private final List<PushResult> pushX = new ArrayList<>();
@@ -70,23 +78,31 @@ public final class CalibrationFlow {
     private final List<SpinResult> spins = new ArrayList<>();
     private PushResult lastPush = null;
     private SpinResult lastSpin = null;
+    private final List<FlipResult> flips = new ArrayList<>();
+    private FlipResult lastFlip = null;
     private final SignCheck signs = new SignCheck();
     private final List<String> log = new ArrayList<>();
 
-    public CalibrationFlow(double cpmX, double cpmX2, double cpmY, double scalar, double trackMm) {
+    public CalibrationFlow(double cpmX, double cpmX2, double cpmY, double scalar, double trackMm,
+                           double tcpX, double tcpY) {
         curCpmX = cpmX; curCpmX2 = cpmX2; curCpmY = cpmY; curScalar = scalar; curTrack = trackMm;
+        curTcpX = tcpX; curTcpY = tcpY;
     }
 
     /** Current values from OctoConfig: the constants applied to the board at every init. */
     public static CalibrationFlow fromOctoConfig() {
         return new CalibrationFlow(OctoConfig.COUNTS_PER_MM_X, OctoConfig.COUNTS_PER_MM_X2,
-                OctoConfig.COUNTS_PER_MM_Y, OctoConfig.IMU_HEADING_SCALAR, OctoConfig.TRACK_WIDTH_MM);
+                OctoConfig.COUNTS_PER_MM_Y, OctoConfig.IMU_HEADING_SCALAR, OctoConfig.TRACK_WIDTH_MM,
+                OctoConfig.TCP_OFFSET_MM_X, OctoConfig.TCP_OFFSET_MM_Y);
     }
 
     // ================================================================== inputs
 
     /** Pods and IMU must come from the same board read (same seq); a mismatched pair is skipped. */
-    public void onSample(PodCounts p, OctoImu imu, long now) {
+    public void onSample(PodCounts p, OctoImu imu, long now) { onSample(p, imu, null, now); }
+
+    /** Same, plus the board position from that read (FLIP only); a missing, mismatched or invalid one blocks only FLIP. */
+    public void onSample(PodCounts p, OctoImu imu, OctoLocalizer loc, long now) {
         // seq 0 = the EMPTY sentinel: nothing published yet (the producer's seq starts at 1)
         if (p == null || imu == null || p.seq == 0 || p.seq != imu.seq || p.seq == lastSeq) return;
         lastSeq = p.seq;
@@ -96,9 +112,11 @@ public final class CalibrationFlow {
             invalidCount++;
             latestOk = false;
             still = false; // IMU not RUNNING (or CRC bad): the settle countdown starts over
+            latestLoc = OctoLocalizer.EMPTY;
             return;
         }
         latestOk = true;
+        latestLoc = (loc != null && loc.seq == p.seq && loc.valid) ? loc : OctoLocalizer.EMPTY;
         latest = p;
         latestImu = imu;
         if (Math.abs(imu.turnRateRadS) < CalibrationMath.STILL_RAD_S) {
@@ -142,6 +160,7 @@ public final class CalibrationFlow {
             message = String.format(Locale.US, "keep still: %.1f s", settleRemainingS());
             return;
         }
+        if (task == Task.FLIP && !latestLoc.valid) { message = "no valid board position yet"; return; }
         captureBaseline();
         state = State.RUNNING;
     }
@@ -160,7 +179,7 @@ public final class CalibrationFlow {
             case PUSH_Y:
                 pendingEnd = end;
                 pendingMaxDev = tracker.maxDeviation();
-                dialed = false;
+                distanceIn = DEFAULT_DISTANCE_IN;
                 state = State.ENTER_DISTANCE;
                 break;
             case SPIN:
@@ -169,6 +188,13 @@ public final class CalibrationFlow {
                         cpm[0], cpm[1], curScalar);
                 if (lastSpin.accepted) spins.add(lastSpin);
                 logSpin(lastSpin);
+                state = State.RESULT;
+                break;
+            case FLIP:
+                lastFlip = CalibrationMath.evaluateFlip(baseLoc, baseHeading,
+                        latestOk ? latestLoc : OctoLocalizer.EMPTY, latestImu.headingRad, tracker.total(), curTcpX, curTcpY);
+                if (lastFlip.accepted) flips.add(lastFlip);
+                logFlip(lastFlip, latestImu.headingRad);
                 state = State.RESULT;
                 break;
             default: // SIGNS: latches stay
@@ -184,7 +210,6 @@ public final class CalibrationFlow {
             case LEFT: adjust(-1.0 / 16); break;
             case B: state = State.READY; message = "trial discarded"; break;
             case A:
-                if (!dialed) { message = "dial the taped distance first"; return; }
                 if (distanceIn < CalibrationMath.MIN_PUSH_IN) {
                     message = String.format(Locale.US, "minimum %.0f in", CalibrationMath.MIN_PUSH_IN);
                     return;
@@ -203,7 +228,6 @@ public final class CalibrationFlow {
 
     private void adjust(double in) {
         distanceIn = Math.max(0, distanceIn + in);
-        dialed = true;
     }
 
     private void onResult(Button b) {
@@ -213,11 +237,12 @@ public final class CalibrationFlow {
     }
 
     private void undo() {
-        List<?> list = task == Task.PUSH_X ? pushX : task == Task.PUSH_Y ? pushY : task == Task.SPIN ? spins : null;
+        List<?> list = task == Task.PUSH_X ? pushX : task == Task.PUSH_Y ? pushY : task == Task.SPIN ? spins
+                : task == Task.FLIP ? flips : null;
         if (list == null || list.isEmpty()) { message = "nothing to undo"; return; }
         list.remove(list.size() - 1);
         message = "last accepted trial removed";
-        log.add(String.format(Locale.US, "%.3f,%s,UNDO,,,,,,,,,,,,,,,,", tSeconds(), task.label));
+        log.add(String.format(Locale.US, "%.3f,%s,UNDO,,,,,,,,,,,,,,,,", tSeconds(), task.label) + NO_FLIP);
     }
 
     private void toMenu() { state = State.MENU; message = ""; }
@@ -226,6 +251,8 @@ public final class CalibrationFlow {
         baseline = latest;
         tracker.reset(latestImu.headingRad);
         invalidAtStart = invalidCount;
+        baseLoc = latestLoc;
+        baseHeading = latestImu.headingRad;
         if (task == Task.SIGNS) signs.rezero(latest, latestImu);
     }
 
@@ -259,6 +286,13 @@ public final class CalibrationFlow {
                 double[] cpm = trackCpm();
                 double[] v = new double[spins.size()];
                 for (int i = 0; i < v.length; i++) v[i] = CalibrationMath.trackMm(spins.get(i), cpm[0], cpm[1]);
+                return v;
+            }
+            case "TCP_OFFSET_MM_X":
+            case "TCP_OFFSET_MM_Y": {
+                boolean xs = name.endsWith("X");
+                double[] v = new double[flips.size()];
+                for (int i = 0; i < v.length; i++) v[i] = xs ? flips.get(i).tcpX : flips.get(i).tcpY;
                 return v;
             }
             default: throw new IllegalArgumentException(name);
@@ -305,6 +339,9 @@ public final class CalibrationFlow {
         out.add(scalar());
         out.add(simple("TRACK_WIDTH_MM", curTrack, CalibrationMath.TARGET_TRACK_MM, false,
                 "mm from " + trackCpmSource() + " counts/mm"));
+        out.add(simple("TCP_OFFSET_MM_X", curTcpX, CalibrationMath.TARGET_TCP_MM, false, ""));
+        out.add(simple("TCP_OFFSET_MM_Y", curTcpY, CalibrationMath.TARGET_TCP_MM, false, spins.isEmpty() ? ""
+                : String.format(Locale.US, "cross-check: SPIN track/2 = %.1f", mean(values("TRACK_WIDTH_MM")) / 2)));
         return out;
     }
 
@@ -359,8 +396,9 @@ public final class CalibrationFlow {
         return out;
     }
 
-    /** Paste decimals match OctoConfig: counts/mm 3, scalar 4, track 2. */
+    /** Paste decimals match OctoConfig: counts/mm 3, scalar 4, track 2, TCP offsets 1. */
     static String pasteValue(String name, double v) {
+        if (name.startsWith("TCP")) return String.format(Locale.US, "%.1f", v);
         if (name.startsWith("COUNTS")) return String.format(Locale.US, "%.3f", v);
         if (name.startsWith("IMU")) return String.format(Locale.US, "%.4f", v);
         return String.format(Locale.US, "%.2f", v);
@@ -375,13 +413,20 @@ public final class CalibrationFlow {
     private void logPush(PushResult r) {
         log.add(String.format(Locale.US, "%.3f,%s,%s,%s,%s,%s,%.2f,,,%.5f,%.5f,%.5f,,,%d",
                 tSeconds(), task.label, r.accepted ? "ACCEPTED" : "REJECTED", String.join("; ", r.reasons),
-                counts(r.start), counts(r.end), r.distanceMm, r.cpmX, r.cpmX2, r.cpmY, trialInvalid()));
+                counts(r.start), counts(r.end), r.distanceMm, r.cpmX, r.cpmX2, r.cpmY, trialInvalid()) + NO_FLIP);
     }
 
     private void logSpin(SpinResult r) {
         log.add(String.format(Locale.US, "%.3f,%s,%s,%s,%s,%s,,%d,%.3f,,,,%.6f,%.3f,%d",
                 tSeconds(), task.label, r.accepted ? "ACCEPTED" : "REJECTED", String.join("; ", r.reasons),
-                counts(r.start), counts(r.end), r.n, Math.toDegrees(r.reportedRad), r.scalar, r.trackMm, trialInvalid()));
+                counts(r.start), counts(r.end), r.n, Math.toDegrees(r.reportedRad), r.scalar, r.trackMm, trialInvalid()) + NO_FLIP);
+    }
+
+    private void logFlip(FlipResult r, double endHeading) {
+        log.add(String.format(Locale.US, "%.3f,%s,%s,%s,,,,,,,,,,,,,,,%d,%d,%d,%.3f,%d,%d,%.3f,%.3f,%.2f,%.2f",
+                tSeconds(), task.label, r.accepted ? "ACCEPTED" : "REJECTED", String.join("; ", r.reasons),
+                trialInvalid(), r.start.xMm, r.start.yMm, Math.toDegrees(baseHeading),
+                r.end.xMm, r.end.yMm, Math.toDegrees(endHeading), Math.toDegrees(r.rotationRad), r.tcpX, r.tcpY));
     }
 
     private static String counts(PodCounts p) { return p.x + "," + p.y + "," + p.x2; }
@@ -407,9 +452,12 @@ public final class CalibrationFlow {
     public int invalidCount() { return invalidCount; }
     public int trialInvalidCount() { return trialInvalid(); }
     public double distanceIn() { return distanceIn; }
-    public boolean dialed() { return dialed; }
     public PushResult lastPush() { return lastPush; }
     public SpinResult lastSpin() { return lastSpin; }
+    public FlipResult lastFlip() { return lastFlip; }
+    public OctoLocalizer latestLoc() { return latestLoc; }
+    public OctoLocalizer baseLoc() { return baseLoc; }
+    public double baseHeading() { return baseHeading; }
     public SignCheck signs() { return signs; }
 
     public int acceptedCount(Task t) {
@@ -417,6 +465,7 @@ public final class CalibrationFlow {
             case PUSH_X: return pushX.size();
             case PUSH_Y: return pushY.size();
             case SPIN: return spins.size();
+            case FLIP: return flips.size();
             default: return 0;
         }
     }

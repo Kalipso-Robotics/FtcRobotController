@@ -6,10 +6,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 /**
  * Shoot-on-the-move tunables. Units: mm, ms, rad.
  *
- * Tuning recipe: (1) time one near and one far shot on slow-mo video, fit flight time t = A + B*distance
- * (miss ~= robot speed * flight-time error, so ~50 ms is plenty; no LUT needed),
- * (2) measure TurretConfig.ROBOT_REL_TURRET_POINT, (3) tune RELEASE_LATENCY_MS until stationary and strafing
- * shots both land.
+ * Tuning recipe: (1) measure time of flight per LUT row on slow-mo video (the 5th column of
+ * ShooterInterpolationConfig.shooterData; miss ~= robot speed * flight-time error, so ~50 ms is plenty),
+ * (2) measure TurretConfig.ROBOT_REL_TURRET_POINT, (3) on moving shots tune K and RELEASE_LATENCY_MS until
+ * stationary and strafing shots both land.
  */
 @Config
 public class SOTMConfig {
@@ -33,9 +33,9 @@ public class SOTMConfig {
 
     public static double RELEASE_LATENCY_MS = 50;
 
-    /** Flight time t = A + B * distance. Rough constant ~1 s for now; refit from slow-mo (old LUT fit was 344 + 0.186*d). */
-    public static double FLIGHT_TIME_A_MS = 1000;
-    public static double FLIGHT_TIME_B_MS_PER_MM = 0;
+    /** Lead scale t' = K * t: the virtual goal leads by robot velocity * K * LUT time of flight. ~1.
+     *  Raise it if moving shots land behind the direction of travel, lower it if they land ahead. */
+    public static double K = 1.0;
 
     // ---- Tuned: motion estimate ----
 

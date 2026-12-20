@@ -25,6 +25,8 @@ public class ShooterInterpolationConfig {
     public static final double MAX_RPS = 70; // TODO-measure
     // Used when shooterData is empty so the shooter still spins to something sane.
     public static final double DEFAULT_RPS = 40; // TODO-measure
+    // Time of flight used when shooterData is empty.
+    public static final double DEFAULT_TOF_MS = 400;
 
     // Per-ball-type offsets. Unused until the robot can tell POLLEN from NECTAR.
     public static double POLLEN_RPS_OFFSET = 0;
@@ -46,28 +48,31 @@ public class ShooterInterpolationConfig {
 
     static double compensatedMaxHood = MAX_HOOD - maxHoodCompensate; //0.31754;
     public static final int BETWEEN_FAR_NEAR_TIP = 3240; // TODO-measure
-    // Rows of: distanceMM, rps, hoodPosition, intakeRPS (sorted by distance). Empty until measured on the BIOBUZZ robot;
+    // Rows of: distanceMM, rps, hoodPosition, intakeRPS, tofMS (sorted by distance). Empty until measured on the BIOBUZZ robot;
     // ShooterInterpolationDataLookup returns DEFAULT_RPS / MIN_HOOD while it is empty.
     // TODO-measure: fill the table; the commented-out rows above are DECODE carry-over, do not reuse them.
 
     static double adjustShooterRPS = 0.3;
     static double adjustHoodPos = 0.01;
 
-    //Distance, ShooterRPS, HoodPos, IntakeRPS
+    // Distance, ShooterRPS, HoodPos, IntakeRPS, TimeOfFlightMS (launch to Cell, read by SOTM).
+    // tof: Kalipsim LUT 2026-12-20 (launch to aim point, no feed latency: SOTM adds RELEASE_LATENCY_MS), interpolated
+    // onto these rows. Video check 2026-12-19 agrees within ~30 ms except 851 mm (+76): 0.649/0.608/0.621/0.569/0.590 s
+    // at 851/1040/1243/1436/1629 mm.
     public static double[] shooterData = {
 
-            936, 35.7 + adjustShooterRPS, 0.5309 + adjustHoodPos, FEED_RPS, // confirmed
-            1085, 37.3 + adjustShooterRPS, 0.5214 + adjustHoodPos, FEED_RPS, //confirmed
-            1194, 38.9 + adjustShooterRPS, 0.5001 + adjustHoodPos, FEED_RPS, //confirmed (near flower)
-            1255, 39.2 + adjustShooterRPS, 0.4976 + adjustHoodPos, FEED_RPS, // 4/4 Cell B 12-11 (was 0.5001)
-            1316, 39.4 + adjustShooterRPS, 0.4938 + adjustHoodPos, FEED_RPS, // confirmed
-            1376, 39.8 + adjustShooterRPS, 0.478 + adjustHoodPos, FEED_RPS, // confirmed
-            1462, 40.6 + adjustShooterRPS, 0.476 + adjustHoodPos, FEED_RPS, //confirmed (near robot start pos)
-            1514, 40.8 + adjustShooterRPS, 0.4510 + adjustHoodPos, FEED_RPS, // 4/4 x2, 2/4 x1 Cell B 12-11 (was 1516, 0.4620)
-            1591, 41.4 + adjustShooterRPS, 0.4420 + adjustHoodPos, FEED_RPS, // 4/4
-            1677, 42.5 + adjustShooterRPS, 0.435 + adjustHoodPos, FEED_RPS, //confirmed
-            1761, 43 + adjustShooterRPS, 0.425 + adjustHoodPos, FEED_RPS, //confirmed (near corner pos)
-            2274, 46.5 + adjustShooterRPS, 0.4153 + adjustHoodPos, FEED_RPS // confirmed
+            936, 35.7 + adjustShooterRPS, 0.5309 + adjustHoodPos, FEED_RPS, 581, // tof: Kalipsim 12-20; confirmed
+            1085, 37.3 + adjustShooterRPS, 0.5214 + adjustHoodPos, FEED_RPS, 591, // tof: Kalipsim 12-20; confirmed
+            1194, 38.9 + adjustShooterRPS, 0.5001 + adjustHoodPos, FEED_RPS, 594, // tof: Kalipsim 12-20; confirmed (near flower)
+            1255, 39.2 + adjustShooterRPS, 0.4976 + adjustHoodPos, FEED_RPS, 596, // tof: Kalipsim 12-20; 4/4 Cell B 12-11 (was 0.5001)
+            1316, 39.4 + adjustShooterRPS, 0.4938 + adjustHoodPos, FEED_RPS, 597, // tof: Kalipsim 12-20; confirmed
+            1376, 39.8 + adjustShooterRPS, 0.478 + adjustHoodPos, FEED_RPS, 598, // tof: Kalipsim 12-20; confirmed
+            1462, 40.6 + adjustShooterRPS, 0.476 + adjustHoodPos, FEED_RPS, 599, // tof: Kalipsim 12-20; confirmed (near robot start pos)
+            1514, 40.8 + adjustShooterRPS, 0.4510 + adjustHoodPos, FEED_RPS, 599, // tof: Kalipsim 12-20; 4/4 x2, 2/4 x1 Cell B 12-11 (was 1516, 0.4620)
+            1591, 41.4 + adjustShooterRPS, 0.4420 + adjustHoodPos, FEED_RPS, 609, // tof: Kalipsim 12-20; 4/4
+            1677, 42.5 + adjustShooterRPS, 0.435 + adjustHoodPos, FEED_RPS, 621, // tof: Kalipsim 12-20; confirmed
+            1761, 43 + adjustShooterRPS, 0.425 + adjustHoodPos, FEED_RPS, 618, // tof: Kalipsim 12-20; confirmed (near corner pos)
+            2274, 46.5 + adjustShooterRPS, 0.4153 + adjustHoodPos, FEED_RPS, 636 // tof: Kalipsim 12-20; confirmed
 
             //old values
             //851, 34.29 + adjustShooterRPS, 0.5434, FEED_RPS,// VOLTAGE: 12.49

@@ -23,8 +23,9 @@
 
 1. Deploy, run "Calibrate Odometry Pods", and keep the robot still through init.
 2. Run SIGNS: all OK.
-3. PUSH X: 3 or more trials of at least 72 in. PUSH Y: the same.
+3. PUSH X: 3 or more trials of exactly 72 in (3 tile seams). Press A to accept the preset. PUSH Y: the same.
 4. SPIN: 2 CW and 2 CCW, 10 turns each.
-5. Check SUMMARY (SC-004): each constant is KEEP, or CHANGE with an explanation. The session takes 20 minutes or less (SC-003).
-6. `adb pull` the log file. Every ready value traces to its trials (SC-005).
+5. FLIP (after SPIN): 3 or more 180° turns ON THE FLOOR (never lifted), seated in a taped footprint outline or a field corner, alternating CW/CCW. The first clean flip should show an error of a few mm; repeated "check outline or offsets" rejections mean stop and report, don't paste.
+6. Check SUMMARY (SC-004): each constant is KEEP, or CHANGE with an explanation. The session takes 20 minutes or less (SC-003).
+7. `adb pull` the log file. Every ready value traces to its trials (SC-005).
 7. Only after this run: the retirement task (US6) removes the old programs.

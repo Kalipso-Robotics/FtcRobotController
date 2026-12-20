@@ -18,10 +18,12 @@ public class AprilTagConfig {
 
     // From CAD 2026-11-23: Limelight STEP model on Albert Shooter (Linkage hood), glass center vs lazy susan center.
     // The camera faces the same way as the shooter. Floor = bottom of the mecanum wheels in BioBuzz Robot Assembly V1.
-    /** Camera on the turret, turret frame (x forward, y right, theta = camera yaw vs the turret). From CAD; verify with the turret sweep. */
-    public static final Position TURRET_REL_CAM_POS = new Position(101.9, -0.5, 0);
-    /** Lens height above the tiles. From CAD (~388); tape-check on the robot, wheels may sit 3 mm lower than modeled. */
-    public static final double CAM_HEIGHT_MM = 388;
+    /** Camera on the turret, turret frame (x forward, y right, theta = camera yaw vs the turret).
+     *  x: measured 2026-12-19, lens 113.862 mm ahead of robot centre at turret 0, minus ROBOT_REL_TURRET_POINT 5.6 (CAD was 101.9).
+     *  y: still CAD. */
+    public static final Position TURRET_REL_CAM_POS = new Position(113.862 - 5.6, -0.5, 0);
+    /** Lens height above the tiles. Measured on the robot 2026-12-19 (CAD said ~388). */
+    public static final double CAM_HEIGHT_MM = 384.12;
     /** Camera tilt above horizontal (the tags are overhead). From CAD: optical axis (0, 0.819, 0.574). */
     public static final double CAM_PITCH_DEG = 35.0;
 

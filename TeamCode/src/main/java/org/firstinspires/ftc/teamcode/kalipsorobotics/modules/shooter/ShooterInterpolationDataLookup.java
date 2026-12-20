@@ -20,16 +20,18 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
         final double shooterRPS;
         final double hoodPosition;
         final double intakeRPS;
+        final double tofMS;
 
-        DataPoint(double distanceMM, double rps, double hoodPosition, double intakeRPS) {
+        DataPoint(double distanceMM, double rps, double hoodPosition, double intakeRPS, double tofMS) {
             this.distanceMM = distanceMM;
             this.shooterRPS = rps;
             this.hoodPosition = hoodPosition;
             this.intakeRPS = intakeRPS;
+            this.tofMS = tofMS;
         }
     }
 
-    // Rows come from ShooterInterpolationConfig.shooterData (distanceMM, rps, hoodPosition, intakeRPS).
+    // Rows come from ShooterInterpolationConfig.shooterData (distanceMM, rps, hoodPosition, intakeRPS, tofMS).
     // Rebuilt by each constructor so a second lookup never duplicates rows.
     private final ArrayList<DataPoint> dataPoints = new ArrayList<>();
     private boolean emptyTableLogged = false;
@@ -38,9 +40,9 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
      * Default constructor - copies the rows from ShooterInterpolationConfig.shooterData.
      */
     public ShooterInterpolationDataLookup() {
-        // 4 values per row; a trailing partial row is ignored.
-        for (int i = 0; i + 3 < shooterData.length; i += 4) {
-            dataPoints.add(new DataPoint(shooterData[i], shooterData[i + 1], shooterData[i + 2], shooterData[i + 3]));
+        // 5 values per row; a trailing partial row is ignored.
+        for (int i = 0; i + 4 < shooterData.length; i += 5) {
+            dataPoints.add(new DataPoint(shooterData[i], shooterData[i + 1], shooterData[i + 2], shooterData[i + 3], shooterData[i + 4]));
         }
     }
 
@@ -61,33 +63,41 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
             return toParams(DEFAULT_RPS, MIN_HOOD, FEED_RPS);
         }
 
-        DataPoint first = dataPoints.get(0);
-        if (distanceMM <= first.distanceMM) {
-            return toParams(first.shooterRPS, first.hoodPosition, first.intakeRPS);
-        }
+        int i = segment(distanceMM);
+        DataPoint lower = dataPoints.get(i);
+        DataPoint upper = dataPoints.get(Math.min(i + 1, dataPoints.size() - 1));
+        double t = fraction(distanceMM, lower, upper);
+        return toParams(lerp(lower.shooterRPS, upper.shooterRPS, t), lerp(lower.hoodPosition, upper.hoodPosition, t),
+                lerp(lower.intakeRPS, upper.intakeRPS, t));
+    }
 
-        DataPoint last = dataPoints.get(dataPoints.size() - 1);
-        if (distanceMM >= last.distanceMM) {
-            return toParams(last.shooterRPS, last.hoodPosition, last.intakeRPS);
-        }
+    /**
+     * Ball time of flight in ms (launch to the Cell), interpolated like predict() but with no driver offsets.
+     * Empty table: DEFAULT_TOF_MS.
+     */
+    public double timeOfFlightMS(double distanceMM) {
+        if (dataPoints.isEmpty()) return DEFAULT_TOF_MS;
+        int i = segment(distanceMM);
+        DataPoint lower = dataPoints.get(i);
+        DataPoint upper = dataPoints.get(Math.min(i + 1, dataPoints.size() - 1));
+        return lerp(lower.tofMS, upper.tofMS, fraction(distanceMM, lower, upper));
+    }
 
-        // Find the two surrounding points
-        for (int i = 0; i < dataPoints.size() - 1; i++) {
-            DataPoint lower = dataPoints.get(i);
-            DataPoint upper = dataPoints.get(i + 1);
+    /** Index of the row at or below distanceMM (0 below the table, last row above it). Table must be non-empty. */
+    private int segment(double distanceMM) {
+        int i = 0;
+        while (i < dataPoints.size() - 1 && distanceMM > dataPoints.get(i + 1).distanceMM) i++;
+        return i;
+    }
 
-            if (distanceMM >= lower.distanceMM && distanceMM <= upper.distanceMM) {
-                // Linear interpolation
-                double t = (distanceMM - lower.distanceMM) / (upper.distanceMM - lower.distanceMM);
-                double interpolatedShooterRPS = lower.shooterRPS + t * (upper.shooterRPS - lower.shooterRPS);
-                double interpolatedHood = lower.hoodPosition + t * (upper.hoodPosition - lower.hoodPosition);
-                double interpolatedIntakeRPS = lower.intakeRPS + t * (upper.intakeRPS - lower.intakeRPS);
-                return toParams(interpolatedShooterRPS, interpolatedHood, interpolatedIntakeRPS);
-            }
-        }
+    /** Position of d between two rows, clamped to [0, 1] so the table ends hold their values. */
+    private static double fraction(double d, DataPoint lower, DataPoint upper) {
+        if (upper.distanceMM <= lower.distanceMM) return 0;
+        return MathFunctions.clamp((d - lower.distanceMM) / (upper.distanceMM - lower.distanceMM), 0, 1);
+    }
 
-        // Only reached if the table is not sorted by distance
-        return toParams(last.shooterRPS, last.hoodPosition, last.intakeRPS);
+    private static double lerp(double a, double b, double t) {
+        return a + t * (b - a);
     }
 
     private IShooterPredictor.ShooterParams toParams(double shooterRPS, double hood, double intakeRPS) {

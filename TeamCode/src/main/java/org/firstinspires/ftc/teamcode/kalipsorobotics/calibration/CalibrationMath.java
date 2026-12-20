@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.calibration;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
 
 import java.util.ArrayList;
@@ -33,6 +34,10 @@ public final class CalibrationMath {
     public static final double TARGET_CPM_PCT = 1.0;
     public static final double TARGET_SCALAR_PCT = 0.2;
     public static final double TARGET_TRACK_MM = 1.5;
+    /** Looser than track: a TCP error never accumulates (the board just reports another point, <= 2|e|), and 3 hand flips spread ~1 mm. */
+    public static final double TARGET_TCP_MM = 3.0;
+    public static final double MAX_FLIP_ERR_DEG = 2.0;
+    public static final double MAX_TCP_ERR_MM = 100.0;
     public static final int MIN_TRIALS = 3;
 
     public static final double MM_PER_IN = 25.4;
@@ -225,5 +230,51 @@ public final class CalibrationMath {
     public static double trackMm(SpinResult r, double cpmX, double cpmX2) {
         double mmX = (r.end.x - r.start.x) / cpmX, mmX2 = (r.end.x2 - r.start.x2) / cpmX2;
         return (mmX - mmX2) / (2 * Math.PI * r.n * (r.ccw ? 1 : -1));
+    }
+
+    // ---- flip (US7, FR-021/FR-022)
+
+    public static final class FlipResult {
+        public final boolean accepted;
+        public final List<String> reasons;
+        /** Reported rotation accumulated over the trial (not wrapped). */
+        public final double rotationRad;
+        /** Error of the reported point vs the footprint centre, board body frame, mm. */
+        public final double ex, ey;
+        /** Corrected offsets = current - error, board frame. */
+        public final double tcpX, tcpY;
+        public final OctoLocalizer start, end;
+
+        FlipResult(List<String> reasons, double rotationRad, double ex, double ey, double tcpX, double tcpY,
+                   OctoLocalizer start, OctoLocalizer end) {
+            this.reasons = Collections.unmodifiableList(reasons); this.accepted = reasons.isEmpty();
+            this.rotationRad = rotationRad; this.ex = ex; this.ey = ey; this.tcpX = tcpX; this.tcpY = tcpY;
+            this.start = start; this.end = end;
+        }
+    }
+
+    /**
+     * The footprint centre C is the same at both seatings, and the board reports C + R(theta) e, where
+     * e is its reported point's offset from C in the body frame (board frame: x fwd, y left, CCW+).
+     * So dPos = (R(th1) - R(th0)) e, solved exactly (no 180-deg approximation). That matrix is
+     * [[a, -b], [b, a]] with a = cos th1 - cos th0, b = sin th1 - sin th0. Path-independent: the board
+     * integrates the whole turn, unlike pod counts. The board reports pod + offset (OctoConfig: offset =
+     * -(pod position)), so moving the reported point by -e means offset - e.
+     */
+    public static FlipResult evaluateFlip(OctoLocalizer start, double th0, OctoLocalizer end, double th1,
+                                          double totalRotationRad, double curTcpX, double curTcpY) {
+        List<String> reasons = new ArrayList<>();
+        if (start == null || end == null || !start.valid || !end.valid) {
+            reasons.add("invalid sample");
+            return new FlipResult(reasons, 0, Double.NaN, Double.NaN, Double.NaN, Double.NaN, start, end);
+        }
+        double rot = totalRotationRad; // accumulated, so 1.5 turns can't pass as a half turn
+        if (Math.abs(Math.abs(rot) - Math.PI) > Math.toRadians(MAX_FLIP_ERR_DEG)) reasons.add("not a 180 flip: re-seat");
+        double a = Math.cos(th1) - Math.cos(th0), b = Math.sin(th1) - Math.sin(th0);
+        double dx = end.xMm - start.xMm, dy = end.yMm - start.yMm;
+        double det = a * a + b * b; // about 4 near a flip
+        double ex = (a * dx + b * dy) / det, ey = (-b * dx + a * dy) / det;
+        if (Math.hypot(ex, ey) > MAX_TCP_ERR_MM) reasons.add("check outline or offsets");
+        return new FlipResult(reasons, rot, ex, ey, curTcpX - ex, curTcpY - ey, start, end);
     }
 }

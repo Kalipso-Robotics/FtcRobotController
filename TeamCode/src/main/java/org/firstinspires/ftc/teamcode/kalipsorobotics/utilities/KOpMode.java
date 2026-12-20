@@ -52,6 +52,7 @@ public abstract class KOpMode extends LinearOpMode {
         // Same for the goal state: a stale up Cell from an earlier auto made every TeleOp LB a pass.
         SharedData.resetHiveState();
 
+        KLog.resetDebug(); // a test that turned logging on must not leave it on for the next OpMode
         initializeRobotConfig();
         opModeUtilities = new OpModeUtilities(hardwareMap, this, telemetry);
 

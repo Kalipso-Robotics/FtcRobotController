@@ -53,7 +53,7 @@ public class CalibrationScreenTest extends CalibrationFlowTest {
         open(Task.PUSH_X);
         String s = screen();
         assertTrue(s.contains("Push straight FORWARD along wall"));
-        assertTrue(s.contains(">= 48 in"));
+        assertTrue(s.contains("exactly 72 in"));
         assertLabels(drawing(), "AB", "^v<>Y");
     }
 
@@ -76,11 +76,12 @@ public class CalibrationScreenTest extends CalibrationFlowTest {
         feed();
         open(Task.PUSH_X);
         pushToDistanceScreen(36600, 0, 36650);
-        assertTrue(screen().contains("NOT DIALED"));
+        assertTrue(screen().contains("72 in"));
+        assertTrue(screen().contains("preset (3 tiles): A accepts"));
         press(Button.RIGHT, Button.RIGHT, Button.RIGHT);
         String s = screen();
         assertTrue(s, s.contains("72 3/16 in"));
-        assertTrue(s.contains("dialed: A accepts"));
+        assertTrue(s.contains("adjusted: A accepts"));
         assertLabels(drawing(), "^v<>AB", "Y");
     }
 
@@ -246,5 +247,29 @@ public class CalibrationScreenTest extends CalibrationFlowTest {
         assertTrue(s.contains("COUNTS_PER_MM_X = "));
         assertTrue(s.contains("TRACK_WIDTH_MM MORE_TRIALS"));
         assertLabels(drawing(), "B", "^v<>AY");
+    }
+
+    @Test
+    public void flipScreens() {
+        seat(0);
+        feed();
+        open(Task.FLIP);
+        String s = screen();
+        assertTrue(s, s.contains("NO LIFT"));
+        assertTrue(s.contains("Do SPIN first"));
+        assertTrue(s.contains("board position OK"));
+        press(Button.A);
+        seat(Math.PI);
+        feed();
+        s = screen();
+        assertTrue(s, s.contains("rotated 180.0 deg"));
+        assertTrue(s.contains("B stop+evaluate"));
+        press(Button.B);
+        s = screen();
+        assertTrue(s, s.contains("ACCEPTED"));
+        assertTrue(s.contains("TCP X -36."));
+        assertTrue(s.contains("TCP_OFFSET_MM_X: MORE_TRIALS"));
+        press(Button.B);
+        assertTrue(screen().contains("FLIP    n=1"));
     }
 }

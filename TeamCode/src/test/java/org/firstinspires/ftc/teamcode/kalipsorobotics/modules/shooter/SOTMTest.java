@@ -4,20 +4,46 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
 public class SOTMTest {
     private static final double GX = 3000, GY = 0;
+    private ShooterInterpolationDataLookup savedLut;
+
+    /** LUT whose tof column is exactly 344 + 0.186*d over 0..5000 mm (linear, so interpolation adds no error). */
+    static ShooterInterpolationDataLookup linearTofLut() {
+        double[] saved = ShooterInterpolationConfig.shooterData;
+        double[] rows = new double[11 * 5];
+        for (int r = 0; r <= 10; r++) {
+            double d = 500 * r;
+            System.arraycopy(new double[]{d, 40, 0.5, 10, 344 + 0.186 * d}, 0, rows, r * 5, 5);
+        }
+        ShooterInterpolationConfig.shooterData = rows;
+        try {
+            return new ShooterInterpolationDataLookup();
+        } finally {
+            ShooterInterpolationConfig.shooterData = saved;
+        }
+    }
 
     @Before
     public void config() {
+        savedLut = SOTM.lut;
+        SOTM.lut = linearTofLut();
+        SOTMConfig.K = 1;
         SOTMConfig.RELEASE_LATENCY_MS = 0;
-        SOTMConfig.FLIGHT_TIME_A_MS = 344;
-        SOTMConfig.FLIGHT_TIME_B_MS_PER_MM = 0.186;
         SOTMConfig.MAX_ITERATIONS = 6;
         SOTMConfig.CONVERGE_TOL_MM = 1;
+    }
+
+    @After
+    public void restore() {
+        SOTM.lut = savedLut;
+        SOTMConfig.K = 1;
     }
 
     private static PoseHistory.Motion motion(double x, double y, double th, double vx, double vy, double w) {
@@ -69,6 +95,40 @@ public class SOTMTest {
         // Same translation without spin must aim differently from the spinning case.
         SOTM.Solution stillSolution = SOTM.solve(GX, GY, 0, still, still.sampleNanos, 100, 0);
         assertTrue(spin.aimHeadingRad < stillSolution.aimHeadingRad);
+    }
+
+    /** The table SOTM really uses (built from ShooterInterpolationConfig) returns each row's tof column exactly. */
+    @Test
+    public void realLut_readsTheTofColumn() {
+        double[] rows = ShooterInterpolationConfig.shooterData;
+        assertTrue("has rows", rows.length >= 5);
+        for (int i = 0; i + 4 < rows.length; i += 5) {
+            assertEquals("tof at " + rows[i] + " mm", rows[i + 4], savedLut.timeOfFlightMS(rows[i]), 1e-9);
+        }
+    }
+
+    @Test
+    public void kZero_equalsStaticAim() {
+        SOTMConfig.K = 0;
+        SOTM.Solution s = solve(motion(0, 0, 0, 0, 1.0, 0));
+        assertEquals(0, s.aimHeadingRad, 1e-12);
+        assertEquals(GX, s.shotDistanceMM, 1e-9);
+        assertEquals(0, s.flightTimeMS, 1e-12);
+    }
+
+    @Test
+    public void kTwo_doublesTheLeadTime() {
+        SOTMConfig.K = 2;
+        double v = 1.0;
+        SOTM.Solution s = solve(motion(0, 0, 0, 0, v, 0));
+        // Lead time = K * LUT tof at the solved distance; the aim offset still follows it.
+        assertEquals(2 * SOTM.lut.timeOfFlightMS(s.shotDistanceMM), s.flightTimeMS, 2.0);
+        assertEquals(-v * s.flightTimeMS, Math.tan(s.aimHeadingRad) * GX, 2.0);
+        SOTMConfig.K = 1;
+        SOTM.Solution k1 = solve(motion(0, 0, 0, 0, v, 0));
+        // Lateral lead at least doubles (a bit more: the longer virtual shot has a longer tof). Both negative.
+        assertTrue("K=2 lead vs K=1", Math.tan(s.aimHeadingRad) < 2 * Math.tan(k1.aimHeadingRad));
+        assertTrue(s.converged);
     }
 
     @Test

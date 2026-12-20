@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -25,14 +26,22 @@ public class SOTMClosedLoopTest {
     private static final long LAST_SAMPLE = 10_000 * MS;
     private static final long PROCESSING_DELAY = 15 * MS; // solve runs a bit after the newest odometry sample
 
+    private ShooterInterpolationDataLookup savedLut;
+
     @Before
     public void config() {
+        savedLut = SOTM.lut;
+        SOTM.lut = SOTMTest.linearTofLut();
+        SOTMConfig.K = 1;
         SOTMConfig.aimTurret = true;
         SOTMConfig.RELEASE_LATENCY_MS = 50;
-        SOTMConfig.FLIGHT_TIME_A_MS = 344;
-        SOTMConfig.FLIGHT_TIME_B_MS_PER_MM = 0.186;
         SOTMConfig.MAX_ITERATIONS = 6;
         SOTMConfig.CONVERGE_TOL_MM = 1;
+    }
+
+    @After
+    public void restore() {
+        SOTM.lut = savedLut;
     }
 
     /** Truth: quadratic in time (constant acceleration and angular acceleration). t in ms, 0 at the newest sample. */
@@ -78,7 +87,7 @@ public class SOTMClosedLoopTest {
         double vlx = d.vx + d.ax * tr - w * ry, vly = d.vy + d.ay * tr + w * rx;
 
         double dir = th + turretRad;
-        double flight = SOTMConfig.FLIGHT_TIME_A_MS + SOTMConfig.FLIGHT_TIME_B_MS_PER_MM * shotDistance;
+        double flight = SOTM.lut.timeOfFlightMS(shotDistance);
         double bx = lx + Math.cos(dir) * shotDistance + vlx * flight;
         double by = ly + Math.sin(dir) * shotDistance + vly * flight;
         return Math.hypot(bx - goal.getX(), by - goal.getY());

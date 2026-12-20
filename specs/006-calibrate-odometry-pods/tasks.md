@@ -226,3 +226,13 @@ Everything else touches shared files.
 - The OpMode starts the producer with `startOdometry(ou, exec, null, null, new Position(0, 0, 0))`: no DriveTrain (motors untouched for hand pushing), refuses to run when `USE_OCTOQUAD` is false, MONOSPACE telemetry, `exec.shutdownNow()` and the summary write in `finally`, log flushed after every trial.
 - Track width is re-computed from each spin's stored counts with the current mm source, so it switches to this session's counts per mm once those are ready (FR-013).
 - Summary paste values carry the Java `f` suffix (OctoConfig fields are floats).
+
+- 2026-12-19 (after T019, at Darren's request): push distance is now a clean 48 in preset (2 tiles) that A accepts directly and that resets each trial. The "must dial each trial" gate (old FR-007) is removed, and the double-A test now asserts exactly one record. SIGNS stays rough.
+- 2026-12-19 16:40: Darren set DEFAULT_DISTANCE_IN to 72 (3 tiles); screen text, tests and docs follow. Minimum stays 48 in.
+
+## Phase 9: FLIP task (added 2026-12-19 at Darren's request: TCP offsets)
+
+- [X] T021 [US7] Flip math + tests: `CalibrationMath.evaluateFlip` with a forward-model test (known pod position, wrong offset, simulated 180° turn in board frame), zero-correction test, and gate tests (FR-021, FR-022)
+- [X] T022 [US7] Flow: FLIP task, OctoLocalizer sample input, baseline, evaluate on B, undo, values/measured/summary for TCP_OFFSET_MM_X/Y with the track/2 note (FR-003, FR-024)
+- [X] T023 [US7] Screen + OpMode: FLIP procedure (floor turn, SPIN first), running/result lines, menu row; OpMode reads the seq-matched triple (FR-001, FR-023)
+- [X] T024 Run the calibration tests + app compile (129 pass, compile OK)

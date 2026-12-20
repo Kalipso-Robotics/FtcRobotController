@@ -176,6 +176,13 @@ public class HiveStateDetectionActionTest {
         }
     }
 
+    /** LimelightTagPoseTest % columns: x/y as % of range, heading as 100 * tan (45 deg = a sideways miss of one range). */
+    @Test
+    public void percentOfRange_columns() {
+        assertEquals("(+10.0%, -5.0%, +100.0%)",
+                org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest.pctOfRange(100, -50, 45, 1000));
+    }
+
     @Test
     public void nonHiveTags_areIgnored() {
         List<TagObservation> list = new ArrayList<>();
