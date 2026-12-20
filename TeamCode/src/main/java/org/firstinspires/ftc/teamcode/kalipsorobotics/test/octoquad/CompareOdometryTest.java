@@ -12,6 +12,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryPathFlow;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryPathTest;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -40,6 +43,11 @@ import java.util.Locale;
  * Optional: press X when passing a second taped mark (CHECK_X/Y_MM from the start mark) to log a
  * CHECK row -- return-to-start can't see a uniform scale error, this can. Trials where the hub IMU
  * froze are flagged legacy_valid=false on the TRIAL row; discard them for the legacy comparison.
+ *
+ * B and A only count with the robot at rest (board speed under OdometryPathFlow.STILL_MM_S and turn
+ * rate under CalibrationMath.STILL_RAD_S); the screen says so when a press is refused. Every TRIAL is
+ * also appended to RobotLogs/OdometryPathSummary.csv as a FREEFORM row (closure % = closure / path),
+ * next to the Odometry Path Test runs.
  *
  * Filter the CSV for lines starting with "TRIAL" and compare octo_closure_mm vs
  * old_closure_mm across trials (mean, and mm of error per metre driven).
@@ -81,7 +89,12 @@ public class CompareOdometryTest extends LinearOpMode {
     private DcMotor intakeFront, intakeBack;
 
     private double pathMm, turnedDeg;
+    /** Odometer anchors: only moves of PATH_STEP_MM / TURN_STEP_DEG count, so jitter at rest adds nothing. */
     private double prevX, prevY;
+    private static final double PATH_STEP_MM = 5, TURN_STEP_DEG = 0.5;
+    /** Robot at rest (board velocities), and the last refused / accepted press for the screen. */
+    private boolean still;
+    private String note = "";
     private boolean prevSeeded;
     private double lastRawHeadingRad;
     private boolean headingSeeded;
@@ -185,6 +198,9 @@ public class CompareOdometryTest extends LinearOpMode {
                 ypr = imuModule.getIMU().getRobotYawPitchRollAngles();
                 q.readLocalizerDataAndAllEncoderData(loc, enc);
                 updateHubFrozen();
+                still = loc.isDataValid()
+                        && Math.hypot(loc.velX_mmS, loc.velY_mmS) < OdometryPathFlow.STILL_MM_S
+                        && Math.abs(loc.velHeading_radS) < CalibrationMath.STILL_RAD_S;
                 if (loc.isDataValid() && enc.isDataValid()) {
                     OctoConfig.toRobotFrame(loc, octoPose);
                     if (running) updateOdometer(loc.heading_rad);
@@ -203,16 +219,25 @@ public class CompareOdometryTest extends LinearOpMode {
                 drive.move(gamepad1);
 
                 if (gamepad1.bWasPressed()) {
-                    if (running) {
-                        csv.writeLine(String.format(Locale.US,
-                                "# lap restarted at %.1f s", runtime.seconds()));
+                    if (!still) {
+                        note = "hold still: NOT zeroed";
+                    } else {
+                        if (running) {
+                            csv.writeLine(String.format(Locale.US,
+                                    "# lap restarted at %.1f s", runtime.seconds()));
+                        }
+                        zero();
+                        running = true;
+                        note = "ZEROED: lap " + (trialNum + 1) + " running";
                     }
-                    zero();
-                    running = true;
                 } else if (gamepad1.xWasPressed()) {
                     if (running) logCheck();
                 } else if (gamepad1.aWasPressed()) {
-                    if (running) {
+                    if (!running) {
+                        note = "no lap running: B first";
+                    } else if (!still) {
+                        note = "hold still: NOT logged";
+                    } else {
                         logTrial(loopMs);
                         running = false;
                     }
@@ -267,6 +292,11 @@ public class CompareOdometryTest extends LinearOpMode {
         telemetry.addLine();
         telemetry.addData("trials logged", trialNum);
         telemetry.addData("this lap", "%.1f m driven, %.0f deg turned", pathMm / 1000.0, turnedDeg);
+        double closure = Math.hypot(octoPose.x, octoPose.y);
+        telemetry.addData("closure now", "%.1f mm  %.2f%% of path  %+.2f deg", closure,
+                pathMm > 0 ? 100 * closure / pathMm : 0, MathFunctions.angleWrapDeg(octoPose.headingDeg));
+        telemetry.addLine(still ? "at rest" : "moving...");
+        if (!note.isEmpty()) telemetry.addLine("! " + note);
         telemetry.addLine();
         telemetry.addLine(running
                 ? ">>> LAP RUNNING <<<  back on the mark -> A = log + stop.  B = restart (re-zero)."
@@ -307,6 +337,10 @@ public class CompareOdometryTest extends LinearOpMode {
                 octoClosure, octoHdgErr, oldClosure, oldHdgErr,
                 loc.crcOk, loopMs,
                 lapFrozenLoops, 100.0 * lapWheelLoops / Math.max(1, lapLoops), lapFrozenLoops == 0));
+        OdometryPathTest.appendSummary(opModeUtilities, OdometryPathFlow.Summary.freeform(
+                pathMm, turnedDeg, octoClosure, MathFunctions.angleWrapDeg(octoPose.headingDeg)));
+        note = String.format(Locale.US, "TRIAL %d: %.1f mm = %.2f%% of %.1f m", trialNum, octoClosure,
+                pathMm > 0 ? 100 * octoClosure / pathMm : 0, pathMm / 1000.0);
         if (lapFrozenLoops > 0) {
             telemetry.addLine("!!! LEGACY LAP INVALID: hub IMU froze " + lapFrozenLoops + " loops");
         }
@@ -325,23 +359,26 @@ public class CompareOdometryTest extends LinearOpMode {
                 Math.hypot(legacyPose.x - CHECK_X_MM, legacyPose.y - CHECK_Y_MM)));
     }
 
-    /** Path length and total angle turned this lap, from the octo pose (same as OctoQuadOdo). */
+    /** Path length and total angle turned this lap, from the octo pose; 5 mm / 0.5 deg steps like the path test. */
     private void updateOdometer(double rawHeadingRad) {
-        if (prevSeeded) {
-            pathMm += Math.hypot(octoPose.x - prevX, octoPose.y - prevY);
+        double step = Math.hypot(octoPose.x - prevX, octoPose.y - prevY);
+        if (!prevSeeded || step >= PATH_STEP_MM) {
+            if (prevSeeded) pathMm += step;
+            prevX = octoPose.x;
+            prevY = octoPose.y;
+            prevSeeded = true;
         }
-        prevX = octoPose.x;
-        prevY = octoPose.y;
-        prevSeeded = true;
 
         if (!headingSeeded) {
             lastRawHeadingRad = rawHeadingRad;
             headingSeeded = true;
             return;
         }
-        double d = MathFunctions.angleWrapRad(rawHeadingRad - lastRawHeadingRad);
-        lastRawHeadingRad = rawHeadingRad;
-        turnedDeg += Math.abs(Math.toDegrees(d));
+        double d = Math.abs(Math.toDegrees(MathFunctions.angleWrapRad(rawHeadingRad - lastRawHeadingRad)));
+        if (d >= TURN_STEP_DEG) {
+            turnedDeg += d;
+            lastRawHeadingRad = rawHeadingRad;
+        }
     }
 
     /** Same convention as Odometry.getIMUHeading() (negated so CW is positive). Stateful: call once

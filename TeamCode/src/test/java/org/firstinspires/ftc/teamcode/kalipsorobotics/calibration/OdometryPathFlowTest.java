@@ -84,6 +84,7 @@ public class OdometryPathFlowTest {
     public void everyCycleIsShortLegsAndEndsOnStart() {
         double L = OdometryPathFlow.LEG_IN;
         for (Route r : OdometryPathFlow.ROUTES) {
+            if (r.slam) continue; // mm wall legs; slamCycleEndsOnStartAndClearsTheTurn covers it
             double px = 0, py = 0;
             for (OdometryPathFlow.Mark m : r.cycle) {
                 double leg = Math.hypot(m.xIn - px, m.yIn - py);
@@ -175,7 +176,7 @@ public class OdometryPathFlowTest {
     @Test
     public void headingErrorFailsTurnMark() {
         OdometryPathFlow f = start("TURN", 0, 0, 0);
-        at(f, 0, 0, 0, 0, 0, 93, 1);
+        at(f, 0, 0, 0, 0, 0, 123, 1);
         Result r = f.results().get(0);
         assertEquals(3, r.eh, 1e-9);
         assertFalse(r.pass);
@@ -249,6 +250,7 @@ public class OdometryPathFlowTest {
     @Test
     public void screensFitDriverStation() {
         for (Route r : OdometryPathFlow.ROUTES) {
+            if (r.slam) continue; // no hand submit; slamScreensFitDriverStation covers it
             OdometryPathFlow f = start(r.name, 0, 0, 0);
             for (OdometryPathFlow.Mark m : f.marks()) {
                 for (String line : f.screen()) assertTrue(line, line.length() <= 44);
@@ -434,15 +436,16 @@ public class OdometryPathFlowTest {
 
     @Test
     public void turnRunReportsHeadingErrorPer360() {
-        OdometryPathFlow f = startEndOnly("TURN", 6);
+        OdometryPathFlow f = startEndOnly("TURN", 1);
+        double turned = 2 * 360.0 * OdometryPathFlow.TURN_CIRCLES; // circles CW + the same CCW
         assertEquals(0, f.planned()[0], 1e-9);
-        assertEquals(12 * 90, f.planned()[1], 1e-9);    // 6 x (right 90 + left 90)
-        for (int i = 0; i < 12; i++) driveLeg(f);
-        assertEquals(1080, f.odoTurnDeg(), 1e-6);
-        f.onPose(0, 0, Math.toRadians(1.5), true, true);
+        assertEquals(turned, f.planned()[1], 1e-9);
+        for (int i = 0; i < f.marks().size(); i++) driveLeg(f);
+        assertEquals(turned, f.odoTurnDeg(), 1e-6);
+        f.onPose(0, 0, Math.toRadians(turned / 720), true, true); // 0.5 deg per 360
         f.onButton(Button.A);
         OdometryPathFlow.Summary sm = OdometryPathFlow.history().get(0);
-        assertEquals(0.5, sm.degPer360(), 1e-9);         // 1.5 deg over 1080 deg turned
+        assertEquals(0.5, sm.degPer360(), 1e-9);
         assertTrue(Double.isNaN(sm.closurePct()));
         assertTrue(screen(f).contains("HEADING 0.50 deg per 360 turned"));
         for (String line : f.screen()) assertTrue(line, line.length() <= 44);
@@ -495,5 +498,178 @@ public class OdometryPathFlowTest {
         f.onDriveDone(false, true);
         assertEquals(State.ALIGN, f.state());
         assertTrue(screen(f).contains("STALLED short"));
+    }
+
+    // ---------------------------------------------------------------- SLAM
+
+    private static final double PUSH = OdometryPathFlow.WALL_PUSH_MM;
+
+    /** SLAM x1 zeroed at (0,0,0); everyMark toggles Y on the menu (SLAM must ignore it). */
+    private static OdometryPathFlow startSlam(boolean everyMark) {
+        OdometryPathFlow f = new OdometryPathFlow();
+        while (!f.route().name.equals("SLAM")) f.onButton(Button.DOWN);
+        while (f.repeats() > 1) f.onButton(Button.LEFT);
+        if (everyMark) f.onButton(Button.Y);
+        f.onButton(Button.A);
+        f.onPose(0, 0, 0, true, true);
+        f.onButton(Button.A);
+        assertEquals(State.DRIVING, f.state());
+        return f;
+    }
+
+    /**
+     * Drive every leg: free legs arrive on target; wall legs stall at contact + dx(k), sliding along the wall.
+     * Ends backed off the wall in ALIGN, waiting for the operator.
+     */
+    private static void runSlam(OdometryPathFlow f, double[] frontDx, double[] sideDx) {
+        int fi = 0, si = 0, n = f.marks().size() - 1; // all but the END back-out
+        for (int i = 0; i < n; i++) {
+            OdometryPathFlow.Mark m = f.marks().get(f.cur());
+            double[] t = f.driveTarget();
+            double x = m.xIn * MM, h = m.hdgDeg;
+            if (m.wall != 0) {
+                assertEquals("wall leg aims past the wall", x + PUSH, t[0], 1e-9);
+                x += m.wall == OdometryPathFlow.FRONT ? frontDx[fi++] : sideDx[si++];
+                h += 0.3;
+            } else {
+                assertEquals(x, t[0], 1e-9);
+            }
+            f.onPose(x, 17.0 * i, Math.toRadians(h), true, true); // y slides: never graded
+            f.onDriveDone(false, m.wall != 0);
+        }
+        assertEquals(n, f.cur());
+        assertEquals("backs out before the hand alignment", -OdometryPathFlow.SLAM_BACK_MM, f.driveTarget()[0], 1e-9);
+        f.onPose(-OdometryPathFlow.SLAM_BACK_MM, 0, 0, true, true);
+        f.onDriveDone(false, false);
+        assertEquals(State.ALIGN, f.state());
+    }
+
+    @Test
+    public void turnIsFullCircleEachWayInNinetyDegreeLegs() {
+        Route turn = OdometryPathFlow.ROUTES.get(2);
+        assertEquals("TURN", turn.name);
+        int n = turn.cycle.size(), half = n / 2;
+        assertEquals(2 * OdometryPathFlow.TURN_CIRCLES * 3, n); // 120 deg legs
+        double h = 0, cw = 0;
+        for (int i = 0; i < n; i++) {
+            double hdg = turn.cycle.get(i).hdgDeg;
+            double d = org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions.angleWrapDeg(hdg - h);
+            assertEquals("leg " + (i + 1) + ": all CW, then all CCW", i < half ? 120 : -120, d, 1e-9);
+            if (i < half) cw += d;
+            h = hdg;
+            if ((i + 1) % 3 == 0) assertEquals("full circle ends on START heading", 0, hdg, 1e-9);
+        }
+        assertEquals(360.0 * OdometryPathFlow.TURN_CIRCLES, cw, 1e-9);
+    }
+
+    @Test
+    public void slamCycleEndsOnStartAndClearsTheTurn() {
+        Route slam = OdometryPathFlow.ROUTES.get(OdometryPathFlow.ROUTES.size() - 1);
+        assertTrue(slam.slam);
+        OdometryPathFlow.Mark last = slam.cycle.get(slam.cycle.size() - 1);
+        assertEquals(0, Math.hypot(last.xIn, last.yIn), 0);
+        assertEquals(0, last.hdgDeg, 0);
+        assertEquals(OdometryPathFlow.FRONT, last.wall);
+        double halfDiag = Math.hypot(252, 337 / 2.0), px = 0, ph = 0;
+        int front = 0, side = 0;
+        for (OdometryPathFlow.Mark m : slam.cycle) {
+            if (m.hdgDeg != ph) { // turning in place: the far corner must stay off the wall (front reach 252 at x = 0)
+                assertEquals("turns happen in place", px, m.xIn * MM, 1e-9);
+                assertTrue("corner clears wall", m.xIn * MM + halfDiag < 252);
+            }
+            if (m.wall == OdometryPathFlow.FRONT) front++;
+            if (m.wall == OdometryPathFlow.SIDE) side++;
+            assertTrue("never past the wall", m.xIn * MM <= OdometryPathFlow.SIDE_CONTACT_MM + 1e-9);
+            px = m.xIn * MM; ph = m.hdgDeg;
+        }
+        assertEquals(3, front);
+        assertEquals(2, side);
+        for (Route r : OdometryPathFlow.ROUTES) assertEquals(r.name, r.name.equals("SLAM"), r.slam);
+    }
+
+    @Test
+    public void slamRecordsContactsWithoutHandsAndGradesOnlyTheWallAxis() {
+        OdometryPathFlow f = startSlam(true); // every-mark toggle is ignored: SLAM chains
+        runSlam(f, new double[]{2, 5, -4}, new double[]{-10, -13});
+        assertEquals(5, f.results().size()); // contacts recorded with no button press
+        f.onPose(3, 4, Math.toRadians(0.5), true, false);
+        f.onButton(Button.A);
+        assertEquals("moving: refused", State.ALIGN, f.state());
+        f.onPose(3, 4, Math.toRadians(0.5), true, true); // operator pressed it flat at START
+        f.onButton(Button.A);
+        assertEquals(State.DONE, f.state());
+        List<Result> res = f.results();
+        assertEquals(6, res.size());
+        // front contacts vs the FIRST front contact (x = 2): 0, +3, -6; y slid but isn't graded
+        assertEquals(0, res.get(0).ex, 1e-9);
+        assertEquals(3, res.get(1).ex, 1e-9);
+        assertEquals(0, res.get(2).ex, 1e-9); // first SIDE contact is its own reference
+        assertEquals(-10, res.get(2).x - OdometryPathFlow.SIDE_CONTACT_MM, 1e-9); // vs geometry: logged only
+        for (int i = 0; i < 5; i++) assertEquals(0, res.get(i).ey, 0); // contacts: along-wall not graded
+        assertEquals(0, res.get(2).errMm(), 1e-9);
+        assertEquals(3, res.get(3).errMm(), 1e-9); // side -13 vs first side -10
+        assertEquals(6, res.get(4).errMm(), 1e-9); // last front contact -4 vs first front 2
+        for (int i = 0; i < 5; i++) assertEquals(0, res.get(i).eh, 1e-9); // all 0.3 deg: same as each reference
+        Result end = res.get(5); // hand alignment vs START: x, y and heading all graded
+        assertEquals(5, end.errMm(), 1e-9);
+        assertEquals(0.5, end.eh, 1e-9);
+        OdometryPathFlow.Summary sm = OdometryPathFlow.history().get(0);
+        assertEquals("WALL", sm.mode);
+        assertEquals(5, sm.closureMm, 1e-9);
+        assertTrue(sm.csv().startsWith("SLAM,1,WALL,"));
+    }
+
+    @Test
+    public void slamStallInFreeSpaceStopsTheRunAndADoesNotGrade() {
+        OdometryPathFlow f = startSlam(false);
+        f.onPose(-10, 0, 0, true, true); // back-off stalled 40 mm short
+        f.onDriveDone(false, true);
+        assertEquals(State.ALIGN, f.state()); // not chained into the turn
+        assertEquals(0, f.cur());
+        f.onButton(Button.A);
+        assertEquals(State.ALIGN, f.state());
+        assertEquals(0, f.results().size());
+        int leg = f.legId();
+        f.onButton(Button.B);
+        assertEquals(State.DRIVING, f.state());
+        assertNotEquals(leg, f.legId());
+        f.onPose(-50, 0, 0, true, true);
+        f.onDriveDone(false, false);
+        f.onPose(0, 0, 0, true, true);
+        f.onDriveDone(true, false); // wall leg timed out (never got still)
+        assertEquals(State.ALIGN, f.state());
+        assertEquals(0, f.results().size());
+    }
+
+    @Test
+    public void slamScreensAndLogRowsFit() {
+        OdometryPathFlow f = startSlam(false);
+        for (String line : f.screen()) assertTrue(line, line.length() <= 44);
+        runSlam(f, new double[]{1, 2, 3}, new double[]{4, 5});
+        for (String line : f.screen()) assertTrue(line, line.length() <= 44);
+        f.onPose(0, 0, 0, true, true);
+        f.onButton(Button.A);
+        assertEquals(State.DONE, f.state());
+        for (String line : f.screen()) assertTrue(line, line.length() <= 44);
+        int cols = OdometryPathFlow.LOG_HEADER.split(",", -1).length;
+        int walls = 0;
+        for (String row : f.drainLog()) {
+            assertEquals(row, cols, row.split(",", -1).length);
+            if (row.contains(",WALL FRONT ") || row.contains(",WALL SIDE ")) walls++;
+        }
+        assertEquals(5, walls);
+        assertEquals(15, f.marks().size()); // 14-leg cycle + the END back-out
+        f.onButton(Button.B);
+        f.onButton(Button.A); // READY
+        for (String line : f.screen()) assertTrue(line, line.length() <= 44);
+    }
+
+    @Test
+    public void freeformSummaryIsClosureOverPath() {
+        OdometryPathFlow.Summary sm = OdometryPathFlow.Summary.freeform(10000, 720, 25, -1.5);
+        assertEquals(0.25, sm.closurePct(), 1e-9);
+        assertEquals(-0.75, sm.degPer360(), 1e-9);
+        assertTrue(sm.csv(), sm.csv().startsWith("FREEFORM,1,FREE,10000.0,10000.0,"));
+        assertEquals(OdometryPathFlow.Summary.CSV_HEADER.split(",").length, sm.csv().split(",", -1).length);
     }
 }

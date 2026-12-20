@@ -65,15 +65,15 @@ public class LimelightTagPoseTest extends KOpMode {
 
     /**
      * Running mean / spread of one tag's delta from odometry: (dX, dY) mm = robot x/y the tag says minus odometry,
-     * dH deg = tagHeadingDeg minus odometry heading.
+     * dH deg = tagHeadingDeg minus odometry heading. Also the mean camera-to-tag range, for the % columns.
      */
     static final class TagStats {
         int n;
         int sinceLog;      // samples since the last Vision_TagDelta periodic line
         long lastSeenMs;   // wall clock of the last sample
-        double sumX, sumY, sumH, sumXX, sumYY, sumHH;
+        double sumX, sumY, sumH, sumXX, sumYY, sumHH, sumR;
 
-        void add(double x, double y, double h) {
+        void add(double x, double y, double h, double rangeMm) {
             n++;
             sinceLog++;
             lastSeenMs = System.currentTimeMillis();
@@ -83,14 +83,30 @@ public class LimelightTagPoseTest extends KOpMode {
             sumXX += x * x;
             sumYY += y * y;
             sumHH += h * h;
+            sumR += rangeMm;
         }
 
         double meanX() { return sumX / n; }
         double meanY() { return sumY / n; }
         double meanH() { return sumH / n; }
+        double meanR() { return sumR / n; }
         double sdX() { return Math.sqrt(Math.max(0, sumXX / n - meanX() * meanX())); }
         double sdY() { return Math.sqrt(Math.max(0, sumYY / n - meanY() * meanY())); }
         double sdH() { return Math.sqrt(Math.max(0, sumHH / n - meanH() * meanH())); }
+    }
+
+    /** Camera-to-tag distance (3D), mm: what vision error grows with, so the % deltas are against it. */
+    static double rangeMm(TagDetail d) {
+        return Math.sqrt(d.camRightMM * d.camRightMM + d.camDownMM * d.camDownMM + d.camOutMM * d.camOutMM);
+    }
+
+    /**
+     * Deltas as % of range: dX, dY = 100 * mm / range; dHeading = 100 * tan(dH), the sideways miss that heading error
+     * gives at that range (1 deg ~ 1.7 %). Same unit for all three, so tags at different ranges compare.
+     */
+    public static String pctOfRange(double dxMm, double dyMm, double dhDeg, double rangeMm) {
+        return String.format(Locale.US, "(%+.1f%%, %+.1f%%, %+.1f%%)",
+                100 * dxMm / rangeMm, 100 * dyMm / rangeMm, 100 * Math.tan(Math.toRadians(dhDeg)));
     }
 
     /**
@@ -270,11 +286,11 @@ public class LimelightTagPoseTest extends KOpMode {
                         maxSpread = Math.max(maxSpread, Math.hypot(d.robotXMM - avg[0], d.robotYMM - avg[1]));
                         if (!turretMoving) {
                             stats.computeIfAbsent(d.id, k -> new TagStats())
-                                    .add(d.robotXMM - odoAtFrame.getX(), d.robotYMM - odoAtFrame.getY(), tagHeadingDeltaDeg(d, odoAtFrame));
+                                    .add(d.robotXMM - odoAtFrame.getX(), d.robotYMM - odoAtFrame.getY(), tagHeadingDeltaDeg(d, odoAtFrame), rangeMm(d));
                         }
                     }
                     if (!turretMoving && frameFix.robot != null && frameFix.hasHeading()) {
-                        headingStats.add(0, 0, Math.toDegrees(MathFunctions.angleWrapRad(frameFix.headingRad - odoAtFrame.getTheta())));
+                        headingStats.add(0, 0, Math.toDegrees(MathFunctions.angleWrapRad(frameFix.headingRad - odoAtFrame.getTheta())), 0);
                     }
                     long n = frameCount;
                     HiveStateDetectionAction.Fix f = frameFix;
@@ -356,9 +372,10 @@ public class LimelightTagPoseTest extends KOpMode {
                                 d.heightMM, d.heightIfUpMM, d.heightIfDownMM, AprilTagConfig.TAG_HEIGHT_TOLERANCE_MM);
                         break;
                     case USED:
-                        telemetry.addData(head, "ROBOT x=%.0f y=%.0f  delta (%+.0f, %+.0f, %+.1f°)",
-                                d.robotXMM, d.robotYMM, d.robotXMM - odoAtFrame.getX(), d.robotYMM - odoAtFrame.getY(),
-                                tagHeadingDeltaDeg(d, odoAtFrame));
+                        double dX = d.robotXMM - odoAtFrame.getX(), dY = d.robotYMM - odoAtFrame.getY();
+                        double dH = tagHeadingDeltaDeg(d, odoAtFrame);
+                        telemetry.addData(head, "ROBOT x=%.0f y=%.0f  delta (%+.0f, %+.0f, %+.1f°) = %s of %.0f mm",
+                                d.robotXMM, d.robotYMM, dX, dY, dH, pctOfRange(dX, dY, dH, rangeMm(d)), rangeMm(d));
                         telemetry.addLine("    LL " + rawLog(raw.get(d.id)));
                         telemetry.addLine(String.format(Locale.US, "    cam r=%.0f d=%.0f o=%.0f  h=%.0f %s",
                                 d.camRightMM, d.camDownMM, d.camOutMM, d.heightMM, d.looksUp ? "UP" : "DOWN"));
@@ -378,13 +395,14 @@ public class LimelightTagPoseTest extends KOpMode {
                             !AprilTagConfig.REZERO_HEADING ? " (OFF in config)"
                                     : Math.abs(Math.toDegrees(offThetaRad)) > AprilTagConfig.MAX_HEADING_FIX_DEG ? " (TOO BIG, skipped)" : ""));
 
-            telemetry.addLine("--- AVERAGE since last clear: (dX mm, dY mm, dHeading deg) vs odometry ---");
+            telemetry.addLine("--- AVERAGE since last clear: (dX mm, dY mm, dHeading deg) vs odometry, then % of range ---");
             long nowMs = System.currentTimeMillis();
             for (Map.Entry<Integer, TagStats> e : stats.entrySet()) {
                 TagStats s = e.getValue();
                 boolean seenNow = raw.containsKey(e.getKey());
-                telemetry.addData("  tag " + e.getKey(), "(%+.0f, %+.0f, %+.1f) ±(%.0f, %.0f, %.1f) n=%d %s",
-                        s.meanX(), s.meanY(), s.meanH(), s.sdX(), s.sdY(), s.sdH(), s.n,
+                telemetry.addData("  tag " + e.getKey(), "(%+.0f, %+.0f, %+.1f) ±(%.0f, %.0f, %.1f) = %s @%.0f mm n=%d %s",
+                        s.meanX(), s.meanY(), s.meanH(), s.sdX(), s.sdY(), s.sdH(),
+                        pctOfRange(s.meanX(), s.meanY(), s.meanH(), s.meanR()), s.meanR(), s.n,
                         seenNow ? "SEEN NOW" : String.format(Locale.US, "not seen %.1f s", (nowMs - s.lastSeenMs) / 1000.0));
             }
             if (headingStats.n > 0) {
@@ -413,15 +431,16 @@ public class LimelightTagPoseTest extends KOpMode {
     private static void logDeltaSummary(String reason, String why, Map<Integer, TagStats> stats, TagStats heading, Position odo) {
         if (stats.isEmpty() && heading.n == 0) return;
         KLog.d(DELTA_TAG, () -> "event=summary reason=" + reason + (why.isEmpty() ? "" : " why=\"" + why + "\"")
-                + " odo=" + fmt(odo) + " tags=" + stats.size() + " format=(dX mm, dY mm, dHeading deg) +-(sd) n");
+                + " odo=" + fmt(odo) + " tags=" + stats.size() + " format=(dX mm, dY mm, dHeading deg) +-(sd) pct=(% of range, heading as 100*tan) rangeMm n");
         for (Map.Entry<Integer, TagStats> e : stats.entrySet()) {
             TagStats s = e.getValue();
             int id = e.getKey();
             int fresh = s.sinceLog;
             double agoS = (System.currentTimeMillis() - s.lastSeenMs) / 1000.0;
             KLog.d(DELTA_TAG, () -> String.format(Locale.US,
-                    "reason=%s tag %d: (%+.0f, %+.0f, %+.2f) +-(%.0f, %.0f, %.2f) n=%d newSinceLastLine=%d lastSeenSAgo=%.1f",
-                    reason, id, s.meanX(), s.meanY(), s.meanH(), s.sdX(), s.sdY(), s.sdH(), s.n, fresh, agoS));
+                    "reason=%s tag %d: (%+.0f, %+.0f, %+.2f) +-(%.0f, %.0f, %.2f) pct=%s rangeMm=%.0f n=%d newSinceLastLine=%d lastSeenSAgo=%.1f",
+                    reason, id, s.meanX(), s.meanY(), s.meanH(), s.sdX(), s.sdY(), s.sdH(),
+                    pctOfRange(s.meanX(), s.meanY(), s.meanH(), s.meanR()), s.meanR(), s.n, fresh, agoS));
             s.sinceLog = 0;
         }
         if (heading.n > 0) {
@@ -482,13 +501,15 @@ public class LimelightTagPoseTest extends KOpMode {
         return String.format(Locale.US,
                 "id=%d cell=%s status=%s camR=%.0f camD=%.0f camO=%.0f heightMm=%.0f upZ=%.0f downZ=%.0f looksUp=%b"
                         + " fwd=%.0f right=%.0f inRobotX=%.0f inRobotY=%.0f tagFieldX=%.0f tagFieldY=%.0f"
-                        + " robotX=%.0f robotY=%.0f delta=(%+.0f, %+.0f, %+.2f) dAvgMm=%.0f",
+                        + " robotX=%.0f robotY=%.0f delta=(%+.0f, %+.0f, %+.2f) deltaPct=%s rangeMm=%.0f dAvgMm=%.0f",
                 d.id, d.cell == 0 ? "-" : String.valueOf(d.cell), d.status, d.camRightMM, d.camDownMM, d.camOutMM,
                 d.heightMM, d.heightIfUpMM, d.heightIfDownMM, d.looksUp, d.tagForwardMM, d.tagRightMM,
                 d.tagInRobotXMM, d.tagInRobotYMM, d.tagFieldXMM, d.tagFieldYMM, d.robotXMM, d.robotYMM,
                 d.robotXMM - odo.getX(), d.robotYMM - odo.getY(),
                 d.status == TagDetail.Status.USED ? tagHeadingDeltaDeg(d, odo) : Double.NaN,
-                Math.hypot(d.robotXMM - avg[0], d.robotYMM - avg[1]));
+                d.status == TagDetail.Status.USED
+                        ? pctOfRange(d.robotXMM - odo.getX(), d.robotYMM - odo.getY(), tagHeadingDeltaDeg(d, odo), rangeMm(d)) : "-",
+                rangeMm(d), Math.hypot(d.robotXMM - avg[0], d.robotYMM - avg[1]));
     }
 
     private static String ms(double ageMs) {

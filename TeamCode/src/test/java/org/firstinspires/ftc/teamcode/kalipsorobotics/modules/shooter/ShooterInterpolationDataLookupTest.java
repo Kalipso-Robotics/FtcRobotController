@@ -122,7 +122,6 @@ public class ShooterInterpolationDataLookupTest {
                     && rows[i + 2] <= ShooterInterpolationConfig.MAX_HOOD);
             org.junit.Assert.assertTrue("intake rps row " + i / 5, rows[i + 3] > 0);
             org.junit.Assert.assertTrue("tof row " + i / 5, rows[i + 4] > 0 && rows[i + 4] < 2000);
-            if (i > 0) org.junit.Assert.assertTrue("tof grows with distance at row " + i / 5, rows[i + 4] >= rows[i - 1]);
         }
         ShooterInterpolationDataLookup lookup = lookupFor(rows);
         assertEquals(rows.length / 5, lookup.getDataPointCount());

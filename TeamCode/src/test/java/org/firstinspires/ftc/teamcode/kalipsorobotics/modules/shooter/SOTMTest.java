@@ -97,6 +97,16 @@ public class SOTMTest {
         assertTrue(spin.aimHeadingRad < stillSolution.aimHeadingRad);
     }
 
+    /** The table SOTM really uses (built from ShooterInterpolationConfig) returns each row's tof column exactly. */
+    @Test
+    public void realLut_readsTheTofColumn() {
+        double[] rows = ShooterInterpolationConfig.shooterData;
+        assertTrue("has rows", rows.length >= 5);
+        for (int i = 0; i + 4 < rows.length; i += 5) {
+            assertEquals("tof at " + rows[i] + " mm", rows[i + 4], savedLut.timeOfFlightMS(rows[i]), 1e-9);
+        }
+    }
+
     @Test
     public void kZero_equalsStaticAim() {
         SOTMConfig.K = 0;

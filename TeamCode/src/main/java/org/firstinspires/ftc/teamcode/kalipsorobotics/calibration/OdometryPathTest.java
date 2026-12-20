@@ -31,7 +31,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Odometry check over repeated 24 in back-and-forth routes (forward, strafe, turn in place, box).
+ * Odometry check over repeated 24 in back-and-forth routes (forward, strafe, turn in place, box), plus
+ * SLAM: hits a field wall with the front, then the left side, and grades each contact automatically.
  * Each leg is driven by PurePursuitAction to where odometry thinks the mark is; the robot then stops
  * (motors FLOAT), the operator pushes it onto the taped mark and presses A, and the pose is graded.
  * All rules live in OdometryPathFlow (desk-tested). CSV: one row per mark.
@@ -55,6 +56,12 @@ public class OdometryPathTest extends LinearOpMode {
      * 0.25 at 51 mm, under ~0.16 inside ~20 mm, so it won't hunt across the target.
      */
     static final double STRAFE_STATIC = 0.10;
+    /**
+     * Look-ahead for every leg. PurePursuitAction prepends the start pose and, at its default 75 mm,
+     * skips any waypoint already inside the radius: a 50 mm SLAM back-off "finished" on its second loop
+     * without moving. A leg is only start + target, so long legs follow the same point either way.
+     */
+    static final double LOOKAHEAD_MM = 15;
     /** Trace rows while not driving (every loop while driving). */
     static final double IDLE_TRACE_PERIOD_S = 0.2;
     static final String TRACE_HEADER = "t_s,loop_ms,state,mark,leg,leg_s,ok,still,field_x_mm,field_y_mm,field_hdg_deg,"
@@ -128,6 +135,7 @@ public class OdometryPathTest extends LinearOpMode {
                     if (leg == null || legId != flow.legId()) { // new leg (or re-drive): fresh path from here
                         leg = new PurePursuitAction(driveTrain);
                         leg.setName("pathTestLeg" + flow.legId());
+                        leg.setLookAheadRadius(LOOKAHEAD_MM);
                         double[] w = flow.driveTarget();
                         Position target = new Position(w[0], w[1], Math.toRadians(w[2]),
                                 PurePursuitAction.P_XY, PurePursuitAction.P_ANGLE); // = addPosition defaults
@@ -205,7 +213,7 @@ public class OdometryPathTest extends LinearOpMode {
      * One line per finished run, appended to RobotLogs/OdometryPathSummary.csv (never rotated), with the
      * constants in use, so % error can be tracked across runs and across constant changes.
      */
-    private static void appendSummary(OpModeUtilities u, OdometryPathFlow.Summary sm) {
+    public static void appendSummary(OpModeUtilities u, OdometryPathFlow.Summary sm) {
         File dir = new File(u.getHardwareMap().appContext.getExternalFilesDir(null), "RobotLogs");
         File file = new File(dir, "OdometryPathSummary.csv");
         boolean fresh = !file.exists();
