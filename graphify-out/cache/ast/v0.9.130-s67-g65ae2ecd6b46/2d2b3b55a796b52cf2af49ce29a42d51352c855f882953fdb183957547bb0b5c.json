@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_teamcode_build_gradle", "label": "build.gradle", "file_type": "code", "source_file": "TeamCode/build.gradle", "source_location": "L1"}], "edges": [], "raw_calls": [], "parse_errors": {"first_error_line": 29, "multiline_error": true, "lossy_error_line": 29}}
