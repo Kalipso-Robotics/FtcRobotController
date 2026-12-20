@@ -7,12 +7,9 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ShootSecondAuto;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -41,16 +38,14 @@ import java.util.TreeMap;
  * plus how far that robot x/y is from odometry and from the frame average (spread > MAX_TAG_SPREAD_MM drops the frame).
  * Per-tag running mean / spread of the robot x/y over the session shows which tag is biased.
  *
- * Push the robot by hand onto a known spot (or start at one), then compare.
- * INIT: GP1 X auto pose/corner, dpad up near corner, right far corner, left TwoTipSolo start, down ShootSecond start.
- *       GP1 LB = BLUE, RB = RED (which tags our code uses; the Limelight pipeline is the same for both).
- * RUN:  GP1 dpad = set odometry to an exact constant pose (ResetOdometryToPos), same mapping as INIT:
- *         up near corner, right far corner, left TwoTipSolo start, down ShootSecond start
- *       GP1 A = re-zero odometry to the Limelight's windowed fix (real ResetOdometryToLimelight)
- *       GP1 LB / RB = turret -/+ 5 deg, X = turret 0 (point the camera at the tags yourself)
- *       GP1 B = turret auto-aim on/off (off at play; aims by odometry, so it is only right once odometry is)
+ * Starts on the near corner (FieldConfig.CORNER_ZERO_POSITION, same as RPSPredictionDataCollector) with the turret
+ * auto-aligning by odometry. Drive or push anywhere, then press A to see what the Limelight rezero does.
+ * INIT: GP1 LB = BLUE, RB = RED (which tags our code uses; the Limelight pipeline is the same for both).
+ * RUN:  GP1 A = re-zero odometry to the Limelight's windowed fix (real ResetOdometryToLimelight)
+ *       GP1 LB / RB = turret -/+ 5 deg, X = turret 0 (both turn auto-align off)
+ *       GP1 B = turret auto-align on/off (ON at play; aims by odometry, so it is only right once odometry is)
  *       GP1 Y = clear the per-tag deltas
- * Logcat tag Vision_TagPose: event=frame (one per new frame), event=tag (one per tag per frame), event=odoSet (dpad),
+ * Logcat tag Vision_TagPose: event=frame (one per new frame), event=tag (one per tag per frame),
  * event=reset (A).
  * Logcat tag Vision_TagDelta: the per-tag delta list (tag's robot x/y minus odometry, mean and spread, plus the tag
  * heading minus odometry heading). Written every STATS_LOG_MS, and as reason=final at stop / before every clear
@@ -124,6 +119,7 @@ public class LimelightTagPoseTest extends KOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         initializeRobot();
+        KLog.setDebug(true); // this test exists to be read back from logcat (KLog is off by default for matches)
         DriveTrain.setInstanceNull();
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule.setInstanceNull();
@@ -135,14 +131,9 @@ public class LimelightTagPoseTest extends KOpMode {
         camera.start(); // see tags during INIT; the detection action is made at play, once the alliance is picked
         KLog.d(TAG, () -> "event=init alliance=" + allianceColor);
 
-        Position start = null;
-        String startName = "auto pose / corner (like TeleOp)";
+        Position start = FieldConfig.CORNER_ZERO_POSITION; // same corner as RPSPredictionDataCollector
+        String startName = "near corner";
         while (opModeInInit()) {
-            if (kGamePad1.isButtonXFirstPressed()) { start = null; startName = "auto pose / corner (like TeleOp)"; }
-            if (kGamePad1.isDpadUpFirstPressed()) { start = FieldConfig.CORNER_ZERO_POSITION; startName = "near corner"; }
-            if (kGamePad1.isDpadRightFirstPressed()) { start = FieldConfig.FAR_CORNER_ZERO_POSITION; startName = "far corner"; }
-            if (kGamePad1.isDpadLeftFirstPressed()) { start = TwoTipSoloAuto.ROBOT_START_POS; startName = "TwoTipSoloAuto start"; }
-            if (kGamePad1.isDpadDownFirstPressed()) { start = ShootSecondAuto.ROBOT_START_POS; startName = "ShootSecondAuto start"; }
             AllianceColor picked = kGamePad1.isLeftBumperFirstPressed() ? AllianceColor.BLUE
                     : kGamePad1.isRightBumperFirstPressed() ? AllianceColor.RED : null;
             if (picked != null && picked != allianceColor) {
@@ -150,9 +141,7 @@ public class LimelightTagPoseTest extends KOpMode {
                 KLog.d(TAG, () -> "event=alliance to=" + picked);
             }
             List<TagObservation> obs = camera.getLatestObservations();
-            telemetry.addLine("Pick start pose, then press play:");
-            telemetry.addLine("  X auto pose/corner  ^ near corner  > far corner");
-            telemetry.addLine("  < TwoTipSolo start  v ShootSecond start");
+            telemetry.addLine("Put the robot on the near corner, then press play:");
             telemetry.addData("start", "%s %s", startName, start == null ? "" : fmt(start));
             telemetry.addData("alliance (LB blue / RB red)", allianceColor);
             telemetry.addData("limelight", limelightStatus(camera));
@@ -168,11 +157,10 @@ public class LimelightTagPoseTest extends KOpMode {
         HiveStateDetectionAction hiveState = new HiveStateDetectionAction(detection, turret, allianceColor);
 
         TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret);
-        boolean aiming = false;
-        turretAim.setTurretRunMode(TurretRunMode.STOP);
+        boolean aiming = true; // auto-align from the start, like RPSPredictionDataCollector
+        turretAim.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY);
 
-        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule,
-                start == null ? null : new Position(start));
+        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, new Position(start));
         String startLog = startName;
         KLog.d(TAG, () -> "event=start startPose=" + startLog + " odometry=" + fmt(SharedData.getOdometryWheelIMUPosition()));
 
@@ -189,8 +177,6 @@ public class LimelightTagPoseTest extends KOpMode {
         long frameCount = 0;
         long lastStatsLog = 0;
         String lastReset = "none yet";
-        ResetOdometryToPos pendingSet = null; // ResetOdometryToPos retries over a few loops until the pose lands
-        String pendingSetName = null;
 
         while (opModeIsActive()) {
             if (kGamePad1.isButtonBFirstPressed()) {
@@ -199,37 +185,6 @@ public class LimelightTagPoseTest extends KOpMode {
                 boolean on = aiming;
                 KLog.d(TAG, () -> "event=aim on=" + on);
             }
-            // dpad: odometry to an exact constant pose. Read every button every loop (first-press state).
-            boolean dUp = kGamePad1.isDpadUpFirstPressed();
-            boolean dRight = kGamePad1.isDpadRightFirstPressed();
-            boolean dLeft = kGamePad1.isDpadLeftFirstPressed();
-            boolean dDown = kGamePad1.isDpadDownFirstPressed();
-            Position setTo = null;
-            String setName = null;
-            if (dUp) { setTo = FieldConfig.CORNER_ZERO_POSITION; setName = "near corner"; }
-            if (dRight) { setTo = FieldConfig.FAR_CORNER_ZERO_POSITION; setName = "far corner"; }
-            if (dLeft) { setTo = TwoTipSoloAuto.ROBOT_START_POS; setName = "TwoTipSolo start"; }
-            if (dDown) { setTo = ShootSecondAuto.ROBOT_START_POS; setName = "ShootSecond start"; }
-            if (setTo != null) {
-                Position before = SharedData.getOdometryWheelIMUPosition();
-                Position target = new Position(setTo);
-                pendingSet = new ResetOdometryToPos(target);
-                pendingSetName = setName;
-                String n = setName;
-                KLog.d(TAG, () -> "event=odoSet to=" + n + " target=" + fmt(target) + " before=" + fmt(before));
-            }
-            if (pendingSet != null && pendingSet.updateCheckDone()) {
-                Position now = SharedData.getOdometryWheelIMUPosition();
-                lastReset = "SET to " + pendingSetName + ": " + fmt(now);
-                String logged = lastReset;
-                KLog.d(TAG, () -> "event=odoSetDone " + logged);
-                pendingSet = null;
-                // deltas are against odometry: the ones from before the set mean nothing now
-                logDeltaSummary("final", "before odoSet " + pendingSetName, stats, headingStats, now);
-                stats.clear();
-                headingStats = new TagStats();
-            }
-
             double nudge = kGamePad1.isLeftBumperFirstPressed() ? -TURRET_STEP_DEG
                     : kGamePad1.isRightBumperFirstPressed() ? TURRET_STEP_DEG : 0;
             boolean center = kGamePad1.isButtonXFirstPressed();
@@ -339,7 +294,6 @@ public class LimelightTagPoseTest extends KOpMode {
             Position odo = SharedData.getOdometryWheelIMUPosition();
             double fixAgeMs = SharedData.getLimelightFixAgeMs();
             double[] offset = SharedData.getLimelightOffset();
-            telemetry.addLine("dpad: odo ^near corner >far corner <TwoTip v ShootSecond");
             telemetry.addLine("A limelight rezero  LB/RB turret -/+5  X turret 0  B aim  Y clear");
             telemetry.addData("odometry", fmt(odo));
             telemetry.addData("last odo reset", lastReset);

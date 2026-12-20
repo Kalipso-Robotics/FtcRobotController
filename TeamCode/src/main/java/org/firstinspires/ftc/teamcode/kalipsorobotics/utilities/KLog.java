@@ -6,10 +6,22 @@ import java.util.function.Supplier;
 
 public class KLog {
 
-    private final static boolean DEBUG = false;
+    /** Off for matches (zero cost). KOpMode.initializeRobot resets it to DEFAULT_DEBUG every run; a test OpMode may
+     *  turn it on with setDebug(true) after that, so it never carries into the next OpMode. volatile: vision and
+     *  odometry threads read it. */
+    private final static boolean DEFAULT_DEBUG = true;
+    private static volatile boolean DEBUG = DEFAULT_DEBUG;
 
     public static boolean isDebug() {
         return DEBUG;
+    }
+
+    public static void setDebug(boolean on) {
+        DEBUG = on;
+    }
+
+    public static void resetDebug() {
+        DEBUG = DEFAULT_DEBUG;
     }
 
     /**
