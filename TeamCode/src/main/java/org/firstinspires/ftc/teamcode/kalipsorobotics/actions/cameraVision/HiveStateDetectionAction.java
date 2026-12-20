@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
@@ -18,7 +19,7 @@ import java.util.Locale;
 
 /**
  * WHICH CELL IS UP (the Action, every frame): the team's rule, checked on the Cell we are looking at (the auto's look
- * Cell on SharedData, else the Cell on the robot's side). Looking at A: A's tags in view = A up, not in view = B up.
+ * Cell on SharedData, else the Cell on the robot's half of the field, by odometry). Looking at A: A's tags in view = A up, not in view = B up.
  * Looking at B: B's tags in view = B up, not in view = A up. Several frames must agree
  * (the window below) before SharedData changes, so one frame that misses a tag does not flip it.
  * The tag-height math below (solve) is still used for "tipping" and for the robot position; its own up-Cell answer
@@ -57,6 +58,7 @@ import java.util.Locale;
  */
 public class HiveStateDetectionAction extends Action {
     public static final String TAG = "Vision_Hive";
+    public static int MIN_UP_TAGS = 3; // tags of the looked-at Cell in one frame for that Cell to count as up
 
     /** Our two CELLs. A = the high-y CELL of our own frame, B = the low-y one (see FieldConfig). */
     public enum Cell {
@@ -400,21 +402,21 @@ public class HiveStateDetectionAction extends Action {
         Position odometry = SharedData.getOdometryWheelIMUPosition();
 
         // Which Cell we are looking at: the one the auto asked for (SharedData look Cell, set by WaitForHiveAction),
-        // else the Cell on the robot's side of the Hive (the nearer one).
+        // else the Cell on the robot's half of the field (odometry).
         Cell askedLook = SharedData.getHiveLookCell();
-        Cell lookingAt = askedLook != null ? askedLook : nearerCell(odometry);
+        Cell lookingAt = askedLook != null ? askedLook : cellOnRobotsHalf(odometry);
         lookCell = lookingAt;
         lookCellFromAuto = askedLook != null;
 
         // Which Cell is up, by the team's rule, checked on the Cell we are looking at:
-        //   Looking at Cell A: its tags in view (red 34-37, blue 42-45) = A is up; not in view = A is down (B up).
-        //   Looking at Cell B: its tags in view (red 30-33, blue 38-41) = A is down (B up); not in view = A is up.
+        //   Looking at Cell A: MIN_UP_TAGS (3) or more of its tags in view (red 34-37, blue 42-45) = A is up; fewer = B up.
+        //   Looking at Cell B: MIN_UP_TAGS (3) or more of its tags in view (red 30-33, blue 38-41) = B is up; fewer = A up.
         Cell upVote;
         if (lookingAt == Cell.A) {
-            boolean seesCellATags = seesAnyTag(observations, AprilTagConfig.cellATagIds(allianceColor));
+            boolean seesCellATags = countTags(observations, AprilTagConfig.cellATagIds(allianceColor)) >= MIN_UP_TAGS;
             upVote = seesCellATags ? Cell.A : Cell.B;
         } else {
-            boolean seesCellBTags = seesAnyTag(observations, AprilTagConfig.cellBTagIds(allianceColor));
+            boolean seesCellBTags = countTags(observations, AprilTagConfig.cellBTagIds(allianceColor)) >= MIN_UP_TAGS;
             upVote = seesCellBTags ? Cell.B : Cell.A;
         }
 
@@ -440,11 +442,15 @@ public class HiveStateDetectionAction extends Action {
 
     // ---- Sliding window: the last HIVE_WINDOW_FRAMES frames, at most HIVE_WINDOW_MAX_AGE_MS old ----
 
-    /** The Cell whose target point is nearer the robot: the Cell on the robot's side of the Hive. */
-    private static Cell nearerCell(Position robot) {
-        double toA = Math.hypot(robot.getX() - ShooterConfig.TARGET_POINT_1.getX(), robot.getY() - ShooterConfig.TARGET_POINT_1.getY());
-        double toB = Math.hypot(robot.getX() - ShooterConfig.TARGET_POINT_2.getX(), robot.getY() - ShooterConfig.TARGET_POINT_2.getY());
-        return toA <= toB ? Cell.A : Cell.B;
+    /**
+     * The Cell on the robot's half of the field, from odometry in OUR alliance's own frame: the high-y half (y at or
+     * past the field middle, where the Hive is) is Cell A's end, the low-y half is Cell B's end.
+     * Game manual 9.6: the Hive is in the center of the field with one Cell on each end (red: A 34-37 audience end,
+     * B 30-33 far end; blue: A 42-45 far end, B 38-41 audience end).
+     */
+    private static Cell cellOnRobotsHalf(Position robot) {
+        boolean onCellAHalf = robot.getY() >= FieldConfig.FIELD_MM / 2;
+        return onCellAHalf ? Cell.A : Cell.B;
     }
 
     /** The Cell the last frame was checked on. */
@@ -452,19 +458,23 @@ public class HiveStateDetectionAction extends Action {
         return lookCell;
     }
 
-    /** True if that Cell came from the auto's look (SharedData), false if it was the robot's side. */
+    /** True if that Cell came from the auto's look (SharedData), false if it came from the robot's half. */
     public boolean isLookCellFromAuto() {
         return lookCellFromAuto;
     }
 
-    /** True if any of these tag ids is in this frame. */
-    private static boolean seesAnyTag(List<TagObservation> observations, int[] ids) {
-        for (TagObservation tag : observations) {
-            for (int id : ids) {
-                if (tag.getTagId() == id) return true;
+    /** How many of these tag ids are in this frame (each id counted once). */
+    private static int countTags(List<TagObservation> observations, int[] ids) {
+        int count = 0;
+        for (int id : ids) {
+            for (TagObservation tag : observations) {
+                if (tag.getTagId() == id) {
+                    count++;
+                    break;
+                }
             }
         }
-        return false;
+        return count;
     }
 
     /** Put one frame into the window: its up-Cell vote, whether it says tipping, and (if usable) its position. */

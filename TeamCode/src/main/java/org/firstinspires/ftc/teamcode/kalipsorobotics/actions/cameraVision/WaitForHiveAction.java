@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.ActionResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
@@ -129,6 +130,7 @@ public class WaitForHiveAction extends Action {
     }
 
     private void finish(String event) {
+        actionResult = new ActionResult<>(SharedData.getHiveUpCell());
         isDone = true;
         SharedData.stopHiveLook();
         KLog.d(TAG, () -> "name=" + getName() + " event=" + event + " mode=" + mode + " look=" + lookCell
