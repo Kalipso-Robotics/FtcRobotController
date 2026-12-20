@@ -54,118 +54,130 @@ public class DecideBranchActionTest {
         return -1;
     }
 
+    private static boolean resultIs(Action check, Object value) {
+        return check.getActionResult() != null && check.getActionResult().get() == value;
+    }
+
     @Test
-    public void runsMatchBranchWhenResultMatches() {
+    public void runsMatchBranchAndDisablesOther() {
         FakeCheck check = new FakeCheck(3, Side.LEFT);
         Counter left = new Counter("left", 2);
         Counter right = new Counter("right", 2);
-        DecideBranchAction<Side> branch = new DecideBranchAction<>(check, Side.LEFT, left, right);
+        DecideBranchAction branch = new DecideBranchAction(() -> resultIs(check, Side.LEFT), left, right);
+        branch.setDependentActions(check);
+        left.setDependentActions(branch);
+        right.setDependentActions(branch);
 
         KActionSet set = new KActionSet();
-        set.addAction(check, branch);
+        set.addAction(check, branch, left, right);
 
         assertTrue(runUntilDone(set, 50) > 0);
         assertSame(left, branch.getChosen());
         assertEquals(2, left.updates);
         assertEquals(0, right.updates);
+        assertTrue(right.getIsDisabled());
+        assertFalse(right.getIsDone());
     }
 
     @Test
-    public void runsNoMatchBranchWhenResultDiffers() {
+    public void runsNoMatchBranchWhenPredicateFalse() {
         FakeCheck check = new FakeCheck(1, Side.RIGHT);
         Counter left = new Counter("left", 1);
         Counter right = new Counter("right", 1);
-        DecideBranchAction<Side> branch = new DecideBranchAction<>(check, Side.LEFT, left, right);
+        DecideBranchAction branch = new DecideBranchAction(() -> resultIs(check, Side.LEFT), left, right);
+        branch.setDependentActions(check);
+        left.setDependentActions(branch);
+        right.setDependentActions(branch);
 
         KActionSet set = new KActionSet();
-        set.addAction(check, branch);
+        set.addAction(check, branch, left, right);
 
         assertTrue(runUntilDone(set, 50) > 0);
         assertSame(right, branch.getChosen());
         assertEquals(0, left.updates);
+        assertTrue(left.getIsDisabled());
     }
 
     @Test
-    public void waitsForCheckEvenWhenBranchIsListedFirst() {
+    public void predicateIsAskedWhenBranchRunsNotWhenBuilt() {
         FakeCheck check = new FakeCheck(5, Side.LEFT);
         Counter left = new Counter("left", 1);
         Counter right = new Counter("right", 1);
-        DecideBranchAction<Side> branch = new DecideBranchAction<>(check, Side.LEFT, left, right);
+        // At construction the check has no result yet, so an eager predicate would pick right.
+        DecideBranchAction branch = new DecideBranchAction(() -> resultIs(check, Side.LEFT), left, right);
+        branch.setDependentActions(check);
+        left.setDependentActions(branch);
+        right.setDependentActions(branch);
 
         KActionSet set = new KActionSet();
-        set.addAction(branch, check); // branch before check
+        set.addAction(right, left, branch, check); // listed out of order on purpose
 
         assertTrue(runUntilDone(set, 50) > 0);
         assertSame(left, branch.getChosen());
+        assertEquals(1, left.updates);
+        assertEquals(0, right.updates);
     }
 
     @Test
-    public void stringsCompareByValueNotIdentity() {
-        FakeCheck check = new FakeCheck(1, new String("A"));
-        Counter yes = new Counter("yes", 1);
-        Counter no = new Counter("no", 1);
-        DecideBranchAction<String> branch = new DecideBranchAction<>(check, "A", yes, no);
+    public void disablesWholeChainAfterSkippedBranch() {
+        Counter left = new Counter("left", 1);
+        Counter right = new Counter("right", 1);
+        Counter afterRight = new Counter("afterRight", 1);
+        Counter afterAfterRight = new Counter("afterAfterRight", 1);
+        Counter afterLeft = new Counter("afterLeft", 1);
+        DecideBranchAction branch = new DecideBranchAction(() -> true, left, right);
+        left.setDependentActions(branch);
+        right.setDependentActions(branch);
+        afterRight.setDependentActions(right);
+        afterAfterRight.setDependentActions(afterRight);
+        afterLeft.setDependentActions(left);
 
         KActionSet set = new KActionSet();
-        set.addAction(check, branch);
+        // Chain listed before what it depends on, to check propagation does not rely on order.
+        set.addAction(afterAfterRight, afterRight, afterLeft, branch, left, right);
 
-        runUntilDone(set, 50);
-        assertSame(yes, branch.getChosen());
+        assertTrue(runUntilDone(set, 50) > 0);
+        assertTrue(right.getIsDisabled());
+        assertTrue(afterRight.getIsDisabled());
+        assertTrue(afterAfterRight.getIsDisabled());
+        assertEquals(0, afterAfterRight.updates);
+        assertFalse(afterLeft.getIsDisabled());
+        assertEquals(1, afterLeft.updates);
     }
 
     @Test
-    public void noResultSetTakesNoMatchBranch() {
-        FakeCheck check = new FakeCheck(1, null);
-        Counter yes = new Counter("yes", 1);
-        Counter no = new Counter("no", 1);
-        DecideBranchAction<Side> branch = new DecideBranchAction<>(check, Side.LEFT, yes, no);
+    public void setFinishesOnceOnlyDisabledActionsRemain() {
+        Counter left = new Counter("left", 1);
+        Counter right = new Counter("right", 1);
+        DecideBranchAction branch = new DecideBranchAction(() -> false, left, right);
+        left.setDependentActions(branch);
+        right.setDependentActions(branch);
 
         KActionSet set = new KActionSet();
-        set.addAction(check, branch);
+        set.addAction(branch, left, right);
 
-        runUntilDone(set, 50);
-        assertSame(no, branch.getChosen());
+        assertTrue(runUntilDone(set, 5) > 0);
+        assertTrue(set.getIsDone());
     }
 
     @Test
-    public void hangsIfNothingRunsTheCheck() {
-        FakeCheck check = new FakeCheck(1, Side.LEFT);
-        DecideBranchAction<Side> branch =
-                new DecideBranchAction<>(check, Side.LEFT, new Counter("l", 1), new Counter("r", 1));
+    public void nestedSetIsDisabledWithItsDependency() {
+        Counter left = new Counter("left", 1);
+        Counter right = new Counter("right", 1);
+        DecideBranchAction branch = new DecideBranchAction(() -> true, left, right);
+        left.setDependentActions(branch);
+        right.setDependentActions(branch);
+
+        Counter inner = new Counter("inner", 1);
+        KActionSet afterRight = new KActionSet();
+        afterRight.addAction(inner);
+        afterRight.setDependentActions(right);
 
         KActionSet set = new KActionSet();
-        set.addAction(branch); // check forgotten
+        set.addAction(branch, left, right, afterRight);
 
-        assertEquals(-1, runUntilDone(set, 50));
-        assertFalse(branch.getIsDone());
-    }
-
-    @Test
-    public void numbersMatchAcrossTypes() {
-        assertTrue(DecideBranchAction.resultsMatch(1L, 1));
-        assertTrue(DecideBranchAction.resultsMatch(1.0, 1));
-        assertTrue(DecideBranchAction.resultsMatch(0.1f, 0.1));
-        assertTrue(DecideBranchAction.resultsMatch((short) 3, 3L));
-        assertFalse(DecideBranchAction.resultsMatch(1.5, 1));
-        assertFalse(DecideBranchAction.resultsMatch(2, 1L));
-        assertTrue(DecideBranchAction.resultsMatch(Double.NaN, Double.NaN));
-        assertFalse(DecideBranchAction.resultsMatch(Double.POSITIVE_INFINITY, 1));
-        assertFalse(DecideBranchAction.resultsMatch(1, "1"));
-        assertTrue(DecideBranchAction.resultsMatch(null, null));
-        assertFalse(DecideBranchAction.resultsMatch(null, 0));
-    }
-
-    @Test
-    public void longResultMatchesIntegerMatchState() {
-        FakeCheck check = new FakeCheck(1, 2L);
-        Counter yes = new Counter("yes", 1);
-        Counter no = new Counter("no", 1);
-        DecideBranchAction<Integer> branch = new DecideBranchAction<>(check, 2, yes, no);
-
-        KActionSet set = new KActionSet();
-        set.addAction(check, branch);
-
-        runUntilDone(set, 50);
-        assertSame(yes, branch.getChosen());
+        assertTrue(runUntilDone(set, 50) > 0);
+        assertTrue(afterRight.getIsDisabled());
+        assertEquals(0, inner.updates);
     }
 }

@@ -67,6 +67,10 @@ public abstract class Action {
             return true;
         } //if done never update
 
+        if (disabled) {
+            return false;
+        }
+
         // Check if blocked by dependent actions
         boolean isBlocked = false;
         StringBuilder blockedBy = new StringBuilder();
@@ -185,6 +189,22 @@ public abstract class Action {
     public void setName(String name) {
         this.name = name;
     }
+
+    public void setDisabled(boolean disabled) {
+        if (disabled && !this.disabled) {
+            KLog.d("ActionLifecycle", () -> String.format("[%s] DISABLED", getName() != null ? getName() : "unnamed"));
+        }
+        this.disabled = disabled;
+    }
+
+    public boolean getIsDisabled() {
+        return disabled;
+    }
+
+    public ActionResult<?> getActionResult() {
+        return actionResult;
+    }
+
 
 //    public void setTelemetry(Telemetry telemetry) {
 //        this.telemetry = telemetry;

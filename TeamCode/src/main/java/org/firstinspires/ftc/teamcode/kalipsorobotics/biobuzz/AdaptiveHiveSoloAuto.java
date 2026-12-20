@@ -185,7 +185,9 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         gardenShootAllActionAfterMiss.setName("gardenShootAllActionAfterMiss");
         gardenShootAllActionAfterMiss.setTargetPoint(ShooterConfig.TARGET_POINT_1);
 
-        DecideBranchAction<Cell> afterPreload = new DecideBranchAction<>(lookAfterPreload,Cell.B, goToShootAfterMakesPreload,gardenShootAllActionAfterMiss);
+        DecideBranchAction afterPreload = new DecideBranchAction(
+                () -> lookAfterPreload.getActionResult() != null && lookAfterPreload.getActionResult().get() == Cell.B,
+                goToShootAfterMakesPreload, gardenShootAllActionAfterMiss);
         afterPreload.setName("afterPreload");
         afterPreload.setDependentActions(lookAfterPreload,goToGarden);
         adaptiveAuto.addAction(afterPreload);
