@@ -11,6 +11,7 @@ public abstract class Action {
 
     protected ArrayList<Action> dependentActions = new ArrayList<>();
     protected ActionResult<?> actionResult = null;
+    protected boolean disabled = false;
     protected boolean hasStarted = false;
     protected boolean isDone = false;
 

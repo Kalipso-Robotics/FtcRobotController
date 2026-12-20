@@ -85,6 +85,12 @@ public class KActionSet extends Action {
             return true;
         }
 
+        // Respect this set's own dependencies even when it is run top-level (not inside a parent set
+        // that would otherwise check them first).
+        if (!dependentActionsDone()) {
+            return false;
+        }
+
         update();
         return isUpdateDone();
     }
