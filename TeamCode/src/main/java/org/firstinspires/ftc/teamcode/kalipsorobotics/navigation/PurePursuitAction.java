@@ -379,7 +379,8 @@ public class PurePursuitAction extends IPurePursuitAction {
 
         } else {
             double distToLast = currentPosition.distanceTo(lastPoint);
-            double angleError = Math.abs(lastPoint.getTheta() - currentPosition.getTheta());
+            // wrapped: unwrapped, a +180 target vs -179.5 reads 359.5 deg and the leg never finishes
+            double angleError = Math.abs(MathFunctions.angleWrapRad(lastPoint.getTheta() - currentPosition.getTheta()));
             KLog.d("purepursaction_debug_follow", () ->
                     "Lookahead returns nothing. Last point " + lastPoint + "current pos:    " + currentPosition.toString());
             KLog.d("PurePursuitWithinRange", () -> String.format("[%s] follow EMPTY | distToLast=%.1f | withinRadiusMM=%.1f | angleError=%.1fdeg | threshold=%.1fdeg",

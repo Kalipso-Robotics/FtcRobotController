@@ -57,12 +57,12 @@ State: per gesture `FORWARD`, `TURN_LEFT`, `SLIDE_LEFT`, a latch of `UNSEEN`, `O
 ## CalibrationFlow (state machine plus session)
 
 **States:** `MENU`, `READY`, `RUNNING`, `ENTER_DISTANCE`, `RESULT`, `SUMMARY`.
-- The current task is one of `SIGNS`, `PUSH_X`, `PUSH_Y`, `SPIN`.
+- The current task is one of `SIGNS`, `PUSH_X`, `PUSH_Y`, `SPIN`, `FLIP`.
 - `SUMMARY` is a menu item with no trial loop.
 
 **Inputs:**
 - `onButton(Button b)`, with `Button` being `A`, `B`, `Y`, `UP`, `DOWN`, `LEFT`, `RIGHT`. The caller has already edge-detected them.
-- `onSample(PodCounts p, OctoImu imu, long nowNanos)`. Repeated `seq` values are ignored and invalid samples are counted.
+- `onSample(PodCounts p, OctoImu imu, OctoLocalizer loc, long nowNanos)`. All three must share one `seq`; repeated `seq` values are ignored and invalid samples are counted. A missing or invalid localizer only blocks FLIP.
 
 **Session data:**
 - Per task, the list of accepted trial values and the last result.
@@ -76,19 +76,19 @@ State: per gesture `FORWARD`, `TURN_LEFT`, `SLIDE_LEFT`, a latch of `UNSEEN`, `O
 |---|---|---|
 | MENU | UP / DOWN | Move the selection (wraps). |
 | MENU | A | Open the task: READY, or SUMMARY. |
-| READY | A | If there's a valid sample (and, for SPIN, the settle is done): capture the baseline and go to RUNNING. Otherwise stay and set a "why not" message. |
+| READY | A | If there's a valid sample (and, for SPIN, the settle is done; for FLIP, a valid board position): capture the baseline and go to RUNNING. Otherwise stay and set a "why not" message. |
 | READY | B | Go to MENU. |
 | RUNNING | A | Re-capture the baseline and reset the HeadingTracker. Stay in RUNNING. |
-| RUNNING | B | Push task: go to ENTER_DISTANCE with `dialed = false`. SPIN: evaluate and go to RESULT. SIGNS: go to READY, keeping the latches. |
-| ENTER_DISTANCE | dpad | Adjust the distance (±1 in, ±1/16 in, floor 0) and set `dialed = true`. |
-| ENTER_DISTANCE | A | If `dialed` and distance ≥ `MIN_PUSH_IN`: evaluate, record if accepted, go to RESULT. Otherwise stay with a message. |
+| RUNNING | B | Push task: go to ENTER_DISTANCE with the distance reset to `DEFAULT_DISTANCE_IN` (72). SPIN or FLIP: evaluate and go to RESULT. SIGNS: go to READY, keeping the latches. |
+| ENTER_DISTANCE | dpad | Adjust the distance (±1 in, ±1/16 in, floor 0). |
+| ENTER_DISTANCE | A | If distance ≥ `MIN_PUSH_IN`: evaluate, record if accepted, go to RESULT. Otherwise stay with a message. |
 | ENTER_DISTANCE | B | Discard the trial and go to READY. |
 | RESULT | A | Go to READY. |
 | RESULT | Y | Remove the last accepted trial of this task, if any. |
 | RESULT | B | Go to MENU. |
 | SUMMARY | B | Go to MENU. |
 
-The distance value persists between trials for convenience, but `dialed` resets on every entry to ENTER_DISTANCE (FR-007).
+The distance resets to the clean 72 in preset on every entry to ENTER_DISTANCE (FR-007).
 
 **Outputs (read-only):**
 - current state and task;
@@ -107,6 +107,8 @@ The distance value persists between trials for convenience, but `dialed` resets 
 | `COUNTS_PER_MM_Y` | PUSH_Y `cpmY` | `COUNTS_PER_MM_Y` | 1.0% |
 | `IMU_HEADING_SCALAR` | SPIN `scalar` (mean of CW mean and CCW mean) | `IMU_HEADING_SCALAR` | 0.2% |
 | `TRACK_WIDTH_MM` | SPIN `trackMm` | `TRACK_WIDTH_MM` | 1.5 mm |
+| `TCP_OFFSET_MM_X` | FLIP `tcpX` | `TCP_OFFSET_MM_X` | 3.0 mm |
+| `TCP_OFFSET_MM_Y` | FLIP `tcpY` (note shows SPIN track/2) | `TCP_OFFSET_MM_Y` | 3.0 mm |
 
 **Summary line format:** `NAME = valuef;   // [yyyy-MM-dd] CalibrateOdometryPods n=K ±H: v1/v2/v3` (the `f` makes it paste-ready into OctoConfig's float fields). Here H is the 95% half-width, shown as a percentage for counts per mm and the scalar, and in mm for track width.
 

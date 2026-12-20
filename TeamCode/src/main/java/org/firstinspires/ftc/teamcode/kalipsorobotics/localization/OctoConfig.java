@@ -104,11 +104,11 @@ public final class OctoConfig {
     // circular. Never set these from a push you did not measure mark-to-mark on the robot body.
     public static final float COUNTS_PER_MM_X   = 20.013f;   // [2026-12-10] GroundTruthCpm 20.178/20.026/19.834
     public static final float COUNTS_PER_MM_X2  = 20.046f;   // [2026-12-10] GroundTruthCpm 20.139/20.040/19.960
-    public static final float COUNTS_PER_MM_Y   = 19.954f;   // [2026-12-10] GroundTruthCpm 19.943/20.000/19.920
+    public static final float COUNTS_PER_MM_Y   = 20.142f;   // [2026-12-10] GroundTruthCpm 19.943/20.000/19.920
     // [2026-09-26] HEADING re-measured with the net-signed OctoTune fix, 10 turns each way:
     // CW netDeg 3586.1 -> 1.0203, CCW netDeg -3587.7 -> 1.0199, averaged. (The 2026-09-22
     // value 1.0164 came from the old abs-sum measurement, which counted wobble as rotation.)
-    public static final float IMU_HEADING_SCALAR = 1.0204f;      // [2026-12-10] GroundTruthSpin, board at 1.0 (no seed), 2CW+2CCW x10 turns: 1.02036/1.02036/1.02039/1.02049
+    public static final float IMU_HEADING_SCALAR = 1.02017f;      // [2026-12-10] GroundTruthSpin, board at 1.0 (no seed), 2CW+2CCW x10 turns: 1.02036/1.02036/1.02039/1.02049
     /**
      * Tracking-centre offsets, BOARD frame (y-LEFT while MIRROR_BOARD_FRAME is true).
      *
@@ -152,16 +152,17 @@ public final class OctoConfig {
     // [2026-12-05] 3 OctoTune HEADING spins: X -39.6/-28.4/-42.5 (mean -36.8, pod IN FRONT, matches the 11-16 CAD
     // -36.1 and the 10-03 spins); Y 82.6/73.1/79.6; track 153.22/153.11/153.75. The 11-23 +35.6 sign flip was
     // never measured and disagreed with every spin. A -67.9 run earlier that day had the wrong side on the wall.
-    public static final float TCP_OFFSET_MM_X   = -29.0f;   // [2026-12-10] 3x 180deg flip in footprint outline (CompareOdometry, pivot-free): -30.1/-28.1/-28.6, board and legacy agree. Footprint centre; CAD wheelbase centre gives -36.1. Spins (-28..-68) are pivot-biased
-    public static final float TCP_OFFSET_MM_Y   = 76.3f;    // [2026-12-10] track/2 from GroundTruthSpin (CAD 76.0)
-
+    public static final float TCP_OFFSET_MM_X   = -30.6f;   // [2026-12-10] 3x 180deg flip in footprint outline (CompareOdometry, pivot-free): -30.1/-28.1/-28.6, board and legacy agree. Footprint centre; CAD wheelbase centre gives -36.1. Spins (-28..-68) are pivot-biased
+    //-30.6
+    public static final float TCP_OFFSET_MM_Y   = 77.3f;    // [2026-12-10] track/2 from GroundTruthSpin (CAD 76.0)
+    //77.3
     /**
      * Distance between the two PARALLEL pods (port 0 and port 2), millimetres. Used only by the
      * heading monitor, which is never fused into the pose. The board never sees this value.
      * Solved by OctoTune's HEADING spin (see spinGeometry), not tape.
      */
     // [2026-10-03] 3 OctoTune HEADING spins: 154.66 (10/02 CCW), 154.27 (CW), 154.85 (CCW).
-    public static final float TRACK_WIDTH_MM = 152.59f;  // [2026-12-10] GroundTruthSpin 2CW+2CCW, 152.27-152.96 (CAD 152.0)
+    public static final float TRACK_WIDTH_MM = 152.40f;  // [2026-12-10] GroundTruthSpin 2CW+2CCW, 152.27-152.96 (CAD 152.0)
 
     public static final int VELOCITY_INTERVAL_MS = 25;
 

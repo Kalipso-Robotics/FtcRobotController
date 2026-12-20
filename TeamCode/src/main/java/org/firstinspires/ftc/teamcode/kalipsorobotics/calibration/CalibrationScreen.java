@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlow.Measured;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlow.State;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlow.Task;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.FlipResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.PushResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.SpinResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
@@ -49,7 +50,7 @@ public final class CalibrationScreen {
             case MENU: return "^v select   A open";
             case READY: return "A zero+start   B menu";
             case RUNNING: return f.task() == Task.SIGNS ? "A re-zero   B done"
-                    : f.task() == Task.SPIN ? "A re-zero   B stop+evaluate" : "A re-zero   B stop";
+                    : f.task() == Task.SPIN || f.task() == Task.FLIP ? "A re-zero   B stop+evaluate" : "A re-zero   B stop";
             case ENTER_DISTANCE: return "^v 1in  <> 1/16in  A accept  B discard";
             case RESULT: return "A next trial  Y undo  B menu";
             default: return "B menu";
@@ -97,6 +98,7 @@ public final class CalibrationScreen {
             case PUSH_X: return "n=" + f.acceptedCount(t) + " X " + m.get(0).verdict + " X2 " + m.get(1).verdict;
             case PUSH_Y: return "n=" + f.acceptedCount(t) + " Y " + m.get(2).verdict;
             case SPIN: return "n=" + f.acceptedCount(t) + " S " + m.get(3).verdict + " T " + m.get(4).verdict;
+            case FLIP: return "n=" + f.acceptedCount(t) + " X " + m.get(5).verdict + " Y " + m.get(6).verdict;
             default: return "";
         }
     }
@@ -114,18 +116,16 @@ public final class CalibrationScreen {
                 p.add("1 Mark floor at mid front/back face");
                 p.add("2 A to zero");
                 p.add("3 Push straight FORWARD along wall");
-                p.add("  >= 48 in (72+ better)");
-                p.add("4 B. Tape mark-to-mark, dial it");
-                p.add("5 A to accept");
+                p.add("  exactly 72 in = 3 tile seams");
+                p.add("4 B. A accepts 72 (dpad if missed)");
                 break;
             case PUSH_Y:
                 p.add("1 Mark floor at side face, level");
                 p.add("  with the Y pod");
                 p.add("2 A to zero");
                 p.add("3 Push straight LEFT along wall");
-                p.add("  >= 48 in (72+ better)");
-                p.add("4 B. Tape mark-to-mark, dial it");
-                p.add("5 A to accept");
+                p.add("  exactly 72 in = 3 tile seams");
+                p.add("4 B. A accepts 72 (dpad if missed)");
                 break;
             case SPIN:
                 p.add("1 Square against wall");
@@ -135,6 +135,15 @@ public final class CalibrationScreen {
                 p.add("  no lift/tilt (max ~1 turn/s)");
                 p.add("4 Finish square on same wall, B");
                 p.add("5 Do both directions (CW + CCW)");
+                break;
+            case FLIP:
+                p.add("Do SPIN first (scalar must be right)");
+                p.add("1 Seat in taped footprint outline");
+                p.add("  (or tight in a field corner)");
+                p.add("2 A to zero");
+                p.add("3 Turn 180 ON THE FLOOR - NO LIFT");
+                p.add("4 Re-seat in same outline, B");
+                p.add("5 3+ flips, alternate CW/CCW");
                 break;
             default:
         }
@@ -149,6 +158,7 @@ public final class CalibrationScreen {
             l.add("mm from " + f.trackCpmSource() + " counts/mm");
         }
         if (f.task() == Task.SIGNS) signLatches(f, l);
+        if (f.task() == Task.FLIP) l.add(f.latestLoc().valid ? "board position OK" : "NO BOARD POSITION");
         l.add((f.latestOk() ? "sensors OK" : "NO VALID DATA") + "  invalid=" + f.invalidCount());
         l.add("accepted trials: " + f.acceptedCount(f.task()));
     }
@@ -178,6 +188,13 @@ public final class CalibrationScreen {
                         along > 0 ? 100 * cross / along : 0, 100 * CalibrationMath.MAX_CROSS_AXIS_FRAC));
                 break;
             }
+            case FLIP: {
+                double rot = Math.toDegrees(f.tracker().total());
+                l.add(String.format(Locale.US, "rotated %.1f deg (need 180 +-%.0f)", rot, CalibrationMath.MAX_FLIP_ERR_DEG));
+                l.add(String.format(Locale.US, "board moved %d / %d mm", f.latestLoc().xMm - f.baseLoc().xMm,
+                        f.latestLoc().yMm - f.baseLoc().yMm));
+                break;
+            }
             default:
                 signLatches(f, l);
         }
@@ -194,7 +211,8 @@ public final class CalibrationScreen {
     private static void distance(CalibrationFlow f, List<String> l) {
         l.add("Taped distance, mark-to-mark:");
         l.add(String.format(Locale.US, "  %s in  (%.1f mm)", inches(f.distanceIn()), f.distanceIn() * CalibrationMath.MM_PER_IN));
-        l.add(f.dialed() ? "dialed: A accepts" : "NOT DIALED: press dpad first");
+        l.add(f.distanceIn() == CalibrationFlow.DEFAULT_DISTANCE_IN
+                ? "preset (3 tiles): A accepts" : "adjusted: A accepts");
         l.add(String.format(Locale.US, "minimum %.0f in", CalibrationMath.MIN_PUSH_IN));
     }
 
@@ -207,6 +225,19 @@ public final class CalibrationScreen {
     }
 
     private static void result(CalibrationFlow f, List<String> l) {
+        if (f.task() == Task.FLIP) {
+            FlipResult r = f.lastFlip();
+            l.add(r.accepted ? "ACCEPTED" : "REJECTED");
+            for (String reason : r.reasons) l.add("  - " + reason);
+            if (r.start.valid && r.end.valid) {
+                l.add(String.format(Locale.US, "rotated %.2f deg  error %.1f / %.1f mm",
+                        Math.toDegrees(r.rotationRad), r.ex, r.ey));
+                l.add(String.format(Locale.US, "TCP X %.1f  Y %.1f", r.tcpX, r.tcpY));
+            }
+            l.add("invalid samples: " + f.trialInvalidCount());
+            for (Measured m : f.measured()) if (belongs(f.task(), m.name)) l.addAll(stat(m));
+            return;
+        }
         boolean spin = f.task() == Task.SPIN;
         PushResult p = spin ? null : f.lastPush();
         SpinResult s = spin ? f.lastSpin() : null;
@@ -233,6 +264,7 @@ public final class CalibrationScreen {
             case PUSH_X: return name.equals("COUNTS_PER_MM_X") || name.equals("COUNTS_PER_MM_X2");
             case PUSH_Y: return name.equals("COUNTS_PER_MM_Y");
             case SPIN: return name.equals("IMU_HEADING_SCALAR") || name.equals("TRACK_WIDTH_MM");
+            case FLIP: return name.startsWith("TCP");
             default: return false;
         }
     }

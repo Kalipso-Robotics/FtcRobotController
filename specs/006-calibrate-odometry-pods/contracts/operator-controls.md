@@ -20,10 +20,9 @@ Every press is edge-triggered, so holding a button counts as one press.
 - **PUSH X:**
   1. Mark the floor at the middle of the robot's front or back face.
   2. A to zero.
-  3. Push straight forward along a wall, at least 48 in (72 in or more is better).
+  3. Push straight forward along a wall, exactly 72 in (3 tile seams).
   4. B.
-  5. Tape mark-to-mark and dial it in.
-  6. A to accept.
+  5. A accepts the 72 in preset; use the dpad only if the push missed the seam.
 - **PUSH Y:** the same, with the mark on the side face level with the Y pod, pushing straight left.
 - **SPIN:**
   1. Robot square against a wall.
@@ -31,12 +30,18 @@ Every press is edge-triggered, so holding a button counts as one press.
   3. A, then turn 5 or more full turns without lifting or tilting the robot, at about 1 turn/s or slower.
   4. Finish square against the same wall, then B.
   5. Do both directions.
+- **FLIP** (after SPIN):
+  1. Tape the robot's footprint outline on the floor, or use a field corner.
+  2. Seat the robot in it and press A.
+  3. Turn 180° ON THE FLOOR. Never lift it.
+  4. Re-seat in the same outline, facing the other way, and press B.
+  5. 3 or more flips, alternating CW and CCW.
 
 ## Telemetry content per state
 
 - **MENU:** per task, its name, trial count, and short result. A warning appears if a sign is reversed.
 - **RUNNING:** live pod travel (counts and approximate mm), heading in degrees, turns (spin), the heading deviation and cross-axis values for the gates, and the invalid-sample count.
-- **ENTER_DISTANCE:** the distance in inches and mm, and whether it has been dialed yet.
+- **ENTER_DISTANCE:** the distance in inches and mm, labelled "preset (3 tiles)" at 72 in or "adjusted" after a dpad press. A accepts either.
 - **RESULT:** accepted or rejected, every reason, this trial's values, and the running mean, spread, half-width and verdict per constant.
 - **SUMMARY:** one paste-ready line per constant (format in data-model.md), each with its verdict.
 

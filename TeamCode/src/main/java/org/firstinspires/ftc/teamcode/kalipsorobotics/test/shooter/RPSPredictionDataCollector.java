@@ -39,7 +39,7 @@
  *  OUTPUT (adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/)
  *    RPSPredictionData_*.csv  one row per shot: RPS/hood/trims, distance, RobotX/Y/Heading, PivotX/Y, BearingDeg,
  *                             aim columns, velocity, BallsLoaded, Made, MissLeft/Right/High/Short (Short = too low)
- *    LUTRows_*.csv            paste-ready shooterData rows (distance, rps, hood, FEED_RPS) // made n/loaded
+ *    LUTRows_*.csv            paste-ready shooterData rows (distance, rps, hood, FEED_RPS, tof) // made n/loaded
  *    ShotLog_*.csv            every shot + every mark change as it happens (crash-safe backup; last line per n wins)
  *    KLog tag Test_Shooter    event=shotDone / shotMarked / saved / lutRow / aimShiftSet / lutTrimSet / turret / shooter
  * =====================================================================================================================
@@ -77,6 +77,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModul
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.IShooterPredictor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterInterpolationDataLookup;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -185,6 +186,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         Shooter shooter = new Shooter(opModeUtilities);
+        ShooterInterpolationDataLookup tofLut = new ShooterInterpolationDataLookup(); // tof column for the paste-ready row
         PIDFController pidf = shooter.getShooterMotor().getPIDFController();
         Intake intake = new Intake(opModeUtilities); // same as TeleOp: both sides + the flower (flowerPivot) on ModuleConfig.FLOWER_SIDE
         FlowerMech flower = intake.getFlower();
@@ -212,7 +214,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         fileWriter.writeLine("CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,TargetX,TargetY,TurretOffsetDeg,AimX,AimY,BearingDeg,FeedRPS,TargetRPS,FeedRpsComp,TransferTimedOut,LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,RobotX,RobotY,HeadingDeg,TurretDeg,Cell,PivotX,PivotY,AimDistMM,FieldAngleToCenterDeg,FieldAngleToAimDeg,AimAngleOffsetDeg,LateralAimMm,TurretWantDeg,TurretDeltaDeg,TurretClamped,TurretAligned,TurretMoving,VelX,VelY,VelTheta,HiveUpCell,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort");
         flush(fileWriter);
         KFileWriter lutRowWriter = new KFileWriter("LUTRows", opModeUtilities);
-        lutRowWriter.writeLine("// paste into ShooterInterpolationConfig.shooterData (distanceMM, rps, hood, intakeRPS); keep sorted by distance");
+        lutRowWriter.writeLine("// paste into ShooterInterpolationConfig.shooterData (distanceMM, rps, hood, intakeRPS, tofMS); keep sorted by distance. tofMS is the current table value: replace it with the slow-mo measurement");
         flush(lutRowWriter);
         // Every shot, automatically (no Y): one line when it ends, one per LT + RB / Back mark (the last line per n wins).
         // Survives logcat rotation, unlike the KLog lines.
@@ -527,9 +529,10 @@ public class RPSPredictionDataCollector extends KOpMode {
                 pendingLutCols = String.format("%d,%.2f,%.4f,%.2f,%.4f,%.0f,%.0f,%.1f,%.1f", shotLutMode ? 1 : 0, shotLutRPS, shotLutHood, shotRpsTrim, shotHoodTrim,
                         pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()), turretAutoAlignTeleOp.getTurret().getAngleDeg());
                 // shooterData row that reproduces this shot: Shooter.getPrediction adds these offsets back on
-                lastLutRow = String.format("%.0f, %.2f, %.4f, FEED_RPS,", distanceMM,
+                lastLutRow = String.format("%.0f, %.2f, %.4f, FEED_RPS, %.0f,", distanceMM,
                         shotTargetRPS - ShooterInterpolationConfig.rpsOffset,
-                        shotHood - ShooterInterpolationConfig.hoodOffset - ShooterInterpolationConfig.HOOD_INIT_OFFSET);
+                        shotHood - ShooterInterpolationConfig.hoodOffset - ShooterInterpolationConfig.HOOD_INIT_OFFSET,
+                        tofLut.timeOfFlightMS(distanceMM));
                 pendingAimCols = aimColumns(hiveTarget, aim, shotPose, turretAutoAlignTeleOp, turret);
                 String s = pendingShot + " lut=" + pendingLutCols + " aim=" + pendingAimCols;
                 KLog.d(TAG, () -> "event=shotRecorded row=" + s);

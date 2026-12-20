@@ -34,7 +34,7 @@ The operator picks a task from a menu with the dpad and opens it with A. Inside 
 2. Press A to zero and start.
 3. Move the robot by hand.
 4. Press B to stop.
-5. For a push, dial the taped distance and press A to accept.
+5. For a push, press A to accept the clean 72 in preset (3 field tiles). Use the dpad only if the push missed the mark.
 6. See the result.
 
 Pressing A any number of times while placing or moving only re-zeroes. It never records, counts, or corrupts a trial. Y undoes the last accepted trial. B on a result screen returns to the menu.
@@ -48,7 +48,7 @@ Pressing A any number of times while placing or moving only re-zeroes. It never 
 1. **Given** a task in READY, **When** A is pressed, **Then** the baseline is captured, the task is RUNNING, and the trial count is unchanged.
 2. **Given** a task in RUNNING, **When** A is pressed again, any number of times, **Then** the baseline is re-captured each time, the task stays RUNNING, and nothing is recorded.
 3. **Given** a push task in RUNNING, **When** B is pressed, **Then** the task asks for the taped distance and nothing is recorded yet.
-4. **Given** the distance screen with no dpad press on this trial, **When** A is pressed, **Then** nothing is accepted and the screen says the distance must be dialed. A distance from a previous trial can never be accepted by A alone.
+4. **Given** the distance screen on a new trial, **Then** it shows the 72 in preset, never the previous trial's adjusted value. **When** A is pressed twice fast, **Then** exactly one trial is recorded.
 5. **Given** the distance screen after at least one dpad press on this trial, **When** A is pressed, **Then** the trial is evaluated and the result screen shows accepted or rejected, with reasons.
 6. **Given** the distance screen, **When** B is pressed, **Then** the trial is discarded and the task returns to READY.
 7. **Given** a result screen, **When** A is pressed, **Then** the task goes to READY for another trial. A further A press zeroes and starts it, per scenario 1.
@@ -157,6 +157,21 @@ After Darren runs the new program on the robot and its values agree with the cur
 1. **Given** Darren's robot run confirmed agreement, **When** the old programs are removed, **Then** the build passes and the same tests pass.
 2. **Given** OctoConfig comments that name the removed programs, **When** they are removed, **Then** the stale references are reported to Darren and not edited, because OctoConfig is protected.
 
+### User Story 7 - Tracking-centre offsets from 180° flips (Priority: P2)
+
+The operator seats the robot in a taped footprint outline (or tight in a field corner), presses A, turns it 180° on the floor without lifting it, re-seats it in the same outline, and presses B. The footprint centre ends where it started, so any movement in the board's reported position is twice the tracking-centre offset error. That holds whatever path the robot took. After 3 or more flips the program gives TCP_OFFSET_MM_X and TCP_OFFSET_MM_Y with uncertainty and a verdict, and shows track/2 from SPIN next to TCP_OFFSET_MM_Y as a cross-check. This replaces the 2026-12-10 CompareOdometry flip procedure. Hand spins are not used, because their offsets depend on the pivot.
+
+**Why this priority**: the offsets only matter while turning. They are measured after SPIN, since a heading scalar error leaks into the result.
+
+**Independent Test**: feed a simulated flip in board frame, with a known true pod position and a known wrong offset, and check that the recovered offsets equal the true ones. A correctly set offset gives zero correction.
+
+**Acceptance Scenarios**:
+
+1. **Given** a flip whose reported rotation is within 2° of 180°, **When** B is pressed, **Then** the trial is accepted and both offsets are recorded.
+2. **Given** a reported rotation more than 2° from 180°, **When** B is pressed, **Then** the trial is rejected with "not a 180 flip: re-seat".
+3. **Given** a correction larger than 100 mm, **Then** the trial is rejected with "check outline or offsets".
+4. **Given** no valid board position, **When** A is pressed in READY, **Then** the trial does not start and a message says why.
+
 ### Edge Cases
 
 - **Integrity-failed samples** are discarded. A trial's start and end must each come from a valid sample. The number of discarded samples is shown per trial.
@@ -173,13 +188,13 @@ After Darren runs the new program on the robot and its values agree with the cur
 
 ### Functional Requirements
 
-- **FR-001**: The program MUST read sensor data only from the shared raw sensor facts (pod counts and OctoQuad IMU) defined in spec 004. It MUST NOT read the OctoQuad or any sensor directly.
+- **FR-001**: The program MUST read sensor data only from the shared raw sensor facts (pod counts, OctoQuad IMU and OctoQuad localizer position) defined in spec 004. It MUST NOT read the OctoQuad or any sensor directly.
 - **FR-002**: The program MUST NOT change the robot's configuration constants or the OctoQuad's stored settings. It only displays and logs values.
-- **FR-003**: The menu MUST offer, in order: SIGNS, PUSH X (X and X2), PUSH Y, SPIN, SUMMARY. Dpad up/down moves the selection and A opens it. Each row shows its trial count and current result.
+- **FR-003**: The menu MUST offer, in order: SIGNS, PUSH X (X and X2), PUSH Y, SPIN, FLIP, SUMMARY. Dpad up/down moves the selection and A opens it. Each row shows its trial count and current result.
 - **FR-004**: Every screen MUST show a text drawing of the gamepad that labels only the buttons active on that screen.
-- **FR-005**: Each task MUST follow the trial loop in User Story 1. In READY and RUNNING, A MUST only (re)capture the baseline and enter or stay in RUNNING. Only B ends a trial. A push trial is recorded only after A on the distance screen following a dpad press made on that trial.
+- **FR-005**: Each task MUST follow the trial loop in User Story 1. In READY and RUNNING, A MUST only (re)capture the baseline and enter or stay in RUNNING. Only B ends a trial. A push trial is recorded by A on the distance screen (FR-007).
 - **FR-006**: Button presses MUST be edge-detected: one physical press is one action.
-- **FR-007**: The distance entry MUST step by 1 in (dpad up/down) and 1/16 in (dpad right/left). Its minimum is 48 in, and it starts each trial in a "not yet dialed" state.
+- **FR-007**: Push distance MUST start every trial at a clean 72 in preset (3 field tiles, seam to seam), and A accepts it directly. The dpad adjusts by 1 in (up/down) and 1/16 in (right/left) only when the push missed the mark. The minimum is 48 in. (Changed 2026-12-19 at Darren's request; this replaces the "must dial each trial" rule.)
 - **FR-008**: The program MUST compute each pod's counts per mm as the pod's count change divided by the taped distance in mm.
 - **FR-009**: Push trials MUST be rejected, with the reason shown, when:
   - the heading changed more than 2° from the start at any point in the trial;
@@ -199,18 +214,23 @@ After Darren runs the new program on the robot and its values agree with the cur
 - **FR-015**: A constant MUST be shown as ready to paste only when it has 3 or more accepted trials and its 95% half-width is within its target:
   - 1.0% for counts per mm;
   - 0.2% for the scalar;
-  - 1.5 mm for track width.
+  - 1.5 mm for track width;
+  - 3.0 mm for each tracking-centre offset (a TCP error does not accumulate; 3 hand flips spread about 1 mm).
 
   The scalar also needs at least one clockwise and one counter-clockwise spin, and its value is the average of the two direction means. All targets and gate limits MUST be defined in one place.
 - **FR-016**: Verdicts MUST be KEEP (current constant inside the 95% interval), CHANGE (outside; show the new value), or MORE TRIALS (not ready).
 - **FR-017**: Y MUST remove only the last accepted trial of the current task. It does nothing when there are none.
 - **FR-018**: The SIGNS task MUST latch each of the three gestures (User Story 4) when its magnitude threshold is met and report OK or reversed per pod and for the IMU. A re-zeroes between gestures.
 - **FR-019**: The summary MUST list every constant per User Story 5. Every trial (accepted or rejected, with inputs and reasons) and the final summary MUST be written to a log file on the robot.
+- **FR-021**: A FLIP trial MUST use the board's reported position (board frame) and heading at A and at B. Solve (R(θ1) − R(θ0))·e = Δposition for the reported point's error e in the board body frame. The new offsets are the current offsets − e.
+- **FR-022**: A FLIP trial MUST be rejected when the rotation accumulated over the trial is more than 2° from ±180° (so 1.5 turns cannot pass) ("not a 180 flip: re-seat"), when |e| exceeds 100 mm ("check outline or offsets"), or when either sample is invalid ("invalid sample").
+- **FR-023**: The FLIP procedure MUST tell the operator to turn on the floor without lifting the robot. Lifting stops the pods while the IMU still turns, which corrupts the result. It MUST also say to run SPIN first.
+- **FR-024**: The summary MUST list TCP_OFFSET_MM_X and TCP_OFFSET_MM_Y (1 decimal) and show track/2 from SPIN next to TCP_OFFSET_MM_Y when SPIN has data.
 - **FR-020**: Removing the old calibration programs MUST happen only after Darren reports a robot session with agreeing values.
 
 ### Key Entities
 
-- **Task**: one menu entry (SIGNS, PUSH X, PUSH Y, SPIN, SUMMARY), with its state and its trial list.
+- **Task**: one menu entry (SIGNS, PUSH X, PUSH Y, SPIN, FLIP, SUMMARY), with its state and its trial list.
 - **Trial**: one attempt. It has a baseline sample, an end sample, inputs (taped distance or turn count), computed values, and an outcome (accepted, or rejected with reasons).
 - **Measured constant**: one of the five constants. It has its accepted values, statistics, current configured value, target uncertainty, and verdict.
 - **Session**: all tasks and their trials since the program started. It is also the source of the summary and the log.

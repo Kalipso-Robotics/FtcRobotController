@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 /**
  * Shoot-on-the-move. Predicts the pose at ball release, then iterates a virtual goal
- * G' = G - v_launcher * flightTime(|G' - L|) so aiming at G' lands the ball on G.
+ * G' = G - v_launcher * K * tof(|G' - L|) so aiming at G' lands the ball on G. tof comes from the shooter LUT.
  * Runs on its own thread (OpModeUtilities.runSOTMExecutorService) and publishes a Solution
  * to SharedData for the turret and shooter to read.
  */
@@ -22,7 +22,7 @@ public class SOTM {
         public final double aimHeadingRad;      // field heading from launcher to virtual goal
         public final double releaseHeadingRad;  // predicted robot heading at release
         public final double shotDistanceMM;     // launcher to virtual goal, for the RPS lookup
-        public final double flightTimeMS;
+        public final double flightTimeMS;       // lead time actually used: K * LUT time of flight
         public final boolean converged;
         public final long sampleNanos;
 
@@ -59,6 +59,9 @@ public class SOTM {
         return s != null && s.isUsable() ? s : null;
     }
 
+    /** Time-of-flight table. Read-only after construction, so safe on the SOTM thread; tests swap it. */
+    static ShooterInterpolationDataLookup lut = new ShooterInterpolationDataLookup();
+
     private final OpModeUtilities opModeUtilities;
     private volatile long lastSampleNanos = 0;
     private volatile boolean running = false;
@@ -73,6 +76,7 @@ public class SOTM {
 
     public SOTM(OpModeUtilities opModeUtilities) {
         this.opModeUtilities = opModeUtilities;
+        lut = new ShooterInterpolationDataLookup(); // re-read shooterData each OpMode init, like Shooter does
     }
 
     public OpModeUtilities getOpModeUtilities() {
@@ -93,9 +97,9 @@ public class SOTM {
         Solution s = solve(goal.getX(), goal.getY(), goalIndex, motion, System.nanoTime());
         SharedData.setSOTMSolution(s);
         KLog.d("SOTM", () -> String.format(
-                "goal %d aim %.1fdeg release %.1fdeg dist %.0f t %.0fms converged %b v(%.2f,%.2f) w %.4f",
+                "goal %d aim %.1fdeg release %.1fdeg dist %.0f lead %.0fms K %.2f converged %b v(%.2f,%.2f) w %.4f",
                 s.goalIndex, Math.toDegrees(s.aimHeadingRad), Math.toDegrees(s.releaseHeadingRad),
-                s.shotDistanceMM, s.flightTimeMS, s.converged, motion.vx, motion.vy, motion.omega));
+                s.shotDistanceMM, s.flightTimeMS, SOTMConfig.K, s.converged, motion.vx, motion.vy, motion.omega));
     }
 
     /** Field position of the goal, in our alliance's own frame (same numbers for both alliances). */
@@ -104,7 +108,7 @@ public class SOTM {
     }
 
     private static double flightTimeMS(double distanceMM) {
-        return SOTMConfig.FLIGHT_TIME_A_MS + SOTMConfig.FLIGHT_TIME_B_MS_PER_MM * distanceMM;
+        return lut.timeOfFlightMS(distanceMM);
     }
 
     /** p + v*t + a*t^2/2 */
@@ -145,16 +149,17 @@ public class SOTM {
         double gvx = gx, gvy = gy;
         double d = Math.sqrt((gvx - lx) * (gvx - lx) + (gvy - ly) * (gvy - ly));
         double t = flightTimeMS(d);
+        double k = SOTMConfig.K;
         double tolSq = SOTMConfig.CONVERGE_TOL_MM * SOTMConfig.CONVERGE_TOL_MM;
         boolean converged = false;
         for (int i = 0; i < SOTMConfig.MAX_ITERATIONS && !converged; i++) {
-            double nx = gx - vlx * t, ny = gy - vly * t;
+            double nx = gx - vlx * k * t, ny = gy - vly * k * t; // t' = K * t (whiteboard); distance/lookup use t
             converged = (nx - gvx) * (nx - gvx) + (ny - gvy) * (ny - gvy) < tolSq;
             gvx = nx;
             gvy = ny;
             d = Math.sqrt((gvx - lx) * (gvx - lx) + (gvy - ly) * (gvy - ly));
             t = flightTimeMS(d);
         }
-        return new Solution(goalIndex, Math.atan2(gvy - ly, gvx - lx), th, d, t, converged, m.sampleNanos);
+        return new Solution(goalIndex, Math.atan2(gvy - ly, gvx - lx), th, d, k * t, converged, m.sampleNanos);
     }
 }

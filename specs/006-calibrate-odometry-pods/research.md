@@ -8,7 +8,7 @@ Sources:
 
 ## R1. Counts per mm: empirical long push, distance taped after the push
 
-- **Decision:** counts per mm = pod count change ÷ taped mark-to-mark distance. The distance is dialed in per trial, there's a 48 in minimum, and 3 or more trials are taken per axis.
+- **Decision:** counts per mm = pod count change ÷ taped mark-to-mark distance. The distance is a clean 72 in preset (3 field tiles) that A accepts, adjustable by dpad if the push missed; 48 in minimum, and 3 or more trials are taken per axis.
 - **Rationale:**
   - The Quickstart says *not* to use the theoretical value, and to measure empirically "over several meters". The official sample pushes 8 ft.
   - `OctoGroundTruthCpm` showed that a fixed, assumed distance produced 68% errors (2026-12-05), so the distance must be measured, never assumed.

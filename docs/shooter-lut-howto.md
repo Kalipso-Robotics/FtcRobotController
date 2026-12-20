@@ -1,7 +1,9 @@
 # Shooter lookup table (LUT): how to fill it
 
 The shooter picks its flywheel speed (RPS) and hood position from the distance to the Hive.
+Shoot-on-the-move (`SOTM`) reads the ball's time of flight from the same table.
 `ShooterInterpolationDataLookup` reads the rows in `ShooterInterpolationConfig.shooterData`.
+Each row is `distanceMM, rps, hood, intakeRPS, tofMS`.
 Its rows are still the old DECODE robot's numbers, carried over, not BIOBUZZ data. Replace all of them with a BIOBUZZ sweep before trusting shot distance.
 
 ## The three OpModes
@@ -28,16 +30,20 @@ All files go to `/sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/Robo
 2. **Rows.** Run `RPSPredictionDataCollector` at several distances, near to far (controls are on its screen). Save hits only (Y).
 3. **Get the files:**
    `adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/`
-4. **Copy** `DistanceToTargetMM, CurrentRPS, HoodPosition` of each row into `shooterData` in `ShooterInterpolationConfig`.
+4. **Copy** `DistanceToTargetMM, CurrentRPS, HoodPosition` of each row into `shooterData` in `ShooterInterpolationConfig`
+   (or paste the ready-made rows from `LUTRows_*.csv`). The 5th value is the time of flight in ms.
    - Keep them **sorted by distance** (smallest first).
    - Remove near-duplicates: one row per distance; if you have several hits at one spot, keep the middle one.
    - Units: distance in mm, RPS, and the **raw** hood servo value (0.1284-0.3, `MIN_HOOD`..`MAX_HOOD`, with `hoodFlipDirection=true`).
-5. **Rebuild** and deploy.
+5. **Measure tof.** Film a shot at each row's distance in slow motion. Count frames from the ball leaving the
+   flywheel to the ball reaching the Cell, then tof = frames / fps * 1000. Put it in the row's 5th value
+   (the seeded values are a sim fit, marked `TODO-measure tof`).
+6. **Rebuild** and deploy.
 
 ## How the lookup behaves
 
 - Empty table: `DEFAULT_RPS` and `MIN_HOOD` (and an error in the log).
 - Closer than the first row: the first row. Farther than the last row: the last row.
-- Between two rows: straight-line interpolation of RPS and hood.
+- Between two rows: straight-line interpolation of RPS, hood and tof. Empty table: tof is `DEFAULT_TOF_MS`.
 - `rpsOffset` / `hoodOffset` are added on top at match time (quick trim from Dashboard).
   **Never bake them into the rows**: measure with both at 0.

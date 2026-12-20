@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
@@ -95,8 +96,9 @@ public class CalibrateOdometryPods extends LinearOpMode {
         for (int i = 0; i < 3; i++) {
             PodCounts p = SharedData.getPodCounts();
             OctoImu imu = SharedData.getOctoImu();
-            if (p.seq == imu.seq) {
-                flow.onSample(p, imu, p.tNanos);
+            OctoLocalizer loc = SharedData.getOctoLocalizer(); // flow checks its seq too (FLIP only)
+            if (p.seq == imu.seq && loc.seq == p.seq) {
+                flow.onSample(p, imu, loc, p.tNanos);
                 return;
             }
         }
