@@ -228,7 +228,8 @@ public class OpModeUtilities {
 
                 while (!Thread.currentThread().isInterrupted()) {
                     try {
-                        if (aprilTagDetectionAction.getOpModeUtilities().getOpMode().opModeIsActive()) {
+                        // During init too (not just after START), so tags and the Hive state can be checked before the match.
+                        if (!aprilTagDetectionAction.getOpModeUtilities().getOpMode().isStopRequested()) {
                             aprilTagDetectionAction.updateCheckDone();
                             for (Action action : alsoRun) action.updateCheckDone();
                         }

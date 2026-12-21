@@ -1,8 +1,13 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 
+import android.graphics.Bitmap;
+
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DecideBranchAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
@@ -18,7 +23,13 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
+import org.firstinspires.ftc.robotcore.external.stream.CameraStreamServer;
+import org.firstinspires.ftc.robotcore.external.stream.CameraStreamSource;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightStreamSource;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
@@ -40,6 +51,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 
 import java.io.File;
+import java.util.Locale;
 
 /**
  * Adaptive Hive solo auto (Red). Only the setup so far, copied from TwoTipSoloAuto:
@@ -78,6 +90,13 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
     TurretAutoAlign turretAutoAlign = null; // keeps the turret pointed at the target Cell
     ShooterRun shooterRun = null;           // keeps the shooter spinning; shared by every shot
     AprilTagCalibrationAction exposureCalibration = null; // tunes the Limelight exposure during init (null = no Limelight)
+
+    // Kept only for the telemetry screens (addInitScreen / addMatchScreen)
+    WaitForHiveAction lookAfterPreload = null;
+    DecideBranchAction<Cell> afterPreload = null;
+    ElapsedTime hiveTestTimer = new ElapsedTime(); // match time, for the "decided at" line
+    double decidedAtMs = -1;
+    LimelightStreamSource limelightVideo = null; // camera stream during the auto (null = no Limelight)
 
     @Override
     protected void initializeRobotConfig() {
@@ -118,7 +137,24 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
             // Tunes the Limelight exposure during init. The turret already points the camera at Cell A (initLoop).
             // It needs 4 of our tags in view; if it does not finish before START, stopCalibrationIfUnfinished
             // puts the saved exposure back.
-            exposureCalibration = new AprilTagCalibrationAction(hardwareMap.get(Limelight3A.class, "limelight"), allianceColor);
+            // All 8 of our tags count: a good frame is ANY 3 of them, so the other Cell's flickering tags can only help
+            // (they no longer reset the count), and it works from any spot, whichever Cell the camera faces.
+            // Calibrate on the outermost tag of the Cell on the robot's half (high-y half = Cell A: red 34 / blue 42,
+            // low-y half = Cell B: red 33 / blue 41), the same tag the Hive up check uses.
+            HiveStateDetectionAction.Cell calibrationCell = HiveStateDetectionAction.Cell.B;
+            if (ROBOT_START_POS.getY() >= FieldConfig.FIELD_MM / 2) calibrationCell = HiveStateDetectionAction.Cell.A;
+            exposureCalibration = new AprilTagCalibrationAction(hardwareMap.get(Limelight3A.class, "limelight"), allianceColor, calibrationCell);
+
+            // Limelight video (its own tag boxes drawn on) to the Driver Station "Camera Stream" and the Dashboard Camera card.
+            limelightVideo = new LimelightStreamSource();
+            CameraStreamSource stream = continuation -> {
+                Bitmap frame = limelightVideo.getLatestFrame();
+                // Never hand out null: FTC Dashboard's stream thread crashes on a null frame and never restarts.
+                Bitmap safe = frame != null ? frame : Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                continuation.dispatch(consumer -> consumer.accept(safe));
+            };
+            CameraStreamServer.getInstance().setSource(stream);
+            FtcDashboard.getInstance().startCameraStream(stream, 20); // 20 fps cap: 0 = no cap spins a core
         }
 
         // Flower arm up so it fits in the starting box.
@@ -151,7 +187,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         preloadShoot.setName("preloadShoot");
         preloadShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1);
         preloadShoot.setDependentActions(delayBeforeStart);
-        adaptiveAuto.addAction(preloadShoot);
+        //adaptiveAuto.addAction(preloadShoot);
 
         IntakeFullAction intakeFullAction = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
         intakeFullAction.setName("intakeFullAction");
@@ -170,7 +206,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         intakeStop.setDependentActions(goToGarden);
         adaptiveAuto.addAction(intakeStop);
 
-        WaitForHiveAction lookAfterPreload = WaitForHiveAction.untilKnown(Cell.A,2000);
+        lookAfterPreload = WaitForHiveAction.untilKnown(Cell.A,2000);
         lookAfterPreload.setName("lookAfterPreload");
         lookAfterPreload.setDependentActions(preloadShoot);
         adaptiveAuto.addAction(lookAfterPreload);
@@ -185,7 +221,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         gardenShootAllActionAfterMiss.setName("gardenShootAllActionAfterMiss");
         gardenShootAllActionAfterMiss.setTargetPoint(ShooterConfig.TARGET_POINT_1);
 
-        DecideBranchAction<Cell> afterPreload = new DecideBranchAction<>(lookAfterPreload,Cell.B, goToShootAfterMakesPreload,gardenShootAllActionAfterMiss);
+        afterPreload = new DecideBranchAction<>(lookAfterPreload,Cell.B, goToShootAfterMakesPreload,gardenShootAllActionAfterMiss);
         afterPreload.setName("afterPreload");
         afterPreload.setDependentActions(lookAfterPreload,goToGarden);
         adaptiveAuto.addAction(afterPreload);
@@ -226,28 +262,31 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
 
         //Decisions
 
-        // Force park path: used only when time runs out.
-        IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
-        forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing
-        forcePark.setName("forcePark");
-        forcePark.addPosition(PARK_POSITION);
+        // PARKING COMMENTED OUT (testing the Hive decision). Force park path: used only when time runs out.
+//        IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
+//        forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing
+//        forcePark.setName("forcePark");
+//        forcePark.addPosition(PARK_POSITION);
 
         // Driver picks the start delay with gamepad1. Paths plan meanwhile, so they are ready at START.
         SetAutoDelayAction setAutoDelayAction = new SetAutoDelayAction(opModeUtilities, gamepad1);
         setAutoDelayAction.setName("setAutoDelayAction");
-        while (!setAutoDelayAction.getIsDone() && opModeInInit()) {
+        setAutoDelayAction.setShowTelemetry(false); // the init screen below shows the delay
+        telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE); // columns line up
+        // One loop until START: plan paths, pick the delay, calibrate, and show it all on one screen.
+        while (opModeInInit()) {
             AdaptivePurePursuitAction.runPrecomputeStepForAll();
-            telemetry.addLine(AdaptivePurePursuitAction.precomputeStatus());
-            addGoalStateTelemetry(); // shows the Hive state, to check vision before the match
-            addOdometryTelemetry();
-            setAutoDelayAction.updateCheckDone(); // also sends the telemetry
+            if (!setAutoDelayAction.getIsDone()) setAutoDelayAction.updateCheckDone();
             initLoop();
+            addInitScreen(setAutoDelayAction);
+            telemetry.update();
+            idle();
         }
         delayBeforeStart.setWaitTimeMS(setAutoDelayAction.getTimeMS());
 
-        waitForStartPrecomputingPaths();
         stopCalibrationIfUnfinished();
         ElapsedTime matchTimer = new ElapsedTime(); // starts when the match starts
+        hiveTestTimer.reset();
         boolean forceParking = false;
         ElapsedTime loopTimer = new ElapsedTime();
 
@@ -259,23 +298,29 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
             intake.update();
             turretAutoAlign.updateCheckDone(); // the turret only moves while this is updated
 
-            boolean timeToPark = matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
-            if (timeToPark && !forceParking) {
-                forceParking = true;
-                stopEverythingButDrive();
-                KLog.d("AdaptiveHiveSoloAuto", "force park at " + matchTimer.milliseconds() + " ms");
-            }
-
-            if (forceParking) {
-                forcePark.updateCheckDone();   // the auto's actions are not updated any more
-            } else {
+            // PARKING COMMENTED OUT (testing the Hive decision): the auto runs the whole time, no force park.
+//            boolean timeToPark = matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
+//            if (timeToPark && !forceParking) {
+//                forceParking = true;
+//                stopEverythingButDrive();
+//                KLog.d("AdaptiveHiveSoloAuto", "force park at " + matchTimer.milliseconds() + " ms");
+//            }
+//
+//            if (forceParking) {
+//                forcePark.updateCheckDone();   // the auto's actions are not updated any more
+//            } else {
                 adaptiveAuto.updateCheckDone();
-            }
+//            }
             KLog.d("Odometry", () -> "Position: " + SharedData.getOdometryWheelIMUPosition());
-            addGoalStateTelemetry();
+            addMatchScreen(forceParking);
             telemetry.update();
         }
         shooter.stop();
+        if (limelightVideo != null) {
+            CameraStreamServer.getInstance().setSource(null);
+            FtcDashboard.getInstance().stopCameraStream();
+            limelightVideo.close();
+        }
         cleanupRobot();
     }
 
@@ -292,14 +337,11 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         if (calibrationRunning) {
             exposureCalibration.updateCheckDone();
         }
-        if (exposureCalibration != null) {
-            telemetry.addLine("Exposure calibration: " + exposureCalibration.getStatus());
-        }
     }
 
     /**
-     * START was pressed. If the calibration is still searching, the Limelight may be sitting on a flickering test
-     * exposure: stop the search and put the last saved exposure back, so the auto sees the tags.
+     * START was pressed. If the calibration is still searching, the Limelight may be sitting on flickering test
+     * settings: stop the search and put the last saved settings back, so the auto sees the tags.
      */
     private void stopCalibrationIfUnfinished() {
         boolean calibrationUnfinished = exposureCalibration != null && !exposureCalibration.getIsDone();
@@ -308,23 +350,129 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         exposureCalibration.cancel();
         File savedFile = LimelightAprilTagCamera.latestExposureFile();
         if (savedFile == null) {
-            KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, no saved exposure to go back to");
-            return;
-        }
-        double savedExposure = LimelightAprilTagCamera.readExposureFile(savedFile);
-        if (Double.isNaN(savedExposure)) {
-            KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, saved exposure file unreadable");
+            KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, no saved settings to go back to");
             return;
         }
         // An HTTP call to the Limelight: on its own thread, so the match start never waits on it.
         new Thread(() -> {
             try {
-                LimelightAprilTagCamera.setExposure(savedExposure);
-                KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, exposure back to " + savedExposure);
+                LimelightAprilTagCamera.applyCameraFile(savedFile); // exposure, gain and black level
+                KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, camera back to " + savedFile.getName());
             } catch (Exception e) {
-                KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, could not set exposure back: " + e);
+                KLog.d("AdaptiveHiveSoloAuto", "calibration unfinished at START, could not set the camera back: " + e);
             }
         }).start();
+    }
+
+    // ===================== TELEMETRY =====================
+    // Monospace, every line kept under ~32 characters so it fits the Driver Station screen on one line.
+
+    private static final String LINE = "================================";
+
+    private void section(String title) {
+        telemetry.addLine(("== " + title + " " + LINE).substring(0, LINE.length()));
+    }
+
+    /** Init screen: 1 Limelight calibration, 2 odometry, 3 paths + delay, then whether everything is done. */
+    private void addInitScreen(SetAutoDelayAction delay) {
+        boolean pathsDone = AdaptivePurePursuitAction.allPrecomputeDone();
+        boolean calibDone = exposureCalibration == null || exposureCalibration.getIsDone();
+        boolean delayDone = delay.getIsDone();
+
+        section("1 LIMELIGHT");
+        if (exposureCalibration == null) {
+            telemetry.addLine("Calib  off");
+        } else {
+            // e.g. "up 1190.0: 2/2 tags, steady 0/50" -> "up 1190.0: 2/2 tags 0/50"
+            telemetry.addLine("Calib  " + exposureCalibration.getStatus().replace(", steady", ""));
+        }
+        addVisionLines();
+
+        section("2 ODOMETRY");
+        addOdometryLine();
+
+        section("3 PATHS + DELAY");
+        telemetry.addLine("Paths  " + (pathsDone ? "READY" : "planning... WAIT"));
+        telemetry.addLine(String.format(Locale.US, "Delay  %.1f s  %s", delay.getTimeMS() / 1000.0,
+                delayDone ? "CONFIRMED" : "not confirmed"));
+        if (!delayDone) telemetry.addLine("       DPAD L/R change, LB+RB ok");
+
+        section("STATUS");
+        if (pathsDone && calibDone && delayDone) {
+            telemetry.addLine("ALL DONE - PRESS START");
+        } else {
+            StringBuilder notDone = new StringBuilder("NOT DONE:");
+            if (!calibDone) notDone.append(" calib");
+            if (!pathsDone) notDone.append(" paths");
+            if (!delayDone) notDone.append(" delay");
+            telemetry.addLine(notDone.toString());
+            if (!pathsDone) telemetry.addLine("DO NOT PRESS START (paths)");
+        }
+    }
+
+    /** Match screen: 1 Limelight (what it sees), 2 odometry, 3 the auto (time, Hive look, decision). */
+    private void addMatchScreen(boolean forceParking) {
+        section("1 LIMELIGHT");
+        addVisionLines();
+
+        section("2 ODOMETRY");
+        addOdometryLine();
+
+        section("3 AUTO");
+        telemetry.addLine(String.format(Locale.US, "Time   %.1f s%s", hiveTestTimer.seconds(), forceParking ? "  PARKING" : ""));
+        if (lookAfterPreload == null) return;
+        String lookStatus;
+        if (!lookAfterPreload.getHasStarted()) lookStatus = "not started";
+        else if (!lookAfterPreload.getIsDone()) lookStatus = "waiting...";
+        else lookStatus = lookAfterPreload.timedOut() ? "TIMED OUT" : "got answer";
+        telemetry.addLine("Look   " + lookStatus);
+
+        if (afterPreload.getChosen() == null) {
+            telemetry.addLine("Pick   not yet");
+            return;
+        }
+        if (decidedAtMs < 0) decidedAtMs = hiveTestTimer.milliseconds();
+        boolean madeIt = afterPreload.getChosen().getName().equals("goToShootAfterMakesPreload");
+        telemetry.addLine(String.format(Locale.US, "Pick   %s @%.1fs", madeIt ? "B up: drive+shoot" : "miss: garden", decidedAtMs / 1000));
+    }
+
+    /** Tags in view, the up Cell, and the Cell being checked. */
+    private void addVisionLines() {
+        if (aprilTagDetectionAction == null) {
+            telemetry.addLine("Vision off");
+            return;
+        }
+        // Every tag in the newest frame, marked with its Cell (A / B), or "-" if it is not one of ours.
+        StringBuilder ids = new StringBuilder();
+        int seenA = 0, seenB = 0;
+        for (TagObservation tag : aprilTagDetectionAction.getLatestTags()) {
+            char cell = AprilTagConfig.ownCellOf(tag.getTagId(), allianceColor);
+            if (cell == 'A') seenA++;
+            if (cell == 'B') seenB++;
+            ids.append(' ').append(tag.getTagId()).append(cell == 0 ? "-" : String.valueOf(cell));
+        }
+        telemetry.addLine("Tags   A=" + seenA + " B=" + seenB + (ids.length() == 0 ? " none" : ids.toString()));
+
+        // Hive status for the half the robot is on: odometry is in our alliance's own frame, so high-y half = Cell A,
+        // low-y half = Cell B for both alliances. That half's Cell up = Hive UP, the other Cell up = Hive DOWN.
+        Cell halfCell = Cell.B;
+        if (SharedData.getOdometryWheelIMUPosition().getY() >= FieldConfig.FIELD_MM / 2) halfCell = Cell.A;
+        Cell upCell = SharedData.getHiveUpCell();
+        String hive;
+        if (SharedData.isHiveTipping()) hive = "TIPPING";
+        else if (upCell == null) hive = "unknown";
+        else hive = upCell == halfCell ? "UP" : "DOWN";
+        telemetry.addLine("Hive   " + hive + "  (" + halfCell + " half)");
+
+        if (hiveStateDetectionAction != null) {
+            String from = hiveStateDetectionAction.isLookCellFromAuto() ? "auto" : "robot half";
+            telemetry.addLine("Check  " + hiveStateDetectionAction.getLookCell() + " (" + from + ")");
+        }
+    }
+
+    private void addOdometryLine() {
+        Position p = SharedData.getOdometryWheelIMUPosition();
+        telemetry.addLine(String.format(Locale.US, "x %.0f  y %.0f  h %.1f deg", p.getX(), p.getY(), Math.toDegrees(p.getTheta())));
     }
 
     /** Shooter, intake and turret off: parking only needs the drivetrain. */

@@ -18,10 +18,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * WHICH CELL IS UP (the Action, every frame): the team's rule, checked on the Cell we are looking at (the auto's look
- * Cell on SharedData, else the Cell on the robot's half of the field, by odometry). Looking at A: A's tags in view = A up, not in view = B up.
- * Looking at B: B's tags in view = B up, not in view = A up. Several frames must agree
- * (the window below) before SharedData changes, so one frame that misses a tag does not flip it.
+ * WHICH CELL IS UP (the Action, every frame): checked on the Cell we are looking at (the auto's look Cell on
+ * SharedData, else the Cell on the robot's half, by odometry) with ONE tag: red A 34, red B 33, blue A 42, blue B 41.
+ * That tag seen and more than UP_MIN_DISTANCE_MM (1150 mm, straight line from the camera) away = that Cell is up;
+ * otherwise that Cell is down (the other one is up). Several frames must agree (the window below) before SharedData
+ * changes, so one frame that misses the tag does not flip it.
  * The tag-height math below (solve) is still used for "tipping" and for the robot position; its own up-Cell answer
  * (Fix.upCell) is no longer what goes on SharedData.
  *
@@ -58,7 +59,8 @@ import java.util.Locale;
  */
 public class HiveStateDetectionAction extends Action {
     public static final String TAG = "Vision_Hive";
-    public static int MIN_UP_TAGS = 3; // tags of the looked-at Cell in one frame for that Cell to count as up
+    public static int MIN_UP_TAGS = 3; // (old rule, no longer used for the up Cell)
+    public static double UP_MIN_DISTANCE_MM = 1150; // the Cell's up-check tag further than this from the camera = that Cell up
 
     /** Our two CELLs. A = the high-y CELL of our own frame, B = the low-y one (see FieldConfig). */
     public enum Cell {
@@ -408,17 +410,16 @@ public class HiveStateDetectionAction extends Action {
         lookCell = lookingAt;
         lookCellFromAuto = askedLook != null;
 
-        // Which Cell is up, by the team's rule, checked on the Cell we are looking at:
-        //   Looking at Cell A: MIN_UP_TAGS (3) or more of its tags in view (red 34-37, blue 42-45) = A is up; fewer = B up.
-        //   Looking at Cell B: MIN_UP_TAGS (3) or more of its tags in view (red 30-33, blue 38-41) = B is up; fewer = A up.
-        Cell upVote;
-        if (lookingAt == Cell.A) {
-            boolean seesCellATags = countTags(observations, AprilTagConfig.cellATagIds(allianceColor)) >= MIN_UP_TAGS;
-            upVote = seesCellATags ? Cell.A : Cell.B;
-        } else {
-            boolean seesCellBTags = countTags(observations, AprilTagConfig.cellBTagIds(allianceColor)) >= MIN_UP_TAGS;
-            upVote = seesCellBTags ? Cell.B : Cell.A;
-        }
+        // Which Cell is up, by the team's rule, checked on the Cell we are looking at with ONE tag (upCheckTagId):
+        //   red A: tag 34, red B: tag 33, blue A: tag 42, blue B: tag 41.
+        //   That tag seen AND further than UP_MIN_DISTANCE_MM (1150 mm) from the camera = that Cell is up.
+        //   Otherwise (not seen, or closer) = that Cell is down, so the other Cell is up.
+        int checkTagId = upCheckTagId(lookingAt, allianceColor);
+        double checkTagDistMm = rawCameraDistanceMm(observations, checkTagId); // NaN = tag not in this frame
+        boolean lookCellUp = !Double.isNaN(checkTagDistMm) && checkTagDistMm > UP_MIN_DISTANCE_MM;
+        Cell upVote = lookCellUp ? lookingAt : lookingAt.other();
+        KLog.d(TAG, () -> String.format(Locale.US, "event=upCheck look=%s tag=%d distMm=%.0f minMm=%.0f -> %s up",
+                lookingAt, checkTagId, checkTagDistMm, UP_MIN_DISTANCE_MM, upVote));
 
         // Tipping and the robot position still come from the tag heights (solve).
         Fix fix = null;
@@ -461,6 +462,26 @@ public class HiveStateDetectionAction extends Action {
     /** True if that Cell came from the auto's look (SharedData), false if it came from the robot's half. */
     public boolean isLookCellFromAuto() {
         return lookCellFromAuto;
+    }
+
+    /** The one tag that decides if a Cell is up: red A 34, red B 33, blue A 42, blue B 41. */
+    public static int upCheckTagId(Cell cell, AllianceColor allianceColor) {
+        boolean red = allianceColor == AllianceColor.RED;
+        if (cell == Cell.A) return red ? 34 : 42;
+        return red ? 33 : 41;
+    }
+
+    /**
+     * Straight-line distance (mm) from the camera to this tag, from the raw camera-frame position (x, y, z),
+     * NaN if the tag is not in this frame.
+     */
+    static double rawCameraDistanceMm(List<TagObservation> observations, int tagId) {
+        for (TagObservation tag : observations) {
+            if (tag.getTagId() != tagId) continue;
+            double x = tag.getTagRelCamXMM(), y = tag.getTagRelCamYMM(), z = tag.getTagRelCamZMM();
+            return Math.sqrt(x * x + y * y + z * z);
+        }
+        return Double.NaN;
     }
 
     /** How many of these tag ids are in this frame (each id counted once). */

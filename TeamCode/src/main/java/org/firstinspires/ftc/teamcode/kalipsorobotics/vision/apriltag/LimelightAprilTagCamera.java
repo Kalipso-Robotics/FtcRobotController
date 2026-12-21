@@ -11,6 +11,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -63,21 +65,20 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
     }
 
     /**
-     * Use the newest exposure AprilTagCalibrationAction saved on the Control Hub (latestExposureFile); with no file,
-     * keep the camera's default (the exposure saved on the pipeline). HTTP, so on its own thread. Not saved on the
-     * Limelight. Called by AprilTagDetectionAction when it starts.
+     * Use the newest camera settings AprilTagCalibrationAction saved on the Control Hub (latestExposureFile): exposure,
+     * and gain + black level when the file has them (older files only have exposure). With no file, keep the camera's
+     * default (what is saved on the pipeline). HTTP, so on its own thread. Not saved on the Limelight. Called by
+     * AprilTagDetectionAction when it starts.
      */
     public void applySavedExposure() {
         File file = latestExposureFile();
-        double exposure = file == null ? Double.NaN : readExposureFile(file);
-        if (Double.isNaN(exposure)) {
+        if (file == null) {
             KLog.d("AprilTag", () -> "event=exposure source=cameraDefault (no saved file)");
             return;
         }
         Thread t = new Thread(() -> {
             try {
-                setExposure(exposure);
-                KLog.d("AprilTag", () -> "event=exposure source=file file=" + file.getName() + " exposure=" + exposure);
+                applyCameraFile(file);
             } catch (Exception e) {
                 KLog.d("AprilTag", () -> "event=exposureError " + e);
             }
@@ -86,14 +87,26 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
         t.start();
     }
 
-    /** Write a NEW exposure file (never overwrites, so older results stay); returns it. */
-    public static File saveExposureFile(double exposure, String note) throws IOException {
+    /** Set what this file holds (exposure, gain, black; a missing one is left alone). Blocking HTTP: not on the main loop. */
+    public static void applyCameraFile(File file) throws Exception {
+        double exposure = readExposureFile(file);
+        double gain = readFileSetting(file, "gain");
+        double black = readFileSetting(file, "black");
+        setCameraSettings(exposure, gain, black);
+        KLog.d("AprilTag", () -> "event=exposure source=file file=" + file.getName() + " exposure=" + exposure
+                + " gain=" + gain + " black=" + black);
+    }
+
+    /** Write a NEW camera settings file (never overwrites, so older results stay); returns it. */
+    public static File saveCameraFile(double exposure, double gain, double black, String note) throws IOException {
         File dir = new File(EXPOSURE_DIR);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot make " + dir);
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
         File file = new File(dir, "exposure_" + stamp + ".txt");
         try (FileWriter w = new FileWriter(file)) {
             w.write("exposure=" + exposure + "\n");
+            w.write("gain=" + gain + "\n");
+            w.write("black=" + black + "\n");
             w.write(note + "\n");
         }
         return file;
@@ -115,10 +128,15 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
 
     /** The "exposure=" value in a file, NaN if it can't be read. */
     public static double readExposureFile(File file) {
+        return readFileSetting(file, "exposure");
+    }
+
+    /** The "<name>=" value in a file ("exposure", "gain", "black"), NaN if it is not there or can't be read. */
+    public static double readFileSetting(File file, String name) {
         try (BufferedReader in = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = in.readLine()) != null) {
-                if (line.startsWith("exposure=")) return Double.parseDouble(line.substring("exposure=".length()).trim());
+                if (line.startsWith(name + "=")) return Double.parseDouble(line.substring(name.length() + 1).trim());
             }
         } catch (Exception e) {
             KLog.d("AprilTag", () -> "event=exposureFileError file=" + file + " " + e);
@@ -128,7 +146,73 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
 
     /** Set the running pipeline's exposure (Limelight units), not saved. Blocking HTTP call: not on the main loop. */
     public static void setExposure(double exposure) throws Exception {
-        http("POST", "/update-pipeline", "{\"" + EXPOSURE_KEY + "\":" + exposure + "}");
+        setCameraSettings(exposure, Double.NaN, Double.NaN);
+    }
+
+    // The pipeline's own names for gain and black level, read from the Limelight (findKeys): they are NOT the names
+    // the docs suggest (2026-12-20 the gain was "lcgain", not "sensor_gain"; a wrong name is silently ignored).
+    private static volatile String gainKey = null;
+    private static volatile String blackKey = null;
+    private static volatile boolean keysFound = false;
+
+    /** The running pipeline's settings (index 0, the one the robot uses) as JSON. Blocking HTTP. */
+    public static JSONObject readPipeline() throws Exception {
+        return new JSONObject(http("GET", "/pipeline-atindex?index=0", null));
+    }
+
+    /** Find the gain and black level names once (an exact match first, else any name containing gain / black). */
+    private static synchronized void findKeys() throws Exception {
+        if (keysFound) return;
+        JSONObject pipeline = readPipeline();
+        String gain = null, black = null;
+        for (java.util.Iterator<String> it = pipeline.keys(); it.hasNext(); ) {
+            String key = it.next();
+            String k = key.toLowerCase(Locale.US);
+            if (k.equals("lcgain") || k.equals("sensor_gain") || (gain == null && k.contains("gain"))) gain = key;
+            if (k.equals("black_level_offset") || (black == null && k.contains("black"))) black = key;
+        }
+        gainKey = gain;
+        blackKey = black;
+        keysFound = true;
+        String g = gain, b = black;
+        KLog.d("AprilTag", () -> "event=cameraKeys gain=" + g + " black=" + b + " all=" + pipeline.names());
+        android.util.Log.i("Vision_ExposureCal", "event=cameraKeys gain=" + g + " black=" + b);
+    }
+
+    /** The pipeline's gain setting name, null if it has none. Blocking HTTP the first time. */
+    public static String gainKey() throws Exception {
+        findKeys();
+        return gainKey;
+    }
+
+    /** The pipeline's black level setting name, null if it has none. Blocking HTTP the first time. */
+    public static String blackKey() throws Exception {
+        findKeys();
+        return blackKey;
+    }
+
+    /**
+     * Set exposure, gain and black level on the running pipeline in one call, not saved. NaN = leave that one
+     * alone (also a setting the pipeline does not have). Whole numbers go as integers. Blocking HTTP: not on the
+     * main loop.
+     */
+    public static void setCameraSettings(double exposure, double gain, double black) throws Exception {
+        findKeys();
+        StringBuilder json = new StringBuilder("{");
+        appendSetting(json, EXPOSURE_KEY, exposure);
+        appendSetting(json, gainKey, gain);
+        appendSetting(json, blackKey, black);
+        json.append('}');
+        if (json.length() == 2) return; // nothing to set
+        http("POST", "/update-pipeline", json.toString());
+    }
+
+    private static void appendSetting(StringBuilder json, String key, double value) {
+        if (key == null || Double.isNaN(value)) return;
+        if (json.length() > 1) json.append(',');
+        json.append('"').append(key).append("\":");
+        if (value == Math.rint(value)) json.append((long) value);
+        else json.append(value);
     }
 
     @Override
