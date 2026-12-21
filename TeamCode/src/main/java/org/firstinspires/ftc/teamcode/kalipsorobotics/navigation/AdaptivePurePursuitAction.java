@@ -99,6 +99,8 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private boolean calcDistanceDone = false;
 
     private int calcVAIndex = -1;
+    private boolean calcBackwardPassDone = false; // backward (braking) pass finished, forward (acceleration) pass running
+    private int calcForwardIndex = 1;
     private boolean calcVelocityAccelDone = false;
     private int calcTimeIndex = 0;
     private boolean calcTimeDone = false;
@@ -283,6 +285,8 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         smootherPasses = 0;
         calcDistanceIndex = 0;
         calcVAIndex = -1;
+        calcBackwardPassDone = false;
+        calcForwardIndex = 1;
         calcTimeIndex = 0;
         calcTimePrevVelocity = 0;
         calcTimeTotalSec = 0;
@@ -817,9 +821,9 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     /**
      * Adds one segment's time to the path time estimate per call (like calculateDistanceAlongPath).
-     * Runs after the velocity profile, going forward: the profile only limits deceleration
-     * (it starts at 0 and jumps straight to cruise speed), so each point's speed is also capped
-     * by how fast the robot can accelerate to it from the point before. Each segment takes
+     * Runs after the velocity profile, going forward. The profile is already acceleration
+     * limited by its forward pass, so the reachable-speed cap here normally changes nothing.
+     * Each segment takes
      * the slowest of: driving at the profiled speed, turning at max angular velocity, or the
      * wheels' combined drive + turn travel at max wheel velocity.
      * Ignores the final settle/angle-lock time, so the real run will be slightly longer.
@@ -1260,7 +1264,20 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         }
     }
 
+    /**
+     * Builds the velocity profile one point per call, in two passes:
+     * 1. Backward (end -> start): each point's speed is capped by the curve it sits on and by
+     *    being able to brake to the next point's speed.
+     * 2. Forward (start -> end): each point's speed is also capped by what the robot can
+     *    accelerate to from the point before (MAX_ACCELERATION), starting from rest. This is
+     *    also where the acceleration feedforward is set, since both speeds are final by then.
+     */
     private void calculateVelocityAcceleration(Path path) {
+        if (calcBackwardPassDone) {
+            calculateForwardPass(path);
+            return;
+        }
+
         if (calcVAIndex < 0 && !calcVelocityAccelDone) {
             path.getPoint(path.numPoints() - 1).setCurvature(curvature(path, path.numPoints() - 1));
             path.getPoint(path.numPoints() - 1).setVelocity(0);
@@ -1275,40 +1292,14 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
             if (calcVAIndex == 0) {
                 path.getPoint(calcVAIndex).setCurvature(curvature(path, calcVAIndex));
                 path.getPoint(calcVAIndex).setVelocity(0);
-//                path.getPoint(0).setAcceleration(0);
-                calcVelocityAccelDone = true;
+                // Braking limits are done; now limit speeding up, starting from point 1.
+                calcBackwardPassDone = true;
+                calcForwardIndex = 1;
             } else {
                 path.getPoint(calcVAIndex).setCurvature(curvature(path, calcVAIndex));
 
                 path.getPoint(calcVAIndex).setVelocity(getTargetVelocity(path, calcVAIndex));
                 KLog.d("ppDebug", () -> "set velocity of point " + calcVAIndex + " to " + path.getPoint(calcVAIndex).getVelocity());
-                path.getPoint(0).setAcceleration(0);
-
-                // Acceleration feedforward for the segment AHEAD of this point (this point -> next).
-                // This pass runs backward, so the next point's velocity is already final; the
-                // previous point's is not set yet (it used to read 0 there, which made nearly every
-                // point +MAX_ACCELERATION and pushed the robot forward while it was braking).
-                double vCurr = path.getPoint(calcVAIndex).getVelocity();          // mm/s
-                double sCurr = path.getPoint(calcVAIndex).getDistanceAlongPath(); // mm
-                double vNext = path.getPoint(calcVAIndex + 1).getVelocity();      // mm/s
-                double sNext = path.getPoint(calcVAIndex + 1).getDistanceAlongPath(); // mm
-
-                KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " using vCurr: " + vCurr + ", sCurr: " + sCurr + ", vNext: " + vNext + ", sNext: " + sNext);
-
-                double deltaS = sNext - sCurr;                          // mm
-                // avoid divide‑by‑zero for back‑to‑back identical points
-                double accelMmPerS2;
-                if (Math.abs(deltaS) < 1e-6) {  // if points are essentially the same
-                    accelMmPerS2 = 0;  // no acceleration needed
-                } else {
-                    accelMmPerS2 = (vNext*vNext - vCurr*vCurr) / (2.0 * deltaS);
-                }
-                // Speeding up is limited by MAX_ACCELERATION, slowing down by MAX_DECELERATION
-                accelMmPerS2 = Math.max(-PurePursuitConfig.MAX_DECELERATION, Math.min(PurePursuitConfig.MAX_ACCELERATION, accelMmPerS2));
-                path.getPoint(calcVAIndex).setAcceleration(accelMmPerS2);
-                double finalAccelMmPerS = accelMmPerS2;
-                KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " to: " + finalAccelMmPerS);
-
             }
 
             KLog.d("adaptive pure pursuit velocity", () -> "calculated point: " + calcVAIndex);
@@ -1317,6 +1308,49 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         } else {
             calcVelocityAccelDone = true;
         }
+    }
+
+    /**
+     * One point of the forward pass per call. The backward pass alone starts at 0 and jumps
+     * straight to cruise speed (and does the same after every mid-path stop), which the robot
+     * can't do. Here each point's speed is lowered to what is reachable from the previous
+     * point at MAX_ACCELERATION. Speeds are only ever lowered, so the braking limits from the
+     * backward pass still hold.
+     */
+    private void calculateForwardPass(Path path) {
+        if (calcForwardIndex > path.numPoints() - 1) {
+            calcVelocityAccelDone = true;
+            return;
+        }
+
+        Position prev = path.getPoint(calcForwardIndex - 1);
+        Position curr = path.getPoint(calcForwardIndex);
+        double vPrev = prev.getVelocity();                                        // mm/s, already final
+        double deltaS = curr.getDistanceAlongPath() - prev.getDistanceAlongPath(); // mm
+
+        double reachableVelocity = Math.sqrt(vPrev * vPrev + 2 * PurePursuitConfig.MAX_ACCELERATION * Math.max(0, deltaS));
+        double vCurr = Math.min(curr.getVelocity(), reachableVelocity);
+        curr.setVelocity(vCurr);
+
+        // Acceleration feedforward for the segment prev -> curr, stored on prev (the point the
+        // robot is leaving). Both speeds are final here.
+        double accelMmPerS2;
+        if (Math.abs(deltaS) < 1e-6) {  // back-to-back identical points: avoid divide-by-zero
+            accelMmPerS2 = 0;
+        } else {
+            accelMmPerS2 = (vCurr * vCurr - vPrev * vPrev) / (2.0 * deltaS);
+        }
+        // Speeding up is limited by MAX_ACCELERATION, slowing down by MAX_DECELERATION
+        accelMmPerS2 = Math.max(-PurePursuitConfig.MAX_DECELERATION, Math.min(PurePursuitConfig.MAX_ACCELERATION, accelMmPerS2));
+        prev.setAcceleration(accelMmPerS2);
+
+        int index = calcForwardIndex;
+        double finalAccelMmPerS2 = accelMmPerS2;
+        KLog.d("ppDebug", () -> "forward pass: velocity of point " + index + " set to " + vCurr
+                + (vCurr < reachableVelocity ? "" : " (accel limited)")
+                + ", acceleration of point " + (index - 1) + " set to " + finalAccelMmPerS2);
+
+        calcForwardIndex++;
     }
 
     public static double curvature(Path path, int positionIndex) {
@@ -1452,7 +1486,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private double calculateMotorOutput(double wheelVelocity, double acceleration) {
         // Give filteredVelocityMmPerS the same sign as wheelVelocity so the K_p error reflects speed difference rather than doubling when direction is reversed.
         double signedFiltered = Math.copySign(filteredVelocityMmPerS, wheelVelocity);
-        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * Math.signum(wheelVelocity) * acceleration);
+        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_S * Math.signum(wheelVelocity) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * Math.signum(wheelVelocity) * acceleration - PurePursuitConfig.K_B * wheelVelocity * wheelVelocity);
     }
 
     public boolean isWithinDistancePoint(int index, double distanceThreshold) {

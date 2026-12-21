@@ -23,6 +23,11 @@ public class PurePursuitConfig {
 
     /** Feedforward power per mm/s of wheel speed. */
     public static double K_V = 0.00032;
+    /**
+     * Feedforward power that just overcomes friction, added in the direction a wheel turns.
+     * 0 = off. Measure K_S, K_V and K_A together with DriveSysIdTuner and use all three together.
+     */
+    public static double K_S = 0.0;
     /** Top wheel speed at full power, mm/s. Used to estimate path time. */
     public static double MAX_WHEEL_VELOCITY = 3125;
     /** Feedforward power per mm/s^2 of acceleration. */
@@ -56,6 +61,8 @@ public class PurePursuitConfig {
     public static double CORNER_SPEED_K = 2.5;
     /** Fraction of MAX_DECELERATION used to slow down before stops. Lower = gentler, earlier braking. */
     public static double STOPPING_ACCEL_FRACTION = 0.5;
+
+    public static double K_B = 0.0;
 
     /** Default lookahead radius, mm. Bigger = smoother but cuts corners more. Per move: setLookAheadRadius(). */
     public static double LOOK_AHEAD_RADIUS_MM = 150;
