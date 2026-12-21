@@ -319,7 +319,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         if (Vector.between(target, path.getLastPoint()).getLength() < 1e-6 || targetIsBarrier) {
             double distanceToTarget = Vector.between(currentPos, target).getLength();
             velocity = Math.sqrt(2 * PurePursuitConfig.stoppingAccel() * distanceToTarget);
-            acceleration = 0;
+            acceleration = stoppingFeedforwardAccel(velocity);
 
         } else {
             closestIndex = Math.max(1, closestIndex);
@@ -411,10 +411,11 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
         KLog.d("ppDebug", () -> "acceleration: " + acceleration);
 
-        double fLeftPower = calculateMotorOutput(fLeftVelocity, acceleration);
-        double bLeftPower = calculateMotorOutput(bLeftVelocity, acceleration);
-        double fRightPower = calculateMotorOutput(fRightVelocity, acceleration);
-        double bRightPower = calculateMotorOutput(bRightVelocity, acceleration);
+        // The path acceleration belongs to the translation only, so the turn command must not pick its sign.
+        double fLeftPower = calculateMotorOutput(fLeftVelocity, wheelAcceleration(vx + vy, velocity, acceleration));
+        double bLeftPower = calculateMotorOutput(bLeftVelocity, wheelAcceleration(vx - vy, velocity, acceleration));
+        double fRightPower = calculateMotorOutput(fRightVelocity, wheelAcceleration(vx - vy, velocity, acceleration));
+        double bRightPower = calculateMotorOutput(bRightVelocity, wheelAcceleration(vx + vy, velocity, acceleration));
 
 //        double max = Math.max(1.0, Math.max(Math.abs(fLeftPower),
 //                Math.max(Math.abs(bLeftPower), Math.max(Math.abs(fRightPower), Math.abs(bRightPower)))));
@@ -1449,10 +1450,34 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         return progressIndex;
     }
 
-    private double calculateMotorOutput(double wheelVelocity, double acceleration) {
+    private double calculateMotorOutput(double wheelVelocity, double wheelAcceleration) {
         // Give filteredVelocityMmPerS the same sign as wheelVelocity so the K_p error reflects speed difference rather than doubling when direction is reversed.
         double signedFiltered = Math.copySign(filteredVelocityMmPerS, wheelVelocity);
-        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * Math.signum(wheelVelocity) * acceleration);
+        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * wheelAcceleration);
+    }
+
+    /**
+     * One wheel's share of the path acceleration, mm/s^2. A wheel that carries translationVelocity of a
+     * move at speed accelerates in the same proportion, so a wheel that does not translate gets none.
+     */
+    static double wheelAcceleration(double translationVelocity, double speed, double acceleration) {
+        if (speed < 1e-6) {
+            return 0;
+        }
+        return acceleration * translationVelocity / speed;
+    }
+
+    /**
+     * Acceleration feedforward for the final approach, mm/s^2 (negative). The speed cap sqrt(2*a*d) falls at
+     * stoppingAccel(). The size is limited so K_A * acceleration never outweighs K_V * velocity: past that
+     * the feedforward would push a slow robot away from the target and stall it short.
+     */
+    static double stoppingFeedforwardAccel(double velocity) {
+        double decel = PurePursuitConfig.stoppingAccel();
+        if (PurePursuitConfig.K_A > 0) {
+            decel = Math.min(decel, PurePursuitConfig.K_V * velocity / PurePursuitConfig.K_A);
+        }
+        return -decel;
     }
 
     public boolean isWithinDistancePoint(int index, double distanceThreshold) {
