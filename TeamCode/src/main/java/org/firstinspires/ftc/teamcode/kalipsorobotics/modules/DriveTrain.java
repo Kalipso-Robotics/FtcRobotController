@@ -73,10 +73,15 @@ public class DriveTrain {
         driveTrain.bLeft.setDirection(DcMotorSimple.Direction.FORWARD);
         driveTrain.bRight.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        driveTrain.fLeft.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-        driveTrain.bLeft.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-        driveTrain.fRight.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-        driveTrain.bRight.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
+//        driveTrain.fLeft.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
+//        driveTrain.bLeft.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
+//        driveTrain.fRight.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
+//        driveTrain.bRight.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
+
+                driveTrain.fLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        driveTrain.bLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        driveTrain.fRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        driveTrain.bRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         //driveTrain.goBildaPinpointDriver = hardwareMap.get(GoBildaPinpointDriver.class,"goBildaOdometry");
 

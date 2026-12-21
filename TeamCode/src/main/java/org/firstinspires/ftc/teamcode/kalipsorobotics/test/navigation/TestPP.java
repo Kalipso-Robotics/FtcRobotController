@@ -46,13 +46,13 @@ public class TestPP extends KOpMode {
 
         IPurePursuitAction test = new AdaptivePurePursuitAction(driveTrain);
         test.addPosition(0,0,0);
-        test.addPosition(609.6,0,0);
-        test.addPosition(0,0,0);
-        test.addPosition(609.6,0,0);
-        test.addPosition(609.6,0,180);
-        test.addPosition(0,0,0);
-        test.addPosition(400,800,180);
-        test.addPosition(0,800,0);
+        test.addPosition(1000,0,0);
+//        test.addPosition(0,0,0);
+//        test.addPosition(609.6,0,0);
+//        test.addPosition(609.6,0,180);
+//        test.addPosition(0,0,0);
+//        test.addPosition(400,800,180);
+//        test.addPosition(0,800,0);
 
         // Same idle-until-START behavior as waitForStart(), but any AdaptivePurePursuitAction
         // built above gets its path planning done during init instead of on match time.

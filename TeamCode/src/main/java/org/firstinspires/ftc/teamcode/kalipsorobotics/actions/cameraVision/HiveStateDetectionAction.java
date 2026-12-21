@@ -501,7 +501,7 @@ public class HiveStateDetectionAction extends Action {
         if (SharedData.consumeClearVisionWindow()) visionWindow.clear();
         boolean robotStill = isRobotStill();
         if (!robotStill) visionWindow.clear();
-        for (TagFix tagFix : tagFixes) visionWindow.offer(tagFix, now, robotStill, !turretMoving);
+        for (TagFix tagFix : TagLocalizer.closest(tagFixes, AprilTagConfig.REZERO_CLOSEST_TAGS, odometry.getX(), odometry.getY())) visionWindow.offer(tagFix, now, robotStill, !turretMoving);
         SharedData.setVisionPose(fieldMap == null ? null : visionWindow.median(now, odometry.getTheta()), now);
         lastFrame = new FrameSnapshot(frameCount, tagFixes, solveUs, robotStill, !turretMoving, odometry);
 

@@ -127,6 +127,63 @@ public class TagLocalizerTest {
     }
 
     @Test
+    public void closest_keepsOnlyTheNearestTagsThatHaveAPose() {
+        java.util.List<TagFix> fixes = new java.util.ArrayList<>();
+        double[] dists = {1.9, 1.6, 2.2, 1.7};
+        for (int i = 0; i < dists.length; i++) {
+            TagFix f = new TagFix(30 + i, 0);
+            f.distM = dists[i];
+            f.robotInField = new Position(300, 300, 0);
+            f.tagFieldXY = new double[]{0, 0};
+            fixes.add(f);
+        }
+        TagFix noPose = new TagFix(34, 0); // closest of all, but no pose (e.g. BETWEEN): never picked
+        noPose.distM = 1.0;
+        fixes.add(noPose);
+
+        java.util.List<TagFix> picked = TagLocalizer.closest(fixes, 2, 300, 300);
+        assertEquals(2, picked.size());
+        assertEquals(31, picked.get(0).id); // 1.6 m
+        assertEquals(33, picked.get(1).id); // 1.7 m
+        assertTrue(picked.get(0).usedForPose && picked.get(1).usedForPose);
+        assertFalse(fixes.get(0).usedForPose || noPose.usedForPose);
+    }
+
+    @Test
+    public void flippedReading_cameraHeightOff70_isRejectedButStillVotes() {
+        FieldMap m = map();
+        Position robot = new Position(1500, 2300, Math.toRadians(-83));
+        for (FieldMap.TagPose tag : m.candidates(34)) {
+            TagFix fix = TagLocalizer.solve(m, synthesize(robot, 0, tag, AllianceColor.RED, 70), 0, AllianceColor.RED);
+            assertTrue(fix.status == TagFix.Status.UP || fix.status == TagFix.Status.DOWN); // within the 120 mm band
+            assertEquals("camZ", fix.rejected);
+            assertTrue(TagLocalizer.closest(java.util.Collections.singletonList(fix), 2, 1500, 2300).isEmpty());
+        }
+    }
+
+    @Test
+    public void quadrant_dropsPosesAcrossAHalfLine_unlessOdometryIsNearIt() {
+        double c = FieldConfig.FIELD_MM / 2;
+        TagFix across = posed(30, 1.5, c + 400, 300);   // odometry at (300, 300): x crosses the half line
+        TagFix same = posed(31, 1.6, 350, 280);
+        java.util.List<TagFix> picked = TagLocalizer.closest(java.util.Arrays.asList(across, same), 2, 300, 300);
+        assertEquals(1, picked.size());
+        assertEquals(31, picked.get(0).id);
+        assertEquals("quadrant", across.rejected);
+
+        TagFix nearMiddle = posed(32, 1.5, c + 100, 300); // odometry 150 mm short of the half line: x not checked
+        assertEquals(1, TagLocalizer.closest(java.util.Collections.singletonList(nearMiddle), 2, c - 150, 300).size());
+    }
+
+    private static TagFix posed(int id, double distM, double x, double y) {
+        TagFix f = new TagFix(id, 0);
+        f.distM = distM;
+        f.robotInField = new Position(x, y, 0);
+        f.tagFieldXY = new double[]{0, 0};
+        return f;
+    }
+
+    @Test
     public void nonHiveId_isUnknown() {
         TagObservation o = new TagObservation(24, new Position(0, 0, 0), 0, 0, -500, 2000);
         TagFix fix = TagLocalizer.solve(map(), o, 0, AllianceColor.RED);

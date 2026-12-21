@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DoneStateAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PidNav;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Path;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
@@ -99,6 +100,8 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private boolean calcDistanceDone = false;
 
     private int calcVAIndex = -1;
+    private boolean calcBackwardPassDone = false; // backward (braking) pass finished, forward (acceleration) pass running
+    private int calcForwardIndex = 1;
     private boolean calcVelocityAccelDone = false;
     private int calcTimeIndex = 0;
     private boolean calcTimeDone = false;
@@ -119,6 +122,18 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private static final double BARRIER_STALL_MOVE_MM = 1.0;      // moved less than this in a loop = not moving
     private static final double BARRIER_STALL_TIME_MS = 300;
     private double barrierStallStartMs = -1;
+
+    // Heading error from the previous targetPosition() call, for the ANGLE_D term.
+    private double lastAngleError = 0;
+    private long lastAngleErrorNanos = -1; // -1 = no previous sample yet
+
+    // Final approach: inside the final search radius the robot stops following the path and drives
+    // straight at the last point with plain PID. Gains and tolerances: PurePursuitConfig FINAL_PID_*.
+    private final PidNav finalPidX = new PidNav(0, 0, 0);
+    private final PidNav finalPidY = new PidNav(0, 0, 0);
+    private final PidNav finalPidAngle = new PidNav(0, 0, 0);
+    private boolean finalPidActive = false; // stays on once the robot has entered the radius
+    private double finalPidStartMs = -1;
 
     ElapsedTime actionTimer;
     ElapsedTime timer;
@@ -283,6 +298,8 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         smootherPasses = 0;
         calcDistanceIndex = 0;
         calcVAIndex = -1;
+        calcBackwardPassDone = false;
+        calcForwardIndex = 1;
         calcTimeIndex = 0;
         calcTimePrevVelocity = 0;
         calcTimeTotalSec = 0;
@@ -291,6 +308,9 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         lookaheadBarrierIndex = -1;
         barrierSatisfied = false;
         barrierStallStartMs = -1;
+        lastAngleErrorNanos = -1;
+        finalPidActive = false;
+        finalPidStartMs = -1;
 
         // Reset timers
         timeoutTimer.reset();
@@ -319,7 +339,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         if (Vector.between(target, path.getLastPoint()).getLength() < 1e-6 || targetIsBarrier) {
             double distanceToTarget = Vector.between(currentPos, target).getLength();
             velocity = Math.sqrt(2 * PurePursuitConfig.stoppingAccel() * distanceToTarget);
-            acceleration = 0;
+            acceleration = stoppingFeedforwardAccel(velocity);
 
         } else {
             closestIndex = Math.max(1, closestIndex);
@@ -378,7 +398,21 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 //        Log.d("ppDebug", "angleError: " + angleError);
 //        Log.d("ppDebug", "headingError: " + headingError);
 
-        double omegaAngularVelocity = target.getPidAngleAdaptive().getPower(angleError) * PurePursuitConfig.MAX_ANGULAR_VELOCITY; // This is in rad/s
+        // D term: how fast the heading error is changing, rad/s. Negative while the robot turns toward
+        // the target, so it slows the turn as the robot arrives.
+        long nowNanos = System.nanoTime();
+        double angleErrorRate = 0.0;
+        if (lastAngleErrorNanos >= 0) {
+            double dtSeconds = (nowNanos - lastAngleErrorNanos) / 1e9;
+            if (dtSeconds > 1e-6) {
+                angleErrorRate = MathFunctions.angleWrapRad(angleError - lastAngleError) / dtSeconds;
+            }
+        }
+        lastAngleError = angleError;
+        lastAngleErrorNanos = nowNanos;
+
+        double omegaAngularVelocity = (PurePursuitConfig.ANGLE_P * angleError + PurePursuitConfig.ANGLE_D * angleErrorRate)
+                * PurePursuitConfig.MAX_ANGULAR_VELOCITY; // This is in rad/s
 
         // Convert the desired angular velocity (rad/s) into a linear velocity (mm/s)
         double omega = omegaAngularVelocity * PurePursuitConfig.kOmega(); // This is now in mm/s
@@ -393,6 +427,11 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         KLog.d("ppDebug", () -> "vy: " + vy);
         double finalOmega = omega;
         KLog.d("ppDebug", () -> "omega: " + finalOmega);
+        double loggedAngleError = angleError;
+        double loggedAngleErrorRate = angleErrorRate;
+        KLog.d("ppDebug", () -> String.format("turn: angleErr=%.2f deg, errRate=%.1f deg/s, P=%.4f, D=%.4f",
+                Math.toDegrees(loggedAngleError), Math.toDegrees(loggedAngleErrorRate),
+                PurePursuitConfig.ANGLE_P * loggedAngleError, PurePursuitConfig.ANGLE_D * loggedAngleErrorRate));
 
 //        double fLeftVelocity = vx + vy + ((WHEELBASE_LENGTH + TRACK_WIDTH) / 2) * omega;
 //        double bLeftVelocity = vx - vy + ((WHEELBASE_LENGTH + TRACK_WIDTH) / 2) * omega;
@@ -411,10 +450,11 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
         KLog.d("ppDebug", () -> "acceleration: " + acceleration);
 
-        double fLeftPower = calculateMotorOutput(fLeftVelocity, acceleration);
-        double bLeftPower = calculateMotorOutput(bLeftVelocity, acceleration);
-        double fRightPower = calculateMotorOutput(fRightVelocity, acceleration);
-        double bRightPower = calculateMotorOutput(bRightVelocity, acceleration);
+        // The path acceleration belongs to the translation only, so the turn command must not pick its sign.
+        double fLeftPower = calculateMotorOutput(fLeftVelocity, wheelAcceleration(vx + vy, velocity, acceleration));
+        double bLeftPower = calculateMotorOutput(bLeftVelocity, wheelAcceleration(vx - vy, velocity, acceleration));
+        double fRightPower = calculateMotorOutput(fRightVelocity, wheelAcceleration(vx - vy, velocity, acceleration));
+        double bRightPower = calculateMotorOutput(bRightVelocity, wheelAcceleration(vx + vy, velocity, acceleration));
 
 //        double max = Math.max(1.0, Math.max(Math.abs(fLeftPower),
 //                Math.max(Math.abs(bLeftPower), Math.max(Math.abs(fRightPower), Math.abs(bRightPower)))));
@@ -432,6 +472,57 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         double finalVelocity = velocity;
         KLog.d("ppDebug", () -> String.format("Target vel=%.1f mm/s, Current vel=%.1f mm/s, Accel=%.1f mm/s²",
                 finalVelocity, filteredVelocityMmPerS, acceleration));
+
+        prevFollow = Optional.of(target);
+    }
+
+    /**
+     * Final approach: drive straight at the last point with plain PID on the robot-frame x error,
+     * y error and heading error, instead of following the velocity profile. Same wheel mixing as
+     * targetPosition(). The PID output is motor power.
+     */
+    private void targetFinalPointWithPid(Position target, Position currentPos) {
+        // Read the gains every loop so dashboard changes apply live.
+        finalPidX.setP(PurePursuitConfig.FINAL_PID_XY_P);
+        finalPidX.setI(PurePursuitConfig.FINAL_PID_XY_I);
+        finalPidX.setD(PurePursuitConfig.FINAL_PID_XY_D);
+        finalPidY.setP(PurePursuitConfig.FINAL_PID_XY_P);
+        finalPidY.setI(PurePursuitConfig.FINAL_PID_XY_I);
+        finalPidY.setD(PurePursuitConfig.FINAL_PID_XY_D);
+        finalPidAngle.setP(PurePursuitConfig.FINAL_PID_ANGLE_P);
+
+        double robotAngle = currentPos.getTheta();
+        double dx = target.getX() - currentPos.getX();
+        double dy = target.getY() - currentPos.getY();
+
+        // Rotate the field-frame error into the robot frame
+        double xError =  Math.cos(robotAngle) * dx + Math.sin(robotAngle) * dy;
+        double yError = -Math.sin(robotAngle) * dx + Math.cos(robotAngle) * dy;
+        double angleError = MathFunctions.angleWrapRad(target.getTheta() - robotAngle);
+        if (!Double.isFinite(angleError)) {
+            angleError = 0.0;
+        }
+
+        double powerX = finalPidX.getPower(xError);
+        double powerY = finalPidY.getPower(yError);
+        double powerAngle = finalPidAngle.getPower(angleError);
+
+        double fLeftPower = powerX + powerY + powerAngle;
+        double bLeftPower = powerX - powerY + powerAngle;
+        double fRightPower = powerX - powerY - powerAngle;
+        double bRightPower = powerX + powerY - powerAngle;
+
+        double loggedAngleError = angleError;
+        KLog.d("ppDebugFinalPid", () -> String.format(
+                "xErr=%.1f yErr=%.1f angleErr=%.1f powerX=%.3f powerY=%.3f powerAngle=%.3f",
+                xError, yError, Math.toDegrees(loggedAngleError), powerX, powerY, powerAngle));
+
+        if (MathFunctions.maxAbsValueDouble(fLeftPower, fRightPower, bLeftPower, bRightPower) < 1e-9) {
+            driveTrain.setPower(0); // exactly on target: nothing to scale up to the minimum power
+        } else {
+            driveTrain.setPowerWithRangeClippingMinThreshold(fLeftPower, fRightPower, bLeftPower, bRightPower,
+                    PurePursuitConfig.FINAL_PID_MIN_POWER);
+        }
 
         prevFollow = Optional.of(target);
     }
@@ -684,6 +775,38 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
 
             boolean slowEnough = Math.abs(filteredVelocityMmPerS) < PurePursuitConfig.FINISH_MAX_VELOCITY_MM_PER_S;
+
+            // Final approach: once inside the final search radius, plain PID takes the robot to the
+            // last point. "Near the end" is measured along the path so an out-and-back path, whose
+            // end is next to its start, doesn't switch to PID before it has driven anywhere.
+            double pathDistanceLeft = path.getLastPoint().getDistanceAlongPath()
+                    - path.getPoint(closestIdx).getDistanceAlongPath();
+            boolean nearEndOfPath = hasReachedEndOfPath || pathDistanceLeft <= lastSearchRadius;
+            boolean turnsDone = lookaheadBarrierIndex <= 0 || barrierSatisfied;
+            if (PurePursuitConfig.USE_FINAL_PID && !finalPidActive && nearEndOfPath && turnsDone && atFinalPosition) {
+                finalPidActive = true;
+                finalPidStartMs = elapsedTime;
+                KLog.d("ppDebug", () -> String.format("%s event=finalPidStart dist=%.1f angleErr=%.1f vel=%.1f",
+                        getName(), dError, Math.toDegrees(aError), filteredVelocityMmPerS));
+            }
+            if (finalPidActive) {
+                boolean atPidPosition = dError < Math.min(lastSearchRadius, PurePursuitConfig.FINAL_PID_POSITION_TOLERANCE_MM);
+                // Safety net: if the PID can't settle (stalls just short, or hunts around the point),
+                // take what we have instead of sitting here until the whole move times out.
+                boolean pidTimedOut = elapsedTime - finalPidStartMs >= PurePursuitConfig.FINAL_PID_TIMEOUT_MS;
+                if ((atPidPosition && atFinalAngle && slowEnough) || pidTimedOut) {
+                    KLog.d("ppDebug", () -> String.format("%s event=finalPidDone reason=%s dist=%.1f angleErr=%.1f ms=%.0f",
+                            getName(), pidTimedOut ? "timeout" : "onTarget", dError, Math.toDegrees(aError),
+                            elapsedTime - finalPidStartMs));
+                    finishedMoving();
+                    return;
+                }
+                targetFinalPointWithPid(path.getLastPoint(), currentPosition);
+                lastMilli = elapsedTime;
+                lastPosition = currentPosition;
+                return;
+            }
+
             if (hasReachedEndOfPath && atFinalPosition && atFinalAngle && slowEnough) {
                 finishedMoving();
                 return;
@@ -817,9 +940,9 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     /**
      * Adds one segment's time to the path time estimate per call (like calculateDistanceAlongPath).
-     * Runs after the velocity profile, going forward: the profile only limits deceleration
-     * (it starts at 0 and jumps straight to cruise speed), so each point's speed is also capped
-     * by how fast the robot can accelerate to it from the point before. Each segment takes
+     * Runs after the velocity profile, going forward. The profile is already acceleration
+     * limited by its forward pass, so the reachable-speed cap here normally changes nothing.
+     * Each segment takes
      * the slowest of: driving at the profiled speed, turning at max angular velocity, or the
      * wheels' combined drive + turn travel at max wheel velocity.
      * Ignores the final settle/angle-lock time, so the real run will be slightly longer.
@@ -899,7 +1022,11 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                     ? new Position(planStartFrom.getPathPoints().get(planStartFrom.getLastPointIndex()))
                     : new Position(SharedData.getOdometryWheelIMUPosition());
             List<Position> sourcePoints = new ArrayList<>(pathPoints);
-            if (!sourcePoints.isEmpty() && Vector.between(robotStart, sourcePoints.get(0)).getLength() <= 1e-6) {
+            // Drop a first waypoint that is the start pose itself. Same (x,y) with a different
+            // heading is an in-place turn, so keep it: dropping it left a turn-only path with
+            // nothing to do, and it finished at once without moving.
+            if (!sourcePoints.isEmpty() && Vector.between(robotStart, sourcePoints.get(0)).getLength() <= 1e-6
+                    && Math.abs(MathFunctions.angleWrapRad(sourcePoints.get(0).getTheta() - robotStart.getTheta())) <= 1e-6) {
                 sourcePoints.remove(0);
             }
             sourcePoints.add(0, robotStart);
@@ -1260,7 +1387,20 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         }
     }
 
+    /**
+     * Builds the velocity profile one point per call, in two passes:
+     * 1. Backward (end -> start): each point's speed is capped by the curve it sits on and by
+     *    being able to brake to the next point's speed.
+     * 2. Forward (start -> end): each point's speed is also capped by what the robot can
+     *    accelerate to from the point before (MAX_ACCELERATION), starting from rest. This is
+     *    also where the acceleration feedforward is set, since both speeds are final by then.
+     */
     private void calculateVelocityAcceleration(Path path) {
+        if (calcBackwardPassDone) {
+            calculateForwardPass(path);
+            return;
+        }
+
         if (calcVAIndex < 0 && !calcVelocityAccelDone) {
             path.getPoint(path.numPoints() - 1).setCurvature(curvature(path, path.numPoints() - 1));
             path.getPoint(path.numPoints() - 1).setVelocity(0);
@@ -1275,40 +1415,14 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
             if (calcVAIndex == 0) {
                 path.getPoint(calcVAIndex).setCurvature(curvature(path, calcVAIndex));
                 path.getPoint(calcVAIndex).setVelocity(0);
-//                path.getPoint(0).setAcceleration(0);
-                calcVelocityAccelDone = true;
+                // Braking limits are done; now limit speeding up, starting from point 1.
+                calcBackwardPassDone = true;
+                calcForwardIndex = 1;
             } else {
                 path.getPoint(calcVAIndex).setCurvature(curvature(path, calcVAIndex));
 
                 path.getPoint(calcVAIndex).setVelocity(getTargetVelocity(path, calcVAIndex));
                 KLog.d("ppDebug", () -> "set velocity of point " + calcVAIndex + " to " + path.getPoint(calcVAIndex).getVelocity());
-                path.getPoint(0).setAcceleration(0);
-
-                // Acceleration feedforward for the segment AHEAD of this point (this point -> next).
-                // This pass runs backward, so the next point's velocity is already final; the
-                // previous point's is not set yet (it used to read 0 there, which made nearly every
-                // point +MAX_ACCELERATION and pushed the robot forward while it was braking).
-                double vCurr = path.getPoint(calcVAIndex).getVelocity();          // mm/s
-                double sCurr = path.getPoint(calcVAIndex).getDistanceAlongPath(); // mm
-                double vNext = path.getPoint(calcVAIndex + 1).getVelocity();      // mm/s
-                double sNext = path.getPoint(calcVAIndex + 1).getDistanceAlongPath(); // mm
-
-                KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " using vCurr: " + vCurr + ", sCurr: " + sCurr + ", vNext: " + vNext + ", sNext: " + sNext);
-
-                double deltaS = sNext - sCurr;                          // mm
-                // avoid divide‑by‑zero for back‑to‑back identical points
-                double accelMmPerS2;
-                if (Math.abs(deltaS) < 1e-6) {  // if points are essentially the same
-                    accelMmPerS2 = 0;  // no acceleration needed
-                } else {
-                    accelMmPerS2 = (vNext*vNext - vCurr*vCurr) / (2.0 * deltaS);
-                }
-                // Speeding up is limited by MAX_ACCELERATION, slowing down by MAX_DECELERATION
-                accelMmPerS2 = Math.max(-PurePursuitConfig.MAX_DECELERATION, Math.min(PurePursuitConfig.MAX_ACCELERATION, accelMmPerS2));
-                path.getPoint(calcVAIndex).setAcceleration(accelMmPerS2);
-                double finalAccelMmPerS = accelMmPerS2;
-                KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " to: " + finalAccelMmPerS);
-
             }
 
             KLog.d("adaptive pure pursuit velocity", () -> "calculated point: " + calcVAIndex);
@@ -1317,6 +1431,49 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         } else {
             calcVelocityAccelDone = true;
         }
+    }
+
+    /**
+     * One point of the forward pass per call. The backward pass alone starts at 0 and jumps
+     * straight to cruise speed (and does the same after every mid-path stop), which the robot
+     * can't do. Here each point's speed is lowered to what is reachable from the previous
+     * point at MAX_ACCELERATION. Speeds are only ever lowered, so the braking limits from the
+     * backward pass still hold.
+     */
+    private void calculateForwardPass(Path path) {
+        if (calcForwardIndex > path.numPoints() - 1) {
+            calcVelocityAccelDone = true;
+            return;
+        }
+
+        Position prev = path.getPoint(calcForwardIndex - 1);
+        Position curr = path.getPoint(calcForwardIndex);
+        double vPrev = prev.getVelocity();                                        // mm/s, already final
+        double deltaS = curr.getDistanceAlongPath() - prev.getDistanceAlongPath(); // mm
+
+        double reachableVelocity = Math.sqrt(vPrev * vPrev + 2 * PurePursuitConfig.MAX_ACCELERATION * Math.max(0, deltaS));
+        double vCurr = Math.min(curr.getVelocity(), reachableVelocity);
+        curr.setVelocity(vCurr);
+
+        // Acceleration feedforward for the segment prev -> curr, stored on prev (the point the
+        // robot is leaving). Both speeds are final here.
+        double accelMmPerS2;
+        if (Math.abs(deltaS) < 1e-6) {  // back-to-back identical points: avoid divide-by-zero
+            accelMmPerS2 = 0;
+        } else {
+            accelMmPerS2 = (vCurr * vCurr - vPrev * vPrev) / (2.0 * deltaS);
+        }
+        // Speeding up is limited by MAX_ACCELERATION, slowing down by MAX_DECELERATION
+        accelMmPerS2 = Math.max(-PurePursuitConfig.MAX_DECELERATION, Math.min(PurePursuitConfig.MAX_ACCELERATION, accelMmPerS2));
+        prev.setAcceleration(accelMmPerS2);
+
+        int index = calcForwardIndex;
+        double finalAccelMmPerS2 = accelMmPerS2;
+        KLog.d("ppDebug", () -> "forward pass: velocity of point " + index + " set to " + vCurr
+                + (vCurr < reachableVelocity ? "" : " (accel limited)")
+                + ", acceleration of point " + (index - 1) + " set to " + finalAccelMmPerS2);
+
+        calcForwardIndex++;
     }
 
     public static double curvature(Path path, int positionIndex) {
@@ -1449,10 +1606,34 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         return progressIndex;
     }
 
-    private double calculateMotorOutput(double wheelVelocity, double acceleration) {
+    private double calculateMotorOutput(double wheelVelocity, double wheelAcceleration) {
         // Give filteredVelocityMmPerS the same sign as wheelVelocity so the K_p error reflects speed difference rather than doubling when direction is reversed.
         double signedFiltered = Math.copySign(filteredVelocityMmPerS, wheelVelocity);
-        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * Math.signum(wheelVelocity) * acceleration);
+        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * wheelAcceleration);
+    }
+
+    /**
+     * One wheel's share of the path acceleration, mm/s^2. A wheel that carries translationVelocity of a
+     * move at speed accelerates in the same proportion, so a wheel that does not translate gets none.
+     */
+    static double wheelAcceleration(double translationVelocity, double speed, double acceleration) {
+        if (speed < 1e-6) {
+            return 0;
+        }
+        return acceleration * translationVelocity / speed;
+    }
+
+    /**
+     * Acceleration feedforward for the final approach, mm/s^2 (negative). The speed cap sqrt(2*a*d) falls at
+     * stoppingAccel(). The size is limited so K_A * acceleration never outweighs K_V * velocity: past that
+     * the feedforward would push a slow robot away from the target and stall it short.
+     */
+    static double stoppingFeedforwardAccel(double velocity) {
+        double decel = PurePursuitConfig.stoppingAccel();
+        if (PurePursuitConfig.K_A > 0) {
+            decel = Math.min(decel, PurePursuitConfig.K_V * velocity / PurePursuitConfig.K_A);
+        }
+        return -decel;
     }
 
     public boolean isWithinDistancePoint(int index, double distanceThreshold) {

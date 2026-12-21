@@ -90,12 +90,12 @@ public class SimLiveTest {
 
     @Test
     public void setChangesADashboardConfigAndRefusesAnythingElse() throws Exception {
-        double old = org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.RELEASE_LATENCY_MS;
+        double old = org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.K;
         try {
-            assertEquals("SOTMConfig.RELEASE_LATENCY_MS 75.0", SimLive.setConfig("SOTMConfig.RELEASE_LATENCY_MS", "75"));
-            assertEquals(75, org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.RELEASE_LATENCY_MS, 0);
+            assertEquals("SOTMConfig.K 75.0", SimLive.setConfig("SOTMConfig.K", "75"));
+            assertEquals(75, org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.K, 0);
         } finally {
-            org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.RELEASE_LATENCY_MS = old;
+            org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.K = old;
         }
         for (String bad : new String[]{"ModuleConfig.STOPPER_SERVO_OPEN_POS", "java.lang.System.out", "SOTMConfig.GOALS", "NoSuch.X"}) {
             try {
