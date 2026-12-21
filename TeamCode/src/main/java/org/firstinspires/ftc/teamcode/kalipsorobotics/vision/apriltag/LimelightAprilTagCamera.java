@@ -271,7 +271,8 @@ public class LimelightAprilTagCamera implements AprilTagCamera {
                     rawPitchDeg,
                     tagRelCamPose.getPosition().x * 1000,
                     tagRelCamPose.getPosition().y * 1000,
-                    tagRelCamPose.getPosition().z * 1000
+                    tagRelCamPose.getPosition().z * 1000,
+                    new double[]{camRelTagPose.getPosition().x, camRelTagPose.getPosition().y, camRelTagPose.getPosition().z}
             ));
         }
         return observations;

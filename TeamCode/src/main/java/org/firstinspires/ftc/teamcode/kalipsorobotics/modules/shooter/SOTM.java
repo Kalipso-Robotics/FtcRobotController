@@ -125,7 +125,8 @@ public class SOTM {
     /** solve() with an explicit launcher offset (robot frame, mm), for tests. */
     static Solution solve(double gx, double gy, int goalIndex, PoseHistory.Motion m, long nowNanos,
                           double launcherOffsetXMM, double launcherOffsetYMM) {
-        double vx = m.vx, vy = m.vy, w = m.omega, ax = m.ax, ay = m.ay, al = m.alpha;
+        double vx = m.vx, vy = m.vy, w = m.omega;
+        double ax = SOTMConfig.USE_ACCEL ? m.ax : 0, ay = SOTMConfig.USE_ACCEL ? m.ay : 0, al = SOTMConfig.USE_ACCEL ? m.alpha : 0;
         double tau = SOTMConfig.RELEASE_LATENCY_MS + (nowNanos - m.sampleNanos) / 1e6;
         if (vx * vx + vy * vy < SOTMConfig.MIN_SPEED_MM_PER_MS * SOTMConfig.MIN_SPEED_MM_PER_MS && Math.abs(w) < SOTMConfig.MIN_OMEGA_RAD_PER_MS) {
             vx = vy = w = ax = ay = al = 0;

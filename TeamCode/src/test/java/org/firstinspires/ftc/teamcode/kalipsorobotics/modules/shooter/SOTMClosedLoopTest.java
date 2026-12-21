@@ -37,11 +37,13 @@ public class SOTMClosedLoopTest {
         SOTMConfig.RELEASE_LATENCY_MS = 50;
         SOTMConfig.MAX_ITERATIONS = 6;
         SOTMConfig.CONVERGE_TOL_MM = 1;
+        SOTMConfig.USE_ACCEL = true; // these drives accelerate; checks the accel path stays correct
     }
 
     @After
     public void restore() {
         SOTM.lut = savedLut;
+        SOTMConfig.USE_ACCEL = false;
     }
 
     /** Truth: quadratic in time (constant acceleration and angular acceleration). t in ms, 0 at the newest sample. */

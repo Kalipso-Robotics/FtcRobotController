@@ -45,6 +45,7 @@ public class ShooterRun extends Action {
 
     private boolean useOdometry = true;
     private boolean isWithinRange = false;
+    private boolean atTargetRPS = false; // RPS in tolerance on the last update (before the stabilize hold)
 
     private double currentRPS = 0;
 
@@ -83,6 +84,11 @@ public class ShooterRun extends Action {
         this.name = "ShooterRun";
         elapsedTime = new ElapsedTime();
         this.distanceMM = -1;
+    }
+
+    /** How long RPS has been in tolerance without a break, ms; 0 if it is out now. SOTM shots use it for a shorter stabilize hold. */
+    public double getInRangeMs() {
+        return atTargetRPS && rpsInRangeTimer != null ? rpsInRangeTimer.milliseconds() : 0;
     }
 
     public boolean isWithinRange() {
@@ -219,7 +225,8 @@ public class ShooterRun extends Action {
         ));
 
 
-        if (shooter.isAtTargetRPS(calculateRPSTolerance())) {
+        atTargetRPS = shooter.isAtTargetRPS(calculateRPSTolerance());
+        if (atTargetRPS) {
             if ((rpsInRangeTimer.milliseconds() > ShooterConfig.timeToStabilize)) {
                 KLog.d("shooter_ready", () -> "Shooter is within range and READY. TargetRPS: " + targetRPS + " Current RPS: " + currentRPS + ". Ramp up time ms:" + rampUpTimeTimer.milliseconds());
                 isWithinRange = true;

@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Ac
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryLogger;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
@@ -87,11 +88,29 @@ public class OpModeUtilities {
      * start == null: reuse the instance the last OpMode left (auto -> TeleOp pose carry-over), or FieldConfig.CORNER_ZERO_POSE if none.
      * The OctoQuad calibrates its IMU the first time (up to 15 s, keep the robot still) and throws if "octoquad" is not in the config.
      * Raw sensor slots are reset first, every start, fresh or reuse (spec 005); the OctoQuad path then
-     * refills them each tick after Start and, if OdometryConfig.PUBLISH_HUB_IMU, reads imuModule too.
+     * refills them each tick after Start. The hub IMU is read only when the OpMode opts into the
+     * comparison (the 6-argument overload with compare = true).
      * Pattern source: the Odometry.getInstance + runOdometryExecutorService pairs this replaces.
      */
     public static void startOdometry(OpModeUtilities opModeUtilities, ExecutorService executorService,
                                      DriveTrain driveTrain, IMUModule imuModule, Position start) {
+        startOdometry(opModeUtilities, executorService, driveTrain, imuModule, start, false);
+    }
+
+    /**
+     * Same as the 5-argument startOdometry, plus the spec 008 odometry comparison when compare is true:
+     * an OdometryComparer starting at the resolved start pose (fresh, or the carried-over match pose),
+     * the hub IMU read every tick, RobotLogs/OdoCompare_*.csv and OdoCompare logcat lines. Costs a hub
+     * I2C read per tick, so match OpModes leave it off.
+     * Both the comparer and the hub IMU are set on every call (null when off), so the opt-in can't carry
+     * over from a test OpMode into the next TeleOp through the reused OctoQuadOdo.
+     * T009 (2026-12-20): all existing callers use the 5-argument form (compare = false); only
+     * test/octoquad/CompareOdometryTest passes true. TeleOp and the autos (decode/, biobuzz/) never do.
+     * @return the comparer, or null when compare is false or odometry isn't on the OctoQuad.
+     */
+    public static OdometryComparer startOdometry(OpModeUtilities opModeUtilities, ExecutorService executorService,
+                                                 DriveTrain driveTrain, IMUModule imuModule, Position start,
+                                                 boolean compare) {
         SharedData.resetRawSensors(); // before any instance or thread: no stale raw data from the last OpMode
         if (start != null) {
             Odometry.setInstanceNull();
@@ -100,14 +119,28 @@ public class OpModeUtilities {
         // null = keep the pose from auto if there is one; a fresh instance starts at the corner, not (0,0,0).
         Position fresh = (start == null) ? new Position(FieldConfig.CORNER_ZERO_POSITION) : start;
         boolean octo = OdometryConfig.USE_OCTOQUAD;
+        OdometryComparer comparer = null;
         if (octo) {
             OctoQuadOdo octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities, fresh);
-            octoQuadOdo.setHubImu(imuModule);
+            if (compare) {
+                if (imuModule == null) {
+                    KLog.e("Robot_Odometry", "compare=true but no IMUModule: hub heading stays at the start");
+                }
+                // Read after getInstance: the fresh start, or the pose a reused instance carried over.
+                comparer = new OdometryComparer(opModeUtilities, SharedData.getOdometryWheelIMUPosition());
+            }
+            octoQuadOdo.setComparer(comparer);
+            octoQuadOdo.setHubImu(compare ? imuModule : null);
             runOdometryExecutorService(executorService, octoQuadOdo);
         } else {
+            if (compare) {
+                KLog.e("Robot_Odometry", "compare=true needs OdometryConfig.USE_OCTOQUAD; running without it");
+            }
             runOdometryExecutorService(executorService, Odometry.getInstance(opModeUtilities, driveTrain, imuModule, fresh));
         }
-        KLog.d("Robot_Odometry", () -> "event=start source=" + (octo ? "octo" : "wheel") + " start=" + start);
+        KLog.d("Robot_Odometry", () -> "event=start source=" + (octo ? "octo" : "wheel") + " start=" + start
+                + " compare=" + compare);
+        return comparer;
     }
 
     public static void runOdometryExecutorService(ExecutorService executorService, Odometry odometry) {
@@ -159,6 +192,8 @@ public class OpModeUtilities {
      */
     public static void runOdometryExecutorService(ExecutorService executorService, OctoQuadOdo octoQuadOdo) {
         KLog.d("ExecutorService_Run", () -> "runOdometryExecutorService(OctoQuadOdo) called");
+        // Captured now, not read in finally: a slow-exiting thread must close only its own OpMode's file.
+        OdometryComparer comparer = octoQuadOdo.getComparer();
 
         executorService.submit(() -> {
             try {
@@ -174,6 +209,7 @@ public class OpModeUtilities {
                     }
                 }
             } finally {
+                if (comparer != null) comparer.close();
                 KLog.d("ExecutorService_Run", () -> "Octoquad executor finished");
             }
         });

@@ -15,7 +15,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.stopper.Op
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretReady;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeRunMode;
@@ -25,6 +27,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 
 public class ShootAllAction extends KActionSet {
@@ -66,6 +69,11 @@ public class ShootAllAction extends KActionSet {
     public void setEnableLimelightZeroing(boolean enableLimelightZeroing) {
         this.enableLimelightZeroing = enableLimelightZeroing;
     }
+
+    // SOTM shot (latched at start): short shooter stabilize, then force-fire at SOTMConfig.SHOT_MAX_WAIT_MS.
+    // Off = one boolean check per loop, nothing else.
+    private boolean sotmShot = false;
+    private final ElapsedTime sotmShotTimer = new ElapsedTime();
 
     private boolean enableLimelightZeroing = false; // TeleOp's auto-rezero toggle sets this; autos never rezero
 
@@ -216,7 +224,7 @@ public class ShootAllAction extends KActionSet {
         this.addAction(intakeStop);
 
         // Re-zero x/y to the Limelight once the balls are gone (turret still). Off unless TeleOp turns it on; autos never do.
-        resetOdometryToPosition = new ResetOdometryToLimelight(turret);
+        resetOdometryToPosition = new ResetOdometryToLimelight(turret, AprilTagConfig.REZERO_HEADING_AFTER_SHOT, "shootAll");
         resetOdometryToPosition.setName("resetOdometryToPosition");
         resetOdometryToPosition.setDependentActions(closeStopper, intakeStop);
         this.addAction(resetOdometryToPosition);
@@ -246,6 +254,12 @@ public class ShootAllAction extends KActionSet {
             if (!enableLimelightZeroing) {
                 resetOdometryToPosition.setIsDone(true);
             }
+            sotmShot = SOTM.isActive();
+            sotmShotTimer.reset();
+        }
+
+        if (sotmShot && !openStopper.getHasStarted()) {
+            updateSotmShotGates();
         }
 
         KLog.d(TAG, () -> "event=status shooterReady=" + shooterReady.getIsDone() + " turretReady=" + turretReady.getIsDone()
@@ -275,6 +289,24 @@ public class ShootAllAction extends KActionSet {
         if (closeStopper.getIsDone()) {
             restoreTurretMode();
         }
+    }
+
+    /** SOTM shot: shooter ready after SHOT_STABILIZE_MS in tolerance; any gate still waiting at SHOT_MAX_WAIT_MS is forced. */
+    private void updateSotmShotGates() {
+        if (!shooterReady.getIsDone() && shooterRun.getInRangeMs() >= SOTMConfig.SHOT_STABILIZE_MS) {
+            shooterReady.setIsDone(true);
+        }
+        double waitedMs = sotmShotTimer.milliseconds();
+        if (waitedMs < SOTMConfig.SHOT_MAX_WAIT_MS
+                || (shooterReady.getIsDone() && turretReady.getIsDone() && intakeReady.getIsDone())) {
+            return;
+        }
+        KLog.d(TAG, () -> String.format("event=sotmForce waitedMs=%.0f shooterReady=%b turretReady=%b intakeReady=%b rpsErr=%.2f turretDeltaDeg=%.2f",
+                waitedMs, shooterReady.getIsDone(), turretReady.getIsDone(), intakeReady.getIsDone(),
+                shooterRun.getTargetRPS() - shooter.getRPS(), turretAutoAlign.getDeltaAngleDeg()));
+        shooterReady.setIsDone(true);
+        turretReady.setIsDone(true);
+        intakeReady.setIsDone(true);
     }
 
     /**

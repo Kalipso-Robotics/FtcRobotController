@@ -8,12 +8,18 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.FieldMap;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagFix;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionWindow;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -275,6 +281,42 @@ public class HiveStateDetectionAction extends Action {
     }
 
     /**
+     * The Hive vote of ONE frame, from the per-tag fixes (TagLocalizer): our tags' UP/DOWN status votes, BETWEEN = the
+     * Hive is moving. Same rule as solve() (at least 2 votes on one side and none on the other; one stray BETWEEN tag
+     * does not call a tip when the others agree), but it needs neither the field map nor the axes. Opponent tags are
+     * ignored here. robot is always null: the pose comes from the VisionWindow.
+     */
+    public static Fix vote(List<TagFix> fixes) {
+        int votesAUp = 0, votesBUp = 0, used = 0;
+        boolean someTagBetweenBands = false;
+        for (TagFix f : fixes) {
+            if (!f.ours) continue;
+            if (f.status == TagFix.Status.BETWEEN) {
+                someTagBetweenBands = true;
+                continue;
+            }
+            if (f.status != TagFix.Status.UP && f.status != TagFix.Status.DOWN) continue;
+            // "My A tag is up" and "my B tag is down" both mean A is up. Cell A tags are the first of ownCellOf's two ranges.
+            boolean tagIsCellA = isCellA(f.id);
+            boolean saysAUp = tagIsCellA == (f.status == TagFix.Status.UP);
+            if (saysAUp) votesAUp++;
+            else votesBUp++;
+            used++;
+        }
+        Cell upCell = null;
+        if (votesAUp >= MIN_VOTES_FOR_STATE && votesBUp == 0) upCell = Cell.A;
+        if (votesBUp >= MIN_VOTES_FOR_STATE && votesAUp == 0) upCell = Cell.B;
+        boolean votesSplit = votesAUp > 0 && votesBUp > 0;
+        boolean tipping = votesSplit || (someTagBetweenBands && upCell == null);
+        return new Fix(null, upCell, tipping, used);
+    }
+
+    /** Tags 34-37 (red) and 42-45 (blue) are Cell A, 30-33 and 38-41 are Cell B. */
+    private static boolean isCellA(int id) {
+        return (id >= 34 && id <= 37) || (id >= 42 && id <= 45);
+    }
+
+    /**
      * Rotation that best turns the tags' robot-frame spots onto their field spots (2D least squares about the
      * centroids), i.e. the robot heading. NaN with fewer than 2 tags or tags closer than HEADING_MIN_BASELINE_MM.
      * Same rotation convention as the x/y step: field = R(heading) * robot.
@@ -322,6 +364,33 @@ public class HiveStateDetectionAction extends Action {
     private final AprilTagDetectionAction detection;
     private final Turret turret;
     private final AllianceColor allianceColor;
+    private final FieldMap fieldMap = FieldMap.tryLoad(); // null = maps missing: the Hive vote still works, there is no vision pose
+    private final VisionWindow visionWindow = new VisionWindow();
+
+    /** What the last handled frame looked like, for the test OpMode screen and logs. Immutable once published. */
+    public static final class FrameSnapshot {
+        public final long frame;            // the detection frame count
+        public final List<TagFix> fixes;    // one per tag in the frame
+        public final long solveUs;          // microseconds spent solving every tag of this frame
+        public final boolean robotStill, turretStill;
+        public final Position odometry;     // odometry when the frame was handled
+
+        FrameSnapshot(long frame, List<TagFix> fixes, long solveUs, boolean robotStill, boolean turretStill, Position odometry) {
+            this.frame = frame;
+            this.fixes = fixes;
+            this.solveUs = solveUs;
+            this.robotStill = robotStill;
+            this.turretStill = turretStill;
+            this.odometry = odometry;
+        }
+    }
+
+    private volatile FrameSnapshot lastFrame = null;
+
+    /** The newest handled frame, or null before the first one. */
+    public FrameSnapshot getLastFrame() {
+        return lastFrame;
+    }
 
     private long lastFrameCount = -1;
     private long seenCameraOnCount;
@@ -421,11 +490,27 @@ public class HiveStateDetectionAction extends Action {
         KLog.d(TAG, () -> String.format(Locale.US, "event=upCheck look=%s tag=%d distMm=%.0f minMm=%.0f -> %s up",
                 lookingAt, checkTagId, checkTagDistMm, UP_MIN_DISTANCE_MM, upVote));
 
-        // Tipping and the robot position still come from the tag heights (solve).
-        Fix fix = null;
-        if (!observations.isEmpty()) fix = solve(observations, odometry.getTheta(), turret.getAngleRad(), allianceColor);
-        boolean tipping = fix != null && fix.tipping;
-        boolean frameSaysSomething = (fix != null && fix.tagsUsed > 0) || tipping;
+        // Every tag of this frame -> which spot it is in and the robot pose it says (TagLocalizer).
+        double turretRad = turret.getAngleRad();
+        List<TagFix> tagFixes = new ArrayList<>(observations.size());
+        long solveStartNanos = System.nanoTime();
+        for (TagObservation tag : observations) tagFixes.add(TagLocalizer.solve(fieldMap, tag, turretRad, allianceColor));
+        long solveUs = (System.nanoTime() - solveStartNanos) / 1000;
+
+        // Vision pose: samples only while the robot AND the turret are parked; any robot motion drops them.
+        if (SharedData.consumeClearVisionWindow()) visionWindow.clear();
+        boolean robotStill = isRobotStill();
+        if (!robotStill) visionWindow.clear();
+        for (TagFix tagFix : tagFixes) visionWindow.offer(tagFix, now, robotStill, !turretMoving);
+        SharedData.setVisionPose(fieldMap == null ? null : visionWindow.median(now, odometry.getTheta()), now);
+        lastFrame = new FrameSnapshot(frameCount, tagFixes, solveUs, robotStill, !turretMoving, odometry);
+
+        // Tipping comes from the tags' UP/DOWN/BETWEEN (the vote), the old robot position from the old solve (until T017).
+        Fix voteFix = observations.isEmpty() ? null : vote(tagFixes);
+        boolean tipping = voteFix != null && voteFix.tipping;
+        boolean frameSaysSomething = (voteFix != null && voteFix.tagsUsed > 0) || tipping;
+        Fix fix = null; // old path: offset window + SharedData.setLimelightFix, removed in T027
+        if (!observations.isEmpty()) fix = solve(observations, odometry.getTheta(), turretRad, allianceColor);
 
         // A frame only votes while the camera is really looking at the Hive:
         //  - the turret is still (no turret encoder: mid-swing the camera points somewhere else), and
@@ -439,6 +524,15 @@ public class HiveStateDetectionAction extends Action {
         // Every new frame, even one without our tags, so old frames (and an old "tipping") age out.
         // A camera that cannot number its frames gets no "no tags" reading: a dead one would look the same.
         updateHiveState(now, cameraKnowsFrames, frameSaysSomething, turretMoving);
+    }
+
+    /** True when odometry says the robot is slower than REZERO_MAX_SPEED_MM_S and turns slower than REZERO_MAX_TURN_DEG_S. */
+    private static boolean isRobotStill() {
+        Velocity v = SharedData.peekOdometryWheelIMUVelocity();
+        // SharedData velocities are mm/ms and rad/ms.
+        double speedMmPerS = Math.hypot(v.getX(), v.getY()) * 1000;
+        double turnDegPerS = Math.abs(Math.toDegrees(v.getTheta())) * 1000;
+        return speedMmPerS <= AprilTagConfig.REZERO_MAX_SPEED_MM_S && turnDegPerS <= AprilTagConfig.REZERO_MAX_TURN_DEG_S;
     }
 
     // ---- Sliding window: the last HIVE_WINDOW_FRAMES frames, at most HIVE_WINDOW_MAX_AGE_MS old ----
@@ -517,6 +611,7 @@ public class HiveStateDetectionAction extends Action {
     }
 
     private void clearWindow() {
+        visionWindow.clear();
         framesInWindow = 0;
         nextSlot = 0;
         lastFrameCount = -1;

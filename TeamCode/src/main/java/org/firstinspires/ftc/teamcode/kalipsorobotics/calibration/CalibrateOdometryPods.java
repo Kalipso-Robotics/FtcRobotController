@@ -51,7 +51,7 @@ public class CalibrateOdometryPods extends LinearOpMode {
             telemetry.addLine("KEEP ROBOT STILL: OctoQuad IMU calibrating (up to 15 s)");
             telemetry.update();
             // The only hardware access: the shared producer (spec 005). Fresh instance at a zero pose;
-            // the OctoQuad path needs no DriveTrain, and the hub IMU is unused (PUBLISH_HUB_IMU off).
+            // the OctoQuad path needs no DriveTrain, and the hub IMU is unread (only OpModes that opt into the spec 008 comparison read it).
             OpModeUtilities.startOdometry(opModeUtilities, exec, null, null, new Position(0, 0, 0));
 
             log = new KFileWriter("CalibrateOdometryPods", opModeUtilities);

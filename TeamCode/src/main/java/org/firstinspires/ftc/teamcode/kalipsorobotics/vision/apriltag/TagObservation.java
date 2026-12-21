@@ -18,9 +18,17 @@ public final class TagObservation {
     private final double tagRelCamXMM;
     private final double tagRelCamYMM;
     private final double tagRelCamZMM;
+    /** Camera position in Limelight target space, metres (x right, y down, z into the tag); null = not known. */
+    private final double[] camInTargetM;
 
     public TagObservation(int tagId, Position camRelTagPos, double rawPitchDeg,
                            double tagRelCamXMM, double tagRelCamYMM, double tagRelCamZMM) {
+        this(tagId, camRelTagPos, rawPitchDeg, tagRelCamXMM, tagRelCamYMM, tagRelCamZMM, null);
+    }
+
+    public TagObservation(int tagId, Position camRelTagPos, double rawPitchDeg,
+                           double tagRelCamXMM, double tagRelCamYMM, double tagRelCamZMM, double[] camInTargetM) {
+        this.camInTargetM = camInTargetM;
         this.tagId = tagId;
         this.camRelTagPos = camRelTagPos;
         this.rawPitchDeg = rawPitchDeg;
@@ -141,6 +149,11 @@ public final class TagObservation {
      * - a nearer tag gives a better pose, because the same angular error in the solver
      * translates into less position error the closer you are.
      */
+    /** Camera position in target space, metres, or null (only the Limelight fills it). Position only, never orientation. */
+    public double[] getCamInTagM() {
+        return camInTargetM;
+    }
+
     public double getGroundRangeMM() {
         return Math.hypot(tagRelCamXMM, tagRelCamZMM);
     }

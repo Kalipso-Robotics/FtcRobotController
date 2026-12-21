@@ -244,6 +244,17 @@ public class Position {
         return toNewFrame(origin.getX(), origin.getY(), origin.getTheta());
     }
 
+    /**
+     * The frame inverse: if this is "frame B seen from frame A", the result is "frame A seen from frame B".
+     * So p.inverse().toNewFrame(p) and p.toNewFrame(p.inverse()) are both (0, 0, 0).
+     * (relativeTo is a plain subtraction, not this.)
+     */
+    public Position inverse() {
+        double cos = Math.cos(theta);
+        double sin = Math.sin(theta);
+        return new Position(-(x * cos + y * sin), -(-x * sin + y * cos), MathFunctions.angleWrapRad(-theta));
+    }
+
     public boolean isSamePosition(Position position) {
         return this.getX() == position.getX() && this.getY() == position.getY() && this.getTheta() == position.getTheta();
     }

@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Apri
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -11,12 +12,18 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.TagLocalizerTest;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.FieldMap;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagFix;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagLocalizer;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class HiveStateDetectionActionTest {
+
+    // The tests from here to the "Hive vote" section exercise the OLD solve() (offset path), which stays until T027.
 
     /** What the Limelight would report (OpenCV camera frame) for a robot at (x, y, heading) with the turret at turretRad. */
     static TagObservation see(int id, boolean cellUp, AllianceColor alliance, double x, double y, double heading, double turretRad) {
@@ -41,54 +48,6 @@ public class HiveStateDetectionActionTest {
         List<TagObservation> list = new ArrayList<>();
         for (int id : ids) list.add(see(id, up, a, x, y, h, t));
         return list;
-    }
-
-    @Test
-    public void ownCellUp_recoversRobotAndGoalState() {
-        double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(-15);
-        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
-                cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED);
-        assertEquals(x, fix.robot.getX(), 1e-6);
-        assertEquals(y, fix.robot.getY(), 1e-6);
-        assertEquals(4, fix.tagsUsed);
-        assertEquals(HiveStateDetectionAction.Cell.A, fix.upCell);
-    }
-
-    @Test
-    public void ownCellDown_meansTheOtherCellIsUp() {
-        double x = 1600, y = 2700, h = Math.toRadians(-100), t = 0.2;
-        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
-                cluster(cellATagIds(AllianceColor.RED), false, AllianceColor.RED, x, y, h, t), h, t, AllianceColor.RED);
-        assertEquals(x, fix.robot.getX(), 1e-6);
-        assertEquals(y, fix.robot.getY(), 1e-6);
-        assertEquals(HiveStateDetectionAction.Cell.B, fix.upCell);
-    }
-
-    @Test
-    public void blue_opponentTagsLocalizeButSayNothingAboutOurGoal() {
-        double x = 2300, y = 700, h = Math.toRadians(95), t = -0.4;
-        // Red's far CELL (30-33) seen from the blue frame.
-        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(
-                cluster(new int[]{30, 31, 32, 33}, true, AllianceColor.BLUE, x, y, h, t), h, t, AllianceColor.BLUE);
-        assertEquals(x, fix.robot.getX(), 1e-6);
-        assertEquals(y, fix.robot.getY(), 1e-6);
-        assertNull(fix.upCell);
-    }
-
-    @Test
-    public void tagHalfwayThroughATip_isIgnored() {
-        double x = 1500, y = 3000, h = Math.toRadians(-90);
-        TagObservation o = see(34, true, AllianceColor.RED, x, y, h, 0);
-        double midDrop = (tagFieldXYZ(34, true, AllianceColor.RED)[2] - tagFieldXYZ(34, false, AllianceColor.RED)[2]) / 2;
-        // Same view but the tag sits halfway between its up and down heights: shift it straight down in the camera frame.
-        double p = Math.toRadians(CAM_PITCH_DEG);
-        TagObservation tipping = new TagObservation(34, new Position(0, 0, 0), 0, o.getTagRelCamXMM(),
-                o.getTagRelCamYMM() + midDrop * Math.cos(p), o.getTagRelCamZMM() - midDrop * Math.sin(p));
-        List<TagObservation> list = new ArrayList<>();
-        list.add(tipping);
-        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(list, h, 0, AllianceColor.RED);
-        assertNull(fix.robot);
-        assertNull(fix.upCell);
     }
 
     @Test
@@ -163,32 +122,106 @@ public class HiveStateDetectionActionTest {
         }
     }
 
-    /** Per-tag heading delta (LimelightTagPoseTest): odometry x/y right, heading 5 deg too high -> every tag says -5. */
-    @Test
-    public void perTagHeadingDelta_matchesImuError() {
-        double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(20);
-        Position odo = new Position(x, y, h + Math.toRadians(5));
-        List<HiveStateDetectionAction.TagDetail> details = new ArrayList<>();
-        HiveStateDetectionAction.solve(cluster(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t), odo.getTheta(), t,
-                AllianceColor.RED, details);
-        for (HiveStateDetectionAction.TagDetail d : details) {
-            assertEquals(-5, org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest.tagHeadingDeltaDeg(d, odo), 1e-6);
+    // ---- Hive vote from the per-tag fixes (TagLocalizer + synthesize), the path the Action now uses ----
+
+    private static List<TagFix> fixes(int[] ids, boolean up, AllianceColor a, double x, double y, double h, double t) {
+        FieldMap map = FieldMap.tryLoad();
+        List<TagFix> list = new ArrayList<>();
+        for (int id : ids) {
+            FieldMap.TagPose spot = map.candidates(id)[up ? 0 : 1];
+            list.add(TagLocalizer.solve(map, TagLocalizerTest.synthesize(new Position(x, y, h), t, spot, a), t, a));
         }
+        return list;
     }
 
-    /** LimelightTagPoseTest % columns: x/y as % of range, heading as 100 * tan (45 deg = a sideways miss of one range). */
     @Test
-    public void percentOfRange_columns() {
-        assertEquals("(+10.0%, -5.0%, +100.0%)",
-                org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision.LimelightTagPoseTest.pctOfRange(100, -50, 45, 1000));
+    public void ownCellUp_recoversRobotAndGoalState() {
+        double x = 1400, y = 3100, h = Math.toRadians(-80), t = Math.toRadians(-15);
+        List<TagFix> list = fixes(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, x, y, h, t);
+        for (TagFix f : list) {
+            assertEquals(x, f.robotInField.getX(), 1);
+            assertEquals(y, f.robotInField.getY(), 1);
+        }
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.vote(list);
+        assertEquals(4, fix.tagsUsed);
+        assertEquals(HiveStateDetectionAction.Cell.A, fix.upCell);
+        assertFalse(fix.tipping);
+    }
+
+    @Test
+    public void ownCellDown_meansTheOtherCellIsUp() {
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.vote(
+                fixes(cellATagIds(AllianceColor.RED), false, AllianceColor.RED, 1600, 2700, Math.toRadians(-100), 0.2));
+        assertEquals(HiveStateDetectionAction.Cell.B, fix.upCell);
+    }
+
+    @Test
+    public void blue_opponentTagsLocalizeButSayNothingAboutOurGoal() {
+        double x = 2300, y = 700, h = Math.toRadians(95), t = -0.4;
+        // Red's far CELL (30-33) seen from the blue frame.
+        List<TagFix> list = fixes(new int[]{30, 31, 32, 33}, true, AllianceColor.BLUE, x, y, h, t);
+        for (TagFix f : list) {
+            assertFalse(f.ours);
+            assertEquals(x, f.robotInField.getX(), 1);
+            assertEquals(y, f.robotInField.getY(), 1);
+        }
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.vote(list);
+        assertNull(fix.upCell);
+        assertEquals(0, fix.tagsUsed);
+        assertFalse(fix.tipping);
+    }
+
+    @Test
+    public void tagHalfwayThroughATip_isBetween_andCallsTipping() {
+        FieldMap map = FieldMap.tryLoad();
+        Position robot = new Position(1500, 3000, Math.toRadians(-90));
+        TagObservation o = TagLocalizerTest.synthesize(robot, 0, map.candidates(34)[0], AllianceColor.RED);
+        double midDrop = (map.candidates(34)[0].pos[2] - map.candidates(34)[1].pos[2]) * 1000 / 2;
+        // Same view but the tag sits halfway between its up and down heights: shift it straight down in the camera frame.
+        double p = Math.toRadians(CAM_PITCH_DEG);
+        TagObservation tipping = new TagObservation(34, new Position(0, 0, 0), 0, o.getTagRelCamXMM(),
+                o.getTagRelCamYMM() + midDrop * Math.cos(p), o.getTagRelCamZMM() - midDrop * Math.sin(p), o.getCamInTagM());
+        TagFix f = TagLocalizer.solve(map, tipping, 0, AllianceColor.RED);
+        assertEquals(TagFix.Status.BETWEEN, f.status);
+        assertNull(f.robotInField);
+        List<TagFix> list = new ArrayList<>();
+        list.add(f);
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.vote(list);
+        assertNull(fix.upCell);
+        assertTrue(fix.tipping);
+    }
+
+    /** One stray tag between the bands must not call a tip when the others agree on a Cell. */
+    @Test
+    public void oneStrayBetweenTag_doesNotOverrideAgreement() {
+        List<TagFix> list = fixes(cellATagIds(AllianceColor.RED), true, AllianceColor.RED, 1500, 3000, Math.toRadians(-90), 0);
+        TagFix stray = new TagFix(34, 0);
+        stray.status = TagFix.Status.BETWEEN;
+        stray.ours = true;
+        list.set(0, stray);
+        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.vote(list);
+        assertEquals(HiveStateDetectionAction.Cell.A, fix.upCell);
+        assertFalse(fix.tipping);
     }
 
     @Test
     public void nonHiveTags_areIgnored() {
-        List<TagObservation> list = new ArrayList<>();
-        list.add(new TagObservation(24, new Position(0, 0, 0), 0, 0, -500, 2000));
-        HiveStateDetectionAction.Fix fix = HiveStateDetectionAction.solve(list, 0, 0, AllianceColor.RED);
-        assertNull(fix.robot);
-        assertEquals(0, fix.tagsUsed);
+        TagObservation o = new TagObservation(24, new Position(0, 0, 0), 0, 0, -500, 2000);
+        List<TagFix> list = new ArrayList<>();
+        list.add(TagLocalizer.solve(FieldMap.tryLoad(), o, 0, AllianceColor.RED));
+        assertNull(list.get(0).robotInField);
+        assertEquals(0, HiveStateDetectionAction.vote(list).tagsUsed);
+    }
+
+    /** The vote needs no field map: heights alone (AprilTagConfig.cellTagHeightMm). */
+    @Test
+    public void voteWorksWithoutAFieldMap() {
+        FieldMap map = FieldMap.tryLoad();
+        List<TagFix> list = new ArrayList<>();
+        for (int id : cellATagIds(AllianceColor.RED)) {
+            TagObservation o = TagLocalizerTest.synthesize(new Position(1500, 3000, Math.toRadians(-90)), 0, map.candidates(id)[0], AllianceColor.RED);
+            list.add(TagLocalizer.solve(null, o, 0, AllianceColor.RED));
+        }
+        assertEquals(HiveStateDetectionAction.Cell.A, HiveStateDetectionAction.vote(list).upCell);
     }
 }
