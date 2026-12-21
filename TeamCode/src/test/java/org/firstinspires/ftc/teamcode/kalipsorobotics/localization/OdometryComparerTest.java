@@ -65,7 +65,7 @@ public class OdometryComparerTest {
         OdometryComparer.Snapshot s = c.getSnapshot();
         assertPose(s.wheel, 1000, 0, 0.1);
         assertPose(s.wheelHub, 1000, 0, 0.1);
-        assertPose(s.wheelOcto, 1000, 0, 0.1);
+        assertPose(s.wheelFused, 1000, 0, 0.1);
         assertEquals(0, s.headPod, 1e-3);
     }
 
@@ -74,7 +74,7 @@ public class OdometryComparerTest {
         OdometryComparer c = comparer(new Position(100, 200, Math.PI / 2));
         for (int i = 0; i <= 10; i++) tick(c, 100 * i, 0, 100 * i, 0);
         // CW-positive: +90 deg faces +y, so forward motion adds to y.
-        assertPose(c.getSnapshot().wheelOcto, 100, 1200, 0.1);
+        assertPose(c.getSnapshot().wheelFused, 100, 1200, 0.1);
     }
 
     @Test
@@ -90,7 +90,7 @@ public class OdometryComparerTest {
         assertEquals(Math.PI / 2, s.headHub, 1e-9);
         assertPose(s.wheel, 0, 0, 1);
         assertPose(s.wheelHub, 0, 0, 1);
-        assertPose(s.wheelOcto, 0, 0, 1);
+        assertPose(s.wheelFused, 0, 0, 1);
     }
 
     @Test
@@ -103,7 +103,7 @@ public class OdometryComparerTest {
         }
         // CW arc: x = R sin(t), y = R (1 - cos(t)).
         OdometryComparer.Snapshot s = c.getSnapshot();
-        assertPose(s.wheelOcto, radius, radius, 1);
+        assertPose(s.wheelFused, radius, radius, 1);
         assertPose(s.wheelHub, radius, radius, 1);
         assertPose(s.wheel, radius, radius, 2); // pod heading carries count rounding
     }
@@ -118,7 +118,7 @@ public class OdometryComparerTest {
         c.update(big, o, h, 500, 600, start, 10, 2);
         c.update(big, o, h, 500, 600, start, 10, 2);
         OdometryComparer.Snapshot s = c.getSnapshot();
-        for (OdometryComparer.P p : new OdometryComparer.P[]{s.board, s.wheel, s.wheelHub, s.wheelOcto}) {
+        for (OdometryComparer.P p : new OdometryComparer.P[]{s.board, s.wheel, s.wheelHub, s.wheelFused}) {
             assertEquals(10, p.x, 0);
             assertEquals(20, p.y, 0);
             assertEquals(0.3, p.th, 0);
@@ -254,7 +254,10 @@ public class OdometryComparerTest {
     @Test
     public void header_thenTickRows_withTheHeadersColumnCount() {
         OdometryComparer c = comparer(new Position(1, 2, 3));
-        assertTrue(lines.get(0).startsWith("# OdoCompare v1"));
+        assertTrue(lines.get(0).startsWith("# OdoCompare v2"));
+        assertTrue(lines.contains("# fuse window_ms=" + OdometryComparer.WINDOW_MS
+                + " tol_abs_deg=" + OdometryComparer.TOL_ABS_DEG + " tol_rel=" + OdometryComparer.TOL_REL
+                + " hold_ms=" + OdometryComparer.HOLD_MS));
         assertEquals(OdometryComparer.COLUMNS, lines.get(lines.size() - 1));
         tick(c, 0, 0, 0, 0);
         tick(c, 10, 0, 10, 0);
@@ -284,8 +287,8 @@ public class OdometryComparerTest {
         tick(c, 1000, 0, 1000, 0);
         double[] e = c.mark("TRIAL", new Position(0, 0, 2 * Math.PI - 0.1));
         assertEquals(1000, e[OdometryComparer.E_WHEEL], 0.1);
-        assertEquals(1000, e[OdometryComparer.E_WOCTO], 0.1);
-        assertEquals(0.1, e[OdometryComparer.E_WOCTO + 2], 1e-9);
+        assertEquals(1000, e[OdometryComparer.E_WFUSED], 0.1);
+        assertEquals(0.1, e[OdometryComparer.E_WFUSED + 2], 1e-9);
         assertEquals(0.1, e[OdometryComparer.E_HEAD], 1e-9);
         assertTrue(lastLine().startsWith("E,"));
         assertTrue(lastLine().contains(",TRIAL,"));
@@ -300,12 +303,246 @@ public class OdometryComparerTest {
         assertTrue(lastLine().contains(",reset,"));
         tick(c, 1000, 0, 1000, 0); // re-seed: no motion
         tick(c, 1100, 0, 1100, 0);
-        assertPose(c.getSnapshot().wheelOcto, 107, 8, 0.1);
+        assertPose(c.getSnapshot().wheelFused, 107, 8, 0.1);
     }
 
     @Test
     public void samePose_within1e9() {
         assertTrue(OdometryComparer.samePose(new Position(1, 2, 3), new Position(1, 2, 3 + 1e-10)));
         assertFalse(OdometryComparer.samePose(new Position(1, 2, 3), new Position(1, 2.001, 3)));
+    }
+
+    // ---------------------------------------------------------------- spec 009: HeadingVote (T005)
+
+    private static final long MS = 1_000_000L;
+    private static final double DEG = Math.PI / 180;
+
+    /** Drives a HeadingVote with cumulative headings, one sample every 10 ms. */
+    private static final class Vote {
+        final OdometryComparer.HeadingVote v =
+                new OdometryComparer.HeadingVote(100 * MS, 1.5 * DEG, 0.15, 500 * MS);
+        long t;
+        double o, h, p;
+
+        char step(double dO, double dH, double dP, boolean hubOk) {
+            t += 10 * MS;
+            o += dO;
+            h += dH;
+            p += dP;
+            return v.choose(t, o, h, hubOk, p);
+        }
+
+        char step(double dO, double dH, double dP) {
+            return step(dO, dH, dP, true);
+        }
+
+        /** n still ticks, all valid. */
+        void warm(int n) {
+            for (int i = 0; i < n; i++) assertEquals('o', step(0, 0, 0));
+        }
+    }
+
+    @Test
+    public void vote_allAgree_octo() {
+        Vote v = new Vote();
+        v.warm(12);
+        for (int i = 0; i < 20; i++) assertEquals('o', v.step(DEG, DEG, DEG));
+    }
+
+    @Test
+    public void vote_octoJump_hubOnSameTick() {
+        Vote v = new Vote();
+        v.warm(12);
+        assertEquals('h', v.step(20 * DEG, 0, 0));
+    }
+
+    @Test
+    public void vote_hubJump_staysOcto() {
+        Vote v = new Vote();
+        v.warm(12);
+        assertEquals('o', v.step(0, 20 * DEG, 0));
+        for (int i = 0; i < 5; i++) assertEquals('o', v.step(0, 0, 0));
+    }
+
+    @Test
+    public void vote_podSlip_gyrosAgree_staysOcto() {
+        Vote v = new Vote();
+        v.warm(12);
+        assertEquals('o', v.step(0, 0, 15 * DEG));
+    }
+
+    @Test
+    public void vote_noTwoAgree_pod() {
+        Vote v = new Vote();
+        v.warm(12);
+        assertEquals('p', v.step(20 * DEG, -20 * DEG, 0));
+    }
+
+    @Test
+    public void vote_hubNotOk_octoVsPod() {
+        Vote agree = new Vote();
+        for (int i = 0; i < 12; i++) assertEquals('o', agree.step(DEG, 99, DEG, false));
+        Vote disagree = new Vote();
+        for (int i = 0; i < 12; i++) disagree.step(0, 0, 0, false);
+        assertEquals('p', disagree.step(20 * DEG, 0, 0, false));
+    }
+
+    @Test
+    public void vote_hubBadAnywhereInWindow_notEligible() {
+        Vote v = new Vote();
+        v.warm(12);
+        v.step(0, 0, 0, false); // one bad hub tick, then valid again
+        // Octo jumps; the hub would outvote it, but it is not eligible for a window, so pod wins.
+        assertEquals('p', v.step(20 * DEG, 0, 0, true));
+    }
+
+    @Test
+    public void vote_holdThenTrustedAgain() {
+        Vote v = new Vote();
+        v.warm(12);
+        assertEquals('h', v.step(20 * DEG, 0, 0));
+        // The jump stays in the window ~100 ms (flagged), then 500 ms hold after the last flag.
+        int ticks = 0;
+        while (v.step(0, 0, 0) == 'h') {
+            ticks++;
+            assertTrue("never trusted again", ticks < 100);
+        }
+        assertTrue("released too early: " + ticks, ticks >= 50);
+        assertTrue("released too late: " + ticks, ticks <= 62);
+    }
+
+    @Test
+    public void vote_fastSpin_steppedHub_neverFlagged() {
+        for (double degPerS : new double[]{90, 300, 600}) {
+            Vote v = new Vote();
+            v.warm(12);
+            double perTick = degPerS * DEG / 100; // 10 ms ticks
+            double hubPending = 0;
+            for (int i = 0; i < 200; i++) {
+                hubPending += perTick;
+                double dH = 0;
+                // 90 deg/s: the hub steps every 3rd tick (30 ms); the absolute term covers that error.
+                // Faster: the hub moves every tick (no step error), so this checks only that the
+                // relative term covers the 3% pod scale gap at speed. The real hub step time is
+                // unmeasured: see quickstart (robot) for the check against TOL_REL x WINDOW_MS.
+                int every = degPerS <= 90 ? 3 : 1;
+                if (i % every == every - 1) {
+                    dH = hubPending;
+                    hubPending = 0;
+                }
+                assertEquals("rate " + degPerS + " tick " + i, 'o', v.step(perTick, dH, perTick * 1.03));
+            }
+        }
+    }
+
+    @Test
+    public void vote_oneSample_neverFlags() {
+        Vote v = new Vote();
+        assertEquals('o', v.step(20 * DEG, 0, 0));
+    }
+
+    @Test
+    public void vote_clear_resetsFlagsAndWindow() {
+        Vote v = new Vote();
+        v.warm(12);
+        assertEquals('h', v.step(20 * DEG, 0, 0));
+        v.v.clear();
+        assertEquals('o', v.v.src());
+        assertEquals('o', v.step(0, 0, 0)); // fresh window, no hold
+        assertEquals('o', v.step(0, 0, 0));
+    }
+
+    // ---------------------------------------------------------------- spec 009: fused pose (T007)
+
+    @Test
+    public void fused_cleanArc_usesOcto_everyTick_andLogsTheSource() {
+        double radius = 1000;
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        for (int i = 0; i <= 90; i++) {
+            double th = Math.toRadians(i);
+            tick(c, (radius - R_POD) * th, PERP_FWD * th, (radius + T - R_POD) * th, th);
+            assertEquals("tick " + i, 'o', c.getSnapshot().fusedSrc);
+            assertTrue(lastLine().endsWith(",o,10.0,2.0"));
+        }
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertPose(s.wheelFused, radius, radius, 1);
+        assertEquals(s.wheelHub.th, s.wheelFused.th, 1e-6); // hub == octo here: same heading
+        for (String l : lines) assertFalse(l, l.startsWith("E,") && l.contains(",fused_"));
+    }
+
+    @Test
+    public void columns_haveFusedSourceAfterTheFusedPose() {
+        assertTrue(OdometryComparer.COLUMNS.contains("wfused_x,wfused_y,wfused_th,fused_src,interval_ms"));
+    }
+
+    // ---------------------------------------------------------------- spec 009: rejection (T010)
+
+    /** Robot still in x/y; each heading source set on its own (pod via (left - right) / track). */
+    private void tick3(OdometryComparer c, double octoTh, double hubTh, double podTh) {
+        c.update(pods(true, 0, 0, T * podTh), octo(octoTh), hub(hubTh), 0, 0, new Position(0, 0, 0), 10, 2);
+    }
+
+    private OdometryComparer warmed() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        for (int i = 0; i < 12; i++) tick3(c, 0, 0, 0);
+        return c;
+    }
+
+    private int events(String kind) {
+        int n = 0;
+        for (String l : lines) if (l.startsWith("E,") && l.contains("," + kind + ",")) n++;
+        return n;
+    }
+
+    @Test
+    public void fused_octoJump_rejected_switchesToHub_SC001() {
+        OdometryComparer c = warmed();
+        tick3(c, Math.toRadians(20), 0, 0);
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertEquals('h', s.fusedSrc);
+        assertEquals(0, Math.toDegrees(s.wheelFused.th), 0.5);
+        assertEquals(1, events("fused_h"));
+    }
+
+    @Test
+    public void fused_hubJump_ignored_staysOcto() {
+        OdometryComparer c = warmed();
+        tick3(c, 0, Math.toRadians(20), 0);
+        assertEquals('o', c.getSnapshot().fusedSrc);
+        assertEquals(0, Math.toDegrees(c.getSnapshot().wheelFused.th), 0.5);
+        assertEquals(0, events("fused_h") + events("fused_p") + events("fused_o"));
+    }
+
+    @Test
+    public void fused_podSlip_gyrosAgree_ignored_SC002() {
+        OdometryComparer c = warmed();
+        tick3(c, 0, 0, Math.toRadians(15));
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertEquals('o', s.fusedSrc);
+        assertEquals(0, Math.toDegrees(s.wheelFused.th), 0.5);
+        assertEquals(15, Math.toDegrees(s.wheel.th), 0.5); // the pod-only pose took the slip
+    }
+
+    @Test
+    public void fused_recovers_afterHold_withOneEventEachWay() {
+        OdometryComparer c = warmed();
+        double jump = Math.toRadians(20);
+        tick3(c, jump, 0, 0);
+        for (int i = 0; i < 70; i++) tick3(c, jump, 0, 0); // octo holds its offset; changes agree again
+        assertEquals('o', c.getSnapshot().fusedSrc);
+        assertEquals(1, events("fused_h"));
+        assertEquals(1, events("fused_o"));
+        assertEquals(0, Math.toDegrees(c.getSnapshot().wheelFused.th), 0.5);
+    }
+
+    @Test
+    public void fused_reset_thenImmediateJump_stillCaught() {
+        OdometryComparer c = warmed();
+        c.reset(new Position(0, 0, 0));
+        tick3(c, 0, 0, 0); // re-seed
+        tick3(c, 0, 0, 0);
+        tick3(c, Math.toRadians(20), 0, 0);
+        assertEquals('h', c.getSnapshot().fusedSrc);
+        assertEquals(0, Math.toDegrees(c.getSnapshot().wheelFused.th), 0.5);
     }
 }

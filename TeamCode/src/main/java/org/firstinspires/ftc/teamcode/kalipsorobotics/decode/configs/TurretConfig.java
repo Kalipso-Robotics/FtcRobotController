@@ -37,15 +37,8 @@ public class TurretConfig {
     public static final double MIN_TURRET_DEG = Math.max(-180, Math.min(SERVO_END_0_DEG, SERVO_END_1_DEG)); // furthest left
     public static final double MAX_TURRET_DEG = Math.min(180, Math.max(SERVO_END_0_DEG, SERVO_END_1_DEG));  // furthest right
 
-    /**
-     * Turret pivot in the robot frame (x forward, y right, mm), measured from the robot centre (middle of the 4 mecanum
-     * wheels), which is the point the OctoQuad localizer reports (OctoConfig.TCP_OFFSET_MM_*). Also the launcher
-     * position SOTM leads from.
-     * From CAD (BioBuzz Robot Assembly V1, lazy susan bearing center), 2026-11-23: 5.6 mm AHEAD of centre, centred
-     * side to side. Forward = the way the Arducam looks (+y in CAD); the 11-22 value (-5.8) had forward flipped.
-     * (Was (-24.52, 2.50), the DECODE robot.)
-     */
-    public static final Point ROBOT_REL_TURRET_POINT = new Point(5.6, 0.0);
+    /** Turret pivot in the robot frame. Edit in AprilTagConfig (ROBOT GEOMETRY) (this is an alias). */
+    public static final Point ROBOT_REL_TURRET_POINT = AprilTagConfig.ROBOT_REL_TURRET_POINT;
 
     // Driver turret offset added to every aim angle, degrees. TeleOp gamepad 2 dpad left/right changes it.
     public static double TURRET_OFFSET_DEG = 0;

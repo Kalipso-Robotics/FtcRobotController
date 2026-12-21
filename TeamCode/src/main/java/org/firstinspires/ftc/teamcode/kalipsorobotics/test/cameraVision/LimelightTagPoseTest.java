@@ -91,7 +91,7 @@ public class LimelightTagPoseTest extends KOpMode {
         camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
         camera.start(); // see tags during INIT; the detection action is made at play, once the alliance is picked
 
-        Position start = FieldConfig.CORNER_ZERO_POSITION; // near corner (278, 188, 0)
+        Position start = FieldConfig.CORNER_ZERO_POSITION; // near corner (AprilTagConfig ROBOT GEOMETRY)
         while (opModeInInit()) {
             AllianceColor picked = kGamePad1.isLeftBumperFirstPressed() ? AllianceColor.BLUE
                     : kGamePad1.isRightBumperFirstPressed() ? AllianceColor.RED : null;

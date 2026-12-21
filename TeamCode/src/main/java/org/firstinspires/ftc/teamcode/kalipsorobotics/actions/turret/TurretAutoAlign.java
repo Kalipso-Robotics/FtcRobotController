@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.TurretAimingOffsetLookup;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -115,12 +116,13 @@ public class TurretAutoAlign extends Action {
         // pose can mix x/y from one sample with theta from the next (worst while spinning), and the log lambda
         // below could print a different pose than the one the aim used.
         Position pose = SharedData.getOdometryWheelIMUPosition();
-        targetAngleRad = calculateTargetAngleRad(target, pose, TurretConfig.TURRET_OFFSET_DEG);
+        double offsetDeg = TurretConfig.TURRET_OFFSET_DEG + bearingTurretOffsetDeg(target, pose.toPoint());
+        targetAngleRad = calculateTargetAngleRad(target, pose, offsetDeg);
         SOTM.Solution sotm = SOTM.usableSolution();
         // SOTM only solves for a Hive Cell; any other target (a pass) keeps the static aim.
         boolean usedSotm = sotm != null && MathFunctions.distance(target, SOTMConfig.GOALS[sotm.goalIndex]) < 1;
         if (usedSotm) {
-            targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, TurretConfig.TURRET_OFFSET_DEG);
+            targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, offsetDeg);
         }
         logAimTrace(target, pose, usedSotm);
 
@@ -167,10 +169,10 @@ public class TurretAutoAlign extends Action {
             double servoPos = Turret.servoPosFromTurretDeg(Turret.clampTurretDeg(deg));
             return String.format("event=aimTrace cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f"
                             + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f centerDeg=%.2f distMm=%.0f inPerDeg=%.2f"
-                            + " offsetDeg=%.1f sotm=%b turretDeg=%.2f servoPos=%.4f servoBackDeg=%.2f clamped=%b",
+                            + " offsetDeg=%.1f bearingOffsetDeg=%.2f sotm=%b turretDeg=%.2f servoPos=%.4f servoBackDeg=%.2f clamped=%b",
                     cell, target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                     pivot.getX(), pivot.getY(), hiveBearingDeg(target, pose.toPoint()),
-                    centerDeg, distMm, inPerDeg, offsetDeg, usedSotm, deg,
+                    centerDeg, distMm, inPerDeg, offsetDeg, bearingTurretOffsetDeg(target, pose.toPoint()), usedSotm, deg,
                     servoPos, Turret.turretDegFromServoPos(servoPos), Turret.clampTurretDeg(deg) != deg);
         });
         // Near +-180 the wrapped angle flips sign and the servo swings the long way round. +180 and -180 are different
@@ -185,8 +187,24 @@ public class TurretAutoAlign extends Action {
 
     /** Robot's angle off the Cell's outward centerline, degrees: 0 = straight out, - = near (low-x) side, + = far side. */
     public static double hiveBearingDeg(Point cell, Point robot) {
-        int faceSign = cell.getY() >= FieldConfig.FIELD_MM / 2 ? 1 : -1; // Cell A opens toward +y, B toward -y
-        return Math.toDegrees(Math.atan2(robot.getX() - cell.getX(), (robot.getY() - cell.getY()) * faceSign));
+        return Math.toDegrees(Math.atan2(robot.getX() - cell.getX(), (robot.getY() - cell.getY()) * faceSign(cell)));
+    }
+
+    /** +1 for Cell A (opens toward +y), -1 for Cell B (opens toward -y). */
+    private static int faceSign(Point cell) {
+        return cell.getY() >= FieldConfig.FIELD_MM / 2 ? 1 : -1;
+    }
+
+    /**
+     * Turret trim, degrees, from TurretAimingOffsetConfig: aims as if the robot stood at (bearing + extraBearingDeg)
+     * off the Cell's centerline. 0 for a target that is not a Hive Cell (a pass).
+     * Moving the robot +1 deg of bearing turns the field aim -1 deg on Cell A's face and +1 deg on Cell B's.
+     */
+    public static double bearingTurretOffsetDeg(Point target, Point robot) {
+        boolean isCell = false;
+        for (Point goal : SOTMConfig.GOALS) isCell |= MathFunctions.distance(target, goal) < 1;
+        if (!isCell) return 0;
+        return -faceSign(target) * TurretAimingOffsetLookup.extraBearingDeg(hiveBearingDeg(target, robot));
     }
 
     /** Aims from the turret pivot (where the ball leaves), same as SOTM, not the robot center. */

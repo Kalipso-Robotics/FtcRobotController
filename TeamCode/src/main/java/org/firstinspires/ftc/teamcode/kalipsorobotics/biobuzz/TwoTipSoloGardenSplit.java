@@ -109,7 +109,7 @@ public class TwoTipSoloGardenSplit extends KOpMode {
     static public final double MANUAL_TARGET_X = 1525;
 
     // ============================== Field positions (mm, theta in RADIANS) ==============================
-    // Robot body reach, measured at CORNER_ZERO_POSITION: 278 mm back, 188 mm side, ~336 mm to a corner.
+    // Robot body reach, measured at the 2026-11-22 corner pose (278, 188): 278 mm back, 188 mm side, ~336 mm to a corner.
 
     static final Position ROBOT_START_POS = TwoTipSoloAuto.ROBOT_START_POS;
     static final Position GARDEN_POS = TwoTipSoloAuto.GARDEN_POS;

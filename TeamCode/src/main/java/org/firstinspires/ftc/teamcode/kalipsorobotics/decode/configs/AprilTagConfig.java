@@ -3,29 +3,84 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs;
 
 import com.acmerobotics.dashboard.config.Config;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 
 @Config
 public class AprilTagConfig {
 
+    // =====================================================================================================
+    // ROBOT GEOMETRY: every measured position in the field -> robot -> turret -> camera chain. Edit HERE.
+    // (FieldConfig.*_ZERO_POSITION and TurretConfig.ROBOT_REL_TURRET_POINT are aliases of these.)
+    //
+    //   FIELD --CORNER_ZERO_POSITION--> ROBOT CENTRE --ROBOT_REL_TURRET_POINT--> TURRET PIVOT --TURRET_REL_CAM_POS--> LIMELIGHT
+    //         (start pose on the field)                (+ turret angle)                           (+ CAM_HEIGHT_MM, CAM_PITCH_DEG)
+    //
+    // All mm. Robot and turret frames: x forward, y right, theta clockwise seen from above (same as heading).
+    // Field frame: each alliance has its own, (0,0) at its own loading-zone corner (see FieldConfig; FIELD_MM lives there).
+    // Robot centre = middle of the 4 mecanum wheels = the point odometry reports (OctoConfig.TCP_OFFSET_MM_*).
+    // Not positions, so not here: turret 0 deg = TurretConfig.SERVO_ZERO_POS, driver trim = TurretConfig.TURRET_OFFSET_DEG,
+    // lens calibration = on the Limelight (/cal-file).
+    // Measured, not Dashboard-tuned: all final. Keep this block above anything that reads FieldConfig (static-init order).
+    // =====================================================================================================
 
-    // DECODE goal point. Only Shooter.TARGET_POINT (used by the old decode/auto OpModes) still reads these two.
-    public static double APRILTAG_X_REL_FIELD_MM = 3076.6; // 3115 FROM TUNE | 3,076.6 FROM MEASURE FIELD WITH TAPE MEASURE
-    public static double APRILTAG_Y_REL_FIELD_MM = 1013.5; //951.43 Tuned until zero | 1,013.5 mm IS FROM MEASURED FIELD WITH TAPE MEASURE
+    // ===================== ROBOT ON THE FIELD (start / zero poses) =====================
 
-    // ---- Limelight mount (measured, not Dashboard-tuned) ----
+    // Where the robot sits when it is zeroed against the loading-zone corner, facing +x (own frame). It is the
+    // wheelbase centre, the point odometry reports, not the bumper corner. Also the start pose of every OpMode
+    // that starts odometry fresh without an auto pose (OpModeUtilities.startOdometry(null)).
+    // [2026-11-22] measured on the robot: 278 mm from the back wall, 188 mm from the side wall.
+    // [2026-12-20] x 278 -> 212.72 (Darren): Limelight read the corner ~100-130 mm lower in x than 278 on two runs.
+    public static final Position CORNER_ZERO_POSITION = new Position(212.72, 188, 0); //177.53  260.08 -3.06
+
+    // Same idea at the other end of the same wall (high x, low y), robot still facing +x. [2026-11-23] The team's
+    // (193, 3315, 90) is with +y forward; here x is forward, so x/y swap and heading is 0. The odometry log agrees
+    // (3349, 182, -1 deg after driving there from CORNER_ZERO_POSE).
+    public static final Position FAR_CORNER_ZERO_POSITION = new Position(3315, 193, 0);
+
+    // Low x, high y corner (other end of the back wall), robot still facing +x: back on the low-x wall, side on the high-y
+    // wall. x and heading from CORNER_ZERO_POSITION (same back wall, same facing); y = TwoTipSoloAuto.ROBOT_START_POS y
+    // (same high-y wall). Keep 3417.5 in sync by hand.
+    public static final Position FAR_Y_CORNER_ZERO_POSITION = new Position(CORNER_ZERO_POSITION.getX(), 3417.5,
+            CORNER_ZERO_POSITION.getTheta());
+
+    // ===================== TURRET ON THE ROBOT =====================
+
+    /**
+     * Turret pivot in the robot frame, from the robot centre. Also the launcher position SOTM leads from.
+     * From CAD (BioBuzz Robot Assembly V1, lazy susan bearing center), 2026-11-23: 5.6 mm AHEAD of centre, centred
+     * side to side. Forward = the way the Arducam looks (+y in CAD); the 11-22 value (-5.8) had forward flipped.
+     * (Was (-24.52, 2.50), the DECODE robot.)
+     */
+    public static final Point ROBOT_REL_TURRET_POINT = new Point(5.6, 0.0);
+
+    // ===================== LIMELIGHT ON THE TURRET =====================
 
     // From CAD 2026-11-23: Limelight STEP model on Albert Shooter (Linkage hood), glass center vs lazy susan center.
     // The camera faces the same way as the shooter. Floor = bottom of the mecanum wheels in BioBuzz Robot Assembly V1.
-    /** Camera on the turret, turret frame (x forward, y right, theta = camera yaw vs the turret).
-     *  x: measured 2026-12-19, lens 113.862 mm ahead of robot centre at turret 0, minus ROBOT_REL_TURRET_POINT 5.6 (CAD was 101.9).
-     *  y: still CAD. */
-    public static final Position TURRET_REL_CAM_POS = new Position(113.862 - 5.6, -0.5, 0);
+
+    /** Lens ahead of the ROBOT CENTRE with the turret at 0. Measured 2026-12-19 (CAD was 101.9 from the turret). */
+    public static final double CAM_X_FROM_ROBOT_CENTRE_MM = 113.862;
+    /** Lens to the right of the turret pivot. Still CAD. */
+    public static final double CAM_Y_FROM_TURRET_MM = -0.5;
+    /** Camera yaw vs the turret, degrees clockwise. 0 = looks where the shooter looks. */
+    public static final double CAM_YAW_DEG = 0;
+
+    /** Camera in the turret frame (x forward, y right, theta = camera yaw vs the turret). Derived: edit the three above. */
+    public static final Position TURRET_REL_CAM_POS = new Position(
+            CAM_X_FROM_ROBOT_CENTRE_MM - ROBOT_REL_TURRET_POINT.getX(), CAM_Y_FROM_TURRET_MM, Math.toRadians(CAM_YAW_DEG));
+
     /** Lens height above the tiles. Measured on the robot 2026-12-19 (CAD said ~388). */
     public static final double CAM_HEIGHT_MM = 384.12;
     /** Camera tilt above horizontal (the tags are overhead). From CAD: optical axis (0, 0.819, 0.574). */
     public static final double CAM_PITCH_DEG = 35.0;
+
+
+
+    // DECODE goal point. Only Shooter.TARGET_POINT (used by the old decode/auto OpModes) still reads these two.
+    public static double APRILTAG_X_REL_FIELD_MM = 3076.6; // 3115 FROM TUNE | 3,076.6 FROM MEASURE FIELD WITH TAPE MEASURE
+    public static double APRILTAG_Y_REL_FIELD_MM = 1013.5; //951.43 Tuned until zero | 1,013.5 mm IS FROM MEASURED FIELD WITH TAPE MEASURE
 
     // ---- BIOBUZZ tags (manual 9.6, 9.9, Figures 9-9, 9-10, 9-15, 9-17) ----
     // 36h11, 3.25 in, four per CELL on the CELL's underside. Set the Limelight pipeline to 36h11, size 82.55 mm.
