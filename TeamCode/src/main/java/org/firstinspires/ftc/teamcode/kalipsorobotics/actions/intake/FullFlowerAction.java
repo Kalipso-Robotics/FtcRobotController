@@ -51,15 +51,7 @@ public class FullFlowerAction extends KActionSet {
     }
 
     private KServoAutoAction flowerLower;
-    private KServoAutoAction liftExit;
 
-    /**
-     * true (default) = raise the flower mech at the end. false = skip that lift (the mech stays where it is).
-     * Call before the action starts.
-     */
-    public void setLiftAtEnd(boolean liftAtEnd) {
-        liftExit.setIsDone(!liftAtEnd); // already done = never runs
-    }
 
     public FullFlowerAction(Stopper stopper, Intake intake, double intakeTimeMS, double power, FlowerMech flowerMech, DriveTrain driveTrain, Position flowerIntakePosition, Position flowerExitPosition) {
         this(stopper, intake, intakeTimeMS, power, flowerMech, driveTrain, flowerIntakePosition, false);

@@ -92,8 +92,8 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
     AprilTagCalibrationAction exposureCalibration = null; // tunes the Limelight exposure during init (null = no Limelight)
 
     // Kept only for the telemetry screens (addInitScreen / addMatchScreen)
-    WaitForHiveAction lookAfterPreload = null;
-    DecideBranchAction afterPreload = null;
+    WaitForHiveAction checkHiveAfterPreload = null;
+    DecideBranchAction decideHitOrMiss = null;
     ElapsedTime hiveTestTimer = new ElapsedTime(); // match time, for the "decided at" line
     double decidedAtMs = -1;
     LimelightStreamSource limelightVideo = null; // camera stream during the auto (null = no Limelight)
@@ -169,122 +169,114 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         hiveStateDetectionAction.setName("hiveStateDetectionAction");
         adaptiveAuto.addAction(hiveStateDetectionAction);
         // Start delay: the real time is picked by the driver below, after the paths are built.
-        WaitAction delayBeforeStart = new WaitAction(0);
-        delayBeforeStart.setName("delayBeforeStart");
-        adaptiveAuto.addAction(delayBeforeStart);
+        WaitAction waitBeforeStart = new WaitAction(0);
+        waitBeforeStart.setName("waitBeforeStart");
+        adaptiveAuto.addAction(waitBeforeStart);
 
         // Shooter spins up after the delay. Starts aimed at Cell A (TARGET_POINT_1).
         shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_1, ROBOT_START_POS.toPoint());
         shooterRun.setShooterRunMode(ShooterRunMode.STOP);
         shooterRun.setName("shooterRun");
-        shooterRun.setDependentActions(delayBeforeStart);
+        shooterRun.setDependentActions(waitBeforeStart);
         adaptiveAuto.addAction(shooterRun);
 
 
         // ===================== TRIPS GO HERE =====================
-        // Each trip waits on delayBeforeStart (or the trip before it) with setDependentActions.
-        ShootAllAction preloadShoot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        preloadShoot.setName("preloadShoot");
-        preloadShoot.setTargetPoint(ShooterConfig.TARGET_POINT_1);
-        preloadShoot.setDependentActions(delayBeforeStart);
-        //adaptiveAuto.addAction(preloadShoot);
+        // Each trip waits on waitBeforeStart (or the trip before it) with setDependentActions.
+        //
+        // NAMING (keep it for new actions):
+        //   action   = verb + what (+ When):  shootPreload, driveToGarden, intakeUntilFull, stopIntake
+        //   check    = check + what + When:   checkHiveAfterPreload
+        //   decision = decide + the two outcomes:            decideHitOrMiss
+        //   branch   = verb + what + After + outcome name:   driveToShootAfterHit / shootFromGardenAfterMiss
+        //   - verbs: drive (paths), shoot, intake / stopIntake, check (vision), wait, decide, park
+        //   - no "Action" suffix (everything here is an action); setName("...") = the variable name
+        //   - a decision's outcomes use one word pair everywhere (Hit / Miss), so its branches read as a pair
+        ShootAllAction shootPreload = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        shootPreload.setName("shootPreload");
+        shootPreload.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        shootPreload.setDependentActions(waitBeforeStart);
+        adaptiveAuto.addAction(shootPreload);
 
-        IntakeFullAction intakeFullAction = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
-        intakeFullAction.setName("intakeFullAction");
-        intakeFullAction.setDependentActions(preloadShoot);
-        adaptiveAuto.addAction(intakeFullAction);
+        IntakeFullAction intakeUntilFull = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
+        intakeUntilFull.setName("intakeUntilFull");
+        intakeUntilFull.setDependentActions(shootPreload);
+        adaptiveAuto.addAction(intakeUntilFull);
 
-        IPurePursuitAction goToGarden = new AdaptivePurePursuitAction(driveTrain);
-        goToGarden.setName("goToGarden");
-        goToGarden.addPosition(329,3378,0);
-        goToGarden.setMaxTimeOutMS(1500);
-        goToGarden.setDependentActions(preloadShoot);
-        adaptiveAuto.addAction(goToGarden);
+        IPurePursuitAction driveToGarden = new AdaptivePurePursuitAction(driveTrain);
+        driveToGarden.setName("driveToGarden");
+        driveToGarden.addPosition(329,3378,0);
+        driveToGarden.setMaxTimeOutMS(1500);
+        driveToGarden.setDependentActions(shootPreload);
+        adaptiveAuto.addAction(driveToGarden);
 
-        IntakeStop intakeStop = new IntakeStop(intakeFullAction);
-        intakeStop.setName("intakeStop");
-        intakeStop.setDependentActions(goToGarden);
-        adaptiveAuto.addAction(intakeStop);
+        IntakeStop stopIntake = new IntakeStop(intakeUntilFull);
+        stopIntake.setName("stopIntake");
+        stopIntake.setDependentActions(driveToGarden);
+        adaptiveAuto.addAction(stopIntake);
 
-        lookAfterPreload = WaitForHiveAction.untilKnown(Cell.A,2000);
-        lookAfterPreload.setName("lookAfterPreload");
-        lookAfterPreload.setDependentActions(preloadShoot);
-        adaptiveAuto.addAction(lookAfterPreload);
+        checkHiveAfterPreload = WaitForHiveAction.untilKnown(Cell.A,2000);
+        checkHiveAfterPreload.setName("checkHiveAfterPreload");
+        checkHiveAfterPreload.setDependentActions(driveToGarden);
+        adaptiveAuto.addAction(checkHiveAfterPreload);
 
-        AdaptivePurePursuitAction goToShootAfterMakesPreload = new AdaptivePurePursuitAction(driveTrain);
-        goToShootAfterMakesPreload.setName("goToShootAfterMakesPreload");
-        goToShootAfterMakesPreload.addPosition(573, 2983, 90);
-        goToShootAfterMakesPreload.addPosition(720, 1177, 90);
-        goToShootAfterMakesPreload.addPosition(1190, 403, 90);
+        AdaptivePurePursuitAction driveToShootAfterHit = new AdaptivePurePursuitAction(driveTrain);
+        driveToShootAfterHit.setName("driveToShootAfterHit");
+        driveToShootAfterHit.addPosition(573, 2983, 90);
+        driveToShootAfterHit.addPosition(720, 1177, 90);
+        driveToShootAfterHit.addPosition(1190, 403, 90);
 
-        ShootAllAction gardenShootAllActionAfterMiss = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
-        gardenShootAllActionAfterMiss.setName("gardenShootAllActionAfterMiss");
-        gardenShootAllActionAfterMiss.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        ShootAllAction shootFromGardenAfterMiss = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootFromGardenAfterMiss.setName("shootFromGardenAfterMiss");
+        shootFromGardenAfterMiss.setTargetPoint(ShooterConfig.TARGET_POINT_1);
 
-        afterPreload = new DecideBranchAction(
-                () -> lookAfterPreload.getActionResult() != null && lookAfterPreload.getActionResult().get() == Cell.B,
-                goToShootAfterMakesPreload, gardenShootAllActionAfterMiss);
-        afterPreload.setName("afterPreload");
-        afterPreload.setDependentActions(lookAfterPreload,goToGarden);
-        adaptiveAuto.addAction(afterPreload);
+        decideHitOrMiss = new DecideBranchAction(
+                () -> checkHiveAfterPreload.getActionResult() != null && checkHiveAfterPreload.getActionResult().get() == Cell.B,
+                driveToShootAfterHit, shootFromGardenAfterMiss);
+        decideHitOrMiss.setName("decideHitOrMiss");
+        decideHitOrMiss.setDependentActions(checkHiveAfterPreload,driveToGarden);
+        adaptiveAuto.addAction(decideHitOrMiss);
 
-        gardenShootAllActionAfterMiss.setDependentActions(afterPreload);
-        adaptiveAuto.addAction(gardenShootAllActionAfterMiss);
-        goToShootAfterMakesPreload.setDependentActions(afterPreload);
-        adaptiveAuto.addAction(goToShootAfterMakesPreload);
+        //Miss 1
+        shootFromGardenAfterMiss.setDependentActions(decideHitOrMiss);
+        adaptiveAuto.addAction(shootFromGardenAfterMiss);
+        driveToShootAfterHit.setDependentActions(decideHitOrMiss);
+        adaptiveAuto.addAction(driveToShootAfterHit);
 
-        //Decision 2 Miss Branch
-        /*
-        FullFlowerAction goToFlowerAfterShootGarden = new FullFlowerAction(stopper, intake, 2000, IntakeConfig.intakePower, flowerMech,
-                driveTrain, FLOWER_INTAKE_POSITION_2 , FLOWER_SIDE_ONLY);
-        goToFlowerAfterShootGarden.setName("goToFlowerAfterShootGarden");
-        goToFlowerAfterShootGarden.setDependentActions(gardenShootAllActionAfterMiss);
-        adaptiveAuto.addAction(goToFlowerAfterShootGarden);
+        FullFlowerAction intakeFromFlower1
 
-        AdaptivePurePursuitAction goToShootAfterFlower = new AdaptivePurePursuitAction(driveTrain);
-        goToShootAfterFlower.setName("goToShootAfterFlower");
-        goToShootAfterFlower.addPosition(720, 1177, 90);
-        goToShootAfterFlower.addPosition(1190, 403, 90);
-        goToShootAfterFlower.setDependentActions(goToFlowerAfterShootGarden);
-        adaptiveAuto.addAction(goToShootAfterFlower);
 
-        ShootAllAction shootAtFlower1 = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
-        shootAtFlower1.setName("shootAtFlower1");
-        shootAtFlower1.setDependentActions(goToShootAfterFlower);
-        adaptiveAuto.addAction(shootAtFlower1);
+        //Makes 1
 
-         */
-        //Makes It branch
 
-        ShootAllAction ShootAtFlower1MakesPreload = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
-        ShootAtFlower1MakesPreload.setName("ShootAtFlower1MakesPreload");
-        ShootAtFlower1MakesPreload.setDependentActions(goToShootAfterMakesPreload);
-        adaptiveAuto.addAction(ShootAtFlower1MakesPreload);
+
+
+
 
 
         //Decisions
 
-        // PARKING COMMENTED OUT (testing the Hive decision). Force park path: used only when time runs out.
-//        IPurePursuitAction forcePark = new AdaptivePurePursuitAction(driveTrain);
-//        forcePark.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing
-//        forcePark.setName("forcePark");
-//        forcePark.addPosition(PARK_POSITION);
+        // Force park path: used only when time runs out.
+        IPurePursuitAction parkNow = new AdaptivePurePursuitAction(driveTrain);
+        parkNow.setMaxTimeOutMS(3000); // give up if blocked, so the robot never keeps pushing
+        parkNow.setName("parkNow");
+        parkNow.addPosition(PARK_POSITION);
 
         // Driver picks the start delay with gamepad1. Paths plan meanwhile, so they are ready at START.
-        SetAutoDelayAction setAutoDelayAction = new SetAutoDelayAction(opModeUtilities, gamepad1);
-        setAutoDelayAction.setName("setAutoDelayAction");
-        setAutoDelayAction.setShowTelemetry(false); // the init screen below shows the delay
+        SetAutoDelayAction pickStartDelay = new SetAutoDelayAction(opModeUtilities, gamepad1);
+        pickStartDelay.setName("pickStartDelay");
+        pickStartDelay.setShowTelemetry(false); // the init screen below shows the delay
         telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE); // columns line up
         // One loop until START: plan paths, pick the delay, calibrate, and show it all on one screen.
         while (opModeInInit()) {
             AdaptivePurePursuitAction.runPrecomputeStepForAll();
-            if (!setAutoDelayAction.getIsDone()) setAutoDelayAction.updateCheckDone();
+            if (!pickStartDelay.getIsDone()) pickStartDelay.updateCheckDone();
             initLoop();
-            addInitScreen(setAutoDelayAction);
+            addInitScreen(pickStartDelay);
             telemetry.update();
             idle();
         }
-        delayBeforeStart.setWaitTimeMS(setAutoDelayAction.getTimeMS());
+        waitBeforeStart.setWaitTimeMS(pickStartDelay.getTimeMS());
 
         stopCalibrationIfUnfinished();
         ElapsedTime matchTimer = new ElapsedTime(); // starts when the match starts
@@ -300,19 +292,18 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
             intake.update();
             turretAutoAlign.updateCheckDone(); // the turret only moves while this is updated
 
-            // PARKING COMMENTED OUT (testing the Hive decision): the auto runs the whole time, no force park.
-//            boolean timeToPark = matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
-//            if (timeToPark && !forceParking) {
-//                forceParking = true;
-//                stopEverythingButDrive();
-//                KLog.d("AdaptiveHiveSoloAuto", "force park at " + matchTimer.milliseconds() + " ms");
-//            }
-//
-//            if (forceParking) {
-//                forcePark.updateCheckDone();   // the auto's actions are not updated any more
-//            } else {
+            boolean timeToPark = matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
+            if (timeToPark && !forceParking) {
+                forceParking = true;
+                stopEverythingButDrive();
+                KLog.d("AdaptiveHiveSoloAuto", "force park at " + matchTimer.milliseconds() + " ms");
+            }
+
+            if (forceParking) {
+                parkNow.updateCheckDone();   // the auto's actions are not updated any more
+            } else {
                 adaptiveAuto.updateCheckDone();
-//            }
+            }
             KLog.d("Odometry", () -> "Position: " + SharedData.getOdometryWheelIMUPosition());
             addMatchScreen(forceParking);
             telemetry.update();
@@ -422,19 +413,19 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
 
         section("3 AUTO");
         telemetry.addLine(String.format(Locale.US, "Time   %.1f s%s", hiveTestTimer.seconds(), forceParking ? "  PARKING" : ""));
-        if (lookAfterPreload == null) return;
+        if (checkHiveAfterPreload == null) return;
         String lookStatus;
-        if (!lookAfterPreload.getHasStarted()) lookStatus = "not started";
-        else if (!lookAfterPreload.getIsDone()) lookStatus = "waiting...";
-        else lookStatus = lookAfterPreload.timedOut() ? "TIMED OUT" : "got answer";
+        if (!checkHiveAfterPreload.getHasStarted()) lookStatus = "not started";
+        else if (!checkHiveAfterPreload.getIsDone()) lookStatus = "waiting...";
+        else lookStatus = checkHiveAfterPreload.timedOut() ? "TIMED OUT" : "got answer";
         telemetry.addLine("Look   " + lookStatus);
 
-        if (afterPreload.getChosen() == null) {
+        if (decideHitOrMiss.getChosen() == null) {
             telemetry.addLine("Pick   not yet");
             return;
         }
         if (decidedAtMs < 0) decidedAtMs = hiveTestTimer.milliseconds();
-        boolean madeIt = afterPreload.getChosen().getName().equals("goToShootAfterMakesPreload");
+        boolean madeIt = decideHitOrMiss.getChosen().getName().equals("driveToShootAfterHit");
         telemetry.addLine(String.format(Locale.US, "Pick   %s @%.1fs", madeIt ? "B up: drive+shoot" : "miss: garden", decidedAtMs / 1000));
     }
 

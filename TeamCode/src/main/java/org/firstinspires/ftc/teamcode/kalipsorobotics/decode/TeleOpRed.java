@@ -12,8 +12,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerLower;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerRaise;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
@@ -96,6 +96,8 @@ public class TeleOpRed extends KOpMode {
     private int intakePivotStick = 0; // GP2 left stick: 1 = pushed up, -1 = pushed down, 0 = centered (edge-detected)
     private int intakePivotBand = 0; // debug: last logged GP2 left stick y, in quarter steps
     private boolean flowerDownToggle = false; // GP1 dpad down toggles: true = flower down
+    private FlowerMoveAction flowerMove = null; // the current Flower move (made again only when the toggle changes)
+    private Boolean flowerMoveIsDown = null;    // which way flowerMove goes (null = none made yet)
     private boolean stopShooterPressed = false;
     private boolean zeroLimelightPressed = false;
     private boolean zeroCornerPressed = false;
@@ -520,16 +522,25 @@ public class TeleOpRed extends KOpMode {
     }
 
     /**
-     * GP1 dpad down toggles the flower down (FlowerLower) and back up (FlowerRaise).
-     * FlowerLower keeps the interlock: it does not lower the flower while the intake side is up.
+     * GP1 dpad down toggles the flower down and back up with FlowerMoveAction, the same action the autos use:
+     * down = arm DOWN_POS + back intake lifted to INTAKE_FLOWER_LIFT_SIDE_BACK; up = arm UP_POS + back intake down.
+     * A new FlowerMoveAction is made only when the toggle changes; it is updated every loop until it is done.
      */
     private void handleFlower() {
         if (isPending(flowerAssist)) {
             kGamePad1.setToggleDpadDown(false); // the assist owns the arm, and raises it when it ends
+            flowerMove = null;                  // after the assist, start over from the toggle
+            flowerMoveIsDown = null;
             return;
         }
-        Action flowerAction = flowerDownToggle ? new FlowerLower(intake) : new FlowerRaise(intake);
-        flowerAction.updateCheckDone();
+        boolean toggleChanged = flowerMoveIsDown == null || flowerMoveIsDown != flowerDownToggle;
+        if (toggleChanged) {
+            double armPos = flowerDownToggle ? FlowerMech.DOWN_POS : FlowerMech.UP_POS;
+            flowerMove = new FlowerMoveAction(intake, 0, armPos);
+            flowerMove.setName(flowerDownToggle ? "teleopFlowerDown" : "teleopFlowerUp");
+            flowerMoveIsDown = flowerDownToggle;
+        }
+        flowerMove.updateCheckDone();
     }
 
     /**

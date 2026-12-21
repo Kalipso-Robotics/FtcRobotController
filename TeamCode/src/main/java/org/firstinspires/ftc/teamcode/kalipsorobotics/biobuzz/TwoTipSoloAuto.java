@@ -378,7 +378,6 @@ public class TwoTipSoloAuto extends KOpMode {
         nt2Flower2Intake.setName("nt2Flower2Intake");
         nt2Flower2Intake.getGoToFlower().setPlanStartPosition(GARDEN_POS);
         nt2Flower2Intake.setDependentActions(ntGardenShoot);
-        nt2Flower2Intake.setLiftAtEnd(false);
         notTipped.addAction(nt2Flower2Intake);
 
         IntakeFullAction nt2IntakeFullAction = FLOWER_SIDE_ONLY
