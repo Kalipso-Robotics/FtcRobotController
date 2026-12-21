@@ -29,6 +29,12 @@ public class PurePursuitConfig {
     public static double K_A = 0.00001;
     /** Max acceleration of the robot, mm/s^2. Lower it if the robot struggles to accelerate or slips. */
     public static double MAX_ACCELERATION = 4500;
+    /**
+     * Max deceleration of the robot, mm/s^2 (positive number). Measure it: drive at full speed,
+     * cut power with BRAKE zero-power behavior, and log how fast the speed drops.
+     * NOT YET MEASURED: 4500 is a placeholder equal to MAX_ACCELERATION, so braking is unchanged.
+     */
+    public static double MAX_DECELERATION = 4500;
     /** Max turning speed, rad/s. */
     public static double MAX_ANGULAR_VELOCITY = 9.53;
     /** Front wheel to back wheel, mm. */
@@ -48,7 +54,7 @@ public class PurePursuitConfig {
     public static double K_P = 0.000075;
     /** How fast to take curves. Lower if it cuts corners or skids; raise if it slows too much in gentle curves. */
     public static double CORNER_SPEED_K = 2.5;
-    /** Fraction of MAX_ACCELERATION used to slow down before stops. Lower = gentler, earlier braking. */
+    /** Fraction of MAX_DECELERATION used to slow down before stops. Lower = gentler, earlier braking. */
     public static double STOPPING_ACCEL_FRACTION = 0.5;
 
     /** Default lookahead radius, mm. Bigger = smoother but cuts corners more. Per move: setLookAheadRadius(). */
@@ -78,7 +84,7 @@ public class PurePursuitConfig {
 
     /** Acceleration used when braking for stops, mm/s^2. */
     public static double stoppingAccel() {
-        return MAX_ACCELERATION * STOPPING_ACCEL_FRACTION;
+        return MAX_DECELERATION * STOPPING_ACCEL_FRACTION;
     }
 
     private PurePursuitConfig() {}

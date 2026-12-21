@@ -1284,23 +1284,27 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                 KLog.d("ppDebug", () -> "set velocity of point " + calcVAIndex + " to " + path.getPoint(calcVAIndex).getVelocity());
                 path.getPoint(0).setAcceleration(0);
 
-                double vPrev = path.getPoint(calcVAIndex -1).getVelocity();        // mm/s
-                double sPrev = path.getPoint(calcVAIndex -1).getDistanceAlongPath(); // mm
+                // Acceleration feedforward for the segment AHEAD of this point (this point -> next).
+                // This pass runs backward, so the next point's velocity is already final; the
+                // previous point's is not set yet (it used to read 0 there, which made nearly every
+                // point +MAX_ACCELERATION and pushed the robot forward while it was braking).
                 double vCurr = path.getPoint(calcVAIndex).getVelocity();          // mm/s
                 double sCurr = path.getPoint(calcVAIndex).getDistanceAlongPath(); // mm
+                double vNext = path.getPoint(calcVAIndex + 1).getVelocity();      // mm/s
+                double sNext = path.getPoint(calcVAIndex + 1).getDistanceAlongPath(); // mm
 
-                KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " using vPrev: " + vPrev + ", sPrev: " + sPrev+ ", vCurr: " + vCurr+ ", sCurr: " + sCurr);
+                KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " using vCurr: " + vCurr + ", sCurr: " + sCurr + ", vNext: " + vNext + ", sNext: " + sNext);
 
-                double deltaS = sCurr - sPrev;                          // mm
+                double deltaS = sNext - sCurr;                          // mm
                 // avoid divide‑by‑zero for back‑to‑back identical points
                 double accelMmPerS2;
                 if (Math.abs(deltaS) < 1e-6) {  // if points are essentially the same
                     accelMmPerS2 = 0;  // no acceleration needed
                 } else {
-                    accelMmPerS2 = (vCurr*vCurr - vPrev*vPrev) / (2.0 * deltaS);
+                    accelMmPerS2 = (vNext*vNext - vCurr*vCurr) / (2.0 * deltaS);
                 }
-                // Clamp acceleration to reasonable bounds
-                accelMmPerS2 = Math.max(-PurePursuitConfig.MAX_ACCELERATION, Math.min(PurePursuitConfig.MAX_ACCELERATION, accelMmPerS2));
+                // Speeding up is limited by MAX_ACCELERATION, slowing down by MAX_DECELERATION
+                accelMmPerS2 = Math.max(-PurePursuitConfig.MAX_DECELERATION, Math.min(PurePursuitConfig.MAX_ACCELERATION, accelMmPerS2));
                 path.getPoint(calcVAIndex).setAcceleration(accelMmPerS2);
                 double finalAccelMmPerS = accelMmPerS2;
                 KLog.d("ppDebug", () -> "set acceleration of point " + calcVAIndex + " to: " + finalAccelMmPerS);
