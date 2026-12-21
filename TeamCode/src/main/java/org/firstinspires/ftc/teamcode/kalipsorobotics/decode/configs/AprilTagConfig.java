@@ -64,6 +64,15 @@ public class AprilTagConfig {
     public static double TAG_HEIGHT_TOLERANCE_MM = 120;
     /** All tags in one frame must put the robot within this of their average, or the frame gives no position. */
     public static double MAX_TAG_SPREAD_MM = 150;
+    /** Only this many tags per frame (the closest ones with a pose) feed the rezero pose; far tags flip more often. */
+    // [2026-12-20] 2: at 1.6-2.2 m ~42% of per-tag poses were flipped, mostly the far ones (Match-0-LimelightTagPoseTest 18:06)
+    public static int REZERO_CLOSEST_TAGS = 2;
+    /** A tag whose solve puts the camera further than this from CAM_HEIGHT_MM / CAM_PITCH_DEG is a flipped solve: its pose is dropped. */
+    // [2026-12-20] good tags read camZ 366-399 / pitch 34.9-36; flipped ones -62..266 / 38-50 (Match-0-LimelightTagPoseTest 18:06)
+    public static double FLIP_CAM_Z_MM = 40;
+    public static double FLIP_CAM_PITCH_DEG = 3;
+    /** A tag pose on the other side of a field half line from odometry is dropped, unless odometry is within this of that line. */
+    public static double QUADRANT_MARGIN_MM = 300;
     /** Tags must span at least this (field mm) for a heading. Neighbouring tags in a cluster are ~95 mm apart. */
     public static double HEADING_MIN_BASELINE_MM = 90;
     /** Rezero also sets heading from the tags (2+ tags in view). false = x/y only, heading stays from the IMU. */

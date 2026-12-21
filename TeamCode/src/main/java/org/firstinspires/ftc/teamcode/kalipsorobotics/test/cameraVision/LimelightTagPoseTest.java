@@ -247,10 +247,10 @@ public class LimelightTagPoseTest extends KOpMode {
 
     private void perTagBlock(VisionPose vision, FrameSnapshot frame) {
         telemetry.addLine(" ── PER TAG (this frame) ────────────────");
-        telemetry.addLine("id  pose  dist   tag h  cam z  robot x    y     θ     vs median");
+        telemetry.addLine("id  pose  dist   tag h  cam z  robot x    y     θ     vs median   (* used for rezero, x flipped/off-quadrant)");
         if (frame == null) return;
         for (TagFix f : frame.fixes) {
-            String head = String.format(Locale.US, "%d  %-5s %.2fm  %s", f.id, poseName(f.status), f.distM, num(f.tagHeightMm, "%.0f"));
+            String head = String.format(Locale.US, "%d%s %-5s %.2fm  %s", f.id, f.usedForPose ? "*" : f.rejected != null ? "x" : " ", poseName(f.status), f.distM, num(f.tagHeightMm, "%.0f"));
             if (f.robotInField == null) {
                 telemetry.addLine(head + "   —");
                 continue;
@@ -299,11 +299,11 @@ public class LimelightTagPoseTest extends KOpMode {
         Position cam = f.camInField, r = f.robotInField;
         String err = r == null ? "-" : TagPoseScreen.errPct(r.getX(), r.getY(), r.getTheta(), odo.getX(), odo.getY(), odo.getTheta(), f.distM * 1000);
         KLog.d(TAG_LOG, () -> String.format(Locale.US,
-                "id=%d ours=%d pose=%s dist=%.2f tagH=%s camZ=%s camPitch=%s camX=%s camY=%s camDeg=%s robotX=%s robotY=%s robotDeg=%s errPct=%s turretDeg=%.1f frame=%d",
+                "id=%d ours=%d pose=%s dist=%.2f tagH=%s camZ=%s camPitch=%s camX=%s camY=%s camDeg=%s robotX=%s robotY=%s robotDeg=%s errPct=%s rezero=%d rej=%s turretDeg=%.1f frame=%d",
                 f.id, f.ours ? 1 : 0, f.status, f.distM, num(f.tagHeightMm, "%.0f"), num(f.camZMm, "%.0f"), num(f.camPitchDeg, "%.1f"),
                 cam == null ? "-" : num(cam.getX(), "%.0f"), cam == null ? "-" : num(cam.getY(), "%.0f"), cam == null ? "-" : num(Math.toDegrees(cam.getTheta()), "%.1f"),
                 r == null ? "-" : num(r.getX(), "%.0f"), r == null ? "-" : num(r.getY(), "%.0f"), r == null ? "-" : num(Math.toDegrees(r.getTheta()), "%.1f"),
-                err, turretDeg, frame.frame));
+                err, f.usedForPose ? 1 : 0, f.rejected == null ? "-" : f.rejected, turretDeg, frame.frame));
     }
 
     // ---- small helpers ----

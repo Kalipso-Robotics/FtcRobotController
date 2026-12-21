@@ -17,6 +17,8 @@ public final class TagFix {
     public Position camInField;           // step A; null unless UP/DOWN with a field map
     public Position robotInField;         // the chain (p-based, one tag); null unless UP/DOWN with a field map
     public double[] tagFieldXY;           // the chosen spot's x/y in the alliance frame, mm
+    public String rejected;               // why this tag's pose is not used: "camZ"/"pitch" (flipped solve), "quadrant"; null = fine
+    public boolean usedForPose;           // one of the closest tags this frame: fed to the rezero pose (TagLocalizer.closest)
     public double[] tagInRobotXY;         // levelled t through camera -> turret -> robot, mm (no heading)
 
     public TagFix(int id, double turretRad) {

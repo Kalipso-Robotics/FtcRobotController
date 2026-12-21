@@ -35,9 +35,7 @@ public class SOTMTest {
         savedLut = SOTM.lut;
         SOTM.lut = linearTofLut();
         SOTMConfig.K = 1;
-        SOTMConfig.RELEASE_LATENCY_MS = 0;
         SOTMConfig.MAX_ITERATIONS = 6;
-        SOTMConfig.CONVERGE_TOL_MM = 1;
     }
 
     @After
@@ -51,7 +49,7 @@ public class SOTMTest {
     }
 
     private static SOTM.Solution solve(PoseHistory.Motion m) {
-        return SOTM.solve(GX, GY, 0, m, m.sampleNanos, 0, 0);
+        return SOTM.solve(GX, GY, 0, m, 0, 0);
     }
 
     @Test
@@ -59,13 +57,13 @@ public class SOTMTest {
         SOTM.Solution s = solve(motion(0, 1000, 0.3, 0, 0, 0));
         assertEquals(Math.atan2(GY - 1000, GX), s.aimHeadingRad, 1e-12);
         assertEquals(Math.hypot(GX, 1000), s.shotDistanceMM, 1e-9);
-        assertTrue(s.converged);
     }
 
     @Test
-    public void jitterBelowDeadband_isZeroed() {
-        SOTM.Solution s = solve(motion(0, 0, 0, 0.01, 0.01, 0.0001));
-        assertEquals(0, s.aimHeadingRad, 1e-12);
+    public void tof_isTheFixedPointOfTheLoop() {
+        // K = 1: tof = f(|G - (P + v*tof)|) = f(|G' - P|) = f(shot distance)
+        SOTM.Solution s = solve(motion(0, 0, 0, 0.7, 0.9, 0));
+        assertEquals(SOTM.lut.timeOfFlightMS(s.shotDistanceMM), s.flightTimeMS, 1.0);
     }
 
     @Test
@@ -76,7 +74,6 @@ public class SOTMTest {
         assertTrue(s.aimHeadingRad < 0);
         // Converged lead: tan(aim) = -v*t/dist along x
         assertEquals(-v * s.flightTimeMS, Math.tan(s.aimHeadingRad) * GX, 2.0);
-        assertTrue(s.converged);
     }
 
     @Test
@@ -84,17 +81,6 @@ public class SOTMTest {
         double v = 1.0;
         SOTM.Solution s = solve(motion(0, 0, 0, v, 0, 0));
         assertEquals(GX - v * s.flightTimeMS, s.shotDistanceMM, 2.0);
-    }
-
-    @Test
-    public void spinWithOffset_addsOmegaCrossR() {
-        // r = (100, 0) at heading 0
-        double w = 0.002; // rad/ms -> v_L = w * (0, 100) = (0, 0.2) mm/ms in +y
-        PoseHistory.Motion spinning = motion(0, 0, 0, 0, 0, w), still = motion(0, 0, 0, 0, 0, 0);
-        SOTM.Solution spin = SOTM.solve(GX, GY, 0, spinning, spinning.sampleNanos, 100, 0);
-        // Same translation without spin must aim differently from the spinning case.
-        SOTM.Solution stillSolution = SOTM.solve(GX, GY, 0, still, still.sampleNanos, 100, 0);
-        assertTrue(spin.aimHeadingRad < stillSolution.aimHeadingRad);
     }
 
     /** The table SOTM really uses (built from ShooterInterpolationConfig) returns each row's tof column exactly. */
@@ -121,20 +107,11 @@ public class SOTMTest {
         SOTMConfig.K = 2;
         double v = 1.0;
         SOTM.Solution s = solve(motion(0, 0, 0, 0, v, 0));
-        // Lead time = K * LUT tof at the solved distance; the aim offset still follows it.
-        assertEquals(2 * SOTM.lut.timeOfFlightMS(s.shotDistanceMM), s.flightTimeMS, 2.0);
         assertEquals(-v * s.flightTimeMS, Math.tan(s.aimHeadingRad) * GX, 2.0);
         SOTMConfig.K = 1;
         SOTM.Solution k1 = solve(motion(0, 0, 0, 0, v, 0));
-        // Lateral lead at least doubles (a bit more: the longer virtual shot has a longer tof). Both negative.
-        assertTrue("K=2 lead vs K=1", Math.tan(s.aimHeadingRad) < 2 * Math.tan(k1.aimHeadingRad));
-        assertTrue(s.converged);
+        // t' = K * t: the iterated tof does not depend on K, so the lead time exactly doubles.
+        assertEquals(2 * k1.flightTimeMS, s.flightTimeMS, 1e-9);
     }
 
-    @Test
-    public void unconvergedWhenIterationsExhausted() {
-        SOTMConfig.MAX_ITERATIONS = 1;
-        SOTMConfig.CONVERGE_TOL_MM = 1e-9;
-        assertTrue(!solve(motion(0, 0, 0, 1, 1, 0)).converged);
-    }
 }

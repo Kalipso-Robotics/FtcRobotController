@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
@@ -14,6 +15,33 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
  */
 public final class TagLocalizer {
     private TagLocalizer() {}
+
+    /**
+     * The n closest usable tags, nearest first; marks them usedForPose. Skipped: no pose, a flipped solve (rejected in
+     * solve), or a pose across a field half line from odometry (sets rejected = "quadrant"). Far tags flip/jitter more.
+     */
+    public static java.util.List<TagFix> closest(java.util.List<TagFix> fixes, int n, double odoX, double odoY) {
+        java.util.List<TagFix> usable = new java.util.ArrayList<>();
+        for (TagFix f : fixes) {
+            if (f.robotInField == null || f.tagFieldXY == null || f.rejected != null) continue;
+            if (!sameSide(f.robotInField.getX(), odoX) || !sameSide(f.robotInField.getY(), odoY)) {
+                f.rejected = "quadrant";
+                continue;
+            }
+            usable.add(f);
+        }
+        java.util.Collections.sort(usable, (a, b) -> Double.compare(a.distM, b.distM));
+        java.util.List<TagFix> picked = usable.subList(0, Math.min(n, usable.size()));
+        for (TagFix f : picked) f.usedForPose = true;
+        return picked;
+    }
+
+    /** Same side of the field's half line as odometry, or odometry too close to the line to tell. */
+    private static boolean sameSide(double tagSays, double odometry) {
+        double half = FieldConfig.FIELD_MM / 2;
+        if (Math.abs(odometry - half) < AprilTagConfig.QUADRANT_MARGIN_MM) return true;
+        return (tagSays < half) == (odometry < half);
+    }
 
     /** The camera-frame tag position (mm; x right, y down, z out of the lens) levelled by the camera pitch: {forward, right, up}. */
     static double[] level(double[] tMm) {
@@ -71,6 +99,9 @@ public final class TagLocalizer {
         fix.camInField = cam.camInField;
         Position turretInField = AprilTagConfig.TURRET_REL_CAM_POS.inverse().toNewFrame(fix.camInField);
         fix.robotInField = turretInRobot.inverse().toNewFrame(turretInField);
+        // 4. A flipped solve (PnP picked the mirror orientation) puts the camera at the wrong height/tilt: keep it for the logs only.
+        if (Math.abs(fix.camZMm - AprilTagConfig.CAM_HEIGHT_MM) > AprilTagConfig.FLIP_CAM_Z_MM) fix.rejected = "camZ";
+        else if (Math.abs(fix.camPitchDeg - AprilTagConfig.CAM_PITCH_DEG) > AprilTagConfig.FLIP_CAM_PITCH_DEG) fix.rejected = "pitch";
         return fix;
     }
 }

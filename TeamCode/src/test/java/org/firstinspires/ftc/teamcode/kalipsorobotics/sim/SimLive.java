@@ -141,7 +141,7 @@ public final class SimLive {
         return Math.max(min, Math.min(1f, value));
     }
 
-    /** "SOTMConfig.RELEASE_LATENCY_MS", "60" -> sets it and returns "SOTMConfig.RELEASE_LATENCY_MS 60.0". Only decode.configs statics. */
+    /** "SOTMConfig.K", "1.1" -> sets it and returns "SOTMConfig.K 1.1". Only decode.configs statics. */
     public static String setConfig(String classDotField, String value) throws ReflectiveOperationException {
         int dot = classDotField.lastIndexOf('.');
         String className = classDotField.substring(0, dot);

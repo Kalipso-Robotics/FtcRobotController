@@ -56,7 +56,7 @@ public class ShooterInterpolationConfig {
     static double adjustHoodPos = 0.01;
 
     // Distance, ShooterRPS, HoodPos, IntakeRPS, TimeOfFlightMS (launch to Cell, read by SOTM).
-    // tof: Kalipsim LUT 2026-12-20 (launch to aim point, no feed latency: SOTM adds RELEASE_LATENCY_MS), interpolated
+    // tof: Kalipsim LUT 2026-12-20 (launch to aim point, no feed latency: SOTMConfig.K absorbs it), interpolated
     // onto these rows. Video check 2026-12-19 agrees within ~30 ms except 851 mm (+76): 0.649/0.608/0.621/0.569/0.590 s
     // at 851/1040/1243/1436/1629 mm.
     public static double[] shooterData = {
