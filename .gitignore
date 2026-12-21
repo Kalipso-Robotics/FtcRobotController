@@ -87,3 +87,4 @@ graphify-out/
 # spec-kit tooling
 .specify/
 .claude/skills/speckit-*/
+specs/

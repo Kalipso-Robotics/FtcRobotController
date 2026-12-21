@@ -114,7 +114,7 @@ public class ShootParkOnlyAuto extends KOpMode {
     static final BallVision.Detector BALL_DETECTOR = BallVision.Detector.TFLITE;
 
     // ============================== Field positions (mm, theta in RADIANS) ==============================
-    // Robot body reach, measured at CORNER_ZERO_POSITION: 278 mm back, 188 mm side, ~336 mm to a corner.
+    // Robot body reach, measured at the 2026-11-22 corner pose (278, 188): 278 mm back, 188 mm side, ~336 mm to a corner.
 
 //    static final Position ROBOT_START_POS = new Position(787, 188, 0);
     static final Position ROBOT_START_POS = new Position(400, 188, 0);

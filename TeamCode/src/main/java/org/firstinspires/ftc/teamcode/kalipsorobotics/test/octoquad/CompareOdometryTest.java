@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 /**
  * Scores every odometry method on the same lap (spec 008). Odometry runs through the normal
  * producer with the comparison on ({@code startOdometry(..., START, true)}), so one lap gives the
- * error of all five poses (BOARD, MATCH, WHEEL, WHEEL_HUB, WHEEL_OCTO) and three headings (octo,
+ * error of all five poses (BOARD, MATCH, WHEEL, WHEEL_HUB, WHEEL_FUSED) and three headings (octo,
  * hub, pod). See localization.OdometryComparer for what each one is.
  *
  * <p>Protocol: tape a mark on the floor and keep the robot still during init (OctoQuad IMU
@@ -54,7 +54,7 @@ public class CompareOdometryTest extends LinearOpMode {
 
     /** Odometer steps: only moves of 5 mm / 0.5 deg count, so jitter at rest adds nothing. */
     private static final double PATH_STEP_MM = 5, TURN_STEP_DEG = 0.5;
-    private static final String[] NAMES = {"BOARD", "MATCH", "WHEEL", "WHEEL_HUB", "WHEEL_OCTO"};
+    private static final String[] NAMES = {"BOARD", "MATCH", "WHEEL", "WHEEL_HUB", "WHEEL_FUSED"};
 
     private OdometryComparer comparer;
     private DcMotor intakeFront, intakeBack;
@@ -202,11 +202,12 @@ public class CompareOdometryTest extends LinearOpMode {
     private void render(OdometryComparer.Snapshot s, boolean still) {
         telemetry.addData("headings octo / hub / pod", "%7.2f / %7.2f / %7.2f deg",
                 Math.toDegrees(s.headOcto), Math.toDegrees(s.headHub), Math.toDegrees(s.headPod));
-        OdometryComparer.P[] poses = {s.board, s.match, s.wheel, s.wheelHub, s.wheelOcto};
+        OdometryComparer.P[] poses = {s.board, s.match, s.wheel, s.wheelHub, s.wheelFused};
         for (int i = 0; i < poses.length; i++) {
             telemetry.addData(NAMES[i], "%8.1f / %8.1f mm / %7.2f deg",
                     poses[i].x, poses[i].y, Math.toDegrees(poses[i].th));
         }
+        telemetry.addData("WHEEL_FUSED heading from", s.fusedSrc == 'o' ? "octo" : s.fusedSrc == 'h' ? "HUB" : "PODS");
         telemetry.addData("spread", "%.1f mm, %.2f deg", s.spreadMM, Math.toDegrees(s.spreadHeadRad));
         telemetry.addData("file / hub", "%s / %s", s.fileOk ? "ok" : "FAILED", s.hubValid ? "ok" : "NO DATA");
         telemetry.addData("this lap", "%.1f m driven, %.0f deg turned", pathMm / 1000.0, turnedDeg);
