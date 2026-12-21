@@ -109,7 +109,7 @@ public class PurePursuitConfig {
      * Turn damping while following the path: fraction of MAX_ANGULAR_VELOCITY per rad/s of heading error change.
      * Raise if the heading overshoots or wobbles; lower if turns get slow or twitchy. 0 = off.
      */
-    public static double ANGLE_D = 0.06;
+    public static double ANGLE_D = 0.00001;
 
     // ===================== DERIVED: computed from the values above, don't set =====================
 
