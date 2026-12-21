@@ -123,6 +123,7 @@ public final class HolonomicDrive {
         for (int i = 0; i < volts.length; i++) {
             volts[i] += DriveConstants.VELOCITY_KP * wheelError[i];
         }
+        // A motor takes a power from -1 to 1, which is that share of the battery's volts.
         double battery = motors.batteryVolts();
         Kinematics.desaturate(volts, battery);
         motors.setPower(volts[0] / battery, volts[1] / battery, volts[2] / battery, volts[3] / battery);

@@ -3,11 +3,11 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit;
 /** Least-squares fit of V = kS*sgn(v) + kV*v + kA*a to the samples of the system identification tests. */
 public final class FeedforwardFit {
     public static final class Result {
-        public final DriveFeedforward.Axis axis;
+        public final DriveFeedforward feedforward;
         public final double rSquared;
 
-        Result(DriveFeedforward.Axis axis, double rSquared) {
-            this.axis = axis;
+        Result(DriveFeedforward feedforward, double rSquared) {
+            this.feedforward = feedforward;
             this.rSquared = rSquared;
         }
     }
@@ -81,7 +81,7 @@ public final class FeedforwardFit {
         }
         double total = sumVoltsSquared - sumVolts * sumVolts / count;
         double rSquared = 1 - (sumVoltsSquared - explained) / total;
-        return new Result(new DriveFeedforward.Axis(k[0], k[1], k[2]), rSquared);
+        return new Result(new DriveFeedforward(k[0], k[1], k[2]), rSquared);
     }
 
     private static double det(double[] a, double[] b, double[] c) {

@@ -10,15 +10,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitConf
  */
 @Config
 public class DriveConstants {
-    public static double FORWARD_KS = 0.6; // TODO-measure
-    public static double FORWARD_KV = 0.0038; // TODO-measure
-    public static double FORWARD_KA = 0.0008; // TODO-measure
-    public static double STRAFE_KS = 0.9; // TODO-measure
-    public static double STRAFE_KV = 0.0046; // TODO-measure
-    public static double STRAFE_KA = 0.0010; // TODO-measure
-    public static double TURN_KS = 0.7; // TODO-measure
-    public static double TURN_KV = 0.0040; // TODO-measure
-    public static double TURN_KA = 0.0008; // TODO-measure
+    public static double KS = 0.6; // TODO-measure
+    public static double KV = 0.0038; // TODO-measure
+    public static double KA = 0.0008; // TODO-measure
 
     /**
      * How far along the path the robot aims, and how far before a corner the path starts to
@@ -29,8 +23,11 @@ public class DriveConstants {
     public static double MAX_ACCEL_MM_S2 = 4500;
     public static double POSITION_TOLERANCE_MM = 50;
     public static double HEADING_TOLERANCE_DEG = 5;
-    /** Share of the motors' top speed the path plans for. The rest is headroom for corrections. */
-    public static double SPEED_FRACTION = 0.8;
+    /**
+     * Fastest the robot drives along a path. The path also never plans more than SPEED_FRACTION
+     * of what the motors can reach in that direction, so raising this past that changes nothing.
+     */
+    public static double MAX_SPEED_MM_S = 2000;
     /** Volts added per mm/s the wheels are off their target speed. Lower it if the robot buzzes. */
     public static double VELOCITY_KP = 0.008;
     /** Speed toward the end pose, in mm/s per mm away from it. Lower it if the robot overshoots the end. */
@@ -38,14 +35,13 @@ public class DriveConstants {
     /** Turn rate, in rad/s per rad of heading error. Lower it if the heading wobbles. */
     public static double HEADING_KP = 5;
 
+    /** Share of the motors' top speed the path may plan for. The rest is headroom for corrections. */
+    static final double SPEED_FRACTION = 0.8;
     static final double NOMINAL_VOLTS = 12;
     static final double SAMPLE_SPACING_MM = 25;
 
     public static DriveFeedforward feedforward() {
-        return new DriveFeedforward(
-                new DriveFeedforward.Axis(FORWARD_KS, FORWARD_KV, FORWARD_KA),
-                new DriveFeedforward.Axis(STRAFE_KS, STRAFE_KV, STRAFE_KA),
-                new DriveFeedforward.Axis(TURN_KS, TURN_KV, TURN_KA));
+        return new DriveFeedforward(KS, KV, KA);
     }
 
     public static Kinematics kinematics() {

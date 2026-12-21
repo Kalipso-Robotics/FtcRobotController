@@ -165,9 +165,7 @@ public class FollowPathTest {
     public void stillFinishesWhenTheMeasuredConstantsAreOffByTwentyPercent() {
         for (double error : new double[]{0.8, 1.2}) {
             DriveFeedforward wrong = new DriveFeedforward(
-                    new DriveFeedforward.Axis(SimRobot.FORWARD.kS, SimRobot.FORWARD.kV * error, SimRobot.FORWARD.kA / error),
-                    new DriveFeedforward.Axis(SimRobot.STRAFE.kS, SimRobot.STRAFE.kV * error, SimRobot.STRAFE.kA / error),
-                    new DriveFeedforward.Axis(SimRobot.TURN.kS, SimRobot.TURN.kV * error, SimRobot.TURN.kA / error));
+                    SimRobot.FORWARD.kS, SimRobot.FORWARD.kV * error, SimRobot.FORWARD.kA / error);
             SimRobot robot = new SimRobot(wrong);
             Pose2d goal = new Pose2d(1200, 900, Math.PI / 2);
             follow(robot, false, new Pose2d(0, 0, 0), new Pose2d(1200, 0, 0), goal);

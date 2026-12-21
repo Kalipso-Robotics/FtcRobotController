@@ -26,19 +26,17 @@ public final class Path {
         for (int i = 1; i < waypoints.size(); i++) {
             Pose2d previous = waypoints.get(i - 1);
             Pose2d next = waypoints.get(i);
-            if (previous.distanceTo(next) < SAME_POINT_MM) {
-                close(legs, leg, feedforward, kinematics);
-                legs.add(stationary(next));
-                leg = new ArrayList<>();
-                leg.add(next);
-            } else if (leg.size() >= 2 && reverses(leg.get(leg.size() - 2), previous, next)) {
+            boolean turnsInPlace = previous.distanceTo(next) < SAME_POINT_MM;
+            if (turnsInPlace || (leg.size() >= 2 && reverses(leg.get(leg.size() - 2), previous, next))) {
                 close(legs, leg, feedforward, kinematics);
                 leg = new ArrayList<>();
-                leg.add(previous);
-                leg.add(next);
-            } else {
-                leg.add(next);
+                if (turnsInPlace) {
+                    legs.add(stationary(next));
+                } else {
+                    leg.add(previous);
+                }
             }
+            leg.add(next);
         }
         close(legs, leg, feedforward, kinematics);
         if (legs.isEmpty()) {
@@ -147,7 +145,8 @@ public final class Path {
                     (after.x - before.x) / span, (after.y - before.y) / span, headingRate[i])
                     .fieldToRobot(samples.get(i).heading);
 
-            double cap = Math.min(feedforward.maxSpeed(kinematics, direction),
+            double cap = Math.min(
+                    Math.min(DriveConstants.MAX_SPEED_MM_S, feedforward.maxSpeed(kinematics, direction)),
                     DriveConstants.approachSpeed(distance[n - 1] - distance[i], DriveConstants.POSITION_KP, DriveConstants.MAX_ACCEL_MM_S2));
             if (Math.abs(curvature[i]) > 1e-9) {
                 cap = Math.min(cap, Math.sqrt(DriveConstants.MAX_ACCEL_MM_S2 / Math.abs(curvature[i])));

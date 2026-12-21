@@ -21,10 +21,6 @@ public final class ChassisSpeeds {
         return new ChassisSpeeds(cos * vx + sin * vy, -sin * vx + cos * vy, omega);
     }
 
-    public ChassisSpeeds plus(ChassisSpeeds other) {
-        return new ChassisSpeeds(vx + other.vx, vy + other.vy, omega + other.omega);
-    }
-
     public ChassisSpeeds minus(ChassisSpeeds other) {
         return new ChassisSpeeds(vx - other.vx, vy - other.vy, omega - other.omega);
     }

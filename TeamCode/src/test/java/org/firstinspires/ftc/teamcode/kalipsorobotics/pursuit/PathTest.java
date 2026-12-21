@@ -10,7 +10,7 @@ import java.util.List;
 
 public class PathTest {
     private final Kinematics kinematics = new MecanumKinematics(232, 264);
-    private final DriveFeedforward feedforward = new DriveFeedforward(SimRobot.FORWARD, SimRobot.STRAFE, SimRobot.TURN);
+    private final DriveFeedforward feedforward = SimRobot.FORWARD;
 
     private Path path(Pose2d... waypoints) {
         return Path.fromWaypoints(Arrays.asList(waypoints), feedforward, kinematics);
@@ -44,9 +44,28 @@ public class PathTest {
                 slowestInCorner = Math.min(slowestInCorner, p.speed);
             }
         }
-        double topSpeed = DriveConstants.SPEED_FRACTION * (12 - 0.9) / SimRobot.FORWARD.kV;
-        assertEquals(topSpeed, fastest, 1);
+        assertEquals(DriveConstants.MAX_SPEED_MM_S, fastest, 1);
         assertTrue(slowestInCorner < fastest);
+    }
+
+    @Test
+    public void aSpeedCapAboveWhatTheMotorsCanDoIsIgnored() {
+        double saved = DriveConstants.MAX_SPEED_MM_S;
+        DriveConstants.MAX_SPEED_MM_S = 10000;
+        try {
+            double fastestForward = 0;
+            for (PathPoint p : path(new Pose2d(0, 0, 0), new Pose2d(3000, 0, 0)).legs().get(0)) {
+                fastestForward = Math.max(fastestForward, p.speed);
+            }
+            double fastestDiagonal = 0;
+            for (PathPoint p : path(new Pose2d(0, 0, 0), new Pose2d(3000, 3000, 0)).legs().get(0)) {
+                fastestDiagonal = Math.max(fastestDiagonal, p.speed);
+            }
+            assertEquals(0.8 * (12 - SimRobot.FORWARD.kS) / SimRobot.FORWARD.kV, fastestForward, 1);
+            assertEquals(fastestForward / Math.sqrt(2), fastestDiagonal, 1);
+        } finally {
+            DriveConstants.MAX_SPEED_MM_S = saved;
+        }
     }
 
     @Test

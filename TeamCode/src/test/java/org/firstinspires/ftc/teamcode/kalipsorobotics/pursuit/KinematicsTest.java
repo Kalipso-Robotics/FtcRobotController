@@ -37,7 +37,7 @@ public class KinematicsTest {
 
     @Test
     public void feedforwardGivesTheVoltsTheModelSays() {
-        DriveFeedforward feedforward = new DriveFeedforward(SimRobot.FORWARD, SimRobot.STRAFE, SimRobot.TURN);
+        DriveFeedforward feedforward = SimRobot.FORWARD;
         double[] volts = feedforward.wheelVolts(kinematics,
                 new ChassisSpeeds(1000, 0, 0), new ChassisSpeeds(2000, 0, 0));
         double expected = SimRobot.FORWARD.kS + SimRobot.FORWARD.kV * 1000 + SimRobot.FORWARD.kA * 2000;

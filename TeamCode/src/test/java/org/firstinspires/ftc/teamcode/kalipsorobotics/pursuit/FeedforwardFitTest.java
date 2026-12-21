@@ -44,9 +44,9 @@ public class FeedforwardFitTest {
         addRun(fit, 0, -6, 1, noise);
 
         FeedforwardFit.Result result = fit.solve();
-        assertEquals(KS, result.axis.kS, 0.1);
-        assertEquals(KV, result.axis.kV, KV * 0.03);
-        assertEquals(KA, result.axis.kA, KA * 0.15);
+        assertEquals(KS, result.feedforward.kS, 0.1);
+        assertEquals(KV, result.feedforward.kV, KV * 0.03);
+        assertEquals(KA, result.feedforward.kA, KA * 0.15);
         assertTrue(result.rSquared > 0.98);
     }
 

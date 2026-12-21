@@ -1,12 +1,16 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit;
 
-/** A mecanum robot whose three axes each obey the motor model, driven by HolonomicDrive in tests. */
+/**
+ * A mecanum robot whose three axes each obey the motor model, driven by HolonomicDrive in tests.
+ * Strafe and turn are harder to drive than forward, as on a real robot, so the one set of
+ * constants the drive is given is only right for forward.
+ */
 final class SimRobot implements Localizer, HolonomicDrive.Motors {
     static final double DT = 0.02;
     static final double LEVER_ARM_MM = 250;
-    static final DriveFeedforward.Axis FORWARD = new DriveFeedforward.Axis(0.6, 0.0038, 0.0008);
-    static final DriveFeedforward.Axis STRAFE = new DriveFeedforward.Axis(0.9, 0.0046, 0.0010);
-    static final DriveFeedforward.Axis TURN = new DriveFeedforward.Axis(0.7, 0.0040, 0.0008);
+    static final DriveFeedforward FORWARD = new DriveFeedforward(0.6, 0.0038, 0.0008);
+    static final DriveFeedforward STRAFE = new DriveFeedforward(0.9, 0.0046, 0.0010);
+    static final DriveFeedforward TURN = new DriveFeedforward(0.7, 0.0040, 0.0008);
 
     final Kinematics kinematics = new MecanumKinematics(LEVER_ARM_MM, LEVER_ARM_MM);
     final HolonomicDrive drive;
@@ -22,14 +26,14 @@ final class SimRobot implements Localizer, HolonomicDrive.Motors {
     }
 
     SimRobot() {
-        this(new DriveFeedforward(FORWARD, STRAFE, TURN));
+        this(FORWARD);
     }
 
     void step() {
         drive.periodic(DT);
         ChassisSpeeds volts = kinematics.toChassis(power).times(batteryVolts());
         double[] axisVolts = {volts.vx, volts.vy, volts.omega * LEVER_ARM_MM};
-        DriveFeedforward.Axis[] axes = {FORWARD, STRAFE, TURN};
+        DriveFeedforward[] axes = {FORWARD, STRAFE, TURN};
         int substeps = 20;
         for (int s = 0; s < substeps; s++) {
             for (int i = 0; i < 3; i++) {
@@ -82,5 +86,8 @@ final class SimRobot implements Localizer, HolonomicDrive.Motors {
     @Override
     public void setPower(double fLeft, double fRight, double bLeft, double bRight) {
         power = new double[]{fLeft, fRight, bLeft, bRight};
+        for (int i = 0; i < power.length; i++) {
+            power[i] = Math.max(-1, Math.min(1, power[i]));
+        }
     }
 }
