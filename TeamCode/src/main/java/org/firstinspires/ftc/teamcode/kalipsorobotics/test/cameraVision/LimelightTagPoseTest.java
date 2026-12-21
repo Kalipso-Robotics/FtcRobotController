@@ -1,17 +1,20 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.FrameSnapshot;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RezeroDecision;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RezeroDecision.RezeroResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
@@ -20,134 +23,84 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.TagDetail;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.FieldMap;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagFix;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
 
 /**
- * Re-zero check, one tag at a time. For every Limelight frame it runs the SAME math the re-zero uses
- * (HiveStateDetectionAction.solve, with per-tag details turned on) and shows, per tag:
- *   camera frame xyz -> height (up/down band) -> tag in robot frame -> tag's field spot -> robot x/y that tag says,
- * plus how far that robot x/y is from odometry and from the frame average (spread > MAX_TAG_SPREAD_MM drops the frame).
- * Per-tag running mean / spread of the robot x/y over the session shows which tag is biased.
+ * Limelight rezero check (spec 007, contracts/test-opmode-screen-and-logs.md). The real code path runs: the camera,
+ * AprilTagDetectionAction and HiveStateDetectionAction (TagLocalizer + VisionWindow); this OpMode only reads and shows it.
+ * The screen answers, top to bottom: can it rezero now / is vision right (vs odometry) / are the axes and maps right
+ * (camera height and pitch) / which tag is odd.
  *
- * Starts on the near corner (FieldConfig.CORNER_ZERO_POSITION, same as RPSPredictionDataCollector) with the turret
- * auto-aligning by odometry. Drive or push anywhere, then press A to see what the Limelight rezero does.
- * INIT: GP1 LB = BLUE, RB = RED (which tags our code uses; the Limelight pipeline is the same for both).
- * RUN:  GP1 A = re-zero odometry to the Limelight's windowed fix (real ResetOdometryToLimelight)
- *       GP1 LB / RB = turret -/+ 5 deg, X = turret 0 (both turn auto-align off)
- *       GP1 B = turret auto-align on/off (ON at play; aims by odometry, so it is only right once odometry is)
- *       GP1 Y = clear the per-tag deltas
- * Logcat tag Vision_TagPose: event=frame (one per new frame), event=tag (one per tag per frame),
- * event=reset (A).
- * Logcat tag Vision_TagDelta: the per-tag delta list (tag's robot x/y minus odometry, mean and spread, plus the tag
- * heading minus odometry heading). Written every STATS_LOG_MS, and as reason=final at stop / before every clear
- * (Y, a dpad set, an applied A rezero): grep reason=final for the end-of-run list.
+ * Starts on the near corner (FieldConfig.CORNER_ZERO_POSITION), turret auto-aiming by odometry.
+ * INIT: GP1 LB = BLUE, RB = RED. The field maps must be bundled (full Android Studio install), else INIT shows why and stops.
+ * RUN:  A rezero (allowHeading = true)   B turret auto-aim on/off   LB / RB turret -/+10 deg (auto-aim off)
+ *       Y clear the vision window
+ * Logcat: grep KLog_Vision_ (Vision_Tag per tag, Vision_Frame per frame, Vision_Rezero per rezero).
  */
 @TeleOp(name = "LimelightTagPoseTest", group = "Check")
 public class LimelightTagPoseTest extends KOpMode {
-    public static final String TAG = "Vision_TagPose";
-    public static final String DELTA_TAG = "Vision_TagDelta";
-    static final long STATS_LOG_MS = 1000;
-    static final double TURRET_STEP_DEG = 5;
+    public static final String TAG_LOG = "Vision_Tag";
+    public static final String FRAME_LOG = "Vision_Frame";
+    static final double TURRET_STEP_DEG = 10;
 
-    /**
-     * Running mean / spread of one tag's delta from odometry: (dX, dY) mm = robot x/y the tag says minus odometry,
-     * dH deg = tagHeadingDeg minus odometry heading. Also the mean camera-to-tag range, for the % columns.
-     */
-    static final class TagStats {
-        int n;
-        int sinceLog;      // samples since the last Vision_TagDelta periodic line
-        long lastSeenMs;   // wall clock of the last sample
-        double sumX, sumY, sumH, sumXX, sumYY, sumHH, sumR;
+    // Sanity tolerances shown in brackets on the screen.
+    static final double CAM_HEIGHT_TOL_MM = 40;
+    static final double CAM_PITCH_TARGET_DEG = AprilTagConfig.CAM_PITCH_DEG;
+    static final double CAM_PITCH_TOL_DEG = 3;
 
-        void add(double x, double y, double h, double rangeMm) {
-            n++;
-            sinceLog++;
-            lastSeenMs = System.currentTimeMillis();
-            sumX += x;
-            sumY += y;
-            sumH += h;
-            sumXX += x * x;
-            sumYY += y * y;
-            sumHH += h * h;
-            sumR += rangeMm;
-        }
-
-        double meanX() { return sumX / n; }
-        double meanY() { return sumY / n; }
-        double meanH() { return sumH / n; }
-        double meanR() { return sumR / n; }
-        double sdX() { return Math.sqrt(Math.max(0, sumXX / n - meanX() * meanX())); }
-        double sdY() { return Math.sqrt(Math.max(0, sumYY / n - meanY() * meanY())); }
-        double sdH() { return Math.sqrt(Math.max(0, sumHH / n - meanH() * meanH())); }
-    }
-
-    /** Camera-to-tag distance (3D), mm: what vision error grows with, so the % deltas are against it. */
-    static double rangeMm(TagDetail d) {
-        return Math.sqrt(d.camRightMM * d.camRightMM + d.camDownMM * d.camDownMM + d.camOutMM * d.camOutMM);
-    }
-
-    /**
-     * Deltas as % of range: dX, dY = 100 * mm / range; dHeading = 100 * tan(dH), the sideways miss that heading error
-     * gives at that range (1 deg ~ 1.7 %). Same unit for all three, so tags at different ranges compare.
-     */
-    public static String pctOfRange(double dxMm, double dyMm, double dhDeg, double rangeMm) {
-        return String.format(Locale.US, "(%+.1f%%, %+.1f%%, %+.1f%%)",
-                100 * dxMm / rangeMm, 100 * dyMm / rangeMm, 100 * Math.tan(Math.toRadians(dhDeg)));
-    }
-
-    /**
-     * Robot heading ONE tag gives, assuming the robot x/y is the odometry x/y (true when parked on a dpad spot):
-     * field direction odometry -> tag, minus the direction to the tag in the robot frame (camera -> turret -> robot,
-     * turret angle included). Same convention as HiveStateDetectionAction: field = R(heading) * robot. Returned as
-     * that heading minus the odometry heading, in degrees.
-     */
-    public static double tagHeadingDeltaDeg(TagDetail d, Position odo) {
-        double fieldDir = Math.atan2(d.tagFieldYMM - odo.getY(), d.tagFieldXMM - odo.getX());
-        double robotDir = Math.atan2(d.tagInRobotYMM, d.tagInRobotXMM);
-        return Math.toDegrees(MathFunctions.angleWrapRad(fieldDir - robotDir - odo.getTheta()));
-    }
+    private LimelightAprilTagCamera camera;
+    private Turret turret;
+    private boolean aiming = true;
+    private ResetOdometryToLimelight rezero = null;
+    private double rezeroSpeedMmS = 0;
+    private String lastRezero = "none yet";
+    private long lastLoggedFrame = -1;
+    private int framesSinceClear = 0;
 
     @Override
     public void runOpMode() throws InterruptedException {
         initializeRobot();
         KLog.setDebug(true); // this test exists to be read back from logcat (KLog is off by default for matches)
+
+        FieldMap fieldMap = FieldMap.tryLoad();
+        if (fieldMap == null) {
+            while (opModeInInit()) {
+                telemetry.addLine("FIELD MAPS MISSING - cannot run");
+                telemetry.addLine(String.valueOf(FieldMap.loadError));
+                telemetry.addLine("Do a full install from Android Studio, then run again.");
+                telemetry.update();
+            }
+            cleanupRobot();
+            return;
+        }
+
         DriveTrain.setInstanceNull();
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule.setInstanceNull();
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         Turret.setInstanceNull();
-        Turret turret = Turret.getInstance(opModeUtilities);
+        turret = Turret.getInstance(opModeUtilities);
 
-        LimelightAprilTagCamera camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
+        camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
         camera.start(); // see tags during INIT; the detection action is made at play, once the alliance is picked
-        KLog.d(TAG, () -> "event=init alliance=" + allianceColor);
 
-        Position start = FieldConfig.CORNER_ZERO_POSITION; // same corner as RPSPredictionDataCollector
-        String startName = "near corner";
+        Position start = FieldConfig.CORNER_ZERO_POSITION; // near corner (278, 188, 0)
         while (opModeInInit()) {
             AllianceColor picked = kGamePad1.isLeftBumperFirstPressed() ? AllianceColor.BLUE
                     : kGamePad1.isRightBumperFirstPressed() ? AllianceColor.RED : null;
-            if (picked != null && picked != allianceColor) {
-                allianceColor = picked; // one Limelight pipeline for both alliances: only our code's tag choice changes
-                KLog.d(TAG, () -> "event=alliance to=" + picked);
-            }
+            if (picked != null) allianceColor = picked;
             List<TagObservation> obs = camera.getLatestObservations();
             telemetry.addLine("Put the robot on the near corner, then press play:");
-            telemetry.addData("start", "%s %s", startName, start == null ? "" : fmt(start));
+            telemetry.addData("start", fmt(start));
             telemetry.addData("alliance (LB blue / RB red)", allianceColor);
-            telemetry.addData("limelight", limelightStatus(camera));
-            StringBuilder ids = new StringBuilder();
-            for (TagObservation o : obs) ids.append(o.getTagId()).append(' ');
-            telemetry.addData("tags seen", "%d  [ %s]", obs.size(), ids);
+            telemetry.addData("tags seen", obs.size());
             telemetry.update();
         }
         if (isStopRequested()) { camera.stop(); cleanupRobot(); return; }
@@ -155,323 +108,226 @@ public class LimelightTagPoseTest extends KOpMode {
         AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, camera);
         detection.setName("tagPoseTest");
         HiveStateDetectionAction hiveState = new HiveStateDetectionAction(detection, turret, allianceColor);
-
         TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret);
-        boolean aiming = true; // auto-align from the start, like RPSPredictionDataCollector
-        turretAim.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY);
-
+        turretAim.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY); // auto-aim on from the start
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, new Position(start));
-        String startLog = startName;
-        KLog.d(TAG, () -> "event=start startPose=" + startLog + " odometry=" + fmt(SharedData.getOdometryWheelIMUPosition()));
-
-        Map<Integer, TagStats> stats = new TreeMap<>();
-        TagStats headingStats = new TagStats(); // whole-frame heading (2+ tags): h = frame heading minus odometry (deg)
-        List<TagDetail> details = new ArrayList<>();
-        HiveStateDetectionAction.Fix frameFix = null;
-        Position odoAtFrame = SharedData.getOdometryWheelIMUPosition();
-        double turretDegAtFrame = turret.getAngleDeg();
-        double maxSpread = 0;
-        long lastFrameId = -1;
-        double lastLlTs = Double.NaN, llFrameMs = Double.NaN, llPipelineMs = Double.NaN, llCaptureMs = Double.NaN;
-        Map<Integer, LLResultTypes.FiducialResult> raw = new TreeMap<>(); // Limelight's own per-tag data, this frame
-        long frameCount = 0;
-        long lastStatsLog = 0;
-        String lastReset = "none yet";
 
         while (opModeIsActive()) {
-            if (kGamePad1.isButtonBFirstPressed()) {
-                aiming = !aiming;
-                turretAim.setTurretRunMode(aiming ? TurretRunMode.RUN_USING_ODOMETRY : TurretRunMode.STOP);
-                boolean on = aiming;
-                KLog.d(TAG, () -> "event=aim on=" + on);
-            }
-            double nudge = kGamePad1.isLeftBumperFirstPressed() ? -TURRET_STEP_DEG
-                    : kGamePad1.isRightBumperFirstPressed() ? TURRET_STEP_DEG : 0;
-            boolean center = kGamePad1.isButtonXFirstPressed();
-            if (nudge != 0 || center) {
-                aiming = false; // manual wins
-                turretAim.setTurretRunMode(TurretRunMode.STOP);
-                turret.setAngleDeg(center ? 0 : turret.getAngleDeg() + nudge);
-                double deg = turret.getAngleDeg();
-                KLog.d(TAG, () -> String.format(Locale.US, "event=turretManual deg=%.1f clamped=%b", deg, turret.isClamped()));
-            }
-            if (kGamePad1.isButtonYFirstPressed()) {
-                logDeltaSummary("final", "Y pressed", stats, headingStats, SharedData.getOdometryWheelIMUPosition());
-                stats.clear();
-                headingStats = new TagStats();
-                KLog.d(TAG, "event=statsCleared");
-            }
+            handleButtons(turretAim);
             turretAim.updateCheckDone();
             detection.updateCheckDone();
-            hiveState.updateCheckDone(); // the real windowed fix -> SharedData
+            hiveState.updateCheckDone(); // TagLocalizer + VisionWindow -> SharedData.getVisionPose()
+            if (rezero != null && rezero.updateCheckDone()) finishRezero();
 
-            // ---- per-tag breakdown, once per new Limelight frame ----
-            // One Limelight result per frame: our observations AND its raw numbers come from the same capture.
-            LLResult llResult = camera.getLimelight().getLatestResult();
-            long frameId = llResult == null ? -1 : Double.doubleToLongBits(llResult.getTimestamp());
-            if (frameId != -1 && frameId != lastFrameId) {
-                lastFrameId = frameId;
-                double llTs = llResult.getTimestamp();
-                if (!Double.isNaN(lastLlTs)) llFrameMs = llTs - lastLlTs;
-                lastLlTs = llTs;
-                llPipelineMs = llResult.getTargetingLatency();
-                llCaptureMs = llResult.getCaptureLatency();
-                raw = new TreeMap<>();
-                for (LLResultTypes.FiducialResult f : llResult.getFiducialResults()) raw.put(f.getFiducialId(), f);
-                List<TagObservation> observations = camera.observationsFrom(llResult);
-                odoAtFrame = SharedData.getOdometryWheelIMUPosition();
-                turretDegAtFrame = turret.getAngleDeg();
-                boolean turretMoving = turret.isMoving();
-                details = new ArrayList<>();
-                frameFix = HiveStateDetectionAction.solve(observations, odoAtFrame.getTheta(), turret.getAngleRad(), allianceColor, details);
-                frameCount++;
-                String rawIds = raw.keySet().toString();
-                double fMs = llFrameMs, pMs = llPipelineMs;
-                long staleMs = llResult.getStaleness();
-                if (observations.isEmpty()) {
-                    long nEmpty = frameCount;
-                    KLog.d(TAG, () -> String.format(Locale.US,
-                            "event=frame n=%d tags=0 llIds=%s llValid=%b llFrameMs=%.0f llPipelineMs=%.0f llStaleMs=%d (no usable tag in this frame)",
-                            nEmpty, rawIds, llResult.isValid(), fMs, pMs, staleMs));
-                } else {
-                    double[] avg = averageOfUsed(details);
-                    maxSpread = 0;
-                    for (TagDetail d : details) {
-                        if (d.status != TagDetail.Status.USED) continue;
-                        maxSpread = Math.max(maxSpread, Math.hypot(d.robotXMM - avg[0], d.robotYMM - avg[1]));
-                        if (!turretMoving) {
-                            stats.computeIfAbsent(d.id, k -> new TagStats())
-                                    .add(d.robotXMM - odoAtFrame.getX(), d.robotYMM - odoAtFrame.getY(), tagHeadingDeltaDeg(d, odoAtFrame), rangeMm(d));
-                        }
-                    }
-                    if (!turretMoving && frameFix.robot != null && frameFix.hasHeading()) {
-                        headingStats.add(0, 0, Math.toDegrees(MathFunctions.angleWrapRad(frameFix.headingRad - odoAtFrame.getTheta())), 0);
-                    }
-                    long n = frameCount;
-                    HiveStateDetectionAction.Fix f = frameFix;
-                    Position odo = odoAtFrame;
-                    double tDeg = turretDegAtFrame, spread = maxSpread;
-                    List<TagDetail> dets = details;
-                    KLog.d(TAG, () -> String.format(Locale.US,
-                            "event=frame n=%d llIds=%s llFrameMs=%.0f llPipelineMs=%.0f llStaleMs=%d tags=%d used=%s odo=%s turretDeg=%.1f turretMoving=%b frameFix=%s tagDeg=%s dDeg=%s maxSpreadMm=%.0f result=%s upCell=%s tipping=%b",
-                            n, rawIds, fMs, pMs, staleMs, observations.size(), idsWith(dets, TagDetail.Status.USED), fmt(odo), tDeg, turretMoving,
-                            f.robot == null ? "none" : String.format(Locale.US, "x=%.0f y=%.0f", f.robot.getX(), f.robot.getY()),
-                            f.hasHeading() ? String.format(Locale.US, "%.1f", Math.toDegrees(f.headingRad)) : "none",
-                            f.hasHeading() ? String.format(Locale.US, "%+.1f", Math.toDegrees(MathFunctions.angleWrapRad(f.headingRad - odo.getTheta()))) : "none",
-                            spread, frameVerdict(f, avg, spread, turretMoving), f.upCell, f.tipping));
-                    for (TagDetail d : details) {
-                        LLResultTypes.FiducialResult rf = raw.get(d.id);
-                        KLog.d(TAG, () -> "event=tag n=" + n + " " + rawLog(rf) + " " + tagLog(d, odo, avg));
-                    }
-                }
+            FrameSnapshot frame = hiveState.getLastFrame();
+            if (frame != null && frame.frame != lastLoggedFrame) {
+                lastLoggedFrame = frame.frame;
+                if (!frame.fixes.isEmpty() && frame.robotStill) framesSinceClear++;
+                logFrame(frame);
             }
-
-            if (kGamePad1.isButtonAFirstPressed()) {
-                double fixAgeMs = SharedData.getLimelightFixAgeMs();
-                String skip = fixAgeMs > AprilTagConfig.MAX_FIX_AGE_MS
-                        ? String.format(Locale.US, "no fresh fix (%s > %.0f ms)", ms(fixAgeMs), AprilTagConfig.MAX_FIX_AGE_MS)
-                        : turret.isMoving() ? "turret moving" : null;
-                Position before = SharedData.getOdometryWheelIMUPosition();
-                double[] off = SharedData.getLimelightOffset().clone();
-                double offDeg = Math.toDegrees(SharedData.getLimelightHeadingOffsetRad());
-                if (skip == null) logDeltaSummary("final", "before Limelight rezero", stats, headingStats, before);
-                new ResetOdometryToLimelight(turret).updateCheckDone();
-                Position after = SharedData.getOdometryWheelIMUPosition();
-                lastReset = skip != null ? "LIMELIGHT SKIPPED: " + skip
-                        : String.format(Locale.US, "LIMELIGHT moved %.0f mm, turned %+.1f deg (tag dDeg %s): %s -> %s",
-                        Math.hypot(after.getX() - before.getX(), after.getY() - before.getY()),
-                        Math.toDegrees(MathFunctions.angleWrapRad(after.getTheta() - before.getTheta())),
-                        Double.isNaN(offDeg) ? "none" : String.format(Locale.US, "%+.1f", offDeg), fmt(before), fmt(after));
-                String logged = lastReset;
-                KLog.d(TAG, () -> "event=reset " + logged + String.format(Locale.US, " offX=%.0f offY=%.0f", off[0], off[1]));
-                if (skip == null) {
-                    stats.clear();
-                    headingStats = new TagStats();
-                }
-            }
-
-            // ---- telemetry ----
-            Position odo = SharedData.getOdometryWheelIMUPosition();
-            double fixAgeMs = SharedData.getLimelightFixAgeMs();
-            double[] offset = SharedData.getLimelightOffset();
-            telemetry.addLine("A limelight rezero  LB/RB turret -/+5  X turret 0  B aim  Y clear");
-            telemetry.addData("odometry", fmt(odo));
-            telemetry.addData("last odo reset", lastReset);
-            telemetry.addData("turret", "%.1f deg %s%s, auto-aim %s", turret.getAngleDeg(), turret.isMoving() ? "MOVING" : "still",
-                    turret.isClamped() ? " CLAMPED" : "", aiming ? "ON" : "OFF");
-            telemetry.addData("limelight", "%s  [%s]", limelightStatus(camera), allianceColor);
-            telemetry.addData("limelight rate", "%.1f fps (frame every %.0f ms), pipeline %.0f ms, capture %.0f ms",
-                    1000 / llFrameMs, llFrameMs, llPipelineMs, llCaptureMs);
-            telemetry.addLine(String.format(Locale.US, "--- this frame (#%d): %d tags, odo heading %.1f, turret %.1f ---",
-                    frameCount, details.size(), Math.toDegrees(odoAtFrame.getTheta()), turretDegAtFrame));
-            if (frameFix != null && !details.isEmpty()) {
-                double[] avg = averageOfUsed(details);
-                telemetry.addData("frame result", frameVerdict(frameFix, avg, maxSpread, false));
-                telemetry.addData("tag heading", frameFix.hasHeading()
-                        ? String.format(Locale.US, "%.1f deg (odo d=%+.1f)", Math.toDegrees(frameFix.headingRad),
-                                Math.toDegrees(MathFunctions.angleWrapRad(frameFix.headingRad - odoAtFrame.getTheta())))
-                        : "none (needs 2+ used tags; x/y uses odo heading)");
-                telemetry.addData("USING", idsWith(details, TagDetail.Status.USED));
-                telemetry.addData("rejected (height)", idsWith(details, TagDetail.Status.BETWEEN_BANDS));
-                telemetry.addData("ignored (not ours)", idsWith(details, TagDetail.Status.NOT_OURS));
-            }
-            for (TagDetail d : details) {
-                String head = "tag " + d.id + (d.cell == 0 ? "" : " (" + d.cell + ")");
-                switch (d.status) {
-                    case NOT_OURS:
-                        telemetry.addData(head, "NOT OURS, ignored  cam x=%.0f y=%.0f z=%.0f", d.camRightMM, d.camDownMM, d.camOutMM);
-                        break;
-                    case BETWEEN_BANDS:
-                        telemetry.addData(head, "REJECTED height %.0f (up %.0f / down %.0f, tol %.0f)",
-                                d.heightMM, d.heightIfUpMM, d.heightIfDownMM, AprilTagConfig.TAG_HEIGHT_TOLERANCE_MM);
-                        break;
-                    case USED:
-                        double dX = d.robotXMM - odoAtFrame.getX(), dY = d.robotYMM - odoAtFrame.getY();
-                        double dH = tagHeadingDeltaDeg(d, odoAtFrame);
-                        telemetry.addData(head, "ROBOT x=%.0f y=%.0f  delta (%+.0f, %+.0f, %+.1f°) = %s of %.0f mm",
-                                d.robotXMM, d.robotYMM, dX, dY, dH, pctOfRange(dX, dY, dH, rangeMm(d)), rangeMm(d));
-                        telemetry.addLine("    LL " + rawLog(raw.get(d.id)));
-                        telemetry.addLine(String.format(Locale.US, "    cam r=%.0f d=%.0f o=%.0f  h=%.0f %s",
-                                d.camRightMM, d.camDownMM, d.camOutMM, d.heightMM, d.looksUp ? "UP" : "DOWN"));
-                        telemetry.addLine(String.format(Locale.US, "    inRobot f=%.0f r=%.0f  tagField x=%.0f y=%.0f",
-                                d.tagInRobotXMM, d.tagInRobotYMM, d.tagFieldXMM, d.tagFieldYMM));
-                        break;
-                }
-            }
-
-            telemetry.addLine("--- windowed fix (what A applies) ---");
-            telemetry.addData("fix", "%s, %s", fixAgeMs <= AprilTagConfig.MAX_FIX_AGE_MS ? "FRESH" : "stale", ms(fixAgeMs));
-            telemetry.addData("fix pose", fmt(SharedData.getLimelightGlobalPosition()));
-            double offThetaRad = SharedData.getLimelightHeadingOffsetRad();
-            telemetry.addData("rezero would move", "x=%+.0f y=%+.0f (%.0f mm) heading %s", offset[0], offset[1],
-                    Math.hypot(offset[0], offset[1]), Double.isNaN(offThetaRad) ? "unchanged (no tag heading)"
-                            : String.format(Locale.US, "%+.1f deg%s", Math.toDegrees(offThetaRad),
-                            !AprilTagConfig.REZERO_HEADING ? " (OFF in config)"
-                                    : Math.abs(Math.toDegrees(offThetaRad)) > AprilTagConfig.MAX_HEADING_FIX_DEG ? " (TOO BIG, skipped)" : ""));
-
-            telemetry.addLine("--- AVERAGE since last clear: (dX mm, dY mm, dHeading deg) vs odometry, then % of range ---");
-            long nowMs = System.currentTimeMillis();
-            for (Map.Entry<Integer, TagStats> e : stats.entrySet()) {
-                TagStats s = e.getValue();
-                boolean seenNow = raw.containsKey(e.getKey());
-                telemetry.addData("  tag " + e.getKey(), "(%+.0f, %+.0f, %+.1f) ±(%.0f, %.0f, %.1f) = %s @%.0f mm n=%d %s",
-                        s.meanX(), s.meanY(), s.meanH(), s.sdX(), s.sdY(), s.sdH(),
-                        pctOfRange(s.meanX(), s.meanY(), s.meanH(), s.meanR()), s.meanR(), s.n,
-                        seenNow ? "SEEN NOW" : String.format(Locale.US, "not seen %.1f s", (nowMs - s.lastSeenMs) / 1000.0));
-            }
-            if (headingStats.n > 0) {
-                telemetry.addData("  all-tags heading", "%+.1f ±%.1f deg n=%d", headingStats.meanH(), headingStats.sdH(), headingStats.n);
-            }
-            telemetry.update();
-
-            long now = System.currentTimeMillis();
-            // Periodic list only while new samples come in: a covered / unseen tag stops producing lines.
-            boolean newSamples = false;
-            for (TagStats ts : stats.values()) newSamples |= ts.sinceLog > 0;
-            if (now - lastStatsLog >= STATS_LOG_MS && newSamples) {
-                lastStatsLog = now;
-                logDeltaSummary("periodic", "", stats, headingStats, odo);
-            }
+            showScreen(frame);
         }
-        logDeltaSummary("final", "stop", stats, headingStats, SharedData.getOdometryWheelIMUPosition());
         camera.stop();
         cleanupRobot();
     }
 
-    /**
-     * The per-tag delta list on its own log tag (Vision_TagDelta): a header line, one line per tag, one for heading.
-     * reason=final marks the list as it stood at stop or just before it was cleared.
-     */
-    private static void logDeltaSummary(String reason, String why, Map<Integer, TagStats> stats, TagStats heading, Position odo) {
-        if (stats.isEmpty() && heading.n == 0) return;
-        KLog.d(DELTA_TAG, () -> "event=summary reason=" + reason + (why.isEmpty() ? "" : " why=\"" + why + "\"")
-                + " odo=" + fmt(odo) + " tags=" + stats.size() + " format=(dX mm, dY mm, dHeading deg) +-(sd) pct=(% of range, heading as 100*tan) rangeMm n");
-        for (Map.Entry<Integer, TagStats> e : stats.entrySet()) {
-            TagStats s = e.getValue();
-            int id = e.getKey();
-            int fresh = s.sinceLog;
-            double agoS = (System.currentTimeMillis() - s.lastSeenMs) / 1000.0;
-            KLog.d(DELTA_TAG, () -> String.format(Locale.US,
-                    "reason=%s tag %d: (%+.0f, %+.0f, %+.2f) +-(%.0f, %.0f, %.2f) pct=%s rangeMm=%.0f n=%d newSinceLastLine=%d lastSeenSAgo=%.1f",
-                    reason, id, s.meanX(), s.meanY(), s.meanH(), s.sdX(), s.sdY(), s.sdH(),
-                    pctOfRange(s.meanX(), s.meanY(), s.meanH(), s.meanR()), s.meanR(), s.n, fresh, agoS));
-            s.sinceLog = 0;
+    // ---- buttons ----
+
+    private void handleButtons(TurretAutoAlign turretAim) {
+        if (kGamePad1.isButtonBFirstPressed()) {
+            aiming = !aiming;
+            turretAim.setTurretRunMode(aiming ? TurretRunMode.RUN_USING_ODOMETRY : TurretRunMode.STOP);
         }
-        if (heading.n > 0) {
-            KLog.d(DELTA_TAG, () -> String.format(Locale.US, "reason=%s all-tags heading: %+.2f +-%.2f deg n=%d",
-                    reason, heading.meanH(), heading.sdH(), heading.n));
+        double nudge = kGamePad1.isLeftBumperFirstPressed() ? -TURRET_STEP_DEG : kGamePad1.isRightBumperFirstPressed() ? TURRET_STEP_DEG : 0;
+        if (nudge != 0) {
+            aiming = false; // manual wins
+            turretAim.setTurretRunMode(TurretRunMode.STOP);
+            turret.setAngleDeg(turret.getAngleDeg() + nudge);
+        }
+        if (kGamePad1.isButtonYFirstPressed()) {
+            SharedData.clearVisionWindow();
+            framesSinceClear = 0;
+        }
+        if (kGamePad1.isButtonAFirstPressed() && rezero == null) {
+            Velocity v = SharedData.peekOdometryWheelIMUVelocity();
+            rezeroSpeedMmS = Math.hypot(v.getX(), v.getY()) * 1000;
+            rezero = new ResetOdometryToLimelight(turret, true, "test");
         }
     }
 
-    /** What the Limelight itself reports, before any of our filtering: answers "does it see anything at all?". */
-    private static String limelightStatus(LimelightAprilTagCamera camera) {
-        LLResult r = camera.getLimelight().getLatestResult();
-        if (r == null) return "NO RESULT (not connected / not started)";
-        StringBuilder ids = new StringBuilder();
-        for (LLResultTypes.FiducialResult f : r.getFiducialResults()) ids.append(f.getFiducialId()).append(' ');
-        return String.format(Locale.US, "pipe %d, %s, stale %d ms, ids [ %s]", r.getPipelineIndex(),
-                r.isValid() ? "valid" : "NO TAGS", r.getStaleness(), ids);
+    private void finishRezero() {
+        lastRezero = rezeroText(rezero.getResult(), rezeroSpeedMmS);
+        rezero = null;
+        framesSinceClear = 0;
     }
 
-    private static String idsWith(List<TagDetail> details, TagDetail.Status status) {
-        StringBuilder sb = new StringBuilder();
-        for (TagDetail d : details) if (d.status == status) sb.append(d.id).append(' ');
-        return sb.length() == 0 ? "-" : sb.toString().trim();
-    }
-
-    /** Average robot x/y of the USED tags, NaN if none. */
-    private static double[] averageOfUsed(List<TagDetail> details) {
-        double sx = 0, sy = 0;
-        int n = 0;
-        for (TagDetail d : details) {
-            if (d.status != TagDetail.Status.USED) continue;
-            sx += d.robotXMM;
-            sy += d.robotYMM;
-            n++;
+    /** "APPLIED x/y/θ moved 14 mm 1.1°" or "SKIPPED robotMoving (34 mm/s)". */
+    static String rezeroText(RezeroResult r, double speedMmS) {
+        if (r == null) return "none yet";
+        if (!r.applied) {
+            String why = r.reason.name();
+            return "SKIPPED " + why + (r.reason == RezeroDecision.Reason.ROBOT_MOVING
+                    ? String.format(Locale.US, " (%.0f mm/s)", speedMmS) : "");
         }
-        return n == 0 ? new double[]{Double.NaN, Double.NaN} : new double[]{sx / n, sy / n};
+        double mm = Math.hypot(r.to.getX() - r.from.getX(), r.to.getY() - r.from.getY());
+        double deg = Math.toDegrees(MathFunctions.angleWrapRad(r.to.getTheta() - r.from.getTheta()));
+        return String.format(Locale.US, "APPLIED x/y%s  moved %.0f mm %.1f°  (heading %s, rewrites %d)",
+                r.heading.name().equals("APPLIED") ? "/θ" : "", mm, deg, r.heading, r.rewrites);
     }
 
-    /** Why this frame's position is (not) going into the window. Mirrors HiveStateDetectionAction + AprilTagDetectionAction. */
-    private static String frameVerdict(HiveStateDetectionAction.Fix f, double[] avg, double maxSpread, boolean turretMoving) {
-        if (f.tagsUsed == 0) return "NO POSITION: no usable tag";
-        if (f.robot == null) {
-            if (maxSpread > AprilTagConfig.MAX_TAG_SPREAD_MM) {
-                return String.format(Locale.US, "DROPPED: tags disagree (%.0f > %.0f mm)", maxSpread, AprilTagConfig.MAX_TAG_SPREAD_MM);
+    // ---- screen: one method per block ----
+
+    private void showScreen(FrameSnapshot frame) {
+        Position odo = SharedData.getOdometryWheelIMUPosition();
+        VisionPose vision = SharedData.getVisionPose();
+        statusBlock(frame);
+        resultBlock(odo, vision, frame);
+        sanityBlock(vision, frame);
+        perTagBlock(vision, frame);
+        footerBlock();
+        telemetry.update();
+    }
+
+    private void statusBlock(FrameSnapshot frame) {
+        boolean robotStill = frame == null || frame.robotStill;
+        telemetry.addLine(String.format(Locale.US, " LIMELIGHT REZERO  %s   turret %s %+.1f° %s   robot %s", allianceColor,
+                aiming ? "AUTO" : "MANUAL", turret.getAngleDeg(), turret.isMoving() ? "MOVING" : "still", robotStill ? "still" : "MOVING"));
+    }
+
+    private void resultBlock(Position odo, VisionPose vision, FrameSnapshot frame) {
+        telemetry.addLine(" ── RESULT ──────────────────────────────");
+        telemetry.addLine("odometry   " + xyDeg(odo));
+        if (frame != null && !frame.robotStill) {
+            telemetry.addLine("vision     waiting: robot moving");
+            return;
+        }
+        if (vision == null || vision.pose == null) {
+            telemetry.addLine("vision     no tags");
+            return;
+        }
+        int tags = frame == null ? 0 : usable(frame);
+        telemetry.addLine(String.format(Locale.US, "vision     %s   %d tags · %d frames · %d samples", xyDeg(vision.pose), tags, framesSinceClear, vision.samples));
+        if (vision.poseOdoHeading != null) { // what x/y a rezero writes when the vision heading is NOT applied
+            telemetry.addLine(String.format(Locale.US, "vision@odoθ x %.0f  y %.0f   (x/y with odometry's heading)",
+                    vision.poseOdoHeading.getX(), vision.poseOdoHeading.getY()));
+        }
+        double dx = vision.pose.getX() - odo.getX(), dy = vision.pose.getY() - odo.getY();
+        double dDeg = Math.toDegrees(MathFunctions.angleWrapRad(vision.pose.getTheta() - odo.getTheta()));
+        telemetry.addLine(String.format(Locale.US, "error      dx %+.0f   dy %+.0f   dθ %+.1f°   %s (<%.0f mm, <%.0f°)", dx, dy, dDeg,
+                TagPoseScreen.pass(dx, dy, dDeg) ? "PASS" : "FAIL", TagPoseScreen.PASS_MM, TagPoseScreen.PASS_DEG));
+    }
+
+    private void sanityBlock(VisionPose vision, FrameSnapshot frame) {
+        telemetry.addLine(" ── SANITY (should match the robot) ─────");
+        double z = Double.NaN, pitch = Double.NaN;
+        if (frame != null) {
+            double sz = 0, sp = 0;
+            int n = 0;
+            for (TagFix f : frame.fixes) {
+                if (f.camInField == null) continue;
+                sz += f.camZMm;
+                sp += f.camPitchDeg;
+                n++;
             }
-            return String.format(Locale.US, "DROPPED: off field (avg x=%.0f y=%.0f)", avg[0], avg[1]);
+            if (n > 0) { z = sz / n; pitch = sp / n; }
         }
-        if (turretMoving) return "DROPPED: turret moving";
-        return String.format(Locale.US, "OK x=%.0f y=%.0f from %d tags (spread %.0f mm)", f.robot.getX(), f.robot.getY(), f.tagsUsed, maxSpread);
+        telemetry.addLine(String.format(Locale.US, "camera height  %s mm  (%.0f ±%.0f)  %s   camera pitch %s° (%.0f ±%.0f) %s",
+                num(z, "%.0f"), AprilTagConfig.CAM_HEIGHT_MM, CAM_HEIGHT_TOL_MM, TagPoseScreen.mark(z, AprilTagConfig.CAM_HEIGHT_MM, CAM_HEIGHT_TOL_MM),
+                num(pitch, "%.1f"), CAM_PITCH_TARGET_DEG, CAM_PITCH_TOL_DEG, TagPoseScreen.mark(pitch, CAM_PITCH_TARGET_DEG, CAM_PITCH_TOL_DEG)));
+        if (vision != null && vision.pose != null) {
+            telemetry.addLine(String.format(Locale.US, "spread         %.0f mm · %.1f°  (<%.0f mm, <%.0f°) %s", vision.spreadMm, vision.spreadDeg,
+                    AprilTagConfig.REZERO_MAX_SPREAD_MM, AprilTagConfig.REZERO_MAX_SPREAD_DEG,
+                    TagPoseScreen.markMax(vision.spreadMm, AprilTagConfig.REZERO_MAX_SPREAD_MM).equals("✓")
+                            && TagPoseScreen.markMax(vision.spreadDeg, AprilTagConfig.REZERO_MAX_SPREAD_DEG).equals("✓") ? "✓" : "✗"));
+        } else {
+            telemetry.addLine("spread         —");
+        }
+        telemetry.addLine(frame == null ? "solve          —" : String.format(Locale.US, "solve          %.2f ms/frame", frame.solveUs / 1000.0));
     }
 
-    /** The Limelight's own numbers for one tag: angle off its crosshair and how much of the image the tag fills. */
-    private static String rawLog(LLResultTypes.FiducialResult f) {
-        if (f == null) return "llRaw=none";
-        return String.format(Locale.US, "llTxDeg=%.1f llTyDeg=%.1f llAreaPct=%.3f", f.getTargetXDegrees(), f.getTargetYDegrees(), f.getTargetArea());
+    private void perTagBlock(VisionPose vision, FrameSnapshot frame) {
+        telemetry.addLine(" ── PER TAG (this frame) ────────────────");
+        telemetry.addLine("id  pose  dist   tag h  cam z  robot x    y     θ     vs median");
+        if (frame == null) return;
+        for (TagFix f : frame.fixes) {
+            String head = String.format(Locale.US, "%d  %-5s %.2fm  %s", f.id, poseName(f.status), f.distM, num(f.tagHeightMm, "%.0f"));
+            if (f.robotInField == null) {
+                telemetry.addLine(head + "   —");
+                continue;
+            }
+            Position r = f.robotInField;
+            String vs = "";
+            if (vision != null && vision.pose != null) {
+                vs = String.format(Locale.US, "  %+.0f mm  %+.1f°", Math.hypot(r.getX() - vision.pose.getX(), r.getY() - vision.pose.getY()),
+                        Math.toDegrees(MathFunctions.angleWrapRad(r.getTheta() - vision.pose.getTheta())));
+            }
+            telemetry.addLine(String.format(Locale.US, "%s  %.0f   %.0f  %.0f  %.1f°%s", head, f.camZMm, r.getX(), r.getY(), Math.toDegrees(r.getTheta()), vs));
+        }
     }
 
-    private static String tagLog(TagDetail d, Position odo, double[] avg) {
-        return String.format(Locale.US,
-                "id=%d cell=%s status=%s camR=%.0f camD=%.0f camO=%.0f heightMm=%.0f upZ=%.0f downZ=%.0f looksUp=%b"
-                        + " fwd=%.0f right=%.0f inRobotX=%.0f inRobotY=%.0f tagFieldX=%.0f tagFieldY=%.0f"
-                        + " robotX=%.0f robotY=%.0f delta=(%+.0f, %+.0f, %+.2f) deltaPct=%s rangeMm=%.0f dAvgMm=%.0f",
-                d.id, d.cell == 0 ? "-" : String.valueOf(d.cell), d.status, d.camRightMM, d.camDownMM, d.camOutMM,
-                d.heightMM, d.heightIfUpMM, d.heightIfDownMM, d.looksUp, d.tagForwardMM, d.tagRightMM,
-                d.tagInRobotXMM, d.tagInRobotYMM, d.tagFieldXMM, d.tagFieldYMM, d.robotXMM, d.robotYMM,
-                d.robotXMM - odo.getX(), d.robotYMM - odo.getY(),
-                d.status == TagDetail.Status.USED ? tagHeadingDeltaDeg(d, odo) : Double.NaN,
-                d.status == TagDetail.Status.USED
-                        ? pctOfRange(d.robotXMM - odo.getX(), d.robotYMM - odo.getY(), tagHeadingDeltaDeg(d, odo), rangeMm(d)) : "-",
-                rangeMm(d), Math.hypot(d.robotXMM - avg[0], d.robotYMM - avg[1]));
+    private void footerBlock() {
+        telemetry.addLine(" ── A rezero · B auto-aim · LB/RB turret ∓10° · Y clear ──");
+        telemetry.addLine("last rezero: " + (rezero != null ? "running…" : lastRezero));
     }
 
-    private static String ms(double ageMs) {
-        return Double.isInfinite(ageMs) ? "never" : String.format(Locale.US, "%.0f ms ago", ageMs);
+    // ---- logs ----
+
+    private void logFrame(FrameSnapshot frame) {
+        VisionPose v = SharedData.getVisionPose();
+        Position odo = frame.odometry;
+        int used = 0, between = 0;
+        for (TagFix f : frame.fixes) {
+            if (f.robotInField != null) used++;
+            if (f.status == TagFix.Status.BETWEEN) between++;
+        }
+        final int usedN = used, betweenN = between;
+        double turretDeg = Math.toDegrees(frame.fixes.isEmpty() ? turret.getAngleRad() : frame.fixes.get(0).turretRad);
+        for (TagFix f : frame.fixes) logTag(f, frame, odo, turretDeg);
+        boolean has = v != null && v.pose != null;
+        KLog.d(FRAME_LOG, () -> String.format(Locale.US,
+                "frame=%d tags=%d used=%d between=%d turretStill=%d robotStill=%d samples=%d visX=%s visY=%s visDeg=%s visXp=%s visYp=%s visXo=%s visYo=%s spreadMm=%s spreadDeg=%s odoX=%.0f odoY=%.0f odoDeg=%.1f solveUs=%d",
+                frame.frame, frame.fixes.size(), usedN, betweenN, frame.turretStill ? 1 : 0, frame.robotStill ? 1 : 0, v == null ? 0 : v.samples,
+                has ? num(v.pose.getX(), "%.0f") : "-", has ? num(v.pose.getY(), "%.0f") : "-", has ? num(Math.toDegrees(v.pose.getTheta()), "%.1f") : "-",
+                has ? num(v.poseP.getX(), "%.0f") : "-", has ? num(v.poseP.getY(), "%.0f") : "-",
+                has && v.poseOdoHeading != null ? num(v.poseOdoHeading.getX(), "%.0f") : "-",
+                has && v.poseOdoHeading != null ? num(v.poseOdoHeading.getY(), "%.0f") : "-",
+                has ? num(v.spreadMm, "%.0f") : "-", has ? num(v.spreadDeg, "%.1f") : "-",
+                odo.getX(), odo.getY(), Math.toDegrees(odo.getTheta()), frame.solveUs));
+    }
+
+    private static void logTag(TagFix f, FrameSnapshot frame, Position odo, double turretDeg) {
+        Position cam = f.camInField, r = f.robotInField;
+        String err = r == null ? "-" : TagPoseScreen.errPct(r.getX(), r.getY(), r.getTheta(), odo.getX(), odo.getY(), odo.getTheta(), f.distM * 1000);
+        KLog.d(TAG_LOG, () -> String.format(Locale.US,
+                "id=%d ours=%d pose=%s dist=%.2f tagH=%s camZ=%s camPitch=%s camX=%s camY=%s camDeg=%s robotX=%s robotY=%s robotDeg=%s errPct=%s turretDeg=%.1f frame=%d",
+                f.id, f.ours ? 1 : 0, f.status, f.distM, num(f.tagHeightMm, "%.0f"), num(f.camZMm, "%.0f"), num(f.camPitchDeg, "%.1f"),
+                cam == null ? "-" : num(cam.getX(), "%.0f"), cam == null ? "-" : num(cam.getY(), "%.0f"), cam == null ? "-" : num(Math.toDegrees(cam.getTheta()), "%.1f"),
+                r == null ? "-" : num(r.getX(), "%.0f"), r == null ? "-" : num(r.getY(), "%.0f"), r == null ? "-" : num(Math.toDegrees(r.getTheta()), "%.1f"),
+                err, turretDeg, frame.frame));
+    }
+
+    // ---- small helpers ----
+
+    private static int usable(FrameSnapshot frame) {
+        int n = 0;
+        for (TagFix f : frame.fixes) if (f.robotInField != null) n++;
+        return n;
+    }
+
+    private static String poseName(TagFix.Status s) {
+        return s == TagFix.Status.BETWEEN ? "BETW" : s == TagFix.Status.UNKNOWN_ID ? "?" : s.name();
+    }
+
+    /** "—" for NaN, else the formatted number. */
+    private static String num(double v, String format) {
+        return Double.isNaN(v) ? "—" : String.format(Locale.US, format, v);
+    }
+
+    private static String xyDeg(Position p) {
+        return String.format(Locale.US, "x %.0f  y %.0f  θ %.1f°", p.getX(), p.getY(), Math.toDegrees(p.getTheta()));
     }
 
     private static String fmt(Position p) {
-        if (p == null) return "none";
-        return String.format(Locale.US, "x=%.0f y=%.0f h=%.1f deg", p.getX(), p.getY(), Math.toDegrees(p.getTheta()));
+        return p == null ? "none" : String.format(Locale.US, "x=%.0f y=%.0f h=%.1f deg", p.getX(), p.getY(), Math.toDegrees(p.getTheta()));
     }
 }

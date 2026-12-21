@@ -62,7 +62,10 @@ public class OctoQuadOdo {
     // counting across an auto -> TeleOp reuse. The hub gyro has its own seq.
     private long rawSeq, hubSeq;
     private volatile IMUModule hubImu;
-    private boolean hubMissingLogged;
+    // Spec 008: optional side-by-side comparison; null in match OpModes (no hub read, no math, no I/O).
+    private volatile OdometryComparer comparer;
+    /** The pose this class last wrote, to spot other writers (rezeroes) for the comparer. */
+    private Position lastWritten;
 
     /** One valid executor tick, for timing diagnostics. Immutable. Board facts are not here: they
      *  live in the SharedData raw slots (getPodCounts / getOctoImu / getOctoLocalizer, spec 005). */
@@ -176,18 +179,12 @@ public class OctoQuadOdo {
         SharedData.setOctoLocalizer(loc);
     }
 
-    /** Hub gyro into its raw slot when OdometryConfig.PUBLISH_HUB_IMU is on. A failed read publishes
-     *  an invalid sample and never disturbs the board read or the pose. */
+    /** Hub gyro into its raw slot when an IMUModule was handed over (only OpModes that opt into the
+     *  spec 008 comparison do). A failed read publishes an invalid sample and never disturbs the
+     *  board read or the pose. */
     private void publishHub() {
-        if (!OdometryConfig.PUBLISH_HUB_IMU) {
-            return;
-        }
         IMUModule module = hubImu;
         if (module == null) {
-            if (!hubMissingLogged) {
-                hubMissingLogged = true;
-                KLog.d("Octoquad_Update", () -> "PUBLISH_HUB_IMU on but no IMUModule handed to odometry");
-            }
             return;
         }
         long t = System.nanoTime();
@@ -202,9 +199,20 @@ public class OctoQuadOdo {
         SharedData.setHubImu(RawSensors.HubImu.of(++hubSeq, t, yaw, rate));
     }
 
-    /** The Control Hub gyro the odometry thread reads when PUBLISH_HUB_IMU is on. Set before the thread starts. */
+    /** The Control Hub gyro the odometry thread reads each tick; null = no hub read. Set on every
+     *  startOdometry, before the thread starts, so it can't carry over from the last OpMode. */
     public void setHubImu(IMUModule hubImu) {
         this.hubImu = hubImu;
+    }
+
+    /** Spec 008 comparison for this OpMode, or null. Set on every startOdometry (no carry-over). */
+    public void setComparer(OdometryComparer comparer) {
+        this.lastWritten = null; // a pose from the last OpMode is not a rezero
+        this.comparer = comparer;
+    }
+
+    public OdometryComparer getComparer() {
+        return comparer;
     }
 
     public OpModeUtilities getOpModeUtilities() {
@@ -228,14 +236,22 @@ public class OctoQuadOdo {
         boolean boardOk = readBoard();
         double readMs = (System.nanoTime() - sampleNanos) / 1e6;
         publishBoard(sampleNanos); // every read, valid or not
+        OdometryComparer cmp = comparer;
         if (!boardOk) {
             publishHub();
+            if (cmp != null) {
+                cmp.update(SharedData.getPodCounts(), SharedData.getOctoImu(), SharedData.getHubImu(),
+                        boardPose.x, boardPose.y, SharedData.getOdometryWheelIMUPosition(), Double.NaN, readMs);
+            }
             return odometryPositionHistoryHashMap; // hold last pose, failure already counted
         }
         prevTime = currentTime;
 
         // Re-read each tick so resets written to SharedData (ResetOdometryToPos etc.) take effect.
         Position prev = SharedData.getOdometryWheelIMUPosition();
+        if (cmp != null && lastWritten != null && !OdometryComparer.samePose(prev, lastWritten)) {
+            cmp.matchPoseChanged(prev); // someone else rewrote the pose: logged, estimators untouched
+        }
 
         // Board field delta -> our field frame: constant rotation by (our heading - board heading).
         // Same rotation matrix as Odometry.rotate().
@@ -264,6 +280,7 @@ public class OctoQuadOdo {
         wheelIMUPositionHistory.setCurrentVelocity(relDelta, timeElapsedMS);
 
         SharedData.setOdometryWheelIMUPosition(pos, sampleNanos);
+        lastWritten = pos;
         SharedData.setOdometryPositionMap(odometryPositionHistoryHashMap);
         SharedData.setUnhealthyCounter(unhealthyCounter);
 
@@ -271,6 +288,10 @@ public class OctoQuadOdo {
         lastTickNanos = sampleNanos;
         lastTick = new Tick(++tickCount, pos, intervalMs, readMs);
         publishHub();
+        if (cmp != null) {
+            cmp.update(SharedData.getPodCounts(), SharedData.getOctoImu(), SharedData.getHubImu(),
+                    boardPose.x, boardPose.y, pos, intervalMs, readMs);
+        }
         return odometryPositionHistoryHashMap;
     }
 

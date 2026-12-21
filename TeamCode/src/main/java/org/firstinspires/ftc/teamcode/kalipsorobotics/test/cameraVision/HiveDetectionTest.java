@@ -25,7 +25,7 @@ import java.util.Locale;
  *
  * Pick the alliance and the Cell the camera looks at (the up/down check is done on that Cell) on GP1:
  *   Y = RED Cell A    B = RED Cell B    X = BLUE Cell A    A = BLUE Cell B
- * Every pick starts over with Cell B DOWN (so Cell A up). The test starts on RED Cell B.
+ * Every pick starts over with Cell B DOWN (so Cell A up). The test starts on RED Cell A.
  * Video (from INIT on): FTC Dashboard Camera card, or Driver Station menu > Camera Stream (tap to refresh).
  * Same picture as AprilTagDetectionTest: a box and a purple ID on every tag.
  */
@@ -43,12 +43,12 @@ public class HiveDetectionTest extends KOpMode {
         AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, allianceColor);
         // Turns those tags into the Hive state on SharedData. Made again on every pick.
         allianceColor = AllianceColor.RED;
-        HiveStateDetectionAction.Cell lookCell = HiveStateDetectionAction.Cell.B;
+        HiveStateDetectionAction.Cell lookCell = HiveStateDetectionAction.Cell.A; // default: RED Cell A
         HiveStateDetectionAction hiveState = newHiveState(detection, turret, lookCell);
 
         // The Limelight's video with a box on every tag (the same picture as AprilTagDetectionTest).
         Limelight3A limelight = ((LimelightAprilTagCamera) detection.getCamera()).getLimelight();
-        AprilTagDetectionTest.TagBoxStream stream = new AprilTagDetectionTest.TagBoxStream();
+        AprilTagDetectionCalibrationTest.TagBoxStream stream = new AprilTagDetectionCalibrationTest.TagBoxStream();
         CameraStreamServer.getInstance().setSource(stream);      // Driver Station "Camera Stream"
         FtcDashboard.getInstance().startCameraStream(stream, 20); // Dashboard Camera card (20 fps cap)
 

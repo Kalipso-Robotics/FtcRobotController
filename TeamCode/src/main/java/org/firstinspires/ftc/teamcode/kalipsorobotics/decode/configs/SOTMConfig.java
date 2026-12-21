@@ -22,6 +22,13 @@ public class SOTMConfig {
      *  Turn on once the RPS LUT and PIDF are tuned. */
     public static boolean adjustShooterRPS = false;
 
+    // ---- Tuned: shot timing (SOTM shots only, TeleOp; Auto never has a fresh solution) ----
+
+    /** Shooter counts as ready once RPS has been in tolerance this long (instead of ShooterConfig.timeToStabilize). */
+    public static double SHOT_STABILIZE_MS = 40;
+    /** From LB: any gate still not ready by now is forced done and the shot fires. 0 = fire immediately. */
+    public static double SHOT_MAX_WAIT_MS = 250;
+
     // ---- Measured (physical constants, not Dashboard-tuned) ----
 
     /** Goal points in our alliance's own frame (no mirroring, see FieldConfig). Index 0 = Hive Cell A, 1 = Cell B (same points as SharedData.getTargetPoint()). */
@@ -40,6 +47,9 @@ public class SOTMConfig {
     // ---- Tuned: motion estimate ----
 
     public static double MOTION_FIT_WINDOW_MS = 60;
+    /** Use the fit's acceleration (a, alpha) to predict the release state. Off: a 60 ms quadratic fit's
+     *  acceleration is noisy and makes the turret jitter; velocity-only extrapolation is used instead. */
+    public static boolean USE_ACCEL = false;
     /** Below both of these the solution is the static aim. */
     public static double MIN_SPEED_MM_PER_MS = 0.05;
     public static double MIN_OMEGA_RAD_PER_MS = 0.0005;

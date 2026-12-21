@@ -22,6 +22,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.stream.CameraStreamServer;
 import org.firstinspires.ftc.robotcore.external.stream.CameraStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagCalibrationAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
@@ -64,8 +65,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * Logcat tag Vision_AprilTagTest: one line per change in the seen tag ids.
  */
 @Config
-@TeleOp(name = "AprilTagDetectionTest", group = "Check")
-public class AprilTagDetectionTest extends KOpMode {
+@TeleOp(name = "AprilTagDetectionCalibrationTest", group = "Check")
+public class AprilTagDetectionCalibrationTest extends KOpMode {
     public static final String TAG = "Vision_AprilTagTest";
     /** Width (px) of the image the Limelight's corner points are in = its pipeline resolution. */
     public static double LIMELIGHT_IMAGE_WIDTH_PX = 1280;
@@ -280,10 +281,21 @@ public class AprilTagDetectionTest extends KOpMode {
         String lastIds = "";
         Map<Integer, LLResultTypes.FiducialResult> lastSeen = new TreeMap<>(); // every tag id seen, sorted
         Map<Integer, Long> lastSeenMs = new HashMap<>();
+        HiveStateDetectionAction.Cell pickedCell = HiveStateDetectionAction.Cell.A; // default: RED Cell A
+        allianceColor = AllianceColor.RED;
         while (opModeInInit() || opModeIsActive()) {
             // Alliance: which tags the exposure calibration looks for.
             if (kGamePad1.isDpadLeftFirstPressed()) allianceColor = AllianceColor.RED;
             if (kGamePad1.isDpadRightFirstPressed()) allianceColor = AllianceColor.BLUE;
+            // Cell pick on GP2, same buttons as HiveDetectionTest (GP1's face buttons are taken here):
+            //   Y = RED Cell A    B = RED Cell B    X = BLUE Cell A    A = BLUE Cell B
+            if (kGamePad2.isButtonYFirstPressed()) { allianceColor = AllianceColor.RED;  pickedCell = HiveStateDetectionAction.Cell.A; }
+            if (kGamePad2.isButtonBFirstPressed()) { allianceColor = AllianceColor.RED;  pickedCell = HiveStateDetectionAction.Cell.B; }
+            if (kGamePad2.isButtonXFirstPressed()) { allianceColor = AllianceColor.BLUE; pickedCell = HiveStateDetectionAction.Cell.A; }
+            if (kGamePad2.isButtonAFirstPressed()) { allianceColor = AllianceColor.BLUE; pickedCell = HiveStateDetectionAction.Cell.B; }
+            // The Cell's target tag (the one the Hive up check uses): red A 34, red B 33, blue A 42, blue B 41.
+            // The calibration's goal: this tag is seen.
+            int targetTagId = HiveStateDetectionAction.upCheckTagId(pickedCell, allianceColor);
             // Constant exposure tuning: AprilTagCalibrationAction runs again as soon as the last run ends
             // until one sees all four tags steady (that run saves a file on the hub). A stops / restarts it.
             if (kGamePad1.isButtonAFirstPressed()) {
@@ -299,14 +311,14 @@ public class AprilTagDetectionTest extends KOpMode {
             if (calibration != null && calibration.getIsDone() && autoCalibrate) { // a run just ended
                 if (!calibration.hasFailed()) {
                     autoCalibrate = false; // all four steady: done
-                    calibrationResult = String.format(Locale.US, "OK on run %d: %.1f", calibrationRuns, calibration.getBestExposure());
+                    calibrationResult = String.format(Locale.US, "OK run %d: exp %.0f gain %.0f", calibrationRuns, calibration.getBestExposure(), calibration.getBestGain());
                 } else {
                     calibrationResult = "run " + calibrationRuns + " " + calibration.getStatus();
                 }
             }
             if (autoCalibrate && !calibrating) {
                 calibrationRuns++;
-                calibration = new AprilTagCalibrationAction(limelight, allianceColor);
+                calibration = new AprilTagCalibrationAction(limelight, allianceColor, pickedCell); // targets the Cell's outermost tag
                 calibration.setName("exposureCal");
                 calibrating = true;
             }
@@ -314,6 +326,7 @@ public class AprilTagDetectionTest extends KOpMode {
                 calibration.updateCheckDone();
                 if (calibration.getIsDone() && !calibration.hasFailed()) {
                     settings.exposure = calibration.getBestExposure(); // what the Limelight now runs (unsaved)
+                    settings.gain = calibration.getBestGain();
                     settings.tuneInfo = "CALIBRATED, Start saves";
                 }
             }
@@ -400,6 +413,8 @@ public class AprilTagDetectionTest extends KOpMode {
             telemetry.addLine("");
             telemetry.addLine("=== EXPOSURE CALIBRATION ===");
             row("alliance", allianceColor + "  dpad < >");
+            row("cell", allianceColor + " " + pickedCell + "  GP2 Y/B/X/A");
+            row("target", "tag " + targetTagId + (tagInFrame(r, targetTagId) ? "  SEEN" : "  not seen"));
             row("auto", autoCalibrate ? String.format(Locale.US, "run %d (A stops)", calibrationRuns) : "OFF (A starts)");
             row("result", calibrationResult);
             row("status", calibration == null ? "-" : calibration.getStatus());
@@ -414,7 +429,7 @@ public class AprilTagDetectionTest extends KOpMode {
             row("file", fileExposure);
             row("saved", fileName);
             if (calibration != null && !calibration.getResultLines().isEmpty()) {
-                telemetry.addLine(" exposure dir  tags run");
+                telemetry.addLine("  exp  gain stage  tags/f clip");
                 for (String line : calibration.getResultLines()) telemetry.addLine(line);
             }
             telemetry.addLine("");
@@ -605,6 +620,13 @@ public class AprilTagDetectionTest extends KOpMode {
     }
 
     /** Tag position from the camera in mm: x right, y down, z out of the lens. */
+    /** Is this tag id in this Limelight result? */
+    private static boolean tagInFrame(LLResult r, int tagId) {
+        if (r == null || !r.isValid()) return false;
+        for (LLResultTypes.FiducialResult f : r.getFiducialResults()) if (f.getFiducialId() == tagId) return true;
+        return false;
+    }
+
     private static double[] camMm(LLResultTypes.FiducialResult f) {
         Pose3D p = f.getTargetPoseCameraSpace();
         return new double[]{p.getPosition().x * 1000, p.getPosition().y * 1000, p.getPosition().z * 1000};

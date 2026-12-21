@@ -26,6 +26,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInte
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.FieldMap;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
@@ -748,15 +750,15 @@ public class TeleOpRed extends KOpMode {
         KLog.d("TeleOp_Shooting", "event=passEnd");
     }
 
-    /** Fix age and how far the Limelight says odometry is off: a rezero would move the robot by this much. */
+    /** Vision pose minus odometry (what a rezero would move), or why there is none. */
     private String limelightFixText() {
         if (!USE_LIMELIGHT) return "Limelight off";
-        double ageMs = SharedData.getLimelightFixAgeMs();
-        if (Double.isInfinite(ageMs)) return "no fix";
-        double[] offset = SharedData.getLimelightOffset();
-        double offDeg = Math.toDegrees(SharedData.getLimelightHeadingOffsetRad());
-        return String.format(java.util.Locale.US, "off x=%.0f y=%.0f mm heading %s (%.0f ms ago)", offset[0], offset[1],
-                Double.isNaN(offDeg) ? "none" : String.format(java.util.Locale.US, "%+.1f deg", offDeg), ageMs);
+        if (FieldMap.tryLoad() == null) return "Limelight rezero OFF: " + FieldMap.loadError;
+        VisionPose vision = SharedData.getVisionPose();
+        if (vision == null || vision.pose == null) return "no tags";
+        Position odo = SharedData.getOdometryWheelIMUPosition();
+        return String.format(java.util.Locale.US, "vision-odo dx=%.0f dy=%.0f dTheta=%+.1f deg, %d samples", vision.pose.getX() - odo.getX(),
+                vision.pose.getY() - odo.getY(), Math.toDegrees(MathFunctions.angleWrapRad(vision.pose.getTheta() - odo.getTheta())), vision.samples);
     }
 
     private void handleZeroing() {
@@ -767,7 +769,7 @@ public class TeleOpRed extends KOpMode {
         if (zeroLimelightPressed && USE_LIMELIGHT) {
             if (!isPending(resetToLimelight)) {
                 // Skips on its own with no detection or a moving turret, so it never snaps odometry to the origin.
-                resetToLimelight = new ResetOdometryToLimelight(turret);
+                resetToLimelight = new ResetOdometryToLimelight(turret, true, "teleop");
                 setLastZeroAction(resetToLimelight);
                 forceUpdateShootingActions();
                 KLog.d("TeleOp_Zeroing", () -> "Limelight zero requested - Odometry Position: " + SharedData.getOdometryWheelIMUPosition() +

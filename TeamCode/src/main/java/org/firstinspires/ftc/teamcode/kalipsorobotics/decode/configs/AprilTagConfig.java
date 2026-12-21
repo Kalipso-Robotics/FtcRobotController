@@ -70,9 +70,30 @@ public class AprilTagConfig {
     // [2026-12-19] off: Dec 11 Vision_OdoReset swung heading ±15-20° with alternating signs (docs/odometry-drift-investigation-2026-12-19.md)
     public static boolean REZERO_HEADING = false;
     /** A tag heading further than this from the IMU is not applied (x/y still is): likely a bad turret angle. */
-    public static double MAX_HEADING_FIX_DEG = 20; // TODO-measure
+    public static double MAX_HEADING_FIX_DEG = 5; // TODO-measure: drift is ~2.5 deg and the spread gate cannot see a bias every sample shares (research R7)
     /** A Limelight fix older than this is not used to re-zero odometry. */
     public static double MAX_FIX_AGE_MS = 150;
+
+    // ---- Limelight rezero from the bundled field maps (spec 007) ----
+
+    /**
+     * Limelight target-space axes -> field-map tag axes. Rows = the tag's X (out of the face), Y, Z written in target axes
+     * (x right, y down, z into the tag): tag X = -z_t, tag Y = +x_t, tag Z = -y_t. A proper rotation (det +1).
+     * UNVERIFIED on the Hive tags until the first robot run: the camera height readout (~384 mm) says if it is wrong.
+     */
+    public static final double[][] AXES_TARGET_TO_TAG = {{0, 0, -1}, {1, 0, 0}, {0, -1, 0}};
+    /** Only the last this-many ms of samples count towards the vision pose. */
+    public static double REZERO_WINDOW_MS = 1000;
+    /** Fewest samples in the window for a rezero. */
+    public static int REZERO_MIN_SAMPLES = 6;
+    /** Samples further than this from the median pose (mm / deg) mean the tags disagree: no rezero. */
+    public static double REZERO_MAX_SPREAD_MM = 50;
+    public static double REZERO_MAX_SPREAD_DEG = 3;
+    /** "Robot still" for a rezero: below this speed (mm/s) and turn rate (deg/s). */
+    public static double REZERO_MAX_SPEED_MM_S = 20;
+    public static double REZERO_MAX_TURN_DEG_S = 5;
+    /** ShootAllAction's rezero also writes heading. Stays off until the robot run passes. */
+    public static boolean REZERO_HEADING_AFTER_SHOT = false;
 
     // ---- Sliding window over camera frames (AprilTagDetectionAction) ----
 
@@ -135,6 +156,12 @@ public class AprilTagConfig {
         x = FIELD_MM / 2 + polarity * (x - FIELD_MM / 2);
         y = FIELD_MM / 2 + polarity * (y - FIELD_MM / 2);
         return new double[]{x, y, z};
+    }
+
+    /** Tag height above the tiles, mm: the z part of tagFieldXYZ. The Hive vote uses it, so it needs no field map. */
+    public static double cellTagHeightMm(boolean up) {
+        double c = Math.cos(HIVE_TILT_RAD), s = Math.sin(HIVE_TILT_RAD);
+        return HIVE_PIVOT_Z_MM + (up ? TAG_ALONG_ARM_MM * s : -TAG_ALONG_ARM_MM * s) - TAG_BELOW_PIVOT_MM * c;
     }
 
     /** 'A' or 'B' if the tag is on one of this alliance's own CELLs, else 0. */

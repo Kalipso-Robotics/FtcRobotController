@@ -1,0 +1,311 @@
+package org.firstinspires.ftc.teamcode.kalipsorobotics.localization;
+
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/** Spec 008: OdometryComparer math (T002) and output rows (T004). No hardware, no file. */
+public class OdometryComparerTest {
+
+    private static final double SIGN = OctoConfig.MIRROR_BOARD_FRAME ? -1 : 1;
+    private static final double T = OctoConfig.TRACK_WIDTH_MM;
+    private static final double R_POD = -SIGN * OctoConfig.TCP_OFFSET_MM_Y; // right pod, right of TCP
+    private static final double PERP_FWD = -OctoConfig.TCP_OFFSET_MM_X;     // perp pod, fwd of TCP
+
+    private final List<String> lines = new ArrayList<>();
+    private long seq;
+
+    private OdometryComparer comparer(Position start) {
+        return new OdometryComparer(start, lines);
+    }
+
+    /** Pod distances (mm, robot frame) -> one board sample of raw counts. */
+    private RawSensors.PodCounts pods(boolean valid, double rightMM, double backMM, double leftMM) {
+        return new RawSensors.PodCounts(++seq, seq * 10_000_000L, valid,
+                (int) Math.round(rightMM * OctoConfig.COUNTS_PER_MM_X),
+                (int) Math.round(SIGN * backMM * OctoConfig.COUNTS_PER_MM_Y),
+                (int) Math.round(leftMM * OctoConfig.COUNTS_PER_MM_X2));
+    }
+
+    /** CW-positive robot heading -> raw board heading (board frame). */
+    private RawSensors.OctoImu octo(double robotHeadingRad) {
+        return new RawSensors.OctoImu(seq, seq * 10_000_000L, true, SIGN * robotHeadingRad, 0);
+    }
+
+    /** True CW-positive heading -> what the hub reports (CCW+, over-reads by 1.032). */
+    private RawSensors.HubImu hub(double robotHeadingRad) {
+        return RawSensors.HubImu.of(seq, seq * 10_000_000L,
+                -robotHeadingRad * OdometryComparer.HUB_IMU_HEADING_SCALAR, 0);
+    }
+
+    private void tick(OdometryComparer c, double r, double b, double l, double heading) {
+        RawSensors.PodCounts p = pods(true, r, b, l);
+        c.update(p, octo(heading), hub(heading), 0, 0, new Position(0, 0, 0), 10, 2);
+    }
+
+    private static void assertPose(OdometryComparer.P p, double x, double y, double tol) {
+        assertEquals("x", x, p.x, tol);
+        assertEquals("y", y, p.y, tol);
+    }
+
+    // ---------------------------------------------------------------- T002: math core
+
+    @Test
+    public void straightPush_allTracksMoveForward_podHeadingStays() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        for (int i = 0; i <= 10; i++) tick(c, 100 * i, 0, 100 * i, 0);
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertPose(s.wheel, 1000, 0, 0.1);
+        assertPose(s.wheelHub, 1000, 0, 0.1);
+        assertPose(s.wheelOcto, 1000, 0, 0.1);
+        assertEquals(0, s.headPod, 1e-3);
+    }
+
+    @Test
+    public void straightPush_followsTheStartHeading() {
+        OdometryComparer c = comparer(new Position(100, 200, Math.PI / 2));
+        for (int i = 0; i <= 10; i++) tick(c, 100 * i, 0, 100 * i, 0);
+        // CW-positive: +90 deg faces +y, so forward motion adds to y.
+        assertPose(c.getSnapshot().wheelOcto, 100, 1200, 0.1);
+    }
+
+    @Test
+    public void pureSpinAboutTheTcp_turnsCw90_withoutTranslating() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        for (int i = 0; i <= 90; i++) {
+            double th = Math.toRadians(i);
+            tick(c, -R_POD * th, PERP_FWD * th, (T - R_POD) * th, th);
+        }
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertEquals(Math.PI / 2, s.headPod, 1e-3);
+        assertEquals(Math.PI / 2, s.headOcto, 1e-9);
+        assertEquals(Math.PI / 2, s.headHub, 1e-9);
+        assertPose(s.wheel, 0, 0, 1);
+        assertPose(s.wheelHub, 0, 0, 1);
+        assertPose(s.wheelOcto, 0, 0, 1);
+    }
+
+    @Test
+    public void constantArc_matchesTheClosedFormCircle() {
+        double radius = 1000;
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        for (int i = 0; i <= 90; i++) {
+            double th = Math.toRadians(i);
+            tick(c, (radius - R_POD) * th, PERP_FWD * th, (radius + T - R_POD) * th, th);
+        }
+        // CW arc: x = R sin(t), y = R (1 - cos(t)).
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertPose(s.wheelOcto, radius, radius, 1);
+        assertPose(s.wheelHub, radius, radius, 1);
+        assertPose(s.wheel, radius, radius, 2); // pod heading carries count rounding
+    }
+
+    @Test
+    public void firstValidSample_onlySeeds_evenWithHugeCountRegisters() {
+        Position start = new Position(10, 20, 0.3);
+        OdometryComparer c = comparer(start);
+        RawSensors.PodCounts big = new RawSensors.PodCounts(1, 1, true, 400_000, -300_000, 250_000);
+        RawSensors.OctoImu o = new RawSensors.OctoImu(1, 1, true, 1.0, 0);
+        RawSensors.HubImu h = RawSensors.HubImu.of(1, 1, 2.0, 0);
+        c.update(big, o, h, 500, 600, start, 10, 2);
+        c.update(big, o, h, 500, 600, start, 10, 2);
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        for (OdometryComparer.P p : new OdometryComparer.P[]{s.board, s.wheel, s.wheelHub, s.wheelOcto}) {
+            assertEquals(10, p.x, 0);
+            assertEquals(20, p.y, 0);
+            assertEquals(0.3, p.th, 0);
+        }
+        assertEquals(0.3, s.headOcto, 0);
+        assertEquals(0.3, s.headHub, 0);
+        assertEquals(0.3, s.headPod, 0);
+    }
+
+    @Test
+    public void invalidBoardSample_isSkipped_nextValidIntegratesFromLastValid() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        tick(c, 0, 0, 0, 0);
+        c.update(pods(false, 500, 0, 500), octo(0), hub(0), 0, 0, new Position(0, 0, 0), 10, 2);
+        assertPose(c.getSnapshot().wheel, 0, 0, 0);
+        assertFalse(c.getSnapshot().boardValid);
+        tick(c, 500, 0, 500, 0);
+        assertPose(c.getSnapshot().wheel, 500, 0, 0.1);
+    }
+
+    @Test
+    public void hubInvalidOrEmpty_holdsHubHeading_thenCatchesUp() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        tick(c, 0, 0, 0, 0);
+        tick(c, 0, 0, 0, 0.1);
+        assertEquals(0.1, c.getSnapshot().headHub, 1e-12);
+        c.update(pods(true, 0, 0, 0), octo(0.2), RawSensors.HubImu.of(seq, 1, Double.NaN, 0),
+                0, 0, new Position(0, 0, 0), 10, 2);
+        assertEquals(0.1, c.getSnapshot().headHub, 1e-12);
+        c.update(pods(true, 0, 0, 0), octo(0.2), RawSensors.HubImu.EMPTY, 0, 0, new Position(0, 0, 0), 10, 2);
+        assertEquals(0.1, c.getSnapshot().headHub, 1e-12);
+        assertFalse(c.getSnapshot().hubValid);
+        tick(c, 0, 0, 0, 0.3);
+        assertEquals(0.3, c.getSnapshot().headHub, 1e-12);
+    }
+
+    @Test
+    public void signs_octoIsMirrored_hubIsNegatedAndScaled_podIsLeftMinusRight() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        c.update(pods(true, 0, 0, 0), new RawSensors.OctoImu(seq, 1, true, 0, 0),
+                RawSensors.HubImu.of(seq, 1, 0, 0), 0, 0, new Position(0, 0, 0), 10, 2);
+        c.update(pods(true, 0, 0, T * 0.01), new RawSensors.OctoImu(seq, 2, true, 0.2, 0),
+                RawSensors.HubImu.of(seq, 2, 0.2, 0), 0, 0, new Position(0, 0, 0), 10, 2);
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertEquals(SIGN * 0.2, s.headOcto, 1e-12);
+        assertEquals(-0.2 / 1.032, s.headHub, 1e-12);
+        assertEquals(0.01, s.headPod, 1e-3);
+    }
+
+    @Test
+    public void hubYawCrossingPlusMinus180_doesNotJump() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        c.update(pods(true, 0, 0, 0), octo(0), RawSensors.HubImu.of(seq, 1, 3.1, 0),
+                0, 0, new Position(0, 0, 0), 10, 2);
+        c.update(pods(true, 0, 0, 0), octo(0), RawSensors.HubImu.of(seq, 2, -3.1, 0),
+                0, 0, new Position(0, 0, 0), 10, 2);
+        // raw (CW+) went -3.1 -> +3.1: a 0.083 rad step across the wrap, not 6.2.
+        assertEquals((2 * Math.PI - 6.2) * -1 / 1.032, c.getSnapshot().headHub, 1e-9);
+    }
+
+    @Test
+    public void boardPose_isStartPlusBoardMotion_rotatedIntoOurFrame() {
+        Position start = new Position(10, 20, 0.3);
+        OdometryComparer c = comparer(start);
+        RawSensors.OctoImu o = new RawSensors.OctoImu(1, 1, true, 0.1, 0);
+        c.update(pods(true, 0, 0, 0), o, RawSensors.HubImu.EMPTY, 50, 60, start, 10, 2);
+        c.update(pods(true, 0, 0, 0), o, RawSensors.HubImu.EMPTY, 150, 60, start, 10, 2);
+        double off = 0.3 - SIGN * 0.1;
+        assertPose(c.getSnapshot().board, 10 + 100 * Math.cos(off), 20 + 100 * Math.sin(off), 1e-9);
+    }
+
+    /**
+     * SC-005: frozen copy of CompareOdometryTest.LegacyOdometry.update (2026-12-20) with the
+     * IMU-health fallback removed (usedWheel forced false). Track must agree with it to 1e-9.
+     */
+    private static final class FrozenLegacy {
+        double x, y, thetaRad, prevRightMM, prevLeftMM, prevBackMM, prevImuHeadingRad;
+
+        void update(double rightMM, double leftMM, double backMM, double imuHeadingRad) {
+            double deltaRight = rightMM - prevRightMM;
+            double deltaLeft = leftMM - prevLeftMM;
+            double deltaBack = backMM - prevBackMM;
+            prevRightMM = rightMM;
+            prevLeftMM = leftMM;
+            prevBackMM = backMM;
+            double deltaTheta = MathFunctions.angleWrapRad(imuHeadingRad - prevImuHeadingRad);
+            prevImuHeadingRad = imuHeadingRad;
+            double track = OctoConfig.TRACK_WIDTH_MM;
+            double rightPod = R_POD;
+            double deltaX = ((track - rightPod) * deltaRight + rightPod * deltaLeft) / track;
+            double deltaY = deltaBack - PERP_FWD * deltaTheta;
+            double relX = deltaX, relY = deltaY;
+            if (Math.abs(deltaTheta) >= 1e-4) {
+                double forwardRadius = deltaX / deltaTheta;
+                double strafeRadius = deltaY / deltaTheta;
+                relX = forwardRadius * Math.sin(deltaTheta) - strafeRadius * (1 - Math.cos(deltaTheta));
+                relY = strafeRadius * Math.sin(deltaTheta) + forwardRadius * (1 - Math.cos(deltaTheta));
+            }
+            double sinT = Math.sin(thetaRad);
+            double cosT = Math.cos(thetaRad);
+            x += relX * cosT - relY * sinT;
+            y += relY * cosT + relX * sinT;
+            thetaRad = MathFunctions.angleWrapRad(thetaRad + deltaTheta);
+        }
+    }
+
+    @Test
+    public void track_agreesWithLegacyOdometryMath_to1e9() {
+        Random rnd = new Random(42);
+        FrozenLegacy legacy = new FrozenLegacy();
+        OdometryComparer.Track track = new OdometryComparer.Track();
+        double r = 0, l = 0, b = 0, h = 0;
+        for (int i = 0; i < 2000; i++) {
+            double nr = r + rnd.nextDouble() * 10 - 5;
+            double nl = l + rnd.nextDouble() * 10 - 5;
+            double nb = b + rnd.nextDouble() * 6 - 3;
+            double nh = h + rnd.nextDouble() * 0.04 - 0.02;
+            legacy.update(nr, nl, nb, nh);
+            track.step(nr - r, nl - l, nb - b, MathFunctions.angleWrapRad(nh - h));
+            r = nr; l = nl; b = nb; h = nh;
+        }
+        assertEquals(legacy.x, track.x, 1e-9);
+        assertEquals(legacy.y, track.y, 1e-9);
+        assertEquals(legacy.thetaRad, MathFunctions.angleWrapRad(track.th), 1e-9);
+    }
+
+    // ---------------------------------------------------------------- T004: output rows
+
+    private String lastLine() {
+        return lines.get(lines.size() - 1);
+    }
+
+    @Test
+    public void header_thenTickRows_withTheHeadersColumnCount() {
+        OdometryComparer c = comparer(new Position(1, 2, 3));
+        assertTrue(lines.get(0).startsWith("# OdoCompare v1"));
+        assertEquals(OdometryComparer.COLUMNS, lines.get(lines.size() - 1));
+        tick(c, 0, 0, 0, 0);
+        tick(c, 10, 0, 10, 0);
+        String[] cols = lastLine().split(",", -1);
+        assertEquals("T", cols[0]);
+        assertEquals(OdometryComparer.COLUMNS.split(",").length, cols.length);
+    }
+
+    @Test
+    public void matchPoseChanged_logsAnEvent_andLeavesTheEstimatorsAlone() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        tick(c, 0, 0, 0, 0);
+        tick(c, 300, 0, 300, 0);
+        c.matchPoseChanged(new Position(5, 6, 1));
+        assertTrue(lastLine().startsWith("E,"));
+        assertTrue(lastLine().contains(",match_reset,5.0,6.0,1.0"));
+        tick(c, 300, 0, 300, 0);
+        OdometryComparer.Snapshot s = c.getSnapshot();
+        assertPose(s.wheel, 300, 0, 0.1);
+        assertEquals(0, s.headOcto, 0);
+    }
+
+    @Test
+    public void mark_errorsAreSnapshotMinusTruth_thetaWrapped() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        tick(c, 0, 0, 0, 0);
+        tick(c, 1000, 0, 1000, 0);
+        double[] e = c.mark("TRIAL", new Position(0, 0, 2 * Math.PI - 0.1));
+        assertEquals(1000, e[OdometryComparer.E_WHEEL], 0.1);
+        assertEquals(1000, e[OdometryComparer.E_WOCTO], 0.1);
+        assertEquals(0.1, e[OdometryComparer.E_WOCTO + 2], 1e-9);
+        assertEquals(0.1, e[OdometryComparer.E_HEAD], 1e-9);
+        assertTrue(lastLine().startsWith("E,"));
+        assertTrue(lastLine().contains(",TRIAL,"));
+    }
+
+    @Test
+    public void reset_putsEverythingAtThePose_andReseeds() {
+        OdometryComparer c = comparer(new Position(0, 0, 0));
+        tick(c, 0, 0, 0, 0);
+        tick(c, 1000, 0, 1000, 0);
+        c.reset(new Position(7, 8, 0));
+        assertTrue(lastLine().contains(",reset,"));
+        tick(c, 1000, 0, 1000, 0); // re-seed: no motion
+        tick(c, 1100, 0, 1100, 0);
+        assertPose(c.getSnapshot().wheelOcto, 107, 8, 0.1);
+    }
+
+    @Test
+    public void samePose_within1e9() {
+        assertTrue(OdometryComparer.samePose(new Position(1, 2, 3), new Position(1, 2, 3 + 1e-10)));
+        assertFalse(OdometryComparer.samePose(new Position(1, 2, 3), new Position(1, 2.001, 3)));
+    }
+}

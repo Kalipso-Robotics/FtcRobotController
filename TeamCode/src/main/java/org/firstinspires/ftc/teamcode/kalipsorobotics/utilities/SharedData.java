@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.VisionRecognition;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
@@ -201,6 +202,34 @@ public class SharedData {
     /** Age of the last HIVE-tag fix in ms, or infinity if there never was one. */
     public static double getLimelightFixAgeMs() {
         return limelightFixNanos == 0 ? Double.POSITIVE_INFINITY : (System.nanoTime() - limelightFixNanos) / 1e6;
+    }
+
+    // ---- Vision pose (spec 007): the median of the tag samples taken while parked. Written by HiveStateDetectionAction. ----
+    private static volatile VisionPose visionPose = null;
+    private static volatile long visionPoseNanos = 0;
+    private static volatile boolean clearVisionWindowRequested = false;
+
+    public static void setVisionPose(VisionPose pose, long nanos) {
+        visionPose = pose;
+        visionPoseNanos = nanos;
+    }
+    /** The newest vision pose (immutable), or null when none was published yet. */
+    public static VisionPose getVisionPose() {
+        return visionPose;
+    }
+    /** System.nanoTime() when getVisionPose() was published. */
+    public static long getVisionPoseNanos() {
+        return visionPoseNanos;
+    }
+    /** Ask the vision thread to forget its samples (it clears on its next frame). */
+    public static void clearVisionWindow() {
+        clearVisionWindowRequested = true;
+    }
+    /** Vision thread: true once per clearVisionWindow() call. */
+    public static boolean consumeClearVisionWindow() {
+        boolean was = clearVisionWindowRequested;
+        clearVisionWindowRequested = false;
+        return was;
     }
 
     // ---- Goal state: what vision believes about our Hive. Set by AprilTagDetectionAction, read by everything else. ----

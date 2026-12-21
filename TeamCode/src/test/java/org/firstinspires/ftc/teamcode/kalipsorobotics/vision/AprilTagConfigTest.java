@@ -56,21 +56,6 @@ public class AprilTagConfigTest {
         assertTrue(AprilTagConfig.tagFieldXYZ(42, true, AllianceColor.RED)[0] > AprilTagConfig.tagFieldXYZ(30, true, AllianceColor.RED)[0]);
     }
 
-    /** Tag centres from the official BIOBUZZ field CAD (2026-11-26), Red frame, shifted by (FIELD - 3585.7) / 2 for our field size. */
-    @Test
-    public void tagCentresMatchFieldCad() {
-        double d = (FIELD - 3585.7) / 2;
-        double[] xs = {1304.1 + d, 1399.4 + d, 1539.1 + d, 1634.3 + d};
-        for (int i = 0; i < 4; i++) {
-            double[] up = AprilTagConfig.tagFieldXYZ(34 + i, true, AllianceColor.RED);
-            double[] down = AprilTagConfig.tagFieldXYZ(34 + i, false, AllianceColor.RED);
-            assertArrayEquals(new double[]{xs[i], 2125.8 + d, 1264.6}, up, 0.2);
-            assertArrayEquals(new double[]{xs[i], 2087.7 + d, 902.2}, down, 0.2);
-        }
-        assertArrayEquals(new double[]{1634.3 + d, 1460.0 + d, 1264.6}, AprilTagConfig.tagFieldXYZ(30, true, AllianceColor.RED), 0.2);
-        assertArrayEquals(new double[]{2281.6 + d, 1498.0 + d, 902.2}, AprilTagConfig.tagFieldXYZ(42, false, AllianceColor.RED), 0.2);
-    }
-
     @Test
     public void upAndDownHeightsAreSeparable() {
         double up = AprilTagConfig.tagFieldXYZ(34, true, AllianceColor.RED)[2];

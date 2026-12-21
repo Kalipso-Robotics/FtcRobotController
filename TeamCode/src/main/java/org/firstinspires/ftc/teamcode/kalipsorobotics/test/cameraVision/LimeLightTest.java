@@ -11,7 +11,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.ShootSecondAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RezeroDecision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -93,6 +96,8 @@ public class LimeLightTest extends KOpMode {
         KLog.d(TAG, () -> "event=start startPose=" + startLog + " odometry=" + fmt(SharedData.getOdometryWheelIMUPosition()));
 
         String lastReset = "none yet";
+        ResetOdometryToLimelight rezero = null;
+        Position rezeroBefore = null;
         HiveStateDetectionAction.Cell lastUpCell = null;
         int lastTagCount = -1;
         long lastStateLog = 0;
@@ -114,17 +119,20 @@ public class LimeLightTest extends KOpMode {
             double upAgeMs = SharedData.getHiveUpCellAgeMs();
             Position odo = SharedData.getOdometryWheelIMUPosition();
 
-            if (kGamePad1.isButtonAFirstPressed()) {
-                // ResetOdometryToLimelight skips quietly; say why here so the driver sees it.
-                String skip = !fixFresh ? String.format(Locale.US, "no fresh fix (%s > %.0f ms)", ms(fixAgeMs), AprilTagConfig.MAX_FIX_AGE_MS)
-                        : turret.isMoving() ? "turret moving" : null;
-                Position before = odo;
-                new ResetOdometryToLimelight(turret).updateCheckDone();
+            if (kGamePad1.isButtonAFirstPressed() && rezero == null) {
+                rezeroBefore = odo;
+                rezero = new ResetOdometryToLimelight(turret, true, "test");
+            }
+            if (rezero != null && rezero.updateCheckDone()) { // applies, rechecks once, then done
+                RezeroDecision.RezeroResult r = rezero.getResult();
                 Position after = SharedData.getOdometryWheelIMUPosition();
-                lastReset = skip != null ? "SKIPPED: " + skip
-                        : String.format(Locale.US, "moved %.0f mm: %s -> %s", Math.hypot(after.getX() - before.getX(), after.getY() - before.getY()), fmt(before), fmt(after));
+                lastReset = !r.applied ? "SKIPPED: " + r.reason
+                        : String.format(Locale.US, "moved %.0f mm: %s -> %s (heading %s)", Math.hypot(after.getX() - rezeroBefore.getX(), after.getY() - rezeroBefore.getY()),
+                        fmt(rezeroBefore), fmt(after), r.heading);
                 String logged = lastReset;
+                Position before = rezeroBefore;
                 KLog.d(TAG, () -> "event=reset " + logged + " before=" + fmt(before) + " after=" + fmt(after));
+                rezero = null;
             }
             if (upCell != lastUpCell) {
                 HiveStateDetectionAction.Cell from = lastUpCell;
@@ -145,9 +153,14 @@ public class LimeLightTest extends KOpMode {
             telemetry.addData("odometry", fmt(odo));
             telemetry.addData("turret", "%.1f deg %s", turret.getAngleDeg(), turret.isMoving() ? "MOVING (rezero skips)" : "still");
             telemetry.addLine("--- re-zero ---");
-            telemetry.addData("fix", "%s, %s", fixFresh ? "FRESH" : "stale", ms(fixAgeMs));
-            telemetry.addData("fix pose", fmt(SharedData.getLimelightGlobalPosition()));
-            telemetry.addData("rezero would move", "x=%.0f y=%.0f (%.0f mm)", offset[0], offset[1], Math.hypot(offset[0], offset[1]));
+            VisionPose vision = SharedData.getVisionPose();
+            if (vision == null || vision.pose == null) {
+                telemetry.addData("vision pose", "no tags");
+            } else {
+                telemetry.addData("vision pose", "%s  (%d samples)", fmt(vision.pose), vision.samples);
+                telemetry.addData("rezero would move", "x=%+.0f y=%+.0f dTheta=%+.1f deg", vision.pose.getX() - odo.getX(), vision.pose.getY() - odo.getY(),
+                        Math.toDegrees(MathFunctions.angleWrapRad(vision.pose.getTheta() - odo.getTheta())));
+            }
             telemetry.addData("last reset", lastReset);
             telemetry.addLine("--- goal state ---");
             telemetry.addData("Hive up cell", upCell == null ? "not seen" : String.format(Locale.US, "%s, %s%s", upCell, ms(upAgeMs),

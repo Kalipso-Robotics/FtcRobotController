@@ -9,6 +9,7 @@ public class SetAutoDelayAction extends Action {
     OpModeUtilities opModeUtilities;
     KGamePad kGamePad1;
     int delayMS = 0;
+    boolean showTelemetry = true; // false = the OpMode shows the delay itself (getTimeMS / getIsDone)
 
     /**
      * Remember to set dependency for first action after wait.
@@ -40,6 +41,11 @@ public class SetAutoDelayAction extends Action {
         this.delayMS = defaultDelayMS;
     }
 
+    /** false = this action never writes or sends telemetry, so the OpMode can lay out its own screen. */
+    public void setShowTelemetry(boolean showTelemetry) {
+        this.showTelemetry = showTelemetry;
+    }
+
     public int getTimeMS() {
         return delayMS;
     }
@@ -51,6 +57,8 @@ public class SetAutoDelayAction extends Action {
         }
 
         if (kGamePad1.isLeftBumperFirstPressed() && kGamePad1.isRightBumperFirstPressed()){
+            isDone = true;
+            if (!showTelemetry) return true;
             opModeUtilities.getTelemetry().addLine("CONFIRMED DELAY");
             opModeUtilities.getTelemetry().addData("DELAY TIME IN MS ", getTimeMS());
             opModeUtilities.getTelemetry().update();
@@ -72,6 +80,7 @@ public class SetAutoDelayAction extends Action {
         if (delayMS < 0) {
             delayMS = 0;
         }
+        if (!showTelemetry) return;
         opModeUtilities.getTelemetry().addLine("DPAD LEFT DECREMENT \n" +
                 " DPAD RIGHT INCREMENT \n" +
                 " LEFT AND RIGHT BUMPER CONFIRM DELAY \n");
