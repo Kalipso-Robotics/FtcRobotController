@@ -17,7 +17,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.April
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.Cell;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.WaitForHiveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.CheckHiveStateAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.robotcore.external.stream.CameraStreamServer;
 import org.firstinspires.ftc.robotcore.external.stream.CameraStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
@@ -80,7 +82,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
     KActionSet adaptiveAuto;              // every action of the auto goes in here
     public DriveTrain driveTrain;
 
-
+    final double flowerIntakeTimeMS = 800;
     AprilTagDetectionAction detection;
     Shooter shooter = null;
     Intake intake = null;
@@ -92,7 +94,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
     AprilTagCalibrationAction exposureCalibration = null; // tunes the Limelight exposure during init (null = no Limelight)
 
     // Kept only for the telemetry screens (addInitScreen / addMatchScreen)
-    WaitForHiveAction checkHiveAfterPreload = null;
+    CheckHiveStateAction checkHiveAfterPreload = null;
     DecideBranchAction decideHitOrMiss = null;
     ElapsedTime hiveTestTimer = new ElapsedTime(); // match time, for the "decided at" line
     double decidedAtMs = -1;
@@ -215,10 +217,14 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         stopIntake.setDependentActions(driveToGarden);
         adaptiveAuto.addAction(stopIntake);
 
-        checkHiveAfterPreload = WaitForHiveAction.untilKnown(Cell.A,2000);
+        checkHiveAfterPreload = CheckHiveStateAction.untilKnown(Cell.A,2000);
         checkHiveAfterPreload.setName("checkHiveAfterPreload");
         checkHiveAfterPreload.setDependentActions(driveToGarden);
         adaptiveAuto.addAction(checkHiveAfterPreload);
+
+        WaitAction waitForState = new WaitAction(30_000);
+        waitForState.setName("waitForState");
+
 
         AdaptivePurePursuitAction driveToShootAfterHit = new AdaptivePurePursuitAction(driveTrain);
         driveToShootAfterHit.setName("driveToShootAfterHit");
@@ -230,23 +236,110 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         shootFromGardenAfterMiss.setName("shootFromGardenAfterMiss");
         shootFromGardenAfterMiss.setTargetPoint(ShooterConfig.TARGET_POINT_1);
 
+
         decideHitOrMiss = new DecideBranchAction(
-                () -> checkHiveAfterPreload.getActionResult() != null && checkHiveAfterPreload.getActionResult().get() == Cell.B,
-                driveToShootAfterHit, shootFromGardenAfterMiss);
+
+                () -> {
+                    boolean hiveResult = checkHiveAfterPreload.getActionResult() != null && checkHiveAfterPreload.getActionResult().get() == Cell.A;
+                    telemetry.addData("checkHiveState",hiveResult);
+                    return hiveResult;
+                }, waitForState, waitForState);
+                //driveToShootAfterHit, shootFromGardenAfterMiss);
         decideHitOrMiss.setName("decideHitOrMiss");
         decideHitOrMiss.setDependentActions(checkHiveAfterPreload,driveToGarden);
         adaptiveAuto.addAction(decideHitOrMiss);
+        waitForState.setDependentActions(decideHitOrMiss);
+        adaptiveAuto.addAction(waitForState);
+
+
+        shootFromGardenAfterMiss.setDependentActions(decideHitOrMiss);
+        //adaptiveAuto.addAction(shootFromGardenAfterMiss);
+        driveToShootAfterHit.setDependentActions(decideHitOrMiss);
+        //adaptiveAuto.addAction(driveToShootAfterHit);
 
         //Miss 1
-        shootFromGardenAfterMiss.setDependentActions(decideHitOrMiss);
-        adaptiveAuto.addAction(shootFromGardenAfterMiss);
-        driveToShootAfterHit.setDependentActions(decideHitOrMiss);
-        adaptiveAuto.addAction(driveToShootAfterHit);
 
-        FullFlowerAction intakeFromFlower1
+        FullFlowerAction intakeFromFlower2 = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_2,FLOWER_SIDE_ONLY);
+        intakeFromFlower2.setName("intakeFromFlower2");
+        intakeFromFlower2.setDependentActions(shootFromGardenAfterMiss);
+        adaptiveAuto.addAction(intakeFromFlower2);
+
+
+        CheckHiveStateAction checkHiveFlower2 = CheckHiveStateAction.untilKnown(Cell.A,2000);
+        checkHiveFlower2.setName("checkHiveFlower2");
+        checkHiveFlower2.setDependentActions(intakeFromFlower2);
+        adaptiveAuto.addAction(checkHiveFlower2);
+
+        IPurePursuitAction goToInitPosition = new AdaptivePurePursuitAction(driveTrain);
+        goToInitPosition.setName("goToInitPosition");
+        goToInitPosition.addPosition(ROBOT_START_POS.getX(),ROBOT_START_POS.getY(),90);
+
+
+        IPurePursuitAction goToShootFlower1 = new AdaptivePurePursuitAction(driveTrain);
+        goToShootFlower1.setName("goToShootFlower1");
+        goToShootFlower1.addPosition(437,2060,110);
+        goToShootFlower1.addPosition(1191,487,90);
+
+        DecideBranchAction decideHitOrMissFlower2 = new DecideBranchAction(
+                ()-> checkHiveFlower2.getActionResult() != null && checkHiveFlower2.getActionResult().get() == Cell.A,
+                goToInitPosition,goToShootFlower1
+        );
+        decideHitOrMissFlower2.setName("decideHitOrMissFlower1");
+        decideHitOrMissFlower2.setDependentActions(checkHiveFlower2,intakeFromFlower2);
+        adaptiveAuto.addAction(decideHitOrMissFlower2);
+
+        FlowerMoveAction flowerLift = new FlowerMoveAction(intake,1000,FlowerMech.UP_POS);
+        flowerLift.setName("flowerLift");
+        flowerLift.setDependentActions(decideHitOrMissFlower2);
+        adaptiveAuto.addAction(flowerLift);
+
+        goToInitPosition.setDependentActions(decideHitOrMissFlower2);
+        adaptiveAuto.addAction(goToInitPosition);
+        goToShootFlower1.setDependentActions(decideHitOrMissFlower2);
+        adaptiveAuto.addAction(goToShootFlower1);
+
+        //Miss 1 -> Miss 2
+        ShootAllAction shootInit = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootInit.setName("shootInit");
+        shootInit.setDependentActions(goToInitPosition);
+        adaptiveAuto.addAction(shootInit);
+
+
+
+        FullFlowerAction intakeFromFlower1 = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_2,FLOWER_SIDE_ONLY);
+        intakeFromFlower1.setName("intakeFromFlower1");
+        intakeFromFlower1.setDependentActions(shootInit);
+        adaptiveAuto.addAction(intakeFromFlower1);
+
+        CheckHiveStateAction checkHiveFlower1 = CheckHiveStateAction.untilKnown(Cell.A,2000);
+        checkHiveFlower1.setName("checkHiveFlower1");
+        checkHiveFlower1.setDependentActions(intakeFromFlower1);
+        adaptiveAuto.addAction(checkHiveFlower1);
+
+        ShootAllAction shootFlower1 = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootFlower1.setName("shootFlower1");
+
+        IPurePursuitAction parkMissThree = new AdaptivePurePursuitAction(driveTrain);
+        parkMissThree.setName("parkMissThree");
+        parkMissThree.addPosition(PARK_POSITION);
+
+        DecideBranchAction decideHitOrMissFlower1 = new DecideBranchAction(
+                () -> checkHiveFlower1.getActionResult() != null && checkHiveFlower1.getActionResult().get() == Cell.A,
+                parkMissThree, shootFlower1
+        );
+        decideHitOrMissFlower1.setName("decideHitOrMissFlower1");
+        decideHitOrMissFlower1.setDependentActions(checkHiveFlower1,intakeFromFlower1);
+        adaptiveAuto.addAction(decideHitOrMissFlower1);
+
+        shootFlower1.setDependentActions(decideHitOrMissFlower1);
+        adaptiveAuto.addAction(shootFlower1);
+        parkMissThree.setDependentActions(decideHitOrMissFlower1);
+        adaptiveAuto.addAction(parkMissThree);
 
 
         //Makes 1
+
+
 
 
 

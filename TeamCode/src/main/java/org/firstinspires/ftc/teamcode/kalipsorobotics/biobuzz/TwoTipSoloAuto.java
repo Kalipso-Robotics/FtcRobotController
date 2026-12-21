@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KS
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.PickByHiveAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.WaitForHiveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.CheckHiveStateAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
@@ -253,7 +253,7 @@ public class TwoTipSoloAuto extends KOpMode {
         // reading (tags seen, or no Cell A tags for HIVE_NO_TAGS_MS); a "tipping" blip alone no longer decides it
         // (LOOK_ENDS_ON_TIP). Otherwise go with vision's best answer after LOOK_MS.
         if (USE_HIVE_CHECK) {
-            WaitForHiveAction trip1Look = WaitForHiveAction.untilKnown(Cell.A, LOOK_MS).setKnownEndsOnTip(LOOK_ENDS_ON_TIP);
+            CheckHiveStateAction trip1Look = CheckHiveStateAction.untilKnown(Cell.A, LOOK_MS).setKnownEndsOnTip(LOOK_ENDS_ON_TIP);
             trip1Look.setName("trip1Look");
             trip1Look.setDependentActions(trip1GoToGarden);
             redThreeTipSoloAuto.addAction(trip1Look);

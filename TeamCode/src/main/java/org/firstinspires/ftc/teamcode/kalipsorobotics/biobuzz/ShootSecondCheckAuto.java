@@ -6,17 +6,14 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.PickBySideAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.PickByHiveAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.WaitForHiveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.CheckHiveStateAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FullFlowerAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleLower;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
@@ -224,7 +221,7 @@ public class ShootSecondCheckAuto extends KOpMode {
             arrived = drive;
         }
 
-        WaitForHiveAction settle = WaitForHiveAction.untilSettled(lookCell, SETTLE_MS);
+        CheckHiveStateAction settle = CheckHiveStateAction.untilSettled(lookCell, SETTLE_MS);
         settle.setName(name + "Settle");
         if (arrived != null) settle.setDependentActions(arrived);
         set.addAction(settle);
@@ -261,7 +258,7 @@ public class ShootSecondCheckAuto extends KOpMode {
             arrived = drive;
         }
 
-        WaitForHiveAction look = WaitForHiveAction.untilKnown(nearCell, CHECK_LOOK_MS);
+        CheckHiveStateAction look = CheckHiveStateAction.untilKnown(nearCell, CHECK_LOOK_MS);
         look.setName(name + "Look");
         look.setDependentActions(arrived);
         auto.addAction(look);
@@ -307,7 +304,7 @@ public class ShootSecondCheckAuto extends KOpMode {
         auto.addAction(delayBeforeStart);
 
         // The turret already points at Cell B from the start pose. Timed out = shoot B anyway.
-        WaitForHiveAction trip0WaitForB = WaitForHiveAction.untilUp(Cell.B, TRIP0_WAIT_FOR_B_MS);
+        CheckHiveStateAction trip0WaitForB = CheckHiveStateAction.untilUp(Cell.B, TRIP0_WAIT_FOR_B_MS);
         trip0WaitForB.setName("trip0WaitForB");
         trip0WaitForB.setDependentActions(delayBeforeStart);
         auto.addAction(trip0WaitForB);

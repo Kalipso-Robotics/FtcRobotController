@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
  * Every mode gives up after the timeout (timedOut() = true) and the auto carries on with whatever
  * SharedData.getHiveUpCell() says, which is always vision's best answer.
  */
-public class WaitForHiveAction extends Action {
+public class CheckHiveStateAction extends Action {
     public static final String TAG = "Vision_WaitForHive";
 
     private enum Mode { KNOWN, SETTLED, UP }
@@ -40,32 +40,32 @@ public class WaitForHiveAction extends Action {
     private boolean knownEndsOnTip = true;
     private double lastLogMs = -1e9;
 
-    private WaitForHiveAction(Mode mode, Cell lookCell, double timeoutMS) {
+    private CheckHiveStateAction(Mode mode, Cell lookCell, double timeoutMS) {
         this.mode = mode;
         this.lookCell = lookCell;
         this.timeoutMS = timeoutMS;
     }
 
     /** Done when the Hive is tipping or vision has a fresh answer, or after timeoutMS. */
-    public static WaitForHiveAction untilKnown(Cell lookCell, double timeoutMS) {
-        return new WaitForHiveAction(Mode.KNOWN, lookCell, timeoutMS);
+    public static CheckHiveStateAction untilKnown(Cell lookCell, double timeoutMS) {
+        return new CheckHiveStateAction(Mode.KNOWN, lookCell, timeoutMS);
     }
 
     /** Done when the Hive is not tipping and vision has a fresh answer, or after timeoutMS. */
-    public static WaitForHiveAction untilSettled(Cell lookCell, double timeoutMS) {
-        return new WaitForHiveAction(Mode.SETTLED, lookCell, timeoutMS);
+    public static CheckHiveStateAction untilSettled(Cell lookCell, double timeoutMS) {
+        return new CheckHiveStateAction(Mode.SETTLED, lookCell, timeoutMS);
     }
 
-    public static WaitForHiveAction untilSettled(Cell lookCell) {
+    public static CheckHiveStateAction untilSettled(Cell lookCell) {
         return untilSettled(lookCell, AprilTagConfig.HIVE_WAIT_TIMEOUT_MS);
     }
 
     /** Done when this Cell is up and the Hive is not tipping, or after timeoutMS. Looks at that Cell. */
-    public static WaitForHiveAction untilUp(Cell cell, double timeoutMS) {
-        return new WaitForHiveAction(Mode.UP, cell, timeoutMS);
+    public static CheckHiveStateAction untilUp(Cell cell, double timeoutMS) {
+        return new CheckHiveStateAction(Mode.UP, cell, timeoutMS);
     }
 
-    public static WaitForHiveAction untilUp(Cell cell) {
+    public static CheckHiveStateAction untilUp(Cell cell) {
         return untilUp(cell, AprilTagConfig.HIVE_WAIT_TIMEOUT_MS);
     }
 
@@ -73,7 +73,7 @@ public class WaitForHiveAction extends Action {
      * untilKnown only: true (default) = a seen tip ends the wait at once; false = only a fresh reading (tags seen, or
      * no tags during the look) ends it, so a short false "tipping" blip can't decide the check on its own.
      */
-    public WaitForHiveAction setKnownEndsOnTip(boolean endsOnTip) {
+    public CheckHiveStateAction setKnownEndsOnTip(boolean endsOnTip) {
         this.knownEndsOnTip = endsOnTip;
         return this;
     }
