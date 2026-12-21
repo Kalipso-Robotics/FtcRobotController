@@ -57,7 +57,7 @@ public class PathTest {
             closestToCorner = Math.min(closestToCorner, p.pose.distanceTo(new Pose2d(1000, 0, 0)));
         }
         assertTrue(closestToCorner > 10);
-        assertTrue(closestToCorner < DriveConstants.CORNER_CUT_MM);
+        assertTrue(closestToCorner < DriveConstants.LOOKAHEAD_MM);
         assertEquals(0, leg.get(0).pose.distanceTo(new Pose2d(0, 0, 0)), 1e-9);
         assertEquals(0, leg.get(leg.size() - 1).pose.distanceTo(new Pose2d(1000, 1000, 0)), 1e-9);
     }

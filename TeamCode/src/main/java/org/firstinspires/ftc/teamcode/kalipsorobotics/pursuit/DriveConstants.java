@@ -20,10 +20,11 @@ public class DriveConstants {
     public static double TURN_KV = 0.0040; // TODO-measure
     public static double TURN_KA = 0.0008; // TODO-measure
 
-    /** How far along the path the robot aims. Smaller tracks tighter, larger is smoother. */
+    /**
+     * How far along the path the robot aims, and how far before a corner the path starts to
+     * round it. Smaller tracks tighter, larger is smoother.
+     */
     public static double LOOKAHEAD_MM = 150;
-    /** How far before a corner the path starts to round it. 0 drives to the exact corner. */
-    public static double CORNER_CUT_MM = 100;
     /** Grip limit: the most the wheels may accelerate, brake or corner. */
     public static double MAX_ACCEL_MM_S2 = 4500;
     public static double POSITION_TOLERANCE_MM = 50;

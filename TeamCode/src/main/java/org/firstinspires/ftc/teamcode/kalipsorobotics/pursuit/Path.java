@@ -86,7 +86,7 @@ public final class Path {
             Pose2d before = waypoints.get(i - 1);
             Pose2d corner = waypoints.get(i);
             Pose2d after = waypoints.get(i + 1);
-            double cut = Math.min(DriveConstants.CORNER_CUT_MM,
+            double cut = Math.min(DriveConstants.LOOKAHEAD_MM,
                     Math.min(before.distanceTo(corner), corner.distanceTo(after)) / 2);
             Pose2d in = lerp(corner, before, cut / corner.distanceTo(before));
             Pose2d out = lerp(corner, after, cut / corner.distanceTo(after));
