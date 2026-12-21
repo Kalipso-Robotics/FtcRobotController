@@ -65,7 +65,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Logcat tag Vision_AprilTagTest: one line per change in the seen tag ids.
  */
 @Config
-@TeleOp(name = "AprilTagDetectionTest", group = "Check")
+@TeleOp(name = "AprilTagDetectionCalibrationTest", group = "Check")
 public class AprilTagDetectionCalibrationTest extends KOpMode {
     public static final String TAG = "Vision_AprilTagTest";
     /** Width (px) of the image the Limelight's corner points are in = its pipeline resolution. */
