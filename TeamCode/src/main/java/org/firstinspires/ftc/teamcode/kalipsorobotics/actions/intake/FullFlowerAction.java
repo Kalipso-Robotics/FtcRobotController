@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.AdaptivePurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.IPurePursuitAction;
 
@@ -83,6 +84,12 @@ public class FullFlowerAction extends KActionSet {
         goToFlower.setFinalSearchRadiusMM(75);
         this.addAction(goToFlower);
 
+        IntakeFullAction intakeFullAction = flowerSideOnly
+                ? new IntakeFullAction(stopper, intake.getModule(ModuleConfig.FLOWER_SIDE), 1_000_000, power)
+                : new IntakeFullAction(stopper, intake, 1_000_000, power);
+        intakeFullAction.setName("intakeFullAction");
+        this.addAction(intakeFullAction);
+
         MoveStraightPIDAction moveStraightToIntake = new MoveStraightPIDAction(driveTrain, -PUSH_IN_MM); // negative = backward: at 90 deg the flower is behind the robot (lower y)
         moveStraightToIntake.setTimeoutMS(1000);
         moveStraightToIntake.setFinishOnPass(true); // overshooting into the flower is fine; reversing backs out of it
@@ -90,49 +97,23 @@ public class FullFlowerAction extends KActionSet {
         moveStraightToIntake.setDependentActions(goToFlower);
         this.addAction(moveStraightToIntake);
 
-        // Arm fully down once at the flower (the auto may hold it at LIFT_POS on the way in so it clears the flower's side).
-        KServoAutoAction armDownAtFlower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-        armDownAtFlower.setName("armDownAtFlower");
-        armDownAtFlower.setDependentActions(goToFlower);
-        this.addAction(armDownAtFlower);
-        /*
-        MoveStraightPIDAction backUp = new MoveStraightPIDAction(driveTrain, 80); // negative = backward: at 90 deg the flower is behind the robot (lower y)
-        backUp.setTimeoutMS(500);
-        backUp.setName("backUp");
-        backUp.setDependentActions(moveStraightToIntake);
-        this.addAction(backUp);
 
-         */
-
-        KServoAutoAction lift = new KServoAutoAction(flowerMech.getServo(), FlowerMech.HOVER_POS);
-        lift.setName("lift");
-        lift.setDependentActions(moveStraightToIntake);
-        this.addAction(lift);
-        /*
-        MoveStraightPIDAction tryAgain = new MoveStraightPIDAction(driveTrain, -80); // negative = backward: at 90 deg the flower is behind the robot (lower y)
-        tryAgain.setTimeoutMS(900);
-        tryAgain.setName("tryAgain");
-        tryAgain.setDependentActions(backUp);
-        this.addAction(tryAgain);
+        FlowerMoveAction flowerLowering = new FlowerMoveAction(intake,200,FlowerMech.DOWN_POS);
+        flowerLowering.setName("flowerLowering");
+        flowerLowering.setDependentActions(goToFlower);
+        this.addAction(flowerLowering);
 
 
-         */
+        FlowerMoveAction flowerHover = new FlowerMoveAction(intake,0,FlowerMech.HOVER_POS);
+        flowerHover.setName("flowerHover");
+        flowerHover.setDependentActions(flowerLowering);
+        this.addAction(flowerHover);
 
-        KServoAutoAction down = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-        down.setName("down");
-        down.setDependentActions(lift);
-        this.addAction(down);
+        FlowerMoveAction flowerBackDown = new FlowerMoveAction(intake,0,FlowerMech.DOWN_POS);
+        flowerBackDown.setName("flowerBackDown");
+        flowerBackDown.setDependentActions(flowerHover);
+        this.addAction(flowerBackDown);
 
-        IntakeFullAction intakeFullAction = flowerSideOnly
-                ? new IntakeFullAction(stopper, intake.getModule(ModuleConfig.FLOWER_SIDE), 1_000_000, power)
-                : new IntakeFullAction(stopper, intake, 1_000_000, power);
-        intakeFullAction.setName("intakeFullAction");
-        intakeFullAction.setDependentActions();
-        this.addAction(intakeFullAction);
-
-//        flowerLower = new KServoAutoAction(flowerMech.getServo(), FlowerMech.DOWN_POS);
-//        flowerLower.setName("flowerLower");
-//        this.addAction(flowerLower);
 
         WaitAction waitAction = new WaitAction(this.intakeTimeMS);
         waitAction.setName("waitForFlower");
@@ -142,31 +123,12 @@ public class FullFlowerAction extends KActionSet {
 
 
 
-        // Back out only once the arm is down (or gave up), so the robot never leaves before the arm swept the pile.
-//        AdaptivePurePursuitAction exitFlower = new AdaptivePurePursuitAction(driveTrain);
-//        // The straight move moved the robot PUSH_IN_MM back from goToFlower's end: plan from there, so this path is
-//        // planned during init instead of replanned (robot sitting still) during the match.
-//        double h = flowerIntakePosition.getTheta();
-//        exitFlower.setPlanStartPosition(new Position(flowerIntakePosition.getX() - PUSH_IN_MM * Math.cos(h),
-//                flowerIntakePosition.getY() - PUSH_IN_MM * Math.sin(h), h));
-//        exitFlower.setMaxTimeOutMS(1500); // give up if blocked (e.g. against the flower base) (TODO-measure)
-//        exitFlower.addPosition(flowerExitPosition);
-//        exitFlower.setName("exitFlower");
-//        exitFlower.setDependentActions(waitAction);
-//        this.addAction(exitFlower);
-
         // Out of the flower: stop the intake now instead of letting its timer run into the next shot.
 
         IntakeStop stopIntake = new IntakeStop(intakeFullAction);
         stopIntake.setName("stopIntake");
         stopIntake.setDependentActions(waitAction);
         this.addAction(stopIntake);
-
-
-        liftExit = new KServoAutoAction(flowerMech.getServo(), FlowerMech.HOVER_POS);
-        liftExit.setName("liftExit");
-        liftExit.setDependentActions(waitAction);
-        this.addAction(liftExit);
 
     }
 

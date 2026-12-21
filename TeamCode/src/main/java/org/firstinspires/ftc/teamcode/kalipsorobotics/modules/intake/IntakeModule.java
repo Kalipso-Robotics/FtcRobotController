@@ -211,6 +211,14 @@ public class IntakeModule {
         return intakeModuleConfig;
     }
 
+    /**
+     * The pivot servo itself, for a KServoAutoAction (e.g. FlowerMoveAction). Moving it directly skips this side's
+     * Flower interlock and does not update isDown() / isUp().
+     */
+    public KServo getPivot() {
+        return pivot;
+    }
+
     /** Last commanded pivot servo position, for telemetry. */
     public double getPivotPosition() {
         return pivot.getTargetPosition();
