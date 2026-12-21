@@ -46,6 +46,13 @@ public class PurePursuitConfig {
     /** Smallest motor power the drivetrain is sent: below this the motors don't move the robot. */
     public static double MIN_MOTOR_POWER = 0.05;
 
+    // Used only when USE_VECTOR_BRAKING is on (PurePursuitBraking).
+    public static double K_P_POS = 4.0;              // 1/s, = 1/tau  // TODO-measure (DriveBrakeTuner)
+    public static double K_S_FORWARD = 0.05;         // TODO-measure (DriveTrainKsTuner); today's MIN_MOTOR_POWER
+    public static double K_S_STRAFE = 0.10;          // TODO-measure; OdometryPathTest.STRAFE_STATIC
+    public static double K_S_TURN = 0.05;            // TODO-measure; = MIN_TURN_WHEEL_VELOCITY * K_V
+    public static double STRAFE_GAIN = 1.1;          // TODO-measure (DriveBrakeTuner forward/strafe ratio)
+
     // ===================== TUNED: how the robot should drive =====================
 
     /** Top driving speed, mm/s. Lower if it overshoots or skids in curves; raise if slow on straights. */
@@ -74,6 +81,17 @@ public class PurePursuitConfig {
     public static double DEFAULT_TIMEOUT_MS = 15000;
     /** If the robot is farther than this from where a precomputed path starts, the path is replanned, mm. */
     public static double REPLAN_DISTANCE_MM = 300;
+
+    /**
+     * true = the follower brakes with PurePursuitBraking (linear-then-sqrt speed cap, velocity feedback that can brake,
+     * per-axis static power, strafe gain, battery compensation). false = the original output stage.
+     */
+    public static boolean USE_VECTOR_BRAKING = false;
+    // Used only when USE_VECTOR_BRAKING is on.
+    public static double STATIC_DEADBAND_MM = 6;     // no static push inside this
+    public static double K_D_HEADING = 0.0;          // power per rad/s, 0 = off  // TODO-tune
+    public static double LATERAL_ACCEL = 2250;       // mm/s^2, start = stoppingAccel()  // TODO-tune
+    public static double DRIVE_VOLTAGE_COMP_EXPONENT = 1.0; // 0 disables
 
     // ===================== DERIVED: computed from the values above, don't set =====================
 

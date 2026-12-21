@@ -10,7 +10,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Path;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Vector;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -312,6 +314,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
         double velocity;
         double acceleration;
+        double stopDistanceMm;
 
         boolean targetIsBarrier = lookaheadBarrierIndex > 0
                 && Vector.between(target, path.getPoint(lookaheadBarrierIndex)).getLength() < 1e-6;
@@ -320,6 +323,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
             double distanceToTarget = Vector.between(currentPos, target).getLength();
             velocity = Math.sqrt(2 * PurePursuitConfig.stoppingAccel() * distanceToTarget);
             acceleration = 0;
+            stopDistanceMm = distanceToTarget;
 
         } else {
             closestIndex = Math.max(1, closestIndex);
@@ -336,6 +340,13 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                     ? path.getPoint(lookaheadBarrierIndex).getDistanceAlongPath() - closestPoint.getDistanceAlongPath()
                     : path.getLastPoint().getDistanceAlongPath() - closestPoint.getDistanceAlongPath();
             velocity = Math.min(velocity, Math.sqrt(2 * PurePursuitConfig.stoppingAccel() * Math.max(0, stopDist)));
+            stopDistanceMm = Math.max(0, stopDist);
+        }
+
+        if (PurePursuitConfig.USE_VECTOR_BRAKING) {
+            driveWithVectorBraking(target, currentPos, velocity, acceleration, stopDistanceMm);
+            prevFollow = Optional.of(target);
+            return;
         }
 
         double robotAngle = currentPos.getTheta();
@@ -434,6 +445,78 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                 finalVelocity, filteredVelocityMmPerS, acceleration));
 
         prevFollow = Optional.of(target);
+    }
+
+    /**
+     * targetPosition's output stage when PurePursuitConfig.USE_VECTOR_BRAKING is on (see PurePursuitBraking).
+     * velocity and acceleration come from the path profile; stopDistanceMm is how far the robot still has to go to its
+     * next stop, picked by the same rule as the original braking.
+     */
+    private void driveWithVectorBraking(Position target, Position currentPos, double velocity, double acceleration,
+                                        double stopDistanceMm) {
+        double cap = PurePursuitBraking.speedCap(stopDistanceMm, PurePursuitConfig.K_P_POS, PurePursuitConfig.stoppingAccel());
+        double speed = Math.min(velocity, cap);
+
+        Vector toTarget = Vector.between(currentPos, target);
+        double distanceToTarget = toTarget.getLength();
+        double dirX = distanceToTarget > 1e-6 ? toTarget.getX() / distanceToTarget : 0;
+        double dirY = distanceToTarget > 1e-6 ? toTarget.getY() / distanceToTarget : 0;
+
+        Velocity odometryVelocity = SharedData.getOdometryWheelIMUVelocity(); // field frame, mm/ms and rad/ms
+        double velX = odometryVelocity.getX() * 1000;
+        double velY = odometryVelocity.getY() * 1000;
+        double omegaRadPerS = odometryVelocity.getTheta() * 1000;
+
+        double angleError = MathFunctions.angleWrapRad(target.getTheta() - currentPos.getTheta());
+        if (!Double.isFinite(angleError)) {
+            angleError = 0.0;
+        }
+        double turnPower = target.getPidAngleAdaptive().getPower(angleError) * PurePursuitConfig.MAX_ANGULAR_VELOCITY
+                * PurePursuitConfig.kOmega() * PurePursuitConfig.K_V
+                - PurePursuitConfig.K_D_HEADING * omegaRadPerS;
+        if (Math.abs(angleError) > turnToleranceRad(target)) {
+            turnPower += PurePursuitConfig.K_S_TURN * Math.signum(angleError);
+        }
+        if (!Double.isFinite(turnPower)) {
+            turnPower = 0.0;
+        }
+
+        boolean addStatic = stopDistanceMm > PurePursuitConfig.STATIC_DEADBAND_MM;
+        double[] p = PurePursuitBraking.wheelPowers(dirX, dirY, speed, acceleration, velX, velY,
+                currentPos.getTheta(), turnPower, addStatic);
+
+        SharedData.refreshVoltage(driveTrain.getOpModeUtilities().getHardwareMap());
+        double voltage = SharedData.getVoltage();
+        double voltageScale = KMotor.voltageScale(voltage, PurePursuitConfig.DRIVE_VOLTAGE_COMP_EXPONENT);
+        // Saturate again after scaling, so a low battery can't clip one wheel and bend the drive direction.
+        double scale = voltageScale / Math.max(1, voltageScale * MathFunctions.maxAbsValueDouble(p[0], p[1], p[2], p[3]));
+        driveTrain.setPower(p[0] * scale, p[1] * scale, p[2] * scale, p[3] * scale);
+
+        double loggedTurnPower = turnPower;
+        KLog.d("ppBrake", () -> String.format(
+                "dStop=%.1f cap=%.1f speed=%.1f vx=%.1f vy=%.1f cmdX=%.3f cmdY=%.3f turn=%.3f static=%b volt=%.2f",
+                stopDistanceMm, cap, speed, velX, velY,
+                (p[0] + p[1] + p[2] + p[3]) / 4 * scale, (p[0] - p[1] - p[2] + p[3]) / 4 * scale,
+                loggedTurnPower, addStatic, voltage));
+    }
+
+    /** Heading error (rad) below which driveWithVectorBraking stops adding K_S_TURN. */
+    private double turnToleranceRad(Position target) {
+        if (Vector.between(target, path.getLastPoint()).getLength() < 1e-6) {
+            return Math.toRadians(finalAngleLockingThreshholdDeg);
+        }
+        return Math.toRadians(target.isFollowAngleTight()
+                ? PurePursuitConfig.TIGHT_TURN_ANGLE_TOLERANCE_DEG
+                : PurePursuitConfig.LOOSE_TURN_ANGLE_TOLERANCE_DEG);
+    }
+
+    /** Robot speed for the finish checks, mm/s. */
+    private double finishSpeedMmPerS() {
+        if (PurePursuitConfig.USE_VECTOR_BRAKING) {
+            Velocity v = SharedData.getOdometryWheelIMUVelocity();
+            return Math.hypot(v.getX(), v.getY()) * 1000;
+        }
+        return Math.abs(filteredVelocityMmPerS);
     }
 
     // Path-planning (inject/smooth/distance/velocity-accel) is expensive and was previously
@@ -683,7 +766,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
             KLog.e("ppDebug", () -> "at final angle " + atFinalAngle);
 
 
-            boolean slowEnough = Math.abs(filteredVelocityMmPerS) < PurePursuitConfig.FINISH_MAX_VELOCITY_MM_PER_S;
+            boolean slowEnough = finishSpeedMmPerS() < PurePursuitConfig.FINISH_MAX_VELOCITY_MM_PER_S;
             if (hasReachedEndOfPath && atFinalPosition && atFinalAngle && slowEnough) {
                 finishedMoving();
                 return;
@@ -749,7 +832,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
                     if (Math.abs(angleError) <= Math.toRadians(finalAngleLockingThreshholdDeg) &&
                             distanceToEnd < lastSearchRadius
-                            && Math.abs(filteredVelocityMmPerS) < PurePursuitConfig.FINISH_MAX_VELOCITY_MM_PER_S) {
+                            && finishSpeedMmPerS() < PurePursuitConfig.FINISH_MAX_VELOCITY_MM_PER_S) {
                         KLog.d("ppDebugFollow", () -> "FINISHING MOVEMENT - within thresholds");
                         finishedMoving();
                     } else {
@@ -1402,6 +1485,10 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
         double curvature = Math.abs(curvature(path, positionIndex));
         if (curvature < 1e-6) return PurePursuitConfig.PATH_MAX_VELOCITY; // straight line
+
+        if (PurePursuitConfig.USE_VECTOR_BRAKING) {
+            return Math.min(PurePursuitConfig.PATH_MAX_VELOCITY, Math.sqrt(PurePursuitConfig.LATERAL_ACCEL / curvature));
+        }
 
         double mag = Math.min(PurePursuitConfig.PATH_MAX_VELOCITY, PurePursuitConfig.CORNER_SPEED_K / Math.abs(curvature(path, positionIndex)));
 
