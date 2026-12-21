@@ -118,8 +118,11 @@ public final class HolonomicDrive {
         }
 
         ChassisSpeeds velocityError = reference.velocity.minus(fieldVelocity.fieldToRobot(pose.heading));
-        ChassisSpeeds accel = reference.accel.plus(velocityError.times(1 / DriveConstants.TIME_CONSTANT_S));
-        double[] volts = feedforward.wheelVolts(kinematics, reference.velocity, accel);
+        double[] volts = feedforward.wheelVolts(kinematics, reference.velocity, reference.accel);
+        double[] wheelError = kinematics.toWheels(velocityError);
+        for (int i = 0; i < volts.length; i++) {
+            volts[i] += DriveConstants.VELOCITY_KP * wheelError[i];
+        }
         double battery = motors.batteryVolts();
         Kinematics.desaturate(volts, battery);
         motors.setPower(volts[0] / battery, volts[1] / battery, volts[2] / battery, volts[3] / battery);

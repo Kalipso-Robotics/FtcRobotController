@@ -30,8 +30,12 @@ public class DriveConstants {
     public static double HEADING_TOLERANCE_DEG = 5;
     /** Share of the motors' top speed the path plans for. The rest is headroom for corrections. */
     public static double SPEED_FRACTION = 0.8;
-    /** Stiffness of all feedback, in seconds. Smaller corrects harder. Raise it if the robot shakes. */
-    public static double TIME_CONSTANT_S = 0.1;
+    /** Volts added per mm/s the wheels are off their target speed. Lower it if the robot buzzes. */
+    public static double VELOCITY_KP = 0.008;
+    /** Speed toward the end pose, in mm/s per mm away from it. Lower it if the robot overshoots the end. */
+    public static double POSITION_KP = 5;
+    /** Turn rate, in rad/s per rad of heading error. Lower it if the heading wobbles. */
+    public static double HEADING_KP = 5;
 
     static final double NOMINAL_VOLTS = 12;
     static final double SAMPLE_SPACING_MM = 25;
@@ -47,13 +51,13 @@ public class DriveConstants {
         return new MecanumKinematics(PurePursuitConfig.WHEELBASE_LENGTH_MM, PurePursuitConfig.TRACK_WIDTH_MM);
     }
 
-    static double approachSpeed(double error, double maxDecel) {
-        double gain = 1 / (2 * TIME_CONSTANT_S);
+    /** kP times the error, but never faster than the robot can brake from at maxDecel. */
+    static double approachSpeed(double error, double kP, double maxDecel) {
         double distance = Math.abs(error);
-        double brakingStartsAt = maxDecel / (gain * gain);
-        double speedLostToBlend = maxDecel / gain;
+        double brakingStartsAt = maxDecel / (kP * kP);
+        double speedLostToBlend = maxDecel / kP;
         double speed = distance <= brakingStartsAt
-                ? gain * distance
+                ? kP * distance
                 : Math.sqrt(2 * maxDecel * distance - speedLostToBlend * speedLostToBlend);
         return Math.copySign(speed, error);
     }

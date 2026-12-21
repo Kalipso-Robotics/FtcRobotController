@@ -148,7 +148,7 @@ public final class Path {
                     .fieldToRobot(samples.get(i).heading);
 
             double cap = Math.min(feedforward.maxSpeed(kinematics, direction),
-                    DriveConstants.approachSpeed(distance[n - 1] - distance[i], DriveConstants.MAX_ACCEL_MM_S2));
+                    DriveConstants.approachSpeed(distance[n - 1] - distance[i], DriveConstants.POSITION_KP, DriveConstants.MAX_ACCEL_MM_S2));
             if (Math.abs(curvature[i]) > 1e-9) {
                 cap = Math.min(cap, Math.sqrt(DriveConstants.MAX_ACCEL_MM_S2 / Math.abs(curvature[i])));
             }

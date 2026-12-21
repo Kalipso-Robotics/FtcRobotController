@@ -65,7 +65,7 @@ public final class PurePursuitController {
                 ending ? 0 : closest.headingRate).fieldToRobot(pose.heading);
 
         double limit = ending
-                ? DriveConstants.approachSpeed(toTarget, DriveConstants.MAX_ACCEL_MM_S2)
+                ? DriveConstants.approachSpeed(toTarget, DriveConstants.POSITION_KP, DriveConstants.MAX_ACCEL_MM_S2)
                 : closest.speed;
         double next = Math.min(limit, speed + feedforward.maxAccel(kinematics, direction, speed) * dtSeconds);
         double accel = clamp((next - speed) / dtSeconds, DriveConstants.MAX_ACCEL_MM_S2);
@@ -73,15 +73,14 @@ public final class PurePursuitController {
 
         double headingError = MathFunctions.angleWrapRad((ending ? end : closest).pose.heading - pose.heading);
         double omega = clamp(speed * direction.omega + DriveConstants.approachSpeed(
-                        headingError, feedforward.maxAccel(kinematics, PURE_TURN, 0)),
+                        headingError, DriveConstants.HEADING_KP, feedforward.maxAccel(kinematics, PURE_TURN, 0)),
                 feedforward.maxSpeed(kinematics, PURE_TURN));
 
-        double gain = 1 / (2 * DriveConstants.TIME_CONSTANT_S);
         boolean arrived = ending
                 && toTarget < DriveConstants.POSITION_TOLERANCE_MM
                 && Math.abs(headingError) < Math.toRadians(DriveConstants.HEADING_TOLERANCE_DEG)
-                && fieldVelocity.speed() < gain * DriveConstants.POSITION_TOLERANCE_MM
-                && Math.abs(fieldVelocity.omega) < gain * Math.toRadians(DriveConstants.HEADING_TOLERANCE_DEG);
+                && fieldVelocity.speed() < DriveConstants.POSITION_KP * DriveConstants.POSITION_TOLERANCE_MM
+                && Math.abs(fieldVelocity.omega) < DriveConstants.HEADING_KP * Math.toRadians(DriveConstants.HEADING_TOLERANCE_DEG);
         boolean lastLeg = leg == path.legs().size() - 1;
         atGoal = arrived && lastLeg;
         if (arrived && !lastLeg) {
