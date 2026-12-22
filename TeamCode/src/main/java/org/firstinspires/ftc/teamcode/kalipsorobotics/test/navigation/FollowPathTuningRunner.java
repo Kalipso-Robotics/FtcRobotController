@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.PathRunCsv;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import java.util.ArrayDeque;
@@ -47,11 +48,13 @@ import java.util.Locale;
  *
  * Every loop is logged to the FollowPathCalibration file and graphed on the dashboard. SPEED should
  * follow PLANNED, apart from the ramp up at the start. Each run ends with one summary line
- * (logcat tag FollowPathCalibration).
+ * (logcat tag FollowPathCalibration) and one row in RobotLogs/PathRunResults_FollowPath.csv
+ * (see PathRunCsv), to compare with PathRunResults_OldPurePursuit.csv from PurePursuitOldVersionRunner on
+ * branch old-pure-pursuit-test. Keep the paths the same in both.
  */
 @Config
-@TeleOp(name = "FollowPathCalibration", group = "Tuning")
-public class FollowPathCalibration extends KOpMode {
+@TeleOp(name = "FollowPathTuningRunner", group = "Tuning")
+public class FollowPathTuningRunner extends KOpMode {
     private static final String TAG = "FollowPathCalibration";
 
     /** Test path length, mm. */
@@ -279,6 +282,10 @@ public class FollowPathCalibration extends KOpMode {
         }
         boolean reached = drive.atGoal();
         drive.stop();
+        if (doneMs < 0) { // the OpMode was stopped mid-run
+            aborted = true;
+            doneMs = (System.nanoTime() - startNanos) / 1e6;
+        }
 
         Pose2d finalPose = pose();
         double finalError = finalPose.distanceTo(end);
@@ -295,6 +302,9 @@ public class FollowPathCalibration extends KOpMode {
                 maxOffPath, maxHeadingErrorDeg, peakSpeed, maxDecel, settle);
         KLog.d(TAG, () -> summary + " | " + constantsString());
         if (logFile != null) logFile.writeLine("# " + summary + " | " + constantsString());
+        PathRunCsv.append(opModeUtilities, "FollowPath", name, aborted ? "aborted" : reached ? "done" : "not reached",
+                doneMs, finalPose.x, finalPose.y, Math.toDegrees(finalPose.heading),
+                end.x, end.y, Math.toDegrees(end.heading));
         recentSummaries.addFirst(summary);
         while (recentSummaries.size() > 4) recentSummaries.removeLast();
     }

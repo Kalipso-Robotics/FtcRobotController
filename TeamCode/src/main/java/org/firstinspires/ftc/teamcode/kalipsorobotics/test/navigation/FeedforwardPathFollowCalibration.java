@@ -31,8 +31,8 @@ import java.util.concurrent.Executors;
  * back near where the forward test started.
  */
 @Config
-@TeleOp(name = "Feedforward Tuner", group = "Tuning")
-public class FeedforwardTuner extends KOpMode {
+@TeleOp(name = "FeedforwardPathFollowCalibration", group = "Tuning")
+public class FeedforwardPathFollowCalibration extends KOpMode {
     /** Slow, so the ramp tests' acceleration and odometry's velocity lag bias kS less. */
     public static double RAMP_VOLTS_PER_S = 1.5;
     public static double STEP_VOLTS = 6;
