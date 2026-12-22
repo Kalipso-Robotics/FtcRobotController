@@ -11,8 +11,9 @@ import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
 /**
- * One servo turns the turret through gears (see TurretConfig). There is no encoder, so the
- * angle we report is the last one we commanded. Servo wrapped in KServo the same way Stopper does.
+ * Two servos, "turret1" and "turret2", turn the turret through the same gear (see TurretConfig), so every move goes
+ * to both. turret2 stays off until TurretConfig.SERVO_2_ZERO_POS is measured. There is no encoder, so the
+ * angle we report is the last one we commanded. Servos wrapped in KServo the same way Stopper does.
  *
  * Angle convention (same as last year's motor turret): 0 = straight ahead, positive turns
  * the same way as a positive robot heading theta (aim angle - robot heading).
@@ -25,6 +26,7 @@ public class Turret {
     private OpModeUtilities opModeUtilities;
 
     private KServo turretServo;
+    private KServo turret2Servo; // null = turret2 is not used
 
     private double commandedDeg = 0;
     private boolean isClamped = false;
@@ -38,7 +40,13 @@ public class Turret {
 
     /** Direct-injection constructor, for a servo you have already pulled out of the hardware map (unit tests). */
     Turret(KServo turretServo) {
+        this(turretServo, null);
+    }
+
+    /** Same, with both servos (unit tests). */
+    Turret(KServo turretServo, KServo turret2Servo) {
         this.turretServo = turretServo;
+        this.turret2Servo = turret2Servo;
         setAngleDeg(0);
     }
 
@@ -57,13 +65,20 @@ public class Turret {
 
     private static void resetHardwareMap(OpModeUtilities opModeUtilities, Turret turret) {
         turret.opModeUtilities = opModeUtilities;
-        Servo servo = opModeUtilities.getHardwareMap().servo.get("turret1");
+        turret.turretServo = findServo(opModeUtilities, "turret1", TurretConfig.SERVO_ZERO_POS);
+        turret.turret2Servo = TurretConfig.USE_SERVO_2
+                ? findServo(opModeUtilities, "turret2", TurretConfig.SERVO_2_ZERO_POS)
+                : null;
+    }
+
+    private static KServo findServo(OpModeUtilities opModeUtilities, String name, double zeroPos) {
+        Servo servo = opModeUtilities.getHardwareMap().servo.get(name);
         // REV hubs default to 600-2400 us, which only reaches 90% of the Axon's range and breaks SERVO_RANGE_DEG.
         if (servo instanceof PwmControl) {
             ((PwmControl) servo).setPwmRange(new PwmControl.PwmRange(500, 2500));
         }
-        turret.turretServo = new KServo(servo, KServo.AXON_MAX_SPEED_DEG_PER_SEC, // TODO-measure: servo model not chosen yet
-                TurretConfig.SERVO_RANGE_DEG, TurretConfig.SERVO_ZERO_POS, false);
+        return new KServo(servo, KServo.AXON_MAX_SPEED_DEG_PER_SEC, // TODO-measure: servo model not chosen yet
+                TurretConfig.SERVO_RANGE_DEG, zeroPos, false);
     }
 
     public OpModeUtilities getOpModeUtilities() {
@@ -89,6 +104,9 @@ public class Turret {
         boolean changed = Math.abs(servoPos - turretServo.getPosition()) > 1e-6;
         busyUntilMs = Math.max(busyUntilMs, System.currentTimeMillis() + turretServo.estimateFinishTimeMs(turretServo.getPosition(), servoPos));
         turretServo.setTargetPosition(servoPos);
+        if (turret2Servo != null) {
+            turret2Servo.setPosition(servo2PosFromTurretDeg(clampedDeg)); // same amount as turret1, from its own zero
+        }
         if (changed && KLog.isDebug()) { // only on change: every loop floods logcat and evicts the init logs
             KLog.d(TAG, () -> String.format("targetDeg=%.2f servoPos=%.4f", clampedDeg, servoPos));
         }
@@ -146,6 +164,12 @@ public class Turret {
     public static double servoPosFromTurretDeg(double turretDeg) {
         double servoDeg = turretDeg / TurretConfig.TURRET_DEG_PER_SERVO_DEG;
         return KServo.clampServoPos(TurretConfig.SERVO_ZERO_POS + TurretConfig.SERVO_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);
+    }
+
+    /** servoPosFromTurretDeg for turret2: the same turn, measured from turret2's own zero. */
+    public static double servo2PosFromTurretDeg(double turretDeg) {
+        double servoDeg = turretDeg / TurretConfig.TURRET_DEG_PER_SERVO_DEG;
+        return KServo.clampServoPos(TurretConfig.SERVO_2_ZERO_POS + TurretConfig.SERVO_2_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);
     }
 
     public static double turretDegFromServoPos(double servoPos) {
