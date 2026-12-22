@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometry
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
@@ -65,6 +66,9 @@ public class ShootAllAction extends KActionSet {
     // Hive Cell this shot aims at (e.g. ShooterConfig.TARGET_POINT_1 = Cell A, TARGET_POINT_2 = Cell B); null = leave
     // the shooter's / turret's targets as they are.
     private Point targetPoint = null;
+
+    // Intake sides to raise when this shot starts; empty = leave the intake where it is.
+    private IntakeSide[] sidesToRaise = {};
 
     public void setEnableLimelightZeroing(boolean enableLimelightZeroing) {
         this.enableLimelightZeroing = enableLimelightZeroing;
@@ -127,6 +131,16 @@ public class ShootAllAction extends KActionSet {
 
     public Point getTargetPoint() {
         return targetPoint;
+    }
+
+    /**
+     * Raises these intake sides when the shot starts, so no extra balls roll in. The shot does not wait for them.
+     * The next IntakeFullAction lowers them again.
+     * Raising BACK while the Flower arm is down raises the arm first (the OpMode loop must call intake.update()),
+     * so use only FRONT when shooting from inside a Flower.
+     */
+    public void setRaiseIntake(IntakeSide... sides) {
+        this.sidesToRaise = sides;
     }
 
     public ShooterRun getShooterRun() {
@@ -251,6 +265,9 @@ public class ShootAllAction extends KActionSet {
             hasStarted = true;
             turretModeBeforeShot = turretAutoAlign.getTurretRunMode();
             stopper.close(); // IntakeRun spins the intake from the start: an open stopper would feed early
+            for (IntakeSide side : sidesToRaise) {
+                intake.getModule(side).raise();
+            }
             if (!enableLimelightZeroing) {
                 resetOdometryToPosition.setIsDone(true);
             }
