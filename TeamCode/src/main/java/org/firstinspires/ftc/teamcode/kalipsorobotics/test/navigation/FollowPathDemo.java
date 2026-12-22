@@ -34,7 +34,7 @@ public class FollowPathDemo extends KOpMode {
         HolonomicDrive drive = HolonomicDrive.forRobot(driveTrain, hardwareMap);
         FollowPathAction[] paths = {
                 new FollowPathAction(drive)
-                        .addPoint(0, 0, 0).addPoint(900, 0, 0).addPoint(900, 900, 0).addPoint(0, 900, 0).addPoint(0, 0, 0),
+                        .addPoint(0, 0, 0).addPoint(600, 0, 0).addPoint(600, 600, 0).addPoint(0, 600, 0).addPoint(0, 0, 0),
                 new FollowPathAction(drive)
                         .addPoint(0, 0, 0).addPoint(600, 0, 0).addPoint(600, 600, 45).addPoint(1200, 600, 90),
                 new FollowPathAction(drive)

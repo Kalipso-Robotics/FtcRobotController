@@ -33,11 +33,13 @@ import java.util.concurrent.Executors;
 @Config
 @TeleOp(name = "Feedforward Tuner", group = "Tuning")
 public class FeedforwardTuner extends KOpMode {
-    public static double RAMP_VOLTS_PER_S = 3;
+    /** Slow, so the ramp tests' acceleration and odometry's velocity lag bias kS less. */
+    public static double RAMP_VOLTS_PER_S = 1.5;
     public static double STEP_VOLTS = 6;
     public static double MAX_VOLTS = 9;
     public static double MAX_DISTANCE_MM = 1200;
-    public static double MAX_SECONDS = 3;
+    /** A backstop; MAX_DISTANCE_MM normally ends each test first. */
+    public static double MAX_SECONDS = 6;
     /** Rim speed below which samples are left out of the fit. */
     public static double MIN_SPEED_MM_S = 50;
 
@@ -134,7 +136,11 @@ public class FeedforwardTuner extends KOpMode {
             speed[i] = samples.get(i)[2];
             file.writeLine(String.format(Locale.US, "%s,%.4f,%.3f,%.1f", TEST_NAMES[kind], seconds[i], volts[i], speed[i]));
         }
-        fit.addRun(seconds, volts, speed);
+        if (quasistatic) {
+            fit.addQuasistaticRun(seconds, volts, speed);
+        } else {
+            fit.addDynamicRun(seconds, volts, speed);
+        }
         return true;
     }
 

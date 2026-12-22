@@ -10,9 +10,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitConf
  */
 @Config
 public class DriveConstants {
-    public static double KS = 0.6; // TODO-measure
-    public static double KV = 0.0038; // TODO-measure
-    public static double KA = 0.0008; // TODO-measure
+    public static double KS = 1.76; // TODO-measure
+    public static double KV = 0.00434; // TODO-measure
+    public static double KA = 0.001; // TODO-measure
 
     /**
      * How far along the path the robot aims, and how far before a corner the path starts to
@@ -20,7 +20,7 @@ public class DriveConstants {
      */
     public static double LOOKAHEAD_MM = 150;
     /** Grip limit: the most the wheels may accelerate, brake or corner. */
-    public static double MAX_ACCEL_MM_S2 = 4500;
+    public static double MAX_ACCEL_MM_S2 = 4300;
     public static double POSITION_TOLERANCE_MM = 50;
     public static double HEADING_TOLERANCE_DEG = 5;
     /**
