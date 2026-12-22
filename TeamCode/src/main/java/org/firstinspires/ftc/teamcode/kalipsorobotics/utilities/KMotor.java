@@ -141,6 +141,11 @@ public class KMotor {
         return voltage > 0 ? Math.pow(DEFAULT_VOLTAGE / voltage, ShooterConfig.VOLTAGE_COMP_EXPONENT) : 1;
     }
 
+    /** (DEFAULT_VOLTAGE / voltage)^exponent: 1 at DEFAULT_VOLTAGE, when exponent is 0, or when no voltage has been read yet. */
+    public static double voltageScale(double voltage, double exponent) {
+        return voltage > 0 ? Math.pow(DEFAULT_VOLTAGE / voltage, exponent) : 1;
+    }
+
     public double clampPower(double power, double max_power, double min_power) {
         return Math.max(min_power, Math.min(power, max_power));
     }

@@ -110,6 +110,7 @@ public class PurePursuitConfig {
      * Raise if the heading overshoots or wobbles; lower if turns get slow or twitchy. 0 = off.
      */
     public static double ANGLE_D = 0.00001;
+    public static double DRIVE_VOLTAGE_COMP_EXPONENT = 1.0; // 0 disables
 
     // ===================== DERIVED: computed from the values above, don't set =====================
 

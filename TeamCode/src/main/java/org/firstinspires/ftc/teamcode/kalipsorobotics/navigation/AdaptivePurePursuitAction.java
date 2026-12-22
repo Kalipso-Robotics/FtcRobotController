@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Path;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Vector;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -464,10 +465,16 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 //        fRightPower /= max;
 //        bRightPower /= max;
 
+        SharedData.refreshVoltage(driveTrain.getOpModeUtilities().getHardwareMap());
+        double voltage = SharedData.getVoltage();
+        double voltageScale = KMotor.voltageScale(voltage, PurePursuitConfig.DRIVE_VOLTAGE_COMP_EXPONENT);
+        // Saturate again after scaling, so a low battery can't clip one wheel and bend the drive direction.
+        double scale = voltageScale / Math.max(1, voltageScale * MathFunctions.maxAbsValueDouble(fLeftPower, fRightPower, bLeftPower, bRightPower));
+
         KLog.d("wheels", () -> String.format("Motor powers: FL=%.3f, FR=%.3f, BL=%.3f, BR=%.3f",
             fLeftPower, fRightPower, bLeftPower, bRightPower));
 
-        driveTrain.setPowerWithRangeClippingMinThreshold(fLeftPower, fRightPower, bLeftPower, bRightPower, PurePursuitConfig.MIN_MOTOR_POWER);
+        driveTrain.setPowerWithRangeClippingMinThreshold(fLeftPower * scale, fRightPower * scale, bLeftPower * scale, bRightPower * scale, 0);
 
         double finalVelocity = velocity;
         KLog.d("ppDebug", () -> String.format("Target vel=%.1f mm/s, Current vel=%.1f mm/s, Accel=%.1f mm/s²",
@@ -1609,7 +1616,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
     private double calculateMotorOutput(double wheelVelocity, double wheelAcceleration) {
         // Give filteredVelocityMmPerS the same sign as wheelVelocity so the K_p error reflects speed difference rather than doubling when direction is reversed.
         double signedFiltered = Math.copySign(filteredVelocityMmPerS, wheelVelocity);
-        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * wheelAcceleration);
+        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * wheelAcceleration + PurePursuitConfig.K_S);
     }
 
     /**
