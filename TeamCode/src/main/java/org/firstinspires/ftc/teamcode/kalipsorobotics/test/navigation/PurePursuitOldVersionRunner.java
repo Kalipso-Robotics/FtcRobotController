@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.PathRunCsv;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import java.util.ArrayDeque;
@@ -24,9 +25,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * PurePursuitTuningRunner's test paths, run on the AdaptivePurePursuitAction from before the pure
- * pursuit changes (commit 7622d222), to compare old vs new. Same paths, same per-loop log columns
- * and same end-of-run summary as PurePursuitTuningRunner, so the two can be put side by side.
+ * FollowPathTuningRunner's (master) test paths, run on the AdaptivePurePursuitAction from before the
+ * pure pursuit changes (commit 7622d222), to compare old vs new. Keep the paths the same in both.
  * No constant tuning here: the old action's constants are private finals inside it.
  *
  * gamepad1:
@@ -38,7 +38,8 @@ import java.util.Optional;
  *
  * Every loop is logged to the PPOldRunner file and graphed on the dashboard (speed vs planned speed
  * vs the stop cap sqrt(2 * STOPPING_ACCEL * distance left)). Each run ends with one summary line
- * (logcat tag PPOldRunner).
+ * (logcat tag PPOldRunner) and one row in RobotLogs/PathRunResults.csv (see PathRunCsv), the same
+ * file FollowPathTuningRunner writes to.
  */
 @Config
 @TeleOp(name = "PurePursuitOldVersionRunner", group = "Test")
@@ -50,10 +51,12 @@ public class PurePursuitOldVersionRunner extends KOpMode {
     public static double DISTANCE_MM = 1827;
     /** A run is aborted after this long, ms. */
     public static double RUN_TIMEOUT_MS = 8000;
+    /** How long to keep measuring after a run ends, so coasting counts in the final error, ms. Same as FollowPathTuningRunner. */
+    public static double COAST_MS = 300;
 
     /** Waypoints relative to the robot at the start of the run: {forward mm, sideways mm toward the robot's +Y side, heading change deg}. */
     private static final String[] PATH_NAMES = {
-            "Straight", "Strafe", "Diagonal", "Straight + turn 90", "L (stop at corner)", "S curve", "Turn in place 180 and move straight"
+            "Straight", "Strafe", "Diagonal", "Straight + turn 90", "L", "S curve", "Turn in place 180 and move straight", "Straight and back"
     };
 
     private static double[][] pathWaypoints(int index, double d) {
@@ -64,8 +67,9 @@ public class PurePursuitOldVersionRunner extends KOpMode {
             case 3: return new double[][]{{d, 0, 90}};
             case 4: return new double[][]{{d, 0, 0}, {d, 0.5 * d, 0}};
             case 5: return new double[][]{{d / 3, d / 4, 0}, {2 * d / 3, -d / 4, 0}, {d, 0, 0}};
-            case 6: return new double[][]{{0,0,180}, {d,0,180}};
-            default: return new double[][]{{0, 0, 180}};
+            case 6: return new double[][]{{0, 0, 180}, {d, 0, 180}};
+            case 7: return new double[][]{{d, 0, 0}, {0, 0, 0}};
+            default: throw new IllegalArgumentException("No waypoints for path " + index);
         }
     }
 
@@ -130,9 +134,9 @@ public class PurePursuitOldVersionRunner extends KOpMode {
                 if (kGamePad1.isButtonAFirstPressed()) {
                     Position start = SharedData.getOdometryWheelIMUPosition();
                     lastRunStart = start;
-                    runPath(PATH_NAMES[pathIndex], relativeToRobot(start, pathWaypoints(pathIndex, DISTANCE_MM)));
+                    runPath(PATH_NAMES[pathIndex], start, relativeToRobot(start, pathWaypoints(pathIndex, DISTANCE_MM)));
                 } else if (kGamePad1.isButtonBFirstPressed() && lastRunStart != null) {
-                    runPath("Return to start", new Position[]{lastRunStart});
+                    runPath("Return to start", SharedData.getOdometryWheelIMUPosition(), new Position[]{lastRunStart});
                 }
 
                 showMenu();
@@ -147,9 +151,8 @@ public class PurePursuitOldVersionRunner extends KOpMode {
 
     // ============================ One run ============================
 
-    private void runPath(String name, Position[] waypoints) throws InterruptedException {
+    private void runPath(String name, Position start, Position[] waypoints) throws InterruptedException {
         runNumber++;
-        Position start = SharedData.getOdometryWheelIMUPosition();
         Position end = waypoints[waypoints.length - 1];
         Position beforeEnd = waypoints.length > 1 ? waypoints[waypoints.length - 2] : start;
 
@@ -158,6 +161,8 @@ public class PurePursuitOldVersionRunner extends KOpMode {
         AdaptivePurePursuitAction move = new AdaptivePurePursuitAction(driveTrain);
         move.setName("tune" + runNumber);
         move.setMaxTimeOutMS(RUN_TIMEOUT_MS);
+        // Plan from the exact pose the waypoints were made from, not a slightly newer reading.
+        move.setPlanStartPosition(start);
         for (Position p : waypoints) {
             move.addPosition(p);
         }
@@ -174,32 +179,40 @@ public class PurePursuitOldVersionRunner extends KOpMode {
 
         double peakSpeed = 0, maxDecel = 0, maxLagOverStopCap = 0, maxOvershoot = 0;
         double firstWithinToleranceMs = -1;
+        double doneMs = -1;
         boolean aborted = false;
         long startNanos = System.nanoTime();
-        double tMs = 0;
 
         KLog.d(TAG, () -> String.format(Locale.US, "run %d %s start %s -> end %s, est %.0f ms",
                 runNumber, name, start.toCompactString(), end.toCompactString(), estimatedMs));
 
-        while (opModeIsActive() && !move.getIsDone()) {
+        while (opModeIsActive()) {
             opModeUtilities.clearBulkCache();
-            if (kGamePad1.isButtonXFirstPressed()) {
-                aborted = true;
-                move.setIsDone(true);
+            double tMs = (System.nanoTime() - startNanos) / 1e6;
+            if (doneMs < 0) {
+                if (kGamePad1.isButtonXFirstPressed()) {
+                    aborted = true;
+                    move.setIsDone(true); // also stops the motors
+                    doneMs = tMs;
+                } else if (move.updateCheckDone()) {
+                    doneMs = tMs;
+                }
+            } else if (tMs - doneMs > COAST_MS) {
                 break;
             }
-            move.updateCheckDone();
 
-            tMs = (System.nanoTime() - startNanos) / 1e6;
             Position pose = SharedData.getOdometryWheelIMUPosition();
             PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
             double vx = m == null ? 0 : m.vx * 1000, vy = m == null ? 0 : m.vy * 1000; // mm/s
             double speed = Math.hypot(vx, vy);
             double accelAlong = (m == null || speed < 1) ? 0 : (m.ax * vx + m.ay * vy) / speed * 1e6; // m.ax is mm/ms^2 -> mm/s^2
             double distToEnd = pose.distanceTo(end);
-            double stopCap = Math.sqrt(2 * STOPPING_ACCEL * distToEnd);
             Optional<Position> closest = move.getClosestPathPoint();
-            double planned = closest.isPresent() ? Math.min(closest.get().getVelocity(), stopCap) : 0;
+            // Distance left along the path too: "Straight and back" starts right on top of its end.
+            double pathLeft = closest.isPresent()
+                    ? move.getPath().getLastPoint().getDistanceAlongPath() - closest.get().getDistanceAlongPath() : 0;
+            double stopCap = Math.sqrt(2 * STOPPING_ACCEL * Math.max(distToEnd, pathLeft));
+            double planned = closest.isPresent() && doneMs < 0 ? Math.min(closest.get().getVelocity(), stopCap) : 0;
 
             peakSpeed = Math.max(peakSpeed, speed);
             maxDecel = Math.max(maxDecel, -accelAlong);
@@ -208,7 +221,8 @@ public class PurePursuitOldVersionRunner extends KOpMode {
                 double past = ((pose.getX() - end.getX()) * approachX + (pose.getY() - end.getY()) * approachY) / approachLen;
                 maxOvershoot = Math.max(maxOvershoot, past);
             }
-            if (firstWithinToleranceMs < 0 && distToEnd < FINAL_POSITION_TOLERANCE_MM) {
+            if (firstWithinToleranceMs < 0 && distToEnd < FINAL_POSITION_TOLERANCE_MM
+                    && pathLeft < 2 * FINAL_POSITION_TOLERANCE_MM) {
                 firstWithinToleranceMs = tMs;
             }
 
@@ -225,21 +239,30 @@ public class PurePursuitOldVersionRunner extends KOpMode {
             telemetry.update();
         }
         driveTrain.setPower(0);
+        if (doneMs < 0) { // the OpMode was stopped mid-run
+            aborted = true;
+            doneMs = (System.nanoTime() - startNanos) / 1e6;
+        }
+        // The action doesn't say whether it finished or timed out, so go by the time.
+        boolean timedOut = !aborted && doneMs > RUN_TIMEOUT_MS - 100;
 
         Position finalPose = SharedData.getOdometryWheelIMUPosition();
         double finalError = finalPose.distanceTo(end);
         double headingErrorDeg = Math.toDegrees(MathFunctions.angleWrapRad(end.getTheta() - finalPose.getTheta()));
-        double settleMs = firstWithinToleranceMs < 0 ? Double.NaN : tMs - firstWithinToleranceMs;
+        double settleMs = firstWithinToleranceMs < 0 ? Double.NaN : Math.max(0, doneMs - firstWithinToleranceMs);
 
         String summary = String.format(Locale.US,
                 "#%d %s%s: %.0f ms (est %.0f), err %.0f mm %.1f deg, overshoot %s, peak %.0f mm/s, "
                         + "max decel %.0f mm/s^2 (asked %.0f), max over stop cap %.0f mm/s, settle %s",
-                runNumber, name, aborted ? " ABORTED" : "", tMs, estimatedMs, finalError, headingErrorDeg,
+                runNumber, name, aborted ? " ABORTED" : timedOut ? " NOT REACHED" : "", doneMs, estimatedMs, finalError, headingErrorDeg,
                 hasApproach ? String.format(Locale.US, "%.0f mm", maxOvershoot) : "-",
                 peakSpeed, maxDecel, STOPPING_ACCEL, maxLagOverStopCap,
                 Double.isNaN(settleMs) ? "-" : String.format(Locale.US, "%.0f ms", settleMs));
         KLog.d(TAG, () -> summary);
         if (logFile != null) logFile.writeLine("# " + summary);
+        PathRunCsv.append(opModeUtilities, "OldPurePursuit", name, aborted ? "aborted" : timedOut ? "not reached" : "done",
+                doneMs, finalPose.getX(), finalPose.getY(), Math.toDegrees(finalPose.getTheta()),
+                end.getX(), end.getY(), Math.toDegrees(end.getTheta()));
         recentSummaries.addFirst(summary);
         while (recentSummaries.size() > 4) recentSummaries.removeLast();
     }
@@ -271,6 +294,10 @@ public class PurePursuitOldVersionRunner extends KOpMode {
         Position[] out = new Position[offsets.length];
         for (int i = 0; i < offsets.length; i++) {
             double fwd = offsets[i][0], side = offsets[i][1];
+            // The old planner drops a first waypoint that is exactly on the robot, so a turn in place became
+            // a turn while driving. This far off (1e-6 to 3e-5 mm) it keeps it and stops there to turn.
+            // It makes the "est" time in the summary too long for that path; the driving is not affected.
+            if (i == 0 && fwd == 0 && side == 0) fwd = 1e-5;
             out[i] = new Position(
                     start.getX() + fwd * c - side * s,
                     start.getY() + fwd * s + side * c,
