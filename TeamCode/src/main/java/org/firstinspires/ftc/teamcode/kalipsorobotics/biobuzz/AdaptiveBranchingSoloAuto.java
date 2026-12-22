@@ -60,15 +60,15 @@ import java.util.List;
  *
  *   shot 1: A  (preload), Garden
  *   |- A still up -> shot 2: A, Flower 2
- *   |                |- A still up -> shot 3: A, Flower 1
- *   |                |                |- A still up -> shot 4: A, park zone, decide -> shot 5: A or B
- *   |                |                '- tipped     -> shot 4: B, park zone         -> shot 5: B
+ *   |                |- A still up -> shot 3: A, park zone
+ *   |                |                |- A still up -> shot 4: A, Flower 1, decide -> shot 5: A or B
+ *   |                |                '- tipped     -> shot 4: B, Flower 1         -> shot 5: B
  *   |                '- tipped     -> shot 3: B, Flower 1, shot 4: B, park zone, decide -> shot 5: A or B
- *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, Flower 2
- *                    |- B still up -> shot 4: B, park zone, decide -> shot 5: A or B
- *                    '- tipped     -> shot 4: A, park zone         -> shot 5: A
+ *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, park zone
+ *                    |- B still up -> shot 4: B, Flower 2, decide -> shot 5: A or B
+ *                    '- tipped     -> shot 4: A, Flower 2         -> shot 5: A
  *
- * The balls for shot 5 ("park zone" above) are the teammate's preload, waiting in the park zone.
+ * The "park zone" balls above are the teammate's preload, waiting in the park zone.
  * Parks after shot 5, or with FORCE_PARK_MS_LEFT left, whichever comes first.
  */
 @Autonomous(name = "AdaptiveBranchingSoloAuto", group = "Auto")
@@ -88,10 +88,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // Points on the way, so the robot does not hit anything
     static final Position BEFORE_FLOWER_1 = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 100, FLOWER_INTAKE_POSITION_1.getTheta());
     static final Position BEFORE_FLOWER_2 = new Position(FLOWER_2_POS.getX(), FLOWER_2_POS.getY() + 100, 0);
+    static final Position BEFORE_FLOWER_2_FROM_B = new Position(609, 1072, 0);
     static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(90)); // goes around the Hive leg
     static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, 0);               // straight out of Flower 2, then turn
 
-    // Where we intake the teammate's preload for shot 5, front intake facing the wall. Starts as the park point: tune it here.
+    // Where we intake the teammate's preload, front intake facing the wall. Starts as the park point: tune it here.
     // The manual puts the balls against the wall at the middle of the park zone, about y = 900.
     static final Position ALLIANCE_BALLS_POS = new Position(309, 1272, Math.toRadians(180)); // TODO-measure
 
@@ -251,7 +252,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return shot2;
     }
 
-    /** 1 tip. Garden balls at Cell B (its first load), Flower 1, shoot again, then Flower 2. */
+    /** 1 tip. Garden balls at Cell B (its first load), Flower 1, shoot again, then the teammate's balls. */
     private Action addShot2AtB() {
         Action goToB = add(newGoToShoot(
                 new Position(573, 2983, Math.toRadians(90)),
@@ -260,21 +261,21 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action shot2 = add(newShot(Cell.B), "shot2_B", goToB);
         Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
         Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
-        Action flower2 = addFlower2PickupFromFlower1(shot3);
+        Action allianceBalls = addAllianceBallsPickup(shot3);
 
-        addDecision("decideShot4", flower2, Cell.A,
-                addShot4AtAAfterTwoTips(), // tipped: 2 tips
-                addShot4AtB());            // B still up: missed at least one
+        addDecision("decideShot4", allianceBalls, Cell.B,
+                addShot4AtB(),              // still up: missed at least one
+                addShot4AtAAfterTwoTips()); // tipped: 2 tips
         return goToB;
     }
 
-    /** 0 tips. Flower 2 balls at Cell A, then Flower 1. */
+    /** 0 tips. Flower 2 balls at Cell A, then the teammate's balls. */
     private Action addShot3AtA() {
-        Action goToA = add(newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_POS), "goToShot3_A");
+        Action goToA = add(newGoToAFromFlower2(), "goToShot3_A");
         Action shot3 = add(newShot(Cell.A), "shot3_A", goToA);
-        Action flower1 = addFlowerPickup("flower1", shot3, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+        Action allianceBalls = addAllianceBallsPickup(shot3);
 
-        addDecision("decideShot4", flower1, Cell.B,
+        addDecision("decideShot4", allianceBalls, Cell.B,
                 addShot4AtBFirstLoad(), // tipped: 1 tip
                 addShot4AtA());         // A still up: missed
         return goToA;
@@ -286,60 +287,70 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action shot3 = add(newShot(Cell.B), "shot3_B", goToB);
         Action flower1 = addFlowerPickup("flower1", shot3, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
         Action shot4 = add(newShot(Cell.B), "shot4_B", flower1);
+        Action allianceBalls = addAllianceBallsPickup(shot4);
 
-        addAllianceBallsAndDecideShot5(shot4);
+        addDecision("decideShot5", allianceBalls, Cell.B,
+                addShot5(Cell.B, newGoToShoot(B_SHOOT_POS)),
+                addShot5(Cell.A, newGoToShoot(A_SHOOT_POS)));
         return goToB;
     }
 
-    /** 0 tips. Flower 1 balls at Cell A, then the teammate's balls. */
+    /** 0 tips. Teammate's balls at Cell A, then Flower 1. */
     private Action addShot4AtA() {
-        Action goToA = add(newGoToShoot(HIVE_CLEAR_POS, A_SHOOT_POS), "goToShot4_A");
+        Action goToA = add(newGoToShoot(A_SHOOT_POS), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
+        Action flower1 = addFlowerPickup("flower1", shot4, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
 
-        addAllianceBallsAndDecideShot5(shot4);
+        addDecision("decideShot5", flower1, Cell.B,
+                addLastShot(Cell.B), // already in range at Flower 1
+                addShot5(Cell.A, newGoToShoot(HIVE_CLEAR_POS, A_SHOOT_POS)));
         return goToA;
     }
 
-    /** 1 tip. Flower 1 balls at Cell B. Its first load can't tip it, so shot 5 goes to Cell B too. */
+    /** 1 tip. Teammate's balls at Cell B, then Flower 1. The first load can't tip it, so shot 5 goes to Cell B too. */
     private Action addShot4AtBFirstLoad() {
-        Action shot4 = add(newShot(Cell.B), "shot4_B"); // already in range at Flower 1
-        Action allianceBalls = addAllianceBallsPickup(shot4);
-
-        addShot5(Cell.B).setDependentActions(allianceBalls);
-        return shot4;
-    }
-
-    /** 1 tip. Flower 2 balls at Cell B, which already got two loads but did not tip. Then the teammate's balls. */
-    private Action addShot4AtB() {
-        Action goToB = add(newGoToBFromFlower2(), "goToShot4_B");
+        Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
+        Action flower1 = addFlowerPickup("flower1", shot4, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
 
-        addAllianceBallsAndDecideShot5(shot4);
+        addLastShot(Cell.B, flower1); // already in range at Flower 1
         return goToB;
     }
 
-    /** 2 tips. Flower 2 balls at Cell A, empty again. Its first load can't tip it, so shot 5 goes to Cell A too. */
-    private Action addShot4AtAAfterTwoTips() {
-        Action goToA = add(newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_POS), "goToShot4_A");
-        Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
-        Action allianceBalls = addAllianceBallsPickup(shot4);
+    /** 1 tip. Teammate's balls at Cell B, which already got two loads but did not tip. Then Flower 2. */
+    private Action addShot4AtB() {
+        Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
+        Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
+        Action flower2 = addFlowerPickup("flower2", shot4, BEFORE_FLOWER_2_FROM_B, FLOWER_2_POS);
 
-        addShot5(Cell.A).setDependentActions(allianceBalls);
+        addDecision("decideShot5", flower2, Cell.A,
+                addShot5(Cell.A, newGoToAFromFlower2()),
+                addShot5(Cell.B, newGoToBFromFlower2()));
+        return goToB;
+    }
+
+    /** 2 tips. Teammate's balls at Cell A, empty again, then Flower 2. The first load can't tip it, so shot 5 goes to Cell A too. */
+    private Action addShot4AtAAfterTwoTips() {
+        Action goToA = add(newGoToShoot(A_SHOOT_POS), "goToShot4_A");
+        Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
+        Action flower2 = addFlowerPickup("flower2", shot4, BEFORE_FLOWER_2, FLOWER_2_POS);
+
+        addShot5(Cell.A, newGoToAFromFlower2()).setDependentActions(flower2);
         return goToA;
     }
 
-    /** Teammate's preload, then shot 5 at the Cell that is up. */
-    private void addAllianceBallsAndDecideShot5(Action after) {
-        Action allianceBalls = addAllianceBallsPickup(after);
-        addDecision("decideShot5", allianceBalls, Cell.B, addShot5(Cell.B), addShot5(Cell.A));
+    /** Drives to the last shot and takes it. Returns the drive. */
+    private Action addShot5(Cell cell, KActionSet goToShoot) {
+        add(goToShoot, "goToShot5_" + cell);
+        addLastShot(cell, goToShoot);
+        return goToShoot;
     }
 
-    /** The last shot, with the teammate's balls. The match loop parks when it is done. */
-    private Action addShot5(Cell cell) {
-        Position shootPos = cell == Cell.A ? A_SHOOT_POS : B_SHOOT_POS;
-        Action goToShoot = add(newGoToShoot(shootPos), "goToShot5_" + cell);
-        lastShots.add(add(newShot(cell), "shot5_" + cell, goToShoot));
-        return goToShoot;
+    /** The last shot, from where the robot is. The match loop parks when it is done. */
+    private Action addLastShot(Cell cell, Action... after) {
+        ShootAllAction shot5 = add(newShot(cell), "shot5_" + cell, after);
+        lastShots.add(shot5);
+        return shot5;
     }
 
     /**
@@ -389,12 +400,6 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return flower;
     }
 
-    /** Flower 2, coming from Flower 1: arm up for the drive, and in from the low-y side. */
-    private Action addFlower2PickupFromFlower1(Action after) {
-        add(new FlowerMoveAction(intake, 0, FlowerMech.UP_POS), "liftFlower", after); // the pickup lowers it again
-        return addFlowerPickup("flower2", after, new Position(609, 1072, 0), FLOWER_2_POS);
-    }
-
     /** The teammate's preload: drive to it with the intake on, and stay there until the balls are in. */
     private Action addAllianceBallsPickup(Action after) {
         add(new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower", after);
@@ -440,6 +445,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         addTo(goToShoot, newGoTo(points), "goTo");
         addTo(goToShoot, new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower");
         return goToShoot;
+    }
+
+    private KActionSet newGoToAFromFlower2() {
+        return newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_POS);
     }
 
     private KActionSet newGoToBFromFlower2() {
