@@ -68,8 +68,18 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     private double currentVelocityMmPerS;
     private double filteredVelocityMmPerS = 0;
+    // Measured robot velocity in the robot frame (same frame as x_r/y_r in targetPosition()), filtered:
+    // forward mm/s, sideways mm/s, and turn rate expressed as wheel mm/s (rad/s * kOmega()).
+    // Each wheel's speed correction compares against these instead of the scalar speed.
+    private double vxMeasMmPerS = 0;
+    private double vyMeasMmPerS = 0;
+    private double wMeasMmPerS = 0;
     private final double FILTER_SMOOTHING_FACTOR = 0.6; // A value between 0.0 and 1.0 0.8
     private static final double VELOCITY_DEADBAND = 5.0;
+    // A measured velocity above this is a glitch (odometry jump, near-zero dt), not motion: clamp it.
+    private static final double MAX_MEASURED_VELOCITY_FACTOR = 1.5; // times MAX_WHEEL_VELOCITY
+    // K_S fades in linearly below this wheel speed, so a wheel commanded near 0 doesn't flip +-K_S every loop.
+    private static final double K_S_RAMP_MM_PER_S = 50.0;
 
     List<Position> injectedPathPoints = new ArrayList<>();
     private Path injectSourcePath = null; // robot start + pathPoints, captured when injection begins
@@ -306,6 +316,9 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         calcTimeTotalSec = 0;
         lastMilli = 0;
         lastPosition = null; // or new Position(...)
+        vxMeasMmPerS = 0;
+        vyMeasMmPerS = 0;
+        wMeasMmPerS = 0;
         lookaheadBarrierIndex = -1;
         barrierSatisfied = false;
         barrierStallStartMs = -1;
@@ -451,11 +464,20 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
         KLog.d("ppDebug", () -> "acceleration: " + acceleration);
 
+        KLog.d("ppDebug", () -> String.format("meas: vx=%.0f vy=%.0f w=%.0f | cmd: vx=%.0f vy=%.0f w=%.0f",
+                vxMeasMmPerS, vyMeasMmPerS, wMeasMmPerS, vx, vy, finalOmega));
+
+        // Each wheel is compared against what it should read given how the robot is actually moving
+        // (same +/- mixing as the commanded wheel velocities above).
         // The path acceleration belongs to the translation only, so the turn command must not pick its sign.
-        double fLeftPower = calculateMotorOutput(fLeftVelocity, wheelAcceleration(vx + vy, velocity, acceleration));
-        double bLeftPower = calculateMotorOutput(bLeftVelocity, wheelAcceleration(vx - vy, velocity, acceleration));
-        double fRightPower = calculateMotorOutput(fRightVelocity, wheelAcceleration(vx - vy, velocity, acceleration));
-        double bRightPower = calculateMotorOutput(bRightVelocity, wheelAcceleration(vx + vy, velocity, acceleration));
+        double fLeftPower = calculateMotorOutput(fLeftVelocity, vxMeasMmPerS + vyMeasMmPerS + wMeasMmPerS,
+                wheelAcceleration(vx + vy, velocity, acceleration));
+        double bLeftPower = calculateMotorOutput(bLeftVelocity, vxMeasMmPerS - vyMeasMmPerS + wMeasMmPerS,
+                wheelAcceleration(vx - vy, velocity, acceleration));
+        double fRightPower = calculateMotorOutput(fRightVelocity, vxMeasMmPerS - vyMeasMmPerS - wMeasMmPerS,
+                wheelAcceleration(vx - vy, velocity, acceleration));
+        double bRightPower = calculateMotorOutput(bRightVelocity, vxMeasMmPerS + vyMeasMmPerS - wMeasMmPerS,
+                wheelAcceleration(vx + vy, velocity, acceleration));
 
 //        double max = Math.max(1.0, Math.max(Math.abs(fLeftPower),
 //                Math.max(Math.abs(bLeftPower), Math.max(Math.abs(fRightPower), Math.abs(bRightPower)))));
@@ -690,6 +712,11 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
                     Math.abs(currentVelocityMmPerS) > VELOCITY_DEADBAND ? currentVelocityMmPerS : 0;
             filteredVelocityMmPerS = (FILTER_SMOOTHING_FACTOR * filteredVelocityMmPerS) +
                     ((1 - FILTER_SMOOTHING_FACTOR) * deadbandedVelocityMmPerS);
+
+            double[] measured = robotFrameVelocity(lastPosition, currentPosition, dtSeconds);
+            vxMeasMmPerS = (FILTER_SMOOTHING_FACTOR * vxMeasMmPerS) + ((1 - FILTER_SMOOTHING_FACTOR) * measured[0]);
+            vyMeasMmPerS = (FILTER_SMOOTHING_FACTOR * vyMeasMmPerS) + ((1 - FILTER_SMOOTHING_FACTOR) * measured[1]);
+            wMeasMmPerS = (FILTER_SMOOTHING_FACTOR * wMeasMmPerS) + ((1 - FILTER_SMOOTHING_FACTOR) * measured[2]);
 
             currentLookAheadRadius = lookAheadRadiusMM;
 
@@ -1613,10 +1640,52 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
         return progressIndex;
     }
 
-    private double calculateMotorOutput(double wheelVelocity, double wheelAcceleration) {
-        // Give filteredVelocityMmPerS the same sign as wheelVelocity so the K_p error reflects speed difference rather than doubling when direction is reversed.
-        double signedFiltered = Math.copySign(filteredVelocityMmPerS, wheelVelocity);
-        return (PurePursuitConfig.K_P * (wheelVelocity - signedFiltered) + PurePursuitConfig.K_V * wheelVelocity + PurePursuitConfig.K_A * wheelAcceleration + PurePursuitConfig.K_S);
+    /**
+     * Motor power for one wheel. measuredWheelVelocity is what this wheel should read given the robot's measured
+     * motion (forward, sideways and turn), so the K_P correction is right for wheels spinning backward in a turn
+     * or strafe too. (Comparing every wheel to the robot's scalar speed pushed the inside wheel of a turn forward.)
+     */
+    private double calculateMotorOutput(double wheelVelocity, double measuredWheelVelocity, double wheelAcceleration) {
+        return PurePursuitConfig.K_P * (wheelVelocity - measuredWheelVelocity)
+                + PurePursuitConfig.K_V * wheelVelocity
+                + PurePursuitConfig.K_A * wheelAcceleration
+                + staticFrictionPower(wheelVelocity);
+    }
+
+    /**
+     * K_S in the direction the wheel is commanded to turn. Fades in linearly below K_S_RAMP_MM_PER_S so a wheel
+     * commanded near zero (inside wheel of a turn, end of a move) doesn't jump between +K_S and -K_S.
+     */
+    static double staticFrictionPower(double wheelVelocity) {
+        double fraction = Math.max(-1.0, Math.min(1.0, wheelVelocity / K_S_RAMP_MM_PER_S));
+        return PurePursuitConfig.K_S * fraction;
+    }
+
+    /**
+     * Robot velocity between two odometry samples, in the robot frame (the same rotation as x_r/y_r in
+     * targetPosition()): {forward mm/s, sideways mm/s, turn rate as wheel mm/s}. Uses the heading halfway
+     * through the step. Each value is clamped to MAX_MEASURED_VELOCITY_FACTOR * MAX_WHEEL_VELOCITY so a
+     * position jump or tiny dt can't slam the wheels; non-finite input gives zeros.
+     */
+    static double[] robotFrameVelocity(Position last, Position current, double dtSeconds) {
+        double dx = current.getX() - last.getX();
+        double dy = current.getY() - last.getY();
+        double dTheta = MathFunctions.angleWrapRad(current.getTheta() - last.getTheta());
+        double midHeading = last.getTheta() + dTheta / 2;
+
+        double vx = ( Math.cos(midHeading) * dx + Math.sin(midHeading) * dy) / dtSeconds;
+        double vy = (-Math.sin(midHeading) * dx + Math.cos(midHeading) * dy) / dtSeconds;
+        double w = dTheta / dtSeconds * PurePursuitConfig.kOmega();
+
+        if (!(dtSeconds > 0) || !Double.isFinite(vx) || !Double.isFinite(vy) || !Double.isFinite(w)) {
+            return new double[] {0, 0, 0};
+        }
+        double limit = MAX_MEASURED_VELOCITY_FACTOR * PurePursuitConfig.MAX_WHEEL_VELOCITY;
+        return new double[] {
+                Math.max(-limit, Math.min(limit, vx)),
+                Math.max(-limit, Math.min(limit, vy)),
+                Math.max(-limit, Math.min(limit, w))
+        };
     }
 
     /**

@@ -27,7 +27,7 @@ public class PurePursuitConfig {
      * Feedforward power that just overcomes friction, added in the direction a wheel turns.
      * 0 = off. Measure K_S, K_V and K_A together with DriveSysIdTuner and use all three together.
      */
-    public static double K_S = 0.2316;
+    public static double K_S = 0.2155;
     /** Top wheel speed at full power, mm/s. Used to estimate path time. */
     public static double MAX_WHEEL_VELOCITY = 3125;
     /** Feedforward power per mm/s^2 of acceleration. */
