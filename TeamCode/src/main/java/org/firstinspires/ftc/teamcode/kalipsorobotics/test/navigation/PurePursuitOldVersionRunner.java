@@ -38,8 +38,9 @@ import java.util.Optional;
  *
  * Every loop is logged to the PPOldRunner file and graphed on the dashboard (speed vs planned speed
  * vs the stop cap sqrt(2 * STOPPING_ACCEL * distance left)). Each run ends with one summary line
- * (logcat tag PPOldRunner) and one row in RobotLogs/PathRunResults.csv (see PathRunCsv), the same
- * file FollowPathTuningRunner writes to.
+ * (logcat tag PPOldRunner) and one row in RobotLogs/PathRunResults_OldPurePursuit.csv (see
+ * PathRunCsv), to compare with FollowPathTuningRunner's PathRunResults_FollowPath.csv.
+ * Run times include planning the path, like FollowPathTuningRunner's.
  */
 @Config
 @TeleOp(name = "PurePursuitOldVersionRunner", group = "Test")
@@ -166,9 +167,11 @@ public class PurePursuitOldVersionRunner extends KOpMode {
         for (Position p : waypoints) {
             move.addPosition(p);
         }
+        long startNanos = System.nanoTime(); // before planning, so the run time includes it
         while (opModeIsActive() && !move.isPrecomputeDone()) {
             AdaptivePurePursuitAction.runPrecomputeStepForAll();
         }
+        double planningMs = (System.nanoTime() - startNanos) / 1e6;
         double estimatedMs = move.getEstimatedPathTimeMS();
 
         // Overshoot = how far the robot goes past the end along the final approach direction.
@@ -181,7 +184,6 @@ public class PurePursuitOldVersionRunner extends KOpMode {
         double firstWithinToleranceMs = -1;
         double doneMs = -1;
         boolean aborted = false;
-        long startNanos = System.nanoTime();
 
         KLog.d(TAG, () -> String.format(Locale.US, "run %d %s start %s -> end %s, est %.0f ms",
                 runNumber, name, start.toCompactString(), end.toCompactString(), estimatedMs));
@@ -243,8 +245,8 @@ public class PurePursuitOldVersionRunner extends KOpMode {
             aborted = true;
             doneMs = (System.nanoTime() - startNanos) / 1e6;
         }
-        // The action doesn't say whether it finished or timed out, so go by the time.
-        boolean timedOut = !aborted && doneMs > RUN_TIMEOUT_MS - 100;
+        // The action doesn't say whether it finished or timed out, so go by the time. Its timeout starts after planning.
+        boolean timedOut = !aborted && doneMs - planningMs > RUN_TIMEOUT_MS - 100;
 
         Position finalPose = SharedData.getOdometryWheelIMUPosition();
         double finalError = finalPose.distanceTo(end);
@@ -252,9 +254,9 @@ public class PurePursuitOldVersionRunner extends KOpMode {
         double settleMs = firstWithinToleranceMs < 0 ? Double.NaN : Math.max(0, doneMs - firstWithinToleranceMs);
 
         String summary = String.format(Locale.US,
-                "#%d %s%s: %.0f ms (est %.0f), err %.0f mm %.1f deg, overshoot %s, peak %.0f mm/s, "
+                "#%d %s%s: %.0f ms (planning %.0f, est drive %.0f), err %.0f mm %.1f deg, overshoot %s, peak %.0f mm/s, "
                         + "max decel %.0f mm/s^2 (asked %.0f), max over stop cap %.0f mm/s, settle %s",
-                runNumber, name, aborted ? " ABORTED" : timedOut ? " NOT REACHED" : "", doneMs, estimatedMs, finalError, headingErrorDeg,
+                runNumber, name, aborted ? " ABORTED" : timedOut ? " NOT REACHED" : "", doneMs, planningMs, estimatedMs, finalError, headingErrorDeg,
                 hasApproach ? String.format(Locale.US, "%.0f mm", maxOvershoot) : "-",
                 peakSpeed, maxDecel, STOPPING_ACCEL, maxLagOverStopCap,
                 Double.isNaN(settleMs) ? "-" : String.format(Locale.US, "%.0f ms", settleMs));
