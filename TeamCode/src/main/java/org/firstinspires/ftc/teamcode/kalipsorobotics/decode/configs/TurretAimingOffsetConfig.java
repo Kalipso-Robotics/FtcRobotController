@@ -14,8 +14,8 @@ import com.acmerobotics.dashboard.config.Config;
  */
 @Config
 public class TurretAimingOffsetConfig {
-    /** false = no bearing offset (A/B test in TeleOp without clearing the table). */
-    public static boolean ENABLED = true;
+    /** Off by default: turn on from Dashboard to A/B test in TeleOp. false = no bearing offset. */
+    public static boolean ENABLED = false;
 
     // Rows of: bearingDeg, extraBearingDeg (sorted by bearing). Empty = no offset.
     // Below the first row: first row's value. Above the last row: last row's value.

@@ -19,7 +19,11 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
@@ -77,6 +81,7 @@ public class ShootAllAction extends KActionSet {
     // SOTM shot (latched at start): short shooter stabilize, then force-fire at SOTMConfig.SHOT_MAX_WAIT_MS.
     // Off = one boolean check per loop, nothing else.
     private boolean sotmShot = false;
+    private boolean fireLogged = false;
     private final ElapsedTime sotmShotTimer = new ElapsedTime();
 
     private boolean enableLimelightZeroing = false; // TeleOp's auto-rezero toggle sets this; autos never rezero
@@ -298,6 +303,10 @@ public class ShootAllAction extends KActionSet {
                 (turretAutoAlign.getDeltaAngleDeg()),
                 (turretAutoAlign.isWithinRange()),
                 (shooterRun.getTargetRPS() - shooter.getRPS())));
+        if (openStopper.getHasStarted() && !fireLogged) {
+            fireLogged = true;
+            logFire();
+        }
         if (openStopper.getIsDone() && !closeStopper.getIsDone()) {
             if (!SOTM.isActive()) {
                 turretAutoAlign.stop(); // hold still while the balls feed
@@ -306,6 +315,35 @@ public class ShootAllAction extends KActionSet {
         if (closeStopper.getIsDone()) {
             restoreTurretMode();
         }
+    }
+
+    /**
+     * One line per shot, when the stopper opens: everything needed to read a miss. leadDeg = SOTM aim minus the
+     * static aim (sign = which side it led); realDist vs shotDist = how much it shortened/lengthened the shot.
+     */
+    private void logFire() {
+        SOTM.Solution s = SOTM.usableSolution();
+        Position pose = SharedData.getOdometryWheelIMUPosition();
+        PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
+        Point target = turretAutoAlign.getTargetPoint();
+        Point pivot = Turret.launcherPoint(pose);
+        double staticDeg = Math.toDegrees(Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX()));
+        double vx = m != null ? m.vx : Double.NaN, vy = m != null ? m.vy : Double.NaN;
+        // Robot velocity split relative to the goal line: radial (+ = toward goal) and sideways (+ = to the left looking at goal).
+        double ux = Math.cos(Math.toRadians(staticDeg)), uy = Math.sin(Math.toRadians(staticDeg));
+        KLog.d("SOTM_Fire", String.format(
+                "event=fire sotmShot=%b sotmNow=%b K=%.2f adjustRPS=%b waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
+                        + " vx=%.2f vy=%.2f vTowardGoal=%.2f vLeft=%.2f realDist=%.0f shotDist=%.0f leadMs=%.0f"
+                        + " staticDeg=%.2f sotmAimDeg=%.2f leadDeg=%.2f turretDeltaDeg=%.2f turretWithinRange=%b"
+                        + " targetRps=%.2f rps=%.2f",
+                sotmShot, s != null, SOTMConfig.K, SOTMConfig.adjustShooterRPS, sotmShotTimer.milliseconds(),
+                pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
+                vx, vy, vx * ux + vy * uy, -vx * uy + vy * ux, pivot.distanceTo(target),
+                s != null ? s.shotDistanceMM : Double.NaN, s != null ? s.flightTimeMS : Double.NaN,
+                staticDeg, s != null ? Math.toDegrees(s.aimHeadingRad) : Double.NaN,
+                s != null ? Math.toDegrees(MathFunctions.angleWrapRad(s.aimHeadingRad - Math.toRadians(staticDeg))) : Double.NaN,
+                turretAutoAlign.getDeltaAngleDeg(), turretAutoAlign.isWithinRange(),
+                shooterRun.getTargetRPS(), shooter.getRPS()));
     }
 
     /** SOTM shot: shooter ready after SHOT_STABILIZE_MS in tolerance; any gate still waiting at SHOT_MAX_WAIT_MS is forced. */

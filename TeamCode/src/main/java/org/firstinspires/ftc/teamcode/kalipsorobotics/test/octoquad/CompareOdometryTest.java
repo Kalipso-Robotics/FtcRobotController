@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryPathFlow;
@@ -33,7 +34,9 @@ import java.util.concurrent.Executors;
  * the mark and press A to log a TRIAL row with each method's error. Optional: press X at a second
  * taped mark (CHECK_X/Y_MM from the start mark) for a CHECK row: return-to-start can't see a
  * uniform scale error, this can. The heading at the second mark isn't known, so CHECK heading
- * errors are NaN. B and A only count with the robot at rest; the screen says when a press is refused.
+ * errors are NaN. B and A only count with the robot at rest, and no button counts without fresh board
+ * data; the screen says when a press is refused. The screen shows only OCTO (BOARD), POD+HUB (WHEEL_HUB)
+ * and FUSED (WHEEL_FUSED, experimental); MATCH and WHEEL are in the CSV.
  *
  * <p>Output: RobotLogs/OdoCompare_&lt;time&gt;.csv (a row every tick, TRIAL/CHECK/reset event rows;
  * format in specs/008-odometry-comparer/contracts/output-format.md) and logcat tag OdoCompare. Each
@@ -54,7 +57,11 @@ public class CompareOdometryTest extends LinearOpMode {
 
     /** Odometer steps: only moves of 5 mm / 0.5 deg count, so jitter at rest adds nothing. */
     private static final double PATH_STEP_MM = 5, TURN_STEP_DEG = 0.5;
-    private static final String[] NAMES = {"BOARD", "MATCH", "WHEEL", "WHEEL_HUB", "WHEEL_FUSED"};
+    private static final String[] NAMES = {"OCTO", "POD+HUB", "FUSED"};
+    /** Where each shown pose's (x, y, th) error starts in mark()'s result. */
+    private static final int[] ERR_AT = {OdometryComparer.E_BOARD, OdometryComparer.E_WHUB, OdometryComparer.E_WFUSED};
+    /** Board data older than this means the odometry thread stalled. */
+    private static final double STALE_MS = 500;
 
     private OdometryComparer comparer;
     private DcMotor intakeFront, intakeBack;
@@ -67,9 +74,11 @@ public class CompareOdometryTest extends LinearOpMode {
     private boolean prevSeeded, headingSeeded;
     private double[] lastErr;
     private String lastErrKind = "";
+    private long zeroSeq = -1; // board read at the last B; -1 = match pose zero confirmed
 
     @Override
     public void runOpMode() {
+        telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE); // columns line up, 44 wide
         intakeFront = hardwareMap.get(DcMotor.class, "intakeFront");
         intakeBack = hardwareMap.get(DcMotor.class, "intakeBack");
         OpModeUtilities opModeUtilities = new OpModeUtilities(hardwareMap, this, telemetry);
@@ -92,8 +101,12 @@ public class CompareOdometryTest extends LinearOpMode {
             }
 
             while (opModeInInit()) {
-                telemetry.addLine("COMPARE ODOMETRY. After START: B on the mark = zero + start lap,");
-                telemetry.addLine("A back on the mark = TRIAL, X at the 2nd mark = CHECK.");
+                telemetry.addLine("COMPARE ODOMETRY: ready, press START");
+                telemetry.addLine("B on the mark      = zero + start lap");
+                telemetry.addLine("A back on the mark = TRIAL (ends lap)");
+                telemetry.addLine("X at the 2nd mark  = CHECK (optional)");
+                telemetry.addLine(String.format(Locale.US, "2nd mark: x %.0f, y %.0f mm from the mark",
+                        CHECK_X_MM, CHECK_Y_MM));
                 telemetry.update();
             }
 
@@ -102,9 +115,10 @@ public class CompareOdometryTest extends LinearOpMode {
                 OdometryComparer.Snapshot s = comparer.getSnapshot();
                 boolean still = isStill();
                 if (running) updateOdometer(s);
+                confirmMatchZero(s);
 
                 drive.move(gamepad1);
-                handleButtons(opModeUtilities, still);
+                handleButtons(opModeUtilities, still, boardOk(s));
                 runIntake();
                 render(s, still);
             }
@@ -122,20 +136,48 @@ public class CompareOdometryTest extends LinearOpMode {
                 && Math.abs(imu.turnRateRadS) < CalibrationMath.STILL_RAD_S;
     }
 
-    private void handleButtons(OpModeUtilities opModeUtilities, boolean still) {
-        if (gamepad1.bWasPressed()) {
+    /** The last read was valid and recent; false when the board or the odometry thread died. */
+    private static boolean boardOk(OdometryComparer.Snapshot s) {
+        return s.boardValid && (System.nanoTime() - s.tNanos) / 1e6 < STALE_MS;
+    }
+
+    private void zeroMatchPose() {
+        SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
+        zeroSeq = comparer.getSnapshot().seq;
+    }
+
+    /** An odometry tick already in flight at B can overwrite the match pose zero. The second read
+     *  after it can't have been: if MATCH and BOARD still disagree there, zero again. */
+    private void confirmMatchZero(OdometryComparer.Snapshot s) {
+        if (zeroSeq < 0 || s.seq < zeroSeq + 2) return;
+        zeroSeq = -1;
+        if (Math.hypot(s.match.x - s.board.x, s.match.y - s.board.y) > 1
+                || Math.abs(MathFunctions.angleWrapRad(s.match.th - s.board.th)) > Math.toRadians(0.5)) {
+            zeroMatchPose();
+        }
+    }
+
+    private void handleButtons(OpModeUtilities opModeUtilities, boolean still, boolean boardOk) {
+        if (!boardOk) {
+            // Non-short-circuit: clear all three latches so a refused press can't fire later.
+            if (gamepad1.bWasPressed() | gamepad1.xWasPressed() | gamepad1.aWasPressed()) {
+                note = "no board data: press IGNORED";
+            }
+        } else if (gamepad1.bWasPressed()) {
             if (!still) {
                 note = "hold still: NOT zeroed";
             } else {
                 comparer.reset(new Position(0, 0, 0));
-                SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
+                zeroMatchPose();
                 pathMm = turnedDeg = 0;
                 prevSeeded = headingSeeded = false;
                 running = true;
-                note = "ZEROED: lap " + (trialNum + 1) + " running";
+                note = "ZEROED";
             }
         } else if (gamepad1.xWasPressed()) {
-            if (running) {
+            if (!running) {
+                note = "no lap running: B first";
+            } else {
                 lastErr = comparer.mark("CHECK", new Position(CHECK_X_MM, CHECK_Y_MM, Double.NaN));
                 lastErrKind = "CHECK";
                 note = "CHECK logged";
@@ -152,7 +194,7 @@ public class CompareOdometryTest extends LinearOpMode {
                 double closure = Math.hypot(lastErr[OdometryComparer.E_BOARD], lastErr[OdometryComparer.E_BOARD + 1]);
                 OdometryPathTest.appendSummary(opModeUtilities, OdometryPathFlow.Summary.freeform(
                         pathMm, turnedDeg, closure, Math.toDegrees(lastErr[OdometryComparer.E_BOARD + 2])));
-                note = String.format(Locale.US, "TRIAL %d: BOARD %.1f mm = %.2f%% of %.1f m", trialNum, closure,
+                note = String.format(Locale.US, "TRIAL %d: OCTO %.0f mm = %.2f%% of %.1f m", trialNum, closure,
                         pathMm > 0 ? 100 * closure / pathMm : 0, pathMm / 1000.0);
                 running = false;
             }
@@ -199,35 +241,42 @@ public class CompareOdometryTest extends LinearOpMode {
         }
     }
 
+    /** Status and prompts first: the Driver Station cuts off the bottom. Lines stay within 44 columns. */
     private void render(OdometryComparer.Snapshot s, boolean still) {
-        telemetry.addData("headings octo / hub / pod", "%7.2f / %7.2f / %7.2f deg",
-                Math.toDegrees(s.headOcto), Math.toDegrees(s.headHub), Math.toDegrees(s.headPod));
-        OdometryComparer.P[] poses = {s.board, s.match, s.wheel, s.wheelHub, s.wheelFused};
-        for (int i = 0; i < poses.length; i++) {
-            telemetry.addData(NAMES[i], "%8.1f / %8.1f mm / %7.2f deg",
-                    poses[i].x, poses[i].y, Math.toDegrees(poses[i].th));
-        }
-        telemetry.addData("WHEEL_FUSED heading from", s.fusedSrc == 'o' ? "octo" : s.fusedSrc == 'h' ? "HUB" : "PODS");
-        telemetry.addData("spread", "%.1f mm, %.2f deg", s.spreadMM, Math.toDegrees(s.spreadHeadRad));
-        telemetry.addData("file / hub", "%s / %s", s.fileOk ? "ok" : "FAILED", s.hubValid ? "ok" : "NO DATA");
-        telemetry.addData("this lap", "%.1f m driven, %.0f deg turned", pathMm / 1000.0, turnedDeg);
+        boolean boardOk = boardOk(s);
+        telemetry.addLine((running ? ">>> LAP " + (trialNum + 1) + " RUNNING <<<" : "IDLE")
+                + (!boardOk ? "   NO BOARD DATA" : still ? "   at rest" : "   moving..."));
+        telemetry.addLine(running ? "A on mark=TRIAL  X 2nd mark=CHECK  B=redo" : "Robot on the mark, then B = zero + start");
+        telemetry.addLine(note.isEmpty() ? " " : "! " + note);
+
+        telemetry.addLine(String.format(Locale.US, "%-7s%9s%9s%9s", "HEADING", "octo", "hub", "pods"));
+        telemetry.addLine(headingRow("deg", s.headOcto, s.headHub, s.headPod));
         if (lastErr != null) {
-            telemetry.addLine("--- " + lastErrKind + " error: closure mm / heading deg ---");
-            for (int i = 0; i < NAMES.length; i++) {
-                telemetry.addData(NAMES[i], "%7.1f mm / %7.2f deg",
-                        Math.hypot(lastErr[3 * i], lastErr[3 * i + 1]), Math.toDegrees(lastErr[3 * i + 2]));
-            }
-            telemetry.addData("heading octo / hub / pod", "%7.2f / %7.2f / %7.2f deg",
-                    Math.toDegrees(lastErr[OdometryComparer.E_HEAD]),
-                    Math.toDegrees(lastErr[OdometryComparer.E_HEAD + 1]),
-                    Math.toDegrees(lastErr[OdometryComparer.E_HEAD + 2]));
+            telemetry.addLine(headingRow("ERR", lastErr[OdometryComparer.E_HEAD],
+                    lastErr[OdometryComparer.E_HEAD + 1], lastErr[OdometryComparer.E_HEAD + 2]));
         }
-        telemetry.addLine(still ? "at rest" : "moving...");
-        if (!note.isEmpty()) telemetry.addLine("! " + note);
-        telemetry.addLine(running
-                ? ">>> LAP RUNNING <<<  back on the mark -> A = TRIAL.  B = restart.  X at 2nd mark = CHECK."
-                : "IDLE. Robot on the mark -> B = zero + start.");
-        telemetry.addLine("Intake speed (dpad up/down): " + speed + "  RT = in, RB = regurgitate");
+        telemetry.addLine(" ");
+
+        // ERR = distance from the mark and heading error at the last TRIAL / CHECK.
+        String header = String.format(Locale.US, "%-7s%8s%8s%7s", "POSE", "x mm", "y mm", "deg");
+        telemetry.addLine(lastErr == null ? header : header + String.format(Locale.US, "%7s%7s", "ERR mm", "deg"));
+        OdometryComparer.P[] poses = {s.board, s.wheelHub, s.wheelFused};
+        for (int i = 0; i < poses.length; i++) {
+            String row = String.format(Locale.US, "%-7s%8.1f%8.1f%7.1f", NAMES[i], poses[i].x, poses[i].y,
+                    Math.toDegrees(MathFunctions.angleWrapRad(poses[i].th)));
+            int e = ERR_AT[i];
+            telemetry.addLine(lastErr == null ? row : row + String.format(Locale.US, "%7.1f%7.2f",
+                    Math.hypot(lastErr[e], lastErr[e + 1]), Math.toDegrees(lastErr[e + 2])));
+        }
+        if (lastErr != null) telemetry.addLine("ERR = " + lastErrKind);
+
+        if (!s.hubValid) telemetry.addLine("! HUB IMU: NO DATA");
+        if (!s.fileOk) telemetry.addLine("! CSV FILE FAILED");
         telemetry.update();
+    }
+
+    private static String headingRow(String name, double octo, double hub, double pod) {
+        return String.format(Locale.US, "%-7s%9.2f%9.2f%9.2f", name,
+                Math.toDegrees(octo), Math.toDegrees(hub), Math.toDegrees(pod));
     }
 }

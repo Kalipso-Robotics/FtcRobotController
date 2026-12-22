@@ -5,6 +5,7 @@ import android.os.SystemClock;
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.ExponentialVelocityFiltering;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
@@ -190,7 +191,10 @@ public class OctoQuadOdo {
         long t = System.nanoTime();
         double yaw, rate;
         try {
-            yaw = module.getIMU().getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+            YawPitchRollAngles angles = module.getIMU().getRobotYawPitchRollAngles();
+            // The SDK doesn't throw when the IMU chip returns no data: it hands back a fake 0 deg
+            // with acquisition time 0 (seen 2026-12-21, chip dropped out mid-run and never came back).
+            yaw = angles.getAcquisitionTime() == 0 ? Double.NaN : angles.getYaw(AngleUnit.RADIANS);
             rate = module.getIMU().getRobotAngularVelocity(AngleUnit.RADIANS).zRotationRate;
         } catch (RuntimeException e) {
             KLog.e("Octoquad_Update", "hub IMU read failed", e);
