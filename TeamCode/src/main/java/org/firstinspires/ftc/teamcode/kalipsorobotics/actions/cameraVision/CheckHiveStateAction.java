@@ -39,6 +39,9 @@ public class CheckHiveStateAction extends Action {
     private boolean timedOut = false;
     private boolean knownEndsOnTip = true;
     private double lastLogMs = -1e9;
+    private double delayMS = 0;                            // wait this long before checking (0 = check at once)
+    private final ElapsedTime delayTime = new ElapsedTime();
+    private boolean delayStarted = false;
 
     private CheckHiveStateAction(Mode mode, Cell lookCell, double timeoutMS) {
         this.mode = mode;
@@ -78,6 +81,15 @@ public class CheckHiveStateAction extends Action {
         return this;
     }
 
+    /**
+     * Waits delayMS before it starts checking: no look, no answers count, and the timeout only starts after it.
+     * Default 0 (checks at once).
+     */
+    public CheckHiveStateAction setDelayMS(double delayMS) {
+        this.delayMS = delayMS;
+        return this;
+    }
+
     public boolean timedOut() {
         return timedOut;
     }
@@ -85,6 +97,15 @@ public class CheckHiveStateAction extends Action {
     @Override
     protected void update() {
         if (isDone) return;
+
+        // Delay: do nothing until it is over.
+        if (!delayStarted) {
+            delayStarted = true;
+            delayTime.reset();
+        }
+        if (delayTime.milliseconds() < delayMS) {
+            return;
+        }
 
         if (!hasStarted) {
             hasStarted = true;

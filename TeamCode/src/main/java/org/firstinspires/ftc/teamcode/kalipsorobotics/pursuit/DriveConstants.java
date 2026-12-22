@@ -10,9 +10,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive.PurePur
  */
 @Config
 public class DriveConstants {
-    public static double KS = 1.76; // TODO-measure
-    public static double KV = 0.00434; // TODO-measure
-    public static double KA = 0.001; // TODO-measure
+    public static double KS = 1.76;
+    public static double KV = 0.00434;
+    public static double KA = 0.001;
 
     /**
      * How far along the path the robot aims, and how far before a corner the path starts to

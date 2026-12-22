@@ -90,9 +90,8 @@ public class FullFlowerAction extends KActionSet {
         this.addAction(moveStraightToIntake);
 
 
-        FlowerMoveAction flowerLowering = new FlowerMoveAction(intake,0,FlowerMech.DOWN_POS);
+        FlowerMoveAction flowerLowering = new FlowerMoveAction(intake,1000,FlowerMech.DOWN_POS);
         flowerLowering.setName("flowerLowering");
-        flowerLowering.setDependentActions(goToFlower);
         this.addAction(flowerLowering);
 
 

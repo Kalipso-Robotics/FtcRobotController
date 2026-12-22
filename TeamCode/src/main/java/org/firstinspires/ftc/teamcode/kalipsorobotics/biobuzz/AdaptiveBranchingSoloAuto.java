@@ -1,0 +1,489 @@
+package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
+
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.FLOWER_INTAKE_POSITION_1;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.PARK_POSITION;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.ROBOT_START_POS;
+
+import com.qualcomm.hardware.limelightvision.Limelight3A;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DecideBranchAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagCalibrationAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.CheckHiveStateAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.Cell;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.HolonomicDrive;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Solo auto (Red) that follows the makes / tips chart: 5 shots, always at the Cell that is up.
+ *
+ *   0 tips -> shoot Cell A   (1 make tips it, it starts with 3 nectar)
+ *   1 tip  -> shoot Cell B   (2 makes tip it, it starts empty)
+ *   2 tips -> shoot Cell A   (2 makes tip it again)
+ *
+ * The camera cannot see a make, only a tip, so every decision asks "which Cell is up now?".
+ * The first load into an empty Cell can never tip it, so there is no decision after that shot.
+ *
+ *   shot 1: A  (preload), Garden
+ *   |- A still up -> shot 2: A, Flower 2
+ *   |                |- A still up -> shot 3: A, Flower 1
+ *   |                |                |- A still up -> shot 4: A, park zone, decide -> shot 5: A or B
+ *   |                |                '- tipped     -> shot 4: B, park zone         -> shot 5: B
+ *   |                '- tipped     -> shot 3: B, Flower 1, shot 4: B, park zone, decide -> shot 5: A or B
+ *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, Flower 2
+ *                    |- B still up -> shot 4: B, park zone, decide -> shot 5: A or B
+ *                    '- tipped     -> shot 4: A, park zone         -> shot 5: A
+ *
+ * The balls for shot 5 ("park zone" above) are the teammate's preload, waiting in the park zone.
+ * Parks after shot 5, or with FORCE_PARK_MS_LEFT left, whichever comes first.
+ */
+@Autonomous(name = "AdaptiveBranchingSoloAuto", group = "Auto")
+public class AdaptiveBranchingSoloAuto extends KOpMode {
+    private static final String TAG = "AdaptiveBranchingSoloAuto";
+
+    // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
+    static final Position GARDEN_POS = new Position(240, 3378, 0);
+    static final Position FLOWER_2_POS = new Position(482, 2392, 0);
+    static final double FLOWER_PUSH_IN_MM = 300; // from the Flower spot, straight back into the Flower
+
+    // Where we shoot from
+    static final Position GARDEN_SHOOT_POS = new Position(ROBOT_START_POS.getX() + 100, ROBOT_START_POS.getY(), 0);
+    static final Position A_SHOOT_POS = new Position(787, 3300, Math.toRadians(90)); // TODO-measure: 300 mm off the back wall
+    static final Position B_SHOOT_POS = new Position(1191, 487, Math.toRadians(90));
+
+    // Points on the way, so the robot does not hit anything
+    static final Position BEFORE_FLOWER_1 = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 100, FLOWER_INTAKE_POSITION_1.getTheta());
+    static final Position BEFORE_FLOWER_2 = new Position(FLOWER_2_POS.getX(), FLOWER_2_POS.getY() + 100, 0);
+    static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(90)); // goes around the Hive leg
+    static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, 0);               // straight out of Flower 2, then turn
+
+    // Where we intake the teammate's preload for shot 5, front intake facing the wall. Starts as the park point: tune it here.
+    // The manual puts the balls against the wall at the middle of the park zone, about y = 900.
+    static final Position ALLIANCE_BALLS_POS = new Position(309, 1272, Math.toRadians(180)); // TODO-measure
+
+    // ===================== TIMING (ms) =====================
+    static final double AUTO_LENGTH_MS = 30000;
+    static final double FORCE_PARK_MS_LEFT = 2700;     // TODO-check: enough time to park from anywhere?
+    static final double FIRST_SHOT_READY_MS = 3500;    // the shooter starts from a stop, so it gets longer
+    static final double GARDEN_TIMEOUT_MS = 1500;
+    static final double GO_TO_TIMEOUT_MS = 5000;       // give up if blocked, so the robot never keeps pushing
+    static final double GARDEN_TIP_WAIT_MS = 500;      // the Garden trip is short: give the Hive time to start tipping
+    static final double CHECK_HIVE_TIMEOUT_MS = 2000;
+    static final double FLOWER_PUSH_IN_TIMEOUT_MS = 1000;
+    static final double FLOWER_LOWER_WAIT_MS = 1000;   // lower the arm once the robot is close to the Flower
+    static final double FLOWER_INTAKE_MS = 800;
+    static final double ALLIANCE_BALLS_INTAKE_MS = 500; // TODO-measure: keep the intake on this long at the balls
+    static final double FLOWER_LIFT_WAIT_MS = 1000;    // drive out of the Flower first, then lift the arm
+    static final double INTAKE_UNTIL_STOPPED_MS = 1_000_000;
+
+    // ===================== ROBOT PARTS =====================
+    DriveTrain driveTrain;
+    HolonomicDrive drive;            // follows the paths, every goTo shares it
+    Intake intake;
+    Shooter shooter;
+    Stopper stopper;
+    Turret turret;
+    TurretAutoAlign turretAutoAlign; // keeps the turret pointed at the target Cell
+    AprilTagCalibrationAction limelightCalibration; // finds the best camera exposure during init
+
+    KActionSet auto;                                 // every action of every branch
+    final List<Action> lastShots = new ArrayList<>(); // shot 5 of every branch: when one is done, park
+
+    @Override
+    protected void initializeRobotConfig() {
+        super.initializeRobotConfig();
+        this.allianceColor = AllianceColor.RED;
+        SharedData.setAllianceColor(allianceColor);
+    }
+
+    @Override
+    protected void initializeRobot() {
+        super.initializeRobot();
+
+        DriveTrain.setInstanceNull(); // never reuse the last OpMode's drivetrain
+        driveTrain = DriveTrain.getInstance(opModeUtilities);
+        drive = HolonomicDrive.forRobot(driveTrain, hardwareMap);
+        IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
+        sleep(1000); // let the IMU settle before odometry starts
+        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, ROBOT_START_POS);
+
+        intake = new Intake(opModeUtilities);
+        shooter = new Shooter(opModeUtilities);
+        stopper = new Stopper(opModeUtilities);
+        Turret.setInstanceNull();
+        turret = Turret.getInstance(opModeUtilities);
+        turretAutoAlign = new TurretAutoAlign(opModeUtilities, turret);
+
+        SharedData.resetHiveState(Cell.A); // nothing shot yet, so Cell A is up
+        startAprilTagDetection(turret);    // the Limelight watches which Cell is up
+        limelightCalibration = new AprilTagCalibrationAction(
+                hardwareMap.get(Limelight3A.class, "limelight"), allianceColor, Cell.A); // Cell A is the one we start next to
+
+        intake.getFlower().getServo().setPosition(FlowerMech.UP_POS); // fits in the starting box
+    }
+
+    @Override
+    public void runOpMode() throws InterruptedException {
+        initializeRobot();
+
+        auto = new KActionSet();
+        auto.setName("adaptiveBranchingSoloAuto");
+
+        WaitAction startDelay = add(new WaitAction(0), "startDelay"); // the driver picks the real time below
+
+        // One ShooterRun for the whole auto: every shot shares it.
+        shooterRun = new ShooterRun(opModeUtilities, shooter, ShooterConfig.TARGET_POINT_1, ROBOT_START_POS.toPoint());
+        shooterRun.setShooterRunMode(ShooterRunMode.STOP);
+        add(shooterRun, "shooterRun", startDelay);
+
+        addShot1(startDelay); // builds the whole chart: each decision calls the methods of its two branches
+
+        // Not in the action set: the match loop runs it instead of the auto.
+        FollowPathAction goToPark = newGoTo(PARK_POSITION);
+        goToPark.setName("goToPark");
+
+        // Init: aim the turret, calibrate the Limelight, and let the driver pick the start delay.
+        SetAutoDelayAction pickStartDelay = new SetAutoDelayAction(opModeUtilities, gamepad1);
+        pickStartDelay.setName("pickStartDelay");
+        pickStartDelay.setShowTelemetry(false); // shown below, on the same screen as the rest
+        while (opModeInInit()) {
+            turretAutoAlign.updateCheckDone();
+            limelightCalibration.updateCheckDone();
+            pickStartDelay.updateCheckDone();
+
+            telemetry.addData("Limelight calibration", limelightCalibration.getStatus()); // wait for DONE
+            telemetry.addData("Start delay (DPAD L/R, LB+RB = ok)", pickStartDelay.getTimeMS() + " ms"
+                    + (pickStartDelay.getIsDone() ? " CONFIRMED" : ""));
+            addGoalStateTelemetry();
+            addOdometryTelemetry();
+            telemetry.update();
+        }
+        startDelay.setWaitTimeMS(pickStartDelay.getTimeMS());
+        stopCalibrationIfUnfinished();
+
+        ElapsedTime matchTimer = new ElapsedTime();
+        boolean parking = false;
+
+        while (opModeIsActive()) {
+            opModeUtilities.clearBulkCache();
+            intake.update();
+            turretAutoAlign.updateCheckDone(); // the turret only moves while this is updated
+
+            boolean almostOutOfTime = matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
+            boolean allShotsDone = lastShots.stream().anyMatch(Action::getIsDone); // only one branch ever runs
+            if (!parking && (almostOutOfTime || allShotsDone)) {
+                parking = true;
+                stopEverythingButDrive();
+                KLog.d(TAG, "parking at " + matchTimer.milliseconds() + " ms, allShotsDone=" + allShotsDone);
+            }
+
+            if (parking) {
+                goToPark.updateCheckDone(); // the auto's actions are not updated any more
+            } else {
+                auto.updateCheckDone();
+            }
+
+            telemetry.addData("Time", "%.1f s%s", matchTimer.seconds(), parking ? "  PARKING" : "");
+            addGoalStateTelemetry();
+            addOdometryTelemetry();
+            telemetry.update();
+        }
+        shooter.stop();
+        cleanupRobot();
+    }
+
+    // ===================== THE CHART =====================
+    // Each method runs from one decision to the next, and returns its first action so the decision can start or skip it.
+
+    /** 0 tips. Preload at Cell A, then the Garden. */
+    private void addShot1(Action after) {
+        ShootAllAction shot1 = add(newShot(Cell.A), "shot1_A", after);
+        shot1.setShooterReadyTimeoutMs(FIRST_SHOT_READY_MS);
+        Action garden = addGardenPickup(shot1);
+
+        addDecision("decideShot2", garden, Cell.A,
+                addShot2AtA(),  // still up: missed
+                addShot2AtB()); // tipped: 1 tip
+    }
+
+    /** 0 tips. Garden balls at Cell A, then Flower 2. */
+    private Action addShot2AtA() {
+        Action shot2 = add(newShot(Cell.A), "shot2_A"); // already at the Garden shooting spot
+        Action flower2 = addFlowerPickup("flower2", shot2, BEFORE_FLOWER_2, FLOWER_2_POS);
+
+        addDecision("decideShot3", flower2, Cell.A,
+                addShot3AtA(),  // still up: missed
+                addShot3AtB()); // tipped: 1 tip
+        return shot2;
+    }
+
+    /** 1 tip. Garden balls at Cell B (its first load), Flower 1, shoot again, then Flower 2. */
+    private Action addShot2AtB() {
+        Action goToB = add(newGoToShoot(
+                new Position(573, 2983, Math.toRadians(90)),
+                new Position(720, 1177, Math.toRadians(90)),
+                B_SHOOT_POS), "goToShot2_B");
+        Action shot2 = add(newShot(Cell.B), "shot2_B", goToB);
+        Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+        Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
+        Action flower2 = addFlower2PickupFromFlower1(shot3);
+
+        addDecision("decideShot4", flower2, Cell.A,
+                addShot4AtAAfterTwoTips(), // tipped: 2 tips
+                addShot4AtB());            // B still up: missed at least one
+        return goToB;
+    }
+
+    /** 0 tips. Flower 2 balls at Cell A, then Flower 1. */
+    private Action addShot3AtA() {
+        Action goToA = add(newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_POS), "goToShot3_A");
+        Action shot3 = add(newShot(Cell.A), "shot3_A", goToA);
+        Action flower1 = addFlowerPickup("flower1", shot3, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+
+        addDecision("decideShot4", flower1, Cell.B,
+                addShot4AtBFirstLoad(), // tipped: 1 tip
+                addShot4AtA());         // A still up: missed
+        return goToA;
+    }
+
+    /** 1 tip. Flower 2 balls at Cell B (its first load), Flower 1, shoot again, then the teammate's balls. */
+    private Action addShot3AtB() {
+        Action goToB = add(newGoToBFromFlower2(), "goToShot3_B");
+        Action shot3 = add(newShot(Cell.B), "shot3_B", goToB);
+        Action flower1 = addFlowerPickup("flower1", shot3, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+        Action shot4 = add(newShot(Cell.B), "shot4_B", flower1);
+
+        addAllianceBallsAndDecideShot5(shot4);
+        return goToB;
+    }
+
+    /** 0 tips. Flower 1 balls at Cell A, then the teammate's balls. */
+    private Action addShot4AtA() {
+        Action goToA = add(newGoToShoot(HIVE_CLEAR_POS, A_SHOOT_POS), "goToShot4_A");
+        Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
+
+        addAllianceBallsAndDecideShot5(shot4);
+        return goToA;
+    }
+
+    /** 1 tip. Flower 1 balls at Cell B. Its first load can't tip it, so shot 5 goes to Cell B too. */
+    private Action addShot4AtBFirstLoad() {
+        Action shot4 = add(newShot(Cell.B), "shot4_B"); // already in range at Flower 1
+        Action allianceBalls = addAllianceBallsPickup(shot4);
+
+        addShot5(Cell.B).setDependentActions(allianceBalls);
+        return shot4;
+    }
+
+    /** 1 tip. Flower 2 balls at Cell B, which already got two loads but did not tip. Then the teammate's balls. */
+    private Action addShot4AtB() {
+        Action goToB = add(newGoToBFromFlower2(), "goToShot4_B");
+        Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
+
+        addAllianceBallsAndDecideShot5(shot4);
+        return goToB;
+    }
+
+    /** 2 tips. Flower 2 balls at Cell A, empty again. Its first load can't tip it, so shot 5 goes to Cell A too. */
+    private Action addShot4AtAAfterTwoTips() {
+        Action goToA = add(newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_POS), "goToShot4_A");
+        Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
+        Action allianceBalls = addAllianceBallsPickup(shot4);
+
+        addShot5(Cell.A).setDependentActions(allianceBalls);
+        return goToA;
+    }
+
+    /** Teammate's preload, then shot 5 at the Cell that is up. */
+    private void addAllianceBallsAndDecideShot5(Action after) {
+        Action allianceBalls = addAllianceBallsPickup(after);
+        addDecision("decideShot5", allianceBalls, Cell.B, addShot5(Cell.B), addShot5(Cell.A));
+    }
+
+    /** The last shot, with the teammate's balls. The match loop parks when it is done. */
+    private Action addShot5(Cell cell) {
+        Position shootPos = cell == Cell.A ? A_SHOOT_POS : B_SHOOT_POS;
+        Action goToShoot = add(newGoToShoot(shootPos), "goToShot5_" + cell);
+        lastShots.add(add(newShot(cell), "shot5_" + cell, goToShoot));
+        return goToShoot;
+    }
+
+    /**
+     * Looks at lookCell, then runs ifUp if that Cell is up, or ifDown if the other one is.
+     * lookCell is the Cell on the robot's side of the field: the camera can only check that one.
+     */
+    private void addDecision(String name, Action after, Cell lookCell, Action ifUp, Action ifDown) {
+        CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookCell, CHECK_HIVE_TIMEOUT_MS), name + "_check", after);
+        DecideBranchAction decide = add(new DecideBranchAction(
+                () -> checkHive.getActionResult().get() == lookCell, ifUp, ifDown), name, checkHive);
+        ifUp.setDependentActions(decide);
+        ifDown.setDependentActions(decide);
+    }
+
+    // ===================== PICKUPS =====================
+    // Each one returns its last action: when that is done, the balls are in and the intake is off.
+
+    /** Into the Garden and back out to GARDEN_SHOOT_POS, with the intake on. */
+    private Action addGardenPickup(Action after) {
+        IntakeFullAction intakeGarden = add(newIntakeBothSides(), "intakeGarden", after);
+
+        Action goToGarden = add(newGoTo(GARDEN_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGarden", after);
+        Action goToGardenShoot = add(newGoTo(GARDEN_SHOOT_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGardenShoot", goToGarden);
+
+        Action stopIntake = add(new IntakeStop(intakeGarden), "stopIntakeGarden", goToGardenShoot);
+        return add(new WaitAction(GARDEN_TIP_WAIT_MS), "waitForGardenTip", stopIntake);
+    }
+
+    /**
+     * Drives through the points to a Flower with the Flower's intake side on, pushes in, and lowers the arm.
+     * Same steps as FullFlowerAction, which still drives with the old pure pursuit.
+     */
+    private Action addFlowerPickup(String name, Action after, Position... points) {
+        KActionSet flower = add(new KActionSet(), name, after);
+
+        IntakeFullAction intakeFlower = addTo(flower, new IntakeFullAction(stopper,
+                intake.getModule(ModuleConfig.FLOWER_SIDE), INTAKE_UNTIL_STOPPED_MS, IntakeConfig.intakePower), "intakeFlower");
+        Action goToFlower = addTo(flower, newGoTo(points), "goToFlower");
+        Action pushIn = addTo(flower, newFlowerPushIn(), "pushIn", goToFlower);
+        Action waitForBalls = addTo(flower, new WaitAction(FLOWER_INTAKE_MS), "waitForBalls", pushIn);
+        addTo(flower, new IntakeStop(intakeFlower), "stopIntake", waitForBalls);
+
+        // Down, up a little, and down again: shakes the balls loose.
+        Action lower = addTo(flower, new FlowerMoveAction(intake, FLOWER_LOWER_WAIT_MS, FlowerMech.DOWN_POS), "lowerFlower");
+        Action hover = addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.HOVER_POS), "hoverFlower", lower);
+        addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.DOWN_POS), "lowerFlowerAgain", hover);
+        return flower;
+    }
+
+    /** Flower 2, coming from Flower 1: arm up for the drive, and in from the low-y side. */
+    private Action addFlower2PickupFromFlower1(Action after) {
+        add(new FlowerMoveAction(intake, 0, FlowerMech.UP_POS), "liftFlower", after); // the pickup lowers it again
+        return addFlowerPickup("flower2", after, new Position(609, 1072, 0), FLOWER_2_POS);
+    }
+
+    /** The teammate's preload: drive to it with the intake on, and stay there until the balls are in. */
+    private Action addAllianceBallsPickup(Action after) {
+        add(new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower", after);
+        IntakeFullAction intakeAllianceBalls = add(newIntakeBothSides(), "intakeAllianceBalls", after);
+        Action goToAllianceBalls = add(newGoTo(ALLIANCE_BALLS_POS), "goToAllianceBalls", after);
+        Action waitForBalls = add(new WaitAction(ALLIANCE_BALLS_INTAKE_MS), "waitForAllianceBalls", goToAllianceBalls);
+        return add(new IntakeStop(intakeAllianceBalls), "stopIntakeAllianceBalls", waitForBalls);
+    }
+
+    // ===================== BUILDING BLOCKS =====================
+
+    /** Names the action, makes it wait for 'after' (nothing = a decision sets that later), and adds it to the auto. */
+    private <T extends Action> T add(T action, String name, Action... after) {
+        return addTo(auto, action, name, after);
+    }
+
+    /** Same as add, but into a smaller set of actions. */
+    private <T extends Action> T addTo(KActionSet set, T action, String name, Action... after) {
+        action.setName(name);
+        action.setDependentActions(after);
+        set.addAction(action);
+        return action;
+    }
+
+    private ShootAllAction newShot(Cell cell) {
+        ShootAllAction shot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        shot.setTargetPoint(ShooterConfig.targetPoint(cell));
+        return shot;
+    }
+
+    /** A path from wherever the robot is when it starts, through the points. */
+    private FollowPathAction newGoTo(Position... points) {
+        FollowPathAction goTo = new FollowPathAction(drive).setTimeoutMs(GO_TO_TIMEOUT_MS);
+        for (Position point : points) {
+            goTo.addPoint(point.getX(), point.getY(), Math.toDegrees(point.getTheta()));
+        }
+        return goTo;
+    }
+
+    /** A path to a shooting spot that also lifts the Flower arm on the way. */
+    private KActionSet newGoToShoot(Position... points) {
+        KActionSet goToShoot = new KActionSet();
+        addTo(goToShoot, newGoTo(points), "goTo");
+        addTo(goToShoot, new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower");
+        return goToShoot;
+    }
+
+    private KActionSet newGoToBFromFlower2() {
+        return newGoToShoot(FLOWER_2_BACK_OUT, new Position(437, 2060, Math.toRadians(110)), B_SHOOT_POS);
+    }
+
+    /** Straight back into the Flower. */
+    private MoveStraightPIDAction newFlowerPushIn() {
+        MoveStraightPIDAction pushIn = new MoveStraightPIDAction(driveTrain, -FLOWER_PUSH_IN_MM);
+        pushIn.setTimeoutMS(FLOWER_PUSH_IN_TIMEOUT_MS);
+        pushIn.setFinishOnPass(true); // going too deep is fine: driving back would pull the robot out
+        return pushIn;
+    }
+
+    private IntakeFullAction newIntakeBothSides() {
+        return new IntakeFullAction(stopper, intake, INTAKE_UNTIL_STOPPED_MS, IntakeConfig.intakePower);
+    }
+
+    /** START came before the calibration was done: stop it, and put the last saved camera settings back. */
+    private void stopCalibrationIfUnfinished() {
+        if (limelightCalibration.getIsDone()) return;
+
+        limelightCalibration.cancel();
+        File savedSettings = LimelightAprilTagCamera.latestExposureFile();
+        if (savedSettings == null) {
+            KLog.d(TAG, "calibration unfinished at START, no saved settings to go back to");
+            return;
+        }
+        // On its own thread: talking to the Limelight is slow, and the auto must not wait for it.
+        new Thread(() -> {
+            try {
+                LimelightAprilTagCamera.applyCameraFile(savedSettings);
+                KLog.d(TAG, "calibration unfinished at START, camera back to " + savedSettings.getName());
+            } catch (Exception e) {
+                KLog.d(TAG, "calibration unfinished at START, could not set the camera back: " + e);
+            }
+        }).start();
+    }
+
+    /** Shooter, intake and turret off: parking only needs the drivetrain. */
+    private void stopEverythingButDrive() {
+        shooter.stop();
+        intake.stop();
+        turretAutoAlign.stop();
+        SharedData.stopHiveLook(); // a Hive check cut off by the park must not keep looking
+    }
+}

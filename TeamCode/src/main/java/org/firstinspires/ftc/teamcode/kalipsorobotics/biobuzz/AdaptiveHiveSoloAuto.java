@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.FLOWER_INTAKE_POSITION_1;
+
 import android.graphics.Bitmap;
 
 import com.acmerobotics.dashboard.FtcDashboard;
@@ -9,6 +11,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DecideBranchAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.SetAutoDelayAction;
@@ -28,7 +31,6 @@ import org.firstinspires.ftc.robotcore.external.stream.CameraStreamServer;
 import org.firstinspires.ftc.robotcore.external.stream.CameraStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightStreamSource;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
@@ -94,8 +96,8 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
     AprilTagCalibrationAction exposureCalibration = null; // tunes the Limelight exposure during init (null = no Limelight)
 
     // Kept only for the telemetry screens (addInitScreen / addMatchScreen)
-    CheckHiveStateAction checkHiveAfterPreload = null;
-    DecideBranchAction decideHitOrMiss = null;
+    CheckHiveStateAction checkHiveAfterGarden = null;
+    DecideBranchAction decideAfterGarden = null;
     ElapsedTime hiveTestTimer = new ElapsedTime(); // match time, for the "decided at" line
     double decidedAtMs = -1;
     LimelightStreamSource limelightVideo = null; // camera stream during the auto (null = no Limelight)
@@ -184,170 +186,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
 
 
         // ===================== TRIPS GO HERE =====================
-        // Each trip waits on waitBeforeStart (or the trip before it) with setDependentActions.
-        //
-        // NAMING (keep it for new actions):
-        //   action   = verb + what (+ When):  shootPreload, driveToGarden, intakeUntilFull, stopIntake
-        //   check    = check + what + When:   checkHiveAfterPreload
-        //   decision = decide + the two outcomes:            decideHitOrMiss
-        //   branch   = verb + what + After + outcome name:   driveToShootAfterHit / shootFromGardenAfterMiss
-        //   - verbs: drive (paths), shoot, intake / stopIntake, check (vision), wait, decide, park
-        //   - no "Action" suffix (everything here is an action); setName("...") = the variable name
-        //   - a decision's outcomes use one word pair everywhere (Hit / Miss), so its branches read as a pair
-        ShootAllAction shootPreload = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
-        shootPreload.setName("shootPreload");
-        shootPreload.setTargetPoint(ShooterConfig.TARGET_POINT_1);
-        shootPreload.setDependentActions(waitBeforeStart);
-        adaptiveAuto.addAction(shootPreload);
-
-        IntakeFullAction intakeUntilFull = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
-        intakeUntilFull.setName("intakeUntilFull");
-        intakeUntilFull.setDependentActions(shootPreload);
-        adaptiveAuto.addAction(intakeUntilFull);
-
-        IPurePursuitAction driveToGarden = new AdaptivePurePursuitAction(driveTrain);
-        driveToGarden.setName("driveToGarden");
-        driveToGarden.addPosition(329,3378,0);
-        driveToGarden.setMaxTimeOutMS(1500);
-        driveToGarden.setDependentActions(shootPreload);
-        adaptiveAuto.addAction(driveToGarden);
-
-        IntakeStop stopIntake = new IntakeStop(intakeUntilFull);
-        stopIntake.setName("stopIntake");
-        stopIntake.setDependentActions(driveToGarden);
-        adaptiveAuto.addAction(stopIntake);
-
-        checkHiveAfterPreload = CheckHiveStateAction.untilKnown(Cell.A,2000);
-        checkHiveAfterPreload.setName("checkHiveAfterPreload");
-        checkHiveAfterPreload.setDependentActions(driveToGarden);
-        adaptiveAuto.addAction(checkHiveAfterPreload);
-
-        WaitAction waitForState = new WaitAction(30_000);
-        waitForState.setName("waitForState");
-
-
-        AdaptivePurePursuitAction driveToShootAfterHit = new AdaptivePurePursuitAction(driveTrain);
-        driveToShootAfterHit.setName("driveToShootAfterHit");
-        driveToShootAfterHit.addPosition(573, 2983, 90);
-        driveToShootAfterHit.addPosition(720, 1177, 90);
-        driveToShootAfterHit.addPosition(1190, 403, 90);
-
-        ShootAllAction shootFromGardenAfterMiss = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
-        shootFromGardenAfterMiss.setName("shootFromGardenAfterMiss");
-        shootFromGardenAfterMiss.setTargetPoint(ShooterConfig.TARGET_POINT_1);
-
-
-        decideHitOrMiss = new DecideBranchAction(
-
-                () -> {
-                    boolean hiveResult = checkHiveAfterPreload.getActionResult() != null && checkHiveAfterPreload.getActionResult().get() == Cell.A;
-                    telemetry.addData("checkHiveState",hiveResult);
-                    return hiveResult;
-                }, waitForState, waitForState);
-                //driveToShootAfterHit, shootFromGardenAfterMiss);
-        decideHitOrMiss.setName("decideHitOrMiss");
-        decideHitOrMiss.setDependentActions(checkHiveAfterPreload,driveToGarden);
-        adaptiveAuto.addAction(decideHitOrMiss);
-        waitForState.setDependentActions(decideHitOrMiss);
-        adaptiveAuto.addAction(waitForState);
-
-
-        shootFromGardenAfterMiss.setDependentActions(decideHitOrMiss);
-        //adaptiveAuto.addAction(shootFromGardenAfterMiss);
-        driveToShootAfterHit.setDependentActions(decideHitOrMiss);
-        //adaptiveAuto.addAction(driveToShootAfterHit);
-
-        //Miss 1
-
-        FullFlowerAction intakeFromFlower2 = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_2,FLOWER_SIDE_ONLY);
-        intakeFromFlower2.setName("intakeFromFlower2");
-        intakeFromFlower2.setDependentActions(shootFromGardenAfterMiss);
-        adaptiveAuto.addAction(intakeFromFlower2);
-
-
-        CheckHiveStateAction checkHiveFlower2 = CheckHiveStateAction.untilKnown(Cell.A,2000);
-        checkHiveFlower2.setName("checkHiveFlower2");
-        checkHiveFlower2.setDependentActions(intakeFromFlower2);
-        adaptiveAuto.addAction(checkHiveFlower2);
-
-        IPurePursuitAction goToInitPosition = new AdaptivePurePursuitAction(driveTrain);
-        goToInitPosition.setName("goToInitPosition");
-        goToInitPosition.addPosition(ROBOT_START_POS.getX(),ROBOT_START_POS.getY(),90);
-
-
-        IPurePursuitAction goToShootFlower1 = new AdaptivePurePursuitAction(driveTrain);
-        goToShootFlower1.setName("goToShootFlower1");
-        goToShootFlower1.addPosition(437,2060,110);
-        goToShootFlower1.addPosition(1191,487,90);
-
-        DecideBranchAction decideHitOrMissFlower2 = new DecideBranchAction(
-                ()-> checkHiveFlower2.getActionResult() != null && checkHiveFlower2.getActionResult().get() == Cell.A,
-                goToInitPosition,goToShootFlower1
-        );
-        decideHitOrMissFlower2.setName("decideHitOrMissFlower1");
-        decideHitOrMissFlower2.setDependentActions(checkHiveFlower2,intakeFromFlower2);
-        adaptiveAuto.addAction(decideHitOrMissFlower2);
-
-        FlowerMoveAction flowerLift = new FlowerMoveAction(intake,1000,FlowerMech.UP_POS);
-        flowerLift.setName("flowerLift");
-        flowerLift.setDependentActions(decideHitOrMissFlower2);
-        adaptiveAuto.addAction(flowerLift);
-
-        goToInitPosition.setDependentActions(decideHitOrMissFlower2);
-        adaptiveAuto.addAction(goToInitPosition);
-        goToShootFlower1.setDependentActions(decideHitOrMissFlower2);
-        adaptiveAuto.addAction(goToShootFlower1);
-
-        //Miss 1 -> Miss 2
-        ShootAllAction shootInit = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
-        shootInit.setName("shootInit");
-        shootInit.setDependentActions(goToInitPosition);
-        adaptiveAuto.addAction(shootInit);
-
-
-
-        FullFlowerAction intakeFromFlower1 = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_2,FLOWER_SIDE_ONLY);
-        intakeFromFlower1.setName("intakeFromFlower1");
-        intakeFromFlower1.setDependentActions(shootInit);
-        adaptiveAuto.addAction(intakeFromFlower1);
-
-        CheckHiveStateAction checkHiveFlower1 = CheckHiveStateAction.untilKnown(Cell.A,2000);
-        checkHiveFlower1.setName("checkHiveFlower1");
-        checkHiveFlower1.setDependentActions(intakeFromFlower1);
-        adaptiveAuto.addAction(checkHiveFlower1);
-
-        ShootAllAction shootFlower1 = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
-        shootFlower1.setName("shootFlower1");
-
-        IPurePursuitAction parkMissThree = new AdaptivePurePursuitAction(driveTrain);
-        parkMissThree.setName("parkMissThree");
-        parkMissThree.addPosition(PARK_POSITION);
-
-        DecideBranchAction decideHitOrMissFlower1 = new DecideBranchAction(
-                () -> checkHiveFlower1.getActionResult() != null && checkHiveFlower1.getActionResult().get() == Cell.A,
-                parkMissThree, shootFlower1
-        );
-        decideHitOrMissFlower1.setName("decideHitOrMissFlower1");
-        decideHitOrMissFlower1.setDependentActions(checkHiveFlower1,intakeFromFlower1);
-        adaptiveAuto.addAction(decideHitOrMissFlower1);
-
-        shootFlower1.setDependentActions(decideHitOrMissFlower1);
-        adaptiveAuto.addAction(shootFlower1);
-        parkMissThree.setDependentActions(decideHitOrMissFlower1);
-        adaptiveAuto.addAction(parkMissThree);
-
-
-        //Makes 1
-
-
-
-
-
-
-
-
-
-        //Decisions
+        addGardenTrip(waitBeforeStart); // the whole auto: each decision calls the methods of its branches
 
         // Force park path: used only when time runs out.
         IPurePursuitAction parkNow = new AdaptivePurePursuitAction(driveTrain);
@@ -450,6 +289,214 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
         }).start();
     }
 
+    // ===================== TRIPS AND BRANCHES =====================
+    // Each branch is a method: addMissAfterX / addHitAfterX, called at the end of the method that has decision X.
+    // A branch's first action stays next to its decision (the decision needs it), the method adds the rest.
+    // Called at the END of the decision's method, so actions are added in the same order as one long block.
+
+    // Preload shot, Garden intake, Hive check, decideAfterGarden. Miss: shootGarden. Hit: goToShootAfterGarden.
+    private void addGardenTrip(Action after) {
+        ShootAllAction shootPreload = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        shootPreload.setName("shootPreload");
+        shootPreload.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        shootPreload.setDependentActions(after);
+        adaptiveAuto.addAction(shootPreload);
+
+        IntakeFullAction intakeGarden = new IntakeFullAction(stopper, intake, 1_000_000, IntakeConfig.intakePower);
+        intakeGarden.setName("intakeGarden");
+        intakeGarden.setDependentActions(shootPreload);
+        adaptiveAuto.addAction(intakeGarden);
+
+        IPurePursuitAction goToGarden = new AdaptivePurePursuitAction(driveTrain);
+        goToGarden.setName("goToGarden");
+        goToGarden.addPosition(400,3378,0); // last point, so the robot brakes. Was 329: it overshot ~80 mm into the wall (2026-12-21)
+        goToGarden.setMaxTimeOutMS(1500);
+        goToGarden.setDependentActions(shootPreload);
+        adaptiveAuto.addAction(goToGarden);
+
+        // Back out of the Garden: its own path, so goToGarden ends (and slows down) at the Garden.
+        IPurePursuitAction goToStartFromGarden = new AdaptivePurePursuitAction(driveTrain);
+        goToStartFromGarden.setName("goToStartFromGarden");
+        goToStartFromGarden.addPosition(ROBOT_START_POS.getX()+100, ROBOT_START_POS.getY(), 0);
+        goToStartFromGarden.setMaxTimeOutMS(1500);
+        goToStartFromGarden.setDependentActions(goToGarden);
+        adaptiveAuto.addAction(goToStartFromGarden);
+
+
+        IntakeStop intakeStopGarden = new IntakeStop(intakeGarden);
+        intakeStopGarden.setName("intakeStopGarden");
+        intakeStopGarden.setDependentActions(goToStartFromGarden);
+        adaptiveAuto.addAction(intakeStopGarden);
+
+        checkHiveAfterGarden = CheckHiveStateAction.untilKnown(Cell.A,2000);
+        checkHiveAfterGarden.setName("checkHiveAfterGarden");
+        checkHiveAfterGarden.setDelayMS(500);
+        checkHiveAfterGarden.setDependentActions(goToStartFromGarden);
+        adaptiveAuto.addAction(checkHiveAfterGarden);
+
+        WaitAction waitForState = new WaitAction(30_000);
+        waitForState.setName("waitForState");
+
+
+        AdaptivePurePursuitAction goToShootAtFlower1 = new AdaptivePurePursuitAction(driveTrain);
+        goToShootAtFlower1.setName("goToShootAtFlower1");
+        goToShootAtFlower1.addPosition(ROBOT_START_POS.getX(), ROBOT_START_POS.getY(), 90); // start where goToGarden ends, so the follower finds the path
+        goToShootAtFlower1.addPosition(573, 2983, 90);
+        goToShootAtFlower1.addPosition(720, 1177, 90);
+        goToShootAtFlower1.addPosition(1190, 403, 90);
+
+        ShootAllAction shootGarden = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootGarden.setName("shootGarden");
+        shootGarden.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+
+
+        decideAfterGarden = new DecideBranchAction(
+
+                () -> {
+                    boolean hiveResult = checkHiveAfterGarden.getActionResult() != null &&
+                            checkHiveAfterGarden.getActionResult().get() == Cell.A;
+                    telemetry.addData("checkHiveState",hiveResult);
+                    return hiveResult;
+                }, shootGarden, goToShootAtFlower1);
+        decideAfterGarden.setName("decideAfterGarden");
+        decideAfterGarden.setDependentActions(checkHiveAfterGarden,goToStartFromGarden);
+        adaptiveAuto.addAction(decideAfterGarden);
+        waitForState.setDependentActions(decideAfterGarden);
+
+        //========If Cell A is up, then shoot at Garden======
+        shootGarden.setDependentActions(decideAfterGarden);
+        adaptiveAuto.addAction(shootGarden);
+        addGoToFlower2(shootGarden);
+        //========END======
+
+
+        //========If Cell A is down, then shoot at Flower 1(cell B)=====
+        goToShootAtFlower1.setDependentActions(decideAfterGarden);
+        adaptiveAuto.addAction(goToShootAtFlower1);
+
+        ShootAllAction shootAtFlower1 = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
+        shootAtFlower1.setName("shootAtFlower1");
+        shootAtFlower1.setTargetPoint(ShooterConfig.TARGET_POINT_2);
+        shootAtFlower1.setDependentActions(goToShootAtFlower1);
+        adaptiveAuto.addAction(shootAtFlower1);
+        addGoToFlower1(shootAtFlower1);
+        //========END=====
+
+
+    }
+
+    // Miss branch of decideAfterGarden, after shootGarden: Flower 2 intake, Hive check, decideHitOrMissFlower2.
+    // Miss: goToInitPosition. Hit: goToShootAfterFlower2.
+    private void addGoToFlower2(Action after) {
+        FullFlowerAction fullFlowerActionFlower2 = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_2,FLOWER_SIDE_ONLY);
+        fullFlowerActionFlower2.setName("fullFlowerActionFlower2");
+        fullFlowerActionFlower2.setDependentActions(after);
+        adaptiveAuto.addAction(fullFlowerActionFlower2);
+
+
+        CheckHiveStateAction checkHiveFlower2 = CheckHiveStateAction.untilKnown(Cell.A,2000);
+        checkHiveFlower2.setName("checkHiveFlower2");
+        checkHiveFlower2.setDependentActions(fullFlowerActionFlower2);
+        adaptiveAuto.addAction(checkHiveFlower2);
+
+        IPurePursuitAction goToInitPosition = new AdaptivePurePursuitAction(driveTrain);
+        goToInitPosition.setName("goToInitPosition");
+        goToInitPosition.addPosition(ROBOT_START_POS.getX(),ROBOT_START_POS.getY()-50,90);
+
+
+        IPurePursuitAction goToShootAtFlower1 = new AdaptivePurePursuitAction(driveTrain);
+        goToShootAtFlower1.setName("goToShootAtFlower1");
+        goToShootAtFlower1.addPosition(500, 2400, 0); // back away from Flower 2 first (flower is behind, -x), same heading, then turn
+        goToShootAtFlower1.addPosition(437,2060,110);
+
+        goToShootAtFlower1.addPosition(1191,487,90);
+        //Branching decision, If cell A is up, then go to init, if cell A is down, ten go to shoo at flower 1.
+        DecideBranchAction decideHitOrMissFlower2 = new DecideBranchAction(
+                ()-> checkHiveFlower2.getActionResult() != null &&
+                        checkHiveFlower2.getActionResult().get() == Cell.A,
+                goToInitPosition,goToShootAtFlower1
+        );
+        decideHitOrMissFlower2.setName("decideHitOrMissFlower2");
+        decideHitOrMissFlower2.setDependentActions(checkHiveFlower2,fullFlowerActionFlower2);
+        adaptiveAuto.addAction(decideHitOrMissFlower2);
+
+        //Lifts the flower up regardless of where it goes next
+        FlowerMoveAction flowerLift = new FlowerMoveAction(intake,1000,FlowerMech.UP_POS);
+        flowerLift.setName("flowerLift");
+        flowerLift.setDependentActions(decideHitOrMissFlower2);
+        adaptiveAuto.addAction(flowerLift);
+
+        //=====Hive is still up on Cell A -> go to init and shoot==
+        goToInitPosition.setDependentActions(decideHitOrMissFlower2);
+        adaptiveAuto.addAction(goToInitPosition);
+        ShootAllAction shootInit = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootInit.setName("shootInit");
+        shootInit.setTargetPoint(ShooterConfig.TARGET_POINT_1); // Cell A is up on this branch
+        shootInit.setDependentActions(goToInitPosition);
+        adaptiveAuto.addAction(shootInit);
+        // Force path: only on this route (from the init position), so the robot goes around the Hive to Flower 1
+        IPurePursuitAction goToForcePathFlower1 = new AdaptivePurePursuitAction(driveTrain);
+        goToForcePathFlower1.setName("goToForcePathFlower1");
+        goToForcePathFlower1.addPosition(777,1456,90);
+        goToForcePathFlower1.setDependentActions(shootInit);
+        adaptiveAuto.addAction(goToForcePathFlower1);
+        addGoToFlower1(goToForcePathFlower1);
+        //=====END==
+
+        //=====Hive is down on Cell A -> go to flower 1 and shoot==
+        goToShootAtFlower1.setDependentActions(decideHitOrMissFlower2);
+        adaptiveAuto.addAction(goToShootAtFlower1);
+        ShootAllAction shootAtFlower1 = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootAtFlower1.setName("shootAtFlower1");
+        shootAtFlower1.setTargetPoint(ShooterConfig.TARGET_POINT_2); // Cell A is down (B up) on this branch
+        shootAtFlower1.setDependentActions(goToShootAtFlower1);
+        adaptiveAuto.addAction(shootAtFlower1);
+        addGoToFlower1(shootAtFlower1);
+        //=====END==
+
+    }
+    // Flower 1 trip: starts right after 'after'. A route that needs a detour first (init position) builds it itself.
+    private void addGoToFlower1(Action after) {
+
+        FullFlowerAction fullFlowerActionFlower1 = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_1,FLOWER_SIDE_ONLY);
+        fullFlowerActionFlower1.setName("fullFlowerActionFlower1");
+        fullFlowerActionFlower1.setDependentActions(after);
+        adaptiveAuto.addAction(fullFlowerActionFlower1);
+
+        CheckHiveStateAction checkHiveFlower1 = CheckHiveStateAction.untilKnown(Cell.B,2000); // Cell B: Flower 1 is on the Cell B half (from here Cell A always reads "up")
+        checkHiveFlower1.setName("checkHiveFlower1");
+        checkHiveFlower1.setDependentActions(fullFlowerActionFlower1);
+        adaptiveAuto.addAction(checkHiveFlower1);
+
+        ShootAllAction shootFlower1 = new ShootAllAction(turret,stopper,intake,shooter,shooterRun,turretAutoAlign);
+        shootFlower1.setName("shootFlower1");
+        shootFlower1.setTargetPoint(ShooterConfig.TARGET_POINT_2);
+
+        IPurePursuitAction parkAndKeepBalls = new AdaptivePurePursuitAction(driveTrain);
+        parkAndKeepBalls.setName("parkAndKeepBalls");
+        parkAndKeepBalls.addPosition(PARK_POSITION);
+        //Branching Decisions: If cell B is up, then shoot at Flower 1 and if Cell A is up then park because something is very wrong
+        DecideBranchAction decideHitOrMissFlower1 = new DecideBranchAction(
+                () -> checkHiveFlower1.getActionResult() != null &&
+                        checkHiveFlower1.getActionResult().get() == Cell.B,
+                shootFlower1, parkAndKeepBalls
+        );
+        decideHitOrMissFlower1.setName("decideHitOrMissFlower1");
+        decideHitOrMissFlower1.setDependentActions(checkHiveFlower1,fullFlowerActionFlower1);
+        adaptiveAuto.addAction(decideHitOrMissFlower1);
+
+        shootFlower1.setDependentActions(decideHitOrMissFlower1);
+        adaptiveAuto.addAction(shootFlower1);
+        parkAndKeepBalls.setDependentActions(decideHitOrMissFlower1);
+        adaptiveAuto.addAction(parkAndKeepBalls);
+    }
+
+    private void addGoToFlower1FromInit(Action after){
+        FullFlowerAction fullFlowerActionFlower1AfterShoot  = new FullFlowerAction(stopper,intake, flowerIntakeTimeMS,IntakeConfig.intakePower,flowerMech,driveTrain,FLOWER_INTAKE_POSITION_1,FLOWER_SIDE_ONLY);
+        fullFlowerActionFlower1AfterShoot.setName("fullFlowerActionFlower1AfterShoot");
+        fullFlowerActionFlower1AfterShoot.setDependentActions(after);
+    }
+
     // ===================== TELEMETRY =====================
     // Monospace, every line kept under ~32 characters so it fits the Driver Station screen on one line.
 
@@ -506,19 +553,19 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
 
         section("3 AUTO");
         telemetry.addLine(String.format(Locale.US, "Time   %.1f s%s", hiveTestTimer.seconds(), forceParking ? "  PARKING" : ""));
-        if (checkHiveAfterPreload == null) return;
+        if (checkHiveAfterGarden == null) return;
         String lookStatus;
-        if (!checkHiveAfterPreload.getHasStarted()) lookStatus = "not started";
-        else if (!checkHiveAfterPreload.getIsDone()) lookStatus = "waiting...";
-        else lookStatus = checkHiveAfterPreload.timedOut() ? "TIMED OUT" : "got answer";
+        if (!checkHiveAfterGarden.getHasStarted()) lookStatus = "not started";
+        else if (!checkHiveAfterGarden.getIsDone()) lookStatus = "waiting...";
+        else lookStatus = checkHiveAfterGarden.timedOut() ? "TIMED OUT" : "got answer";
         telemetry.addLine("Look   " + lookStatus);
 
-        if (decideHitOrMiss.getChosen() == null) {
+        if (decideAfterGarden.getChosen() == null) {
             telemetry.addLine("Pick   not yet");
             return;
         }
         if (decidedAtMs < 0) decidedAtMs = hiveTestTimer.milliseconds();
-        boolean madeIt = decideHitOrMiss.getChosen().getName().equals("driveToShootAfterHit");
+        boolean madeIt = decideAfterGarden.getChosen().getName().equals("goToShootAfterGarden");
         telemetry.addLine(String.format(Locale.US, "Pick   %s @%.1fs", madeIt ? "B up: drive+shoot" : "miss: garden", decidedAtMs / 1000));
     }
 
