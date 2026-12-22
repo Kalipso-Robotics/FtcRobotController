@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometry comparison</title>
+<style>
+:root{color-scheme:dark;--page:#101112;--surface:#1b1c1e;--line:#303236;--ink:#f1f1ef;--ink2:#a6a8ab;
+--octo:#338ced;--whub:#e76624;--fused:#00a888;--pod:#c9cacc;--bad:#fbb315}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.4 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1920px;margin:auto;padding:26px 44px 18px;display:grid;grid-template-columns:minmax(0,880px) minmax(0,1fr);gap:0 52px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;gap:40px;align-items:flex-start;min-height:112px}
+h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+#notes{color:var(--ink2);font-size:16px;margin-top:7px;max-width:128ch}
+#meta{text-align:right;color:var(--ink2);white-space:nowrap;font-size:14px;padding-top:6px}
+#sim{color:#101112;background:var(--bad);font-weight:600;padding:2px 9px;border-radius:4px;display:inline-block;margin-bottom:5px}
+h2{font-size:16px;font-weight:600}
+.sub{color:var(--ink2);font-size:14px}
+svg{display:block;width:100%;overflow:visible}
+#map{overflow:hidden}
+svg text{font-family:inherit;fill:var(--ink2);font-size:13px}
+#controls{display:flex;gap:14px;align-items:center;margin-top:12px;height:34px}
+button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 14px;cursor:pointer}
+button:hover{border-color:#5a5d63}button[aria-pressed=true]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--octo);outline-offset:2px}
+input[type=range]{flex:1;accent-color:var(--ink);min-width:80px}
+#clock{color:var(--ink2);width:104px;text-align:right}
+#laps{display:flex;gap:6px}
+#top{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:34px}
+table{border-collapse:collapse;width:100%;margin-top:6px}
+th{font-weight:400;color:var(--ink2);font-size:13px;text-align:right;padding:0 0 6px 10px;vertical-align:bottom}
+td{border-top:1px solid var(--line);padding:16px 0 16px 10px;text-align:right;vertical-align:top;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0;white-space:normal}
+td .n{font-weight:600}td .big{font-size:28px;line-height:1.05;font-weight:600;letter-spacing:-.02em}
+td small{color:var(--ink2);font-size:13px;display:block}
+.key{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:9px;vertical-align:middle}
+.chart{margin-top:20px}
+.legend{float:right;color:var(--ink2);font-size:13px}.legend span{margin-left:16px}
+@media(max-width:1300px){main{grid-template-columns:minmax(0,1fr);padding:22px 20px;gap:26px 0}}
+@media(max-width:720px){#top{grid-template-columns:minmax(0,1fr)}header{flex-direction:column;gap:12px}#meta{text-align:left;white-space:normal}h1{font-size:26px}#controls{flex-wrap:wrap;height:auto}table small{white-space:normal}}
+</style></head><body><main>
+<header><div><h1 id="h"></h1><p id="notes"></p></div><div id="meta"></div></header>
+<section><svg id="map" role="img" aria-label="Top view of the field with the three estimated paths"></svg>
+<div id="controls"><button id="play">Play</button><div id="laps"></div><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Time in the run"><span id="clock"></span></div></section>
+<section>
+<div id="top"><div><h2 id="zt"></h2><p class="sub" id="zs"></p><svg id="zoom" style="margin-top:8px" role="img" aria-label="Magnified view of where each path finished"></svg></div>
+<div><h2 id="tt"></h2><p class="sub" id="ts"></p><table id="tbl"></table></div></div>
+<div class="chart"><span class="legend" id="l1"></span><h2>Position: distance from the OctoQuad path</h2><p class="sub">A rising line means that method and the OctoQuad are drifting apart. It doesn't say which is right.</p><svg id="c1"></svg></div>
+<div class="chart"><span class="legend" id="l2"></span><h2>Heading: difference from the OctoQuad</h2><p class="sub" id="c2s"></p><svg id="c2"></svg></div>
+</section></main>
+<script>
+const D=/*DATA*/null, F=D.field, $=id=>document.getElementById(id), COL={octo:'var(--octo)',whub:'var(--whub)',fused:'var(--fused)',hub:'var(--whub)',pod:'var(--pod)'};
+const ORDER=[['whub',32],['octo',21],['fused',11]]; // widest underneath, so all three show where they agree (mm)
+const NAME=Object.fromEntries(D.algos.map(a=>[a.key,a.name]));
+let L,iLap=0,now=0,raf=0;
+const el=(p,t,a={},txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.append(e);return e};
+const at=t=>{let a=0,b=L.t.length-1;while(a<b){const m=a+b+1>>1;L.t[m]<=t+.002?a=m:b=m-1}return a};
+const line=(P,a,b)=>{let s='';for(let i=a;i<=b;i++)s+=(i>a?'L':'M')+P[i][0].toFixed(1)+' '+P[i][1].toFixed(1);return s};
+
+function field(s){ // positions read off manual Figure 9-2, dimensions from sections 9.3 to 9.7
+  const g=el(s,'g'),R='#8d4547',B='#4d5b96',r=(x,y,w,h,a)=>el(g,'rect',{x,y,width:w,height:h,...a});
+  r(-26,-26,F+52,F+52,{fill:'#3a3c40',rx:14}); r(0,0,F,F,{fill:'#212225'});
+  for(let i=-2;i<=2;i++){const p=F/2+i*609.6;el(g,'path',{d:`M${p} 0V${F}M0 ${p}H${F}`,stroke:'#33353a','stroke-width':5})}
+  const T=609.6,c=F/2-2*T,zone=(x,y,col)=>r(x+13,y+13,254,558,{fill:col,'fill-opacity':.14,stroke:col,'stroke-width':26});
+  zone(0,c+13,R); zone(F-280,F-c-13-584,B);
+  r(0,F-51,584,51,{fill:R}); r(F-584,0,584,51,{fill:B});
+  for(const [x,y,a] of [[1200,0,0],[F,1206,90],[F-1200,F,180],[0,F-1206,270]]){
+    const f=el(g,'g',{transform:`translate(${x} ${y}) rotate(${a})`});
+    el(f,'path',{d:'M-80 0H80L68 88L36 124H-36L-68 88Z',fill:'#6d5c3b',stroke:'#a08a58','stroke-width':8}); el(f,'circle',{cx:0,cy:62,r:36,fill:'#d6b84a'})}
+  const C=F/2,hx=628,hy=495; // Hive frame 49.46 x 38.95 in
+  for(const x of [C-hx,C+hx-51])r(x,C-hy,51,2*hy,{fill:'#55585e'});
+  r(C-hx,C-22,2*hx,44,{fill:'#55585e'});
+  const cell=(x,y,col,f)=>el(g,'path',{transform:`translate(${x} ${y}) scale(1 ${f})`,d:'M-269 -140L0 -228L269 -140V228H-269ZM-269 100L0 22L269 100',fill:'#191a1c','fill-opacity':.8,stroke:col,'stroke-width':22,'stroke-linejoin':'round'});
+  cell(C-329,C-411,R,1);cell(C-329,C+273,R,1);cell(C+325,C-279,B,-1);cell(C+325,C+405,B,-1);
+}
+function mark(s,p,k,label,dy){el(s,'circle',{cx:p[0],cy:p[1],r:46*k,fill:'none',stroke:'#f1f1ef','stroke-width':9*k});el(s,'path',{d:`M${p[0]-78*k} ${p[1]}h${156*k}M${p[0]} ${p[1]-78*k}v${156*k}`,stroke:'#f1f1ef','stroke-width':9*k});
+  if(label)el(s,'text',{x:p[0],y:p[1]+dy,'text-anchor':'middle',style:'font-size:58px;fill:#f1f1ef;paint-order:stroke;stroke:#212225;stroke-width:18px'},label)}
+
+const trails=[],bots={};
+function drawMap(){
+  const s=$('map');s.replaceChildren();s.setAttribute('viewBox',`-30 -30 ${F+60} ${F+60}`);field(s);
+  const far=L.check&&Math.hypot(L.check.at[0]-L.mark[0],L.check.at[1]-L.mark[1])>300,up=p=>p[1]>300?-110:160;
+  mark(s,L.mark,1,'Start',L.mark[1]>300?-225:270); if(far)mark(s,L.check.at,1,'Check',up(L.check.at));
+  trails.length=0;
+  for(const [k,w] of ORDER)trails.push([k,el(s,'path',{fill:'none',stroke:COL[k],'stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round'})]);
+  for(const [k] of ORDER){const g=bots[k]=el(s,'g'); // RobotFootprint: 504 x 337 mm
+    el(g,'rect',{x:-252,y:-168.5,width:504,height:337,rx:30,fill:COL[k],'fill-opacity':.1,stroke:COL[k],'stroke-width':13});el(g,'path',{d:'M130 -60L205 0L130 60',fill:'none',stroke:COL[k],'stroke-width':15,'stroke-linejoin':'round','stroke-linecap':'round'})}
+}
+
+let zoomCut=[];
+function drawZoom(){
+  const s=$('zoom'),W=350,H=350,n=L.t.length-1,ends=D.algos.map(a=>[a.key,L.pose[a.key][n]]),scored=!!L.end;
+  const o=scored?L.mark:L.pose.octo[n],ds=ends.map(e=>Math.hypot(e[1][0]-o[0],e[1][1]-o[1])).sort((a,b)=>a-b),mid=scored?ds[1]:ds[2],far=Math.max(5,ds[2]>5*Math.max(mid,20)?mid:ds[2]);
+  const ring=[5,10,20,25,50,100,200,250,500,1000,2000].find(r=>r*3>=far*1.12)||4000,k=W/2/(ring*3.25),X=p=>[W/2+(p[0]-o[0])*k,H/2+(p[1]-o[1])*k];
+  s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const cp=el(el(s,'defs'),'clipPath',{id:'zc'});el(cp,'rect',{width:W,height:H,rx:6});
+  el(s,'rect',{width:W,height:H,rx:6,fill:'var(--surface)'});const g=el(s,'g',{'clip-path':'url(#zc)'});
+  for(const m of [1,2,3]){el(g,'circle',{cx:W/2,cy:H/2,r:ring*m*k,fill:'none',stroke:'#3a3c41'});el(g,'text',{x:W/2+4,y:H/2+ring*m*k-5,style:'font-size:12px;paint-order:stroke;stroke:#1b1c1e;stroke-width:4px'},ring*m+' mm')}
+  el(g,'path',{d:`M${W/2-9} ${H/2}h18M${W/2} ${H/2-9}v18`,stroke:'#f1f1ef','stroke-width':2});
+  for(const [key] of ORDER){const P=L.pose[key];let i=n;while(i>0&&Math.hypot(P[i][0]-o[0],P[i][1]-o[1])<ring*6)i--; // only the final approach
+    el(g,'path',{d:line(P.map(X),i,n),fill:'none',stroke:COL[key],'stroke-width':2,'stroke-opacity':.75,'stroke-linejoin':'round'})}
+  const inside=ends.filter(e=>Math.max(Math.abs(e[1][0]-o[0]),Math.abs(e[1][1]-o[1]))*k<W/2-8),lab=inside.map(([key,p])=>({key,q:X(p)})).sort((a,b)=>a.q[1]-b.q[1]);
+  let y=-99;for(const l of lab){l.y=y=Math.max(l.q[1]+4,y+18)}
+  const over=y-(H-10);if(over>0)for(const l of lab)l.y-=over;
+  for(const l of lab)el(g,'circle',{cx:l.q[0],cy:l.q[1],r:6.5,fill:COL[l.key],stroke:'var(--surface)','stroke-width':2});
+  ends.filter(e=>!inside.includes(e)).forEach(([key,p],i)=>{el(g,'circle',{cx:18,cy:20+i*20,r:5,fill:COL[key]});el(g,'text',{x:30,y:24+i*20,style:'fill:#f1f1ef'},`${NAME[key]}: ${Math.hypot(p[0]-o[0],p[1]-o[1]).toFixed(0)} mm away, off this view`)});
+  const right=Math.max(W/2,...lab.map(l=>l.q[0]))+16,wide=right+112>W,lx=wide?Math.min(W/2,...lab.map(l=>l.q[0]))-16:right;
+  for(const l of lab){if(Math.abs(l.y-4-l.q[1])>3||Math.abs(lx-l.q[0])>20)el(g,'path',{d:`M${l.q[0]+(wide?-8:8)} ${l.q[1]}L${lx+(wide?3:-3)} ${l.y-4}`,stroke:'#777a80',fill:'none'});
+    el(g,'text',{x:lx,y:l.y,'text-anchor':wide?'end':'start',style:'fill:#f1f1ef;paint-order:stroke;stroke:#1b1c1e;stroke-width:4px'},NAME[l.key])}
+  $('zt').textContent=scored?'The finish, magnified':'Where they ended, magnified';
+  $('zs').textContent=scored?(L.parked?'Center: start mark, robot assumed parked on it':'Center: the mark the robot parked on'):'Center: the OctoQuad end point, not a known mark';
+}
+
+function table(){
+  const t=$('tbl'),e=L.end,c=L.check&&L.check.err,n=L.t.length-1,o=L.pose.octo[n];t.replaceChildren();
+  const row=(tag,cells)=>{const r=document.createElement('tr');for(const x of cells){const d=document.createElement(tag);typeof x==='string'?d.textContent=x:d.append(...x);r.append(d)}t.append(r)};
+  const sp=(cls,txt,tag='div')=>{const d=document.createElement(tag);d.className=cls;d.textContent=txt;return d};
+  $('tt').textContent=e?'Error at the marks':'Final separation';$('ts').textContent=e?'Lower is better':'Distance from the OctoQuad, not an error';
+  row('th',['Method',e?'Back at start':'At the end'].concat(c?[(L.check.mm/1000).toFixed(2)+' m check']:[],D.avg?['Average of '+D.scored+' laps']:[]));
+  const mm=v=>v==null?'n/a':v.toFixed(0)+' mm';
+  for(const a of D.algos){const k=a.key,key=document.createElement('span');key.className='key';key.style.background=COL[k];
+    const nm=sp('n','');nm.append(key,a.name);const p=L.pose[k][n];
+    const main=e?(e[k]?[sp('big',mm(e[k].mm)),sp('',e[k].deg==null?'':(e[k].deg>=0?'+':'\u2212')+Math.abs(e[k].deg).toFixed(1)+'° heading','small')]:['n/a']):[sp('big',mm(Math.hypot(p[0]-o[0],p[1]-o[1])))];
+    row('td',[[nm,sp('',a.what,'small')],main].concat(c?[mm(c[k]&&c[k].mm)]:[],D.avg?[k==='whub'&&D.avgDead?[sp('',mm(D.avg[k])),sp('','with dropout','small')]:mm(D.avg[k])]:[]))}
+}
+
+const charts=[];
+function chart(id,series,unit,bands){
+  const s=$(id),W=940,H=186,l=66,r=118,t=8,b=24,T=L.dur,vals=series.flatMap(q=>q.v).filter(v=>v!=null);
+  let lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(hi-lo<1e-6)hi=1;
+  const raw=(hi-lo)/3,m=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(q=>q*m).find(q=>q>=raw);lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;
+  const x=q=>l+(W-l-r)*q/T,y=v=>t+(H-t-b)*(hi-v)/(hi-lo);
+  s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  for(const q of bands){const w=Math.max(3,x(q.b)-x(q.a));el(s,'rect',{x:x(q.a),y:t,width:w,height:H-t-b,fill:'#f1f1ef','fill-opacity':.09});
+    if(q.label){const end=x(q.a)>W*.55,wide=w>190;el(s,'text',{x:wide?x(q.a)+8:end?x(q.a)-7:x(q.a)+w+7,y:t+13,'text-anchor':end&&!wide?'end':'start',style:'fill:#f1f1ef;paint-order:stroke;stroke:#222325;stroke-width:4px'},q.label)}}
+  for(let v=lo;v<=hi+st/2;v+=st){el(s,'path',{d:`M${l} ${y(v)}H${W-r}`,stroke:Math.abs(v)<st/9?'#62656b':'#2a2c30'});el(s,'text',{x:l-9,y:y(v)+4,'text-anchor':'end'},(+v.toFixed(3)+'').replace('-','\u2212')+(v+st>hi+st/2?' '+unit:''))}
+  const xs=[2,5,10,20,30,60,120].find(q=>T/q<=9)||300;for(let q=0;q<=T;q+=xs)el(s,'text',{x:x(q),y:H-5,'text-anchor':'middle'},q+' s');
+  const lab=[];
+  for(const q of series){let d='',up=true,last=0;q.v.forEach((v,i)=>{if(v==null){up=true;return}d+=(up?'M':'L')+x(L.t[i]).toFixed(1)+' '+y(v).toFixed(1);up=false;last=v});
+    el(s,'path',{d,fill:'none',stroke:COL[q.k],'stroke-width':2,'stroke-linejoin':'round'});lab.push({q,y:y(last)+4})}
+  lab.sort((a,b)=>a.y-b.y);for(let i=1;i<lab.length;i++)lab[i].y=Math.max(lab[i].y,lab[i-1].y+17);
+  for(const a of lab)el(s,'text',{x:W-r+9,y:a.y,style:'fill:#f1f1ef'},a.q.name);
+  const cur=el(s,'g',{'pointer-events':'none'}),v=el(cur,'path',{stroke:'#a6a8ab'}),tip=el(cur,'text',{y:H-b-8,style:'fill:#f1f1ef;paint-order:stroke;stroke:#101112;stroke-width:5px'});
+  const hit=el(s,'rect',{x:l,y:0,width:W-l-r,height:H,fill:'transparent',style:'cursor:crosshair'});
+  hit.onpointermove=e=>{const b=s.getBoundingClientRect();stop();seek(((e.clientX-b.left)/b.width*W-l)/(W-l-r)*T)};hit.onpointerleave=()=>{seek(T)};
+  charts.push(i=>{const on=i<L.t.length-1,px=x(L.t[i]);cur.style.display=on?'':'none';v.setAttribute('d',`M${px} ${t}V${H-b}`);
+    const right=px<W*.55;tip.setAttribute('x',px+(right?8:-8));tip.setAttribute('text-anchor',right?'start':'end');
+    tip.textContent=series.map(q=>q.name+' '+(q.v[i]==null?'no data':q.v[i].toFixed(unit==='mm'?0:2).replace('-','\u2212')+(unit==='mm'?' mm':'°'))).join(',  ')});
+}
+function legend(id,items){const d=$(id);d.replaceChildren();for(const [k,n] of items){const s=document.createElement('span'),b=document.createElement('i');b.className='key';b.style.background=COL[k];s.append(b,n);d.append(s)}}
+
+function seek(t){now=Math.max(0,Math.min(L.dur,t));const i=at(now);
+  for(const [k,p] of trails)p.setAttribute('d',line(L.pose[k],0,i));
+  for(const [k] of ORDER){const p=L.pose[k][i];bots[k].setAttribute('transform',`translate(${p[0]} ${p[1]}) rotate(${p[2]*180/Math.PI})`)}
+  charts.forEach(f=>f(i));$('scrub').value=now/L.dur*1000;$('clock').textContent=now.toFixed(1)+' / '+L.dur.toFixed(1)+' s'}
+function stop(){cancelAnimationFrame(raf);raf=0;$('play').textContent='Play'}
+function play(){if(raf)return stop();if(now>=L.dur-.01)now=0;$('play').textContent='Pause';const rate=Math.max(1,L.dur/20);let last=performance.now();
+  const f=n=>{const t=now+(n-last)/1000*rate;last=n;seek(t);if(now>=L.dur)return stop();raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+
+function show(i){stop();iLap=i;L=D.laps[i];charts.length=0;$('h').textContent=L.head_line;$('notes').textContent=L.notes;
+  drawMap();drawZoom();table();
+  const dead=L.dead.filter(s=>s[1]-s[0]>.2),big=dead.reduce((m,s)=>!m||s[1]-s[0]>m[1]-m[0]?s:m,null),bands=dead.map(s=>({a:s[0],b:s[1],label:s===big?'Hub IMU: no data':''})).concat(L.switched.map((s,j)=>({a:s[0],b:s[1],label:!big&&!j?'Fused stopped using the OctoQuad heading':''})));
+  chart('c1',[{k:'whub',name:NAME.whub,v:L.gap.whub},{k:'fused',name:NAME.fused,v:L.gap.fused}],'mm',bands.map(b=>({...b,label:''})));
+  chart('c2',[{k:'hub',name:'Hub IMU',v:L.head.hub},{k:'pod',name:'Wheel pods',v:L.head.pod}],'deg',bands);
+  legend('l1',[['whub',NAME.whub],['fused',NAME.fused]]);legend('l2',[['hub','Hub IMU'],['pod','Wheel pods']]);
+  $('c2s').textContent=bands.length?'Shaded: a heading source failed or was rejected.':'All three heading sources worked for the whole lap.';
+  [...$('laps').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));seek(L.dur)}
+
+const m=$('meta');if(D.sim){const s=document.createElement('div');s.id='sim';s.textContent='Simulated data, not a robot run';m.append(s)}
+for(const x of [D.file,(D.blue?'Blue':'Red')+' frame, BIOBUZZ field'+(D.placed?', start position assumed':'')]){const p=document.createElement('div');p.textContent=x;m.append(p)}
+if(D.laps.length>1)D.laps.forEach((_,i)=>{const b=document.createElement('button');b.textContent='Lap '+(i+1);b.onclick=()=>show(i);$('laps').append(b)});
+$('play').onclick=play;$('scrub').oninput=e=>{stop();seek(e.target.value/1000*L.dur)};
+const want=/lap=(\d+)/.exec(location.hash);show(want?Math.min(D.laps.length,Math.max(1,+want[1]))-1:D.laps.length-1);
+</script></body></html>
