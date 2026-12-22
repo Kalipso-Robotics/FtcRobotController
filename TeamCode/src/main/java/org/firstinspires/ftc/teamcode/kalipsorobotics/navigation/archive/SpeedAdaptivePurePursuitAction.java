@@ -1,5 +1,6 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Vector;
@@ -11,6 +12,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
  * Enhanced Pure Pursuit Action that extends the original PurePursuitAction
  * with speed-based adaptive look ahead radius and improved power calculation
  */
+@Deprecated
 public class SpeedAdaptivePurePursuitAction extends PurePursuitAction {
     
     // Adaptive look ahead radius parameters - more conservative for stability

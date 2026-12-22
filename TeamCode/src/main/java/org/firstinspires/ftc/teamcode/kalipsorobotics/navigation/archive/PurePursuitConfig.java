@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive;
 
 import com.acmerobotics.dashboard.config.Config;
 

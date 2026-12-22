@@ -1,6 +1,8 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive;
 
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.IPurePursuitAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Deprecated
 public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     // Every instance registers itself here (weakly, so a dead OpMode's actions can still be

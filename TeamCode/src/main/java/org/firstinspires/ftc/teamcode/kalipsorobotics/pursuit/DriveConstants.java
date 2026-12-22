@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit;
 
 import com.acmerobotics.dashboard.config.Config;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive.PurePursuitConfig;
 
 /**
  * Every number the pursuit package uses. The kS, kV and kA values come from FeedforwardTuner
