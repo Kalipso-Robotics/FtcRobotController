@@ -45,14 +45,14 @@ import java.util.Locale;
  * LOOKAHEAD and MAX_ACCEL do some of both.
  * Changes are not saved: copy good values into DriveConstants.java.
  *
- * Every loop is logged to the FollowPathTuningRunner file and graphed on the dashboard. SPEED should
+ * Every loop is logged to the FollowPathCalibration file and graphed on the dashboard. SPEED should
  * follow PLANNED, apart from the ramp up at the start. Each run ends with one summary line
- * (logcat tag FollowPathTuningRunner).
+ * (logcat tag FollowPathCalibration).
  */
 @Config
-@TeleOp(name = "FollowPathTuningRunner", group = "Tuning")
-public class FollowPathTuningRunner extends KOpMode {
-    private static final String TAG = "FollowPathTuningRunner";
+@TeleOp(name = "FollowPathCalibration", group = "Tuning")
+public class FollowPathCalibration extends KOpMode {
+    private static final String TAG = "FollowPathCalibration";
 
     /** Test path length, mm. */
     public static double DISTANCE_MM = 1827;
