@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
 import android.os.Process;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.BallCountAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
@@ -13,6 +14,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 
@@ -244,6 +246,35 @@ public class OpModeUtilities {
             } finally {
                 sotm.setRunning(false);
             }
+        });
+    }
+
+    /**
+     * Runs the ball counter on its own thread, every BallCountConfig.READ_PERIOD_MS, during init too. Does nothing when
+     * the beam breaks are not in the robot configuration. Ends with the OpMode, so it can't publish into the next one.
+     */
+    public static void runBallCountExecutorService(ExecutorService executorService, BallCountAction ballCountAction) {
+        if (!ballCountAction.isAvailable()) {
+            return;
+        }
+        executorService.submit(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
+            while (!Thread.currentThread().isInterrupted() && !ballCountAction.getOpModeUtilities().getOpMode().isStopRequested()) {
+                long startNs = System.nanoTime();
+                try {
+                    ballCountAction.updateCheckDone();
+                } catch (Exception e) {
+                    KLog.e("ExecutorService_Run", "Exception in ball count update loop", e);
+                    // Continue running: the snapshot goes stale, which isFresh() shows
+                }
+                long sleepMs = BallCountConfig.READ_PERIOD_MS - (System.nanoTime() - startNs) / 1_000_000;
+                try {
+                    Thread.sleep(Math.max(1, sleepMs));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            KLog.d("ExecutorService_Run", "Ball count thread exiting");
         });
     }
 

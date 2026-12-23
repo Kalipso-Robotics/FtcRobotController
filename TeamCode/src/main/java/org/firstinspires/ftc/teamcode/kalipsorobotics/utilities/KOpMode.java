@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.BallCountAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
@@ -26,6 +29,7 @@ public abstract class KOpMode extends LinearOpMode {
     protected ExecutorService odoExecutorService;
     protected ExecutorService aprilTagExecutorService;
     protected ExecutorService sotmExecutorService;
+    protected ExecutorService ballCountExecutorService;
     protected KGamePad kGamePad1;
     protected KGamePad kGamePad2;
     protected AllianceColor allianceColor = AllianceColor.RED; //defaults to red
@@ -39,6 +43,7 @@ public abstract class KOpMode extends LinearOpMode {
     protected AprilTagDetectionAction aprilTagDetectionAction = null;     // sees the tags
     protected HiveStateDetectionAction hiveStateDetectionAction = null;   // tags -> Hive state + position fix on SharedData
     protected ResetOdometryToLimelight resetOdometryToPosition = null;
+    protected BallCountAction ballCountAction = null; // null until startBallCount()
 
 
     /**
@@ -65,6 +70,7 @@ public abstract class KOpMode extends LinearOpMode {
         odoExecutorService = Executors.newSingleThreadExecutor();
         aprilTagExecutorService = Executors.newSingleThreadExecutor();
         sotmExecutorService = Executors.newSingleThreadExecutor();
+        ballCountExecutorService = Executors.newSingleThreadExecutor();
 
         kGamePad1 = new KGamePad(gamepad1);
         kGamePad2 = new KGamePad(gamepad2);
@@ -90,6 +96,21 @@ public abstract class KOpMode extends LinearOpMode {
         aprilTagDetectionAction = new AprilTagDetectionAction(opModeUtilities, allianceColor);
         hiveStateDetectionAction = new HiveStateDetectionAction(aprilTagDetectionAction, turret, allianceColor);
         OpModeUtilities.runAprilTagExecutorService(aprilTagExecutorService, aprilTagDetectionAction, hiveStateDetectionAction);
+    }
+
+    /**
+     * Counts the balls held from here on (intake, reverse and shots, see BallCountAction) on its own thread; read it with
+     * intake.getBallCount(). Goes on from the last OpMode's count if that is recent. cleanupRobot() stops it.
+     */
+    protected void startBallCount(Intake intake, Stopper stopper) {
+        ballCountAction = new BallCountAction(opModeUtilities, intake, stopper);
+        OpModeUtilities.runBallCountExecutorService(ballCountExecutorService, ballCountAction);
+    }
+
+    /** Same, starting from a known count (auto: the preload). */
+    protected void startBallCount(Intake intake, Stopper stopper, int startCount) {
+        ballCountAction = new BallCountAction(opModeUtilities, intake, stopper, startCount);
+        OpModeUtilities.runBallCountExecutorService(ballCountExecutorService, ballCountAction);
     }
 
     /**
@@ -129,6 +150,7 @@ public abstract class KOpMode extends LinearOpMode {
             OpModeUtilities.shutdownExecutorService(odoExecutorService);
             OpModeUtilities.shutdownExecutorService(aprilTagExecutorService);
             OpModeUtilities.shutdownExecutorService(sotmExecutorService);
+            OpModeUtilities.shutdownExecutorService(ballCountExecutorService);
             //darren cant digest cheese
         } catch (InterruptedException e) {
             // InterruptedException is expected during shutdown - restore interrupt status

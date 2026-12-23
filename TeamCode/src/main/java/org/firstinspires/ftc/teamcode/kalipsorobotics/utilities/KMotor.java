@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Shoo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.CalculateTickPer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -50,7 +51,8 @@ public class KMotor {
         this.prevTicks = motor.getCurrentPosition();
         this.prevTimeMS = System.currentTimeMillis();
         this.elapsedTime = new ElapsedTime();
-        this.pidfController = new PIDFController(kp, ki, kd, kf, ks, "KMotor_" + motor.getDeviceName());
+        // Always a velocity loop: the legacy constructor turns kf = 0 into a position loop, which ignores any later setKf.
+        this.pidfController = PIDFController.flywheel("KMotor_" + motor.getDeviceName(), kp, ki, kd, kf).staticFriction(ks).build();
     }
 
     public KMotor(DcMotor motor, double kp, double ki, double kd, double kf) {
@@ -109,7 +111,7 @@ public class KMotor {
     }
 
     /**
-     * goToRPS plus extraPower (ShooterILC's learned feed-forward), added to the PIDF output before voltage scaling and the clamp.
+     * goToRPS plus extraPower (Shooter's kA term), added to the PIDF output before voltage scaling and the clamp.
      */
     public double goToRPS(double targetRPS, double extraPower) {
         this.targetRPS = targetRPS;
@@ -117,11 +119,12 @@ public class KMotor {
         // Get current RPS
         double currentRPS = getRPS();
 
-        double rawPower = pidfController.calculate(currentRPS, targetRPS, 0.0, MAX_POWER) + extraPower;
         double voltage = SharedData.getVoltage();
         // Scale power up as the battery sags so the same target RPS gets the same effective power.
         double scale = voltageScale(voltage);
-        double newPower = clampPower(rawPower * scale);
+        // The limits are the raw powers that give motor power 0 and 1, shifted so they apply to PIDF + extraPower together.
+        double rawPower = pidfController.calculate(currentRPS, targetRPS, -extraPower, MAX_POWER / scale - extraPower) + extraPower;
+        double newPower = shapePower(rawPower, voltage);
         motor.setPower(newPower);
         lastRawPower = rawPower;
         lastPower = newPower;
@@ -134,6 +137,11 @@ public class KMotor {
                     scale));
         }
         return currentRPS;
+    }
+
+    /** Raw power to motor power: voltage compensation first, then the 0 to 1 limit, so full power is full at any battery voltage. */
+    public static double shapePower(double rawPower, double voltage) {
+        return MathFunctions.clamp(rawPower * voltageScale(voltage), 0, MAX_POWER);
     }
 
     /** Voltage compensation factor for shooter power: 1 at DEFAULT_VOLTAGE, or when no voltage has been read yet. */

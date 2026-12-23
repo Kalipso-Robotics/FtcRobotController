@@ -18,6 +18,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import java.util.ArrayDeque;
+
 public class Shooter {
     public static final String TAG = "Robot_Shooter";
     public static final String HOOD_TAG = "Robot_Hood";
@@ -37,7 +39,7 @@ public class Shooter {
 
     private final KServo hood;
 
-    private final ShooterILC ilc;
+    private final ShooterLog shotLog;
 
 
     private final IShooterPredictor predictor;
@@ -46,6 +48,8 @@ public class Shooter {
     private double targetRPS;
     private double currentRPS;
     private double lastClampedRequest = Double.NaN;
+    private final TargetRate targetRate = new TargetRate();
+    private double kaOverride = Double.NaN;
 
     public Shooter(OpModeUtilities opModeUtilities) {
 
@@ -63,7 +67,7 @@ public class Shooter {
         this.targetRPS = 0;
 
         predictor = new ShooterInterpolationDataLookup();
-        ilc = ShooterILC.load(opModeUtilities);
+        shotLog = new ShooterLog(opModeUtilities);
     }
 
     public double getHoodPosition() {
@@ -138,6 +142,7 @@ public class Shooter {
 
     public void stop() {
         shooterMotor.stopAndResetPID();
+        targetRate.reset();
         KLog.d(TAG, "event=stop");
     }
 
@@ -159,9 +164,10 @@ public class Shooter {
     public void goToRPS(double targetRPS) {
         this.targetRPS = clampRPS(targetRPS);
         SharedData.refreshVoltage(opModeUtilities.getHardwareMap()); // autos never call KOpMode.updateActions
-        double kf = shooterMotor.getPIDFController().getKf();
-        currentRPS = shooterMotor.goToRPS(this.targetRPS, ilc.correction(this.targetRPS, kf));
-        ilc.record(this.targetRPS, currentRPS, shooterMotor.getLastRawPower(), shooterMotor.getLastPower(), SharedData.getVoltage());
+        double rate = targetRate.update(System.nanoTime(), this.targetRPS);
+        double gain = Double.isNaN(kaOverride) ? ShooterConfig.kA : kaOverride;
+        currentRPS = shooterMotor.goToRPS(this.targetRPS, gain * rate);
+        shotLog.record(this.targetRPS, currentRPS, shooterMotor.getLastRawPower(), shooterMotor.getLastPower(), SharedData.getVoltage());
         if (KLog.isDebug()) {
             KLog.d(TAG, () -> "event=goToRps targetRps=" + this.targetRPS + " currentRps=" + currentRPS);
         }
@@ -244,13 +250,45 @@ public class Shooter {
         return pixel / MM_TO_PIXEL_RATIO;
     }
 
-    public ShooterILC getILC() {
-        return ilc;
-    }
-
     public void setTargetRPS(double targetRPS) {
         this.targetRPS = clampRPS(targetRPS);
         shooterMotor.setTargetRPS(this.targetRPS);
 
+    }
+
+    /** This Shooter's kA instead of ShooterConfig.kA, so FlywheelTuner can try values without changing the shared config. */
+    public void setKa(double kA) {
+        kaOverride = kA;
+    }
+
+    /**
+     * How fast the target RPS is changing, for kA. Measured against the target at least WINDOW_NS ago, so a second call in
+     * the same cycle (holdTargetRPS + ShooterRun) gives the same answer. Jumps (switching goals, spin-up) count as 0.
+     */
+    public static class TargetRate {
+        private static final long WINDOW_NS = 50_000_000L;
+        private static final long GAP_NS = 250_000_000L; // not called for this long: the old target says nothing about now
+        private final ArrayDeque<double[]> history = new ArrayDeque<>(); // {ns, target}; doubles hold 100 days of ns exactly
+
+        public double update(long nowNs, double target) {
+            if (!history.isEmpty() && nowNs - history.peekLast()[0] > GAP_NS) {
+                history.clear();
+            }
+            history.addLast(new double[]{nowNs, target});
+            double[] old = null;
+            while (nowNs - history.peekFirst()[0] >= WINDOW_NS) {
+                old = history.pollFirst();
+            }
+            if (old == null) {
+                return 0;
+            }
+            history.addFirst(old); // the newest one that is old enough stays for the next call
+            double rate = (target - old[1]) / ((nowNs - old[0]) / 1e9);
+            return Math.abs(rate) > ShooterConfig.KA_MAX_RATE ? 0 : rate;
+        }
+
+        public void reset() {
+            history.clear();
+        }
     }
 }
