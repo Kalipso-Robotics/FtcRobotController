@@ -69,7 +69,7 @@ public class FullFlowerAction extends KActionSet {
 
         goToFlower = new AdaptivePurePursuitAction(driveTrain);
         goToFlower.setMaxTimeOutMS(5000); // give up if blocked (e.g. against the flower base) (TODO-measure)
-        goToFlower.addPosition(flowerIntakePosition.getX(), flowerIntakePosition.getY() + 100, flowerIntakePosition.getTheta());
+        goToFlower.addPosition(flowerIntakePosition.getX(), flowerIntakePosition.getY() + 100, Math.toDegrees(flowerIntakePosition.getTheta()));
         goToFlower.addPosition(flowerIntakePosition);
         goToFlower.setName("goToFlower");
         goToFlower.setFinalAngleLockingThresholdDeg(15);
