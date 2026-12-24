@@ -10,8 +10,8 @@ public class ModuleConfig {
 
 
     //========STOPPER========
-    public static final double STOPPER_SERVO_CLOSED_POS = 0.478; // TODO-measure
-    public static final double STOPPER_SERVO_OPEN_POS = 0.41; // TODO-measure
+    public static final double STOPPER_SERVO_CLOSED_POS = 0.43; // TODO-measure
+    public static final double STOPPER_SERVO_OPEN_POS = 0.63; // TODO-measure
 
     //========INTAKE========
     // Per-side settings (pivot positions, motor direction, feed gains): IntakeConfig.SIDE_A / SIDE_B.

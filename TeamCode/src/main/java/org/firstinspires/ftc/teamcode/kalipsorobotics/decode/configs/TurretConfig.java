@@ -24,8 +24,8 @@ public class TurretConfig {
     // TurretServoTest (hold bumper + dpad).
     // [2026-11-23] Everything above was measured on the old 50T/15T gears; re-measure after the 60T/20T swap.
     // [2026-12-21] set to 0.2793 (was 0.4544): the servo position the user read for straight ahead.
-    public static final double SERVO_ZERO_POS = 0.0;
-    public static final double SERVO_2_ZERO_POS = 0.0; // TODO-measure
+    public static final double SERVO_ZERO_POS = 0.9330;
+    public static final double SERVO_2_ZERO_POS = 0.9330; // TODO-measure
 
     // Positive turret angle = clockwise seen from above (to the robot's right, same as heading). Check with the
     // Test_Shooter "turret" log: a positive turretDeg must swing the turret right; if it swings left, flip this.
