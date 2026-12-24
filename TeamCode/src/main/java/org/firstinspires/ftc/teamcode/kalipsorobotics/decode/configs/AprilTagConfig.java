@@ -53,7 +53,7 @@ public class AprilTagConfig {
      * side to side. Forward = the way the Arducam looks (+y in CAD); the 11-22 value (-5.8) had forward flipped.
      * (Was (-24.52, 2.50), the DECODE robot.)
      */
-    public static final Point ROBOT_REL_TURRET_POINT = new Point(5.6, 0.0);
+    public static final Point ROBOT_REL_TURRET_POINT = new Point(0.0, 0.0);
 
     // ===================== LIMELIGHT ON THE TURRET =====================
 
@@ -61,9 +61,9 @@ public class AprilTagConfig {
     // The camera faces the same way as the shooter. Floor = bottom of the mecanum wheels in BioBuzz Robot Assembly V1.
 
     /** Lens ahead of the ROBOT CENTRE with the turret at 0. Measured 2026-12-19 (CAD was 101.9 from the turret). */
-    public static final double CAM_X_FROM_ROBOT_CENTRE_MM = 113.862;
+    public static final double CAM_X_FROM_ROBOT_CENTRE_MM = -81.2;
     /** Lens to the right of the turret pivot. Still CAD. */
-    public static final double CAM_Y_FROM_TURRET_MM = -0.5;
+    public static final double CAM_Y_FROM_TURRET_MM = 0.0;
     /** Camera yaw vs the turret, degrees clockwise. 0 = looks where the shooter looks. */
     public static final double CAM_YAW_DEG = 0;
 
@@ -72,9 +72,9 @@ public class AprilTagConfig {
             CAM_X_FROM_ROBOT_CENTRE_MM - ROBOT_REL_TURRET_POINT.getX(), CAM_Y_FROM_TURRET_MM, Math.toRadians(CAM_YAW_DEG));
 
     /** Lens height above the tiles. Measured on the robot 2026-12-19 (CAD said ~388). */
-    public static final double CAM_HEIGHT_MM = 384.12;
+    public static final double CAM_HEIGHT_MM = 439.8;
     /** Camera tilt above horizontal (the tags are overhead). From CAD: optical axis (0, 0.819, 0.574). */
-    public static final double CAM_PITCH_DEG = 35.0;
+    public static final double CAM_PITCH_DEG = 37.0;
 
 
 

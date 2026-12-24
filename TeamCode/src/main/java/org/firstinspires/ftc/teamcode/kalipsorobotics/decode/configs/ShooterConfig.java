@@ -39,6 +39,12 @@ public class ShooterConfig {
     // kf = steady power / steady RPS at about 0.8 power on a full battery, measured with MotorPowerRPSDataCollector.
     public static double kf = 0.0158; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
 
+    /**
+     * Power that overcomes friction, added whenever the target is above 0. Set it together with kf, from FlywheelTuner: with
+     * ks above 0, kf no longer means power / RPS, so do not mix it with a kf from KfSweep or MotorPowerRPSDataCollector.
+     */
+    public static double ks = 0;
+
     public static double kp = 0.14250; //TODO tune until going from depot to near is fast enough
 
     /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */

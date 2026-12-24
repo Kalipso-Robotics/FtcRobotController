@@ -7,12 +7,16 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfi
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.WaitForBallCountAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakData;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakPairReader;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 /**
- * Bring-up and tuning for the balls counter. Does not drive and does not spin the shooter.
- * First roll one ball by hand through each intake: the beams must go [X...] [XX..] [.X..] [....] on the front and
- * [...X] [..XX] [..X.] [....] on the back. Wrong end or order: fix DEVICE_NAMES. X when clear: flip BLOCKED_IS_LOW.
+ * Bring-up and tuning for the ball counter. Does not drive and does not spin the shooter.
+ * First roll one ball by hand in through each intake. That side's beams must go: outer BLOCKED, both BLOCKED, only inner
+ * BLOCKED, both clear. Wrong side or order: fix DEVICE_NAMES. BLOCKED with nothing there: flip BLOCKED_IS_LOW.
  *
  * GP1: RT intake, RB reverse, Y hold = stopper open and feed, dpad up / down = correct the count, A = count 0,
  * X = log beams on / off (for pythonScripts/tune_ball_count.py).
@@ -69,12 +73,38 @@ public class BallCountTest extends KOpMode {
     }
 
     private void showCount() {
-        telemetry.addData("Balls", ballCountAction.getTelemetryLine());
-        if (ballCountAction.isAvailable()) {
-            telemetry.addData("Read every", "%.1f ms, worst %.0f ms, failed %d", ballCountAction.getReader().getReadPeriodMs(),
-                    ballCountAction.getReader().getWorstReadPeriodMs(), ballCountAction.getReader().getFailedReads());
+        BeamBreakData data = SharedData.getBeamBreakData();
+        telemetry.addData("BALLS", !data.hasData() ? "--" : ballCountAction.getCount() + " / " + data.getCapacity()
+                + (ballCountAction.isEstimated() ? "  (guess after a partial shot)" : ""));
+        telemetry.addData("Status", statusText(data));
+        if (data.hasData()) {
+            telemetry.addData("Front beams", "outer %s   inner %s", beamText(data, 0), beamText(data, 1));
+            telemetry.addData("Back beams", "outer %s   inner %s", beamText(data, 3), beamText(data, 2));
         }
-        telemetry.addData("Logging beams (X)", BallCountConfig.LOG_BEAMS);
+        if (ballCountAction.isAvailable()) {
+            BeamBreakPairReader reader = ballCountAction.getReader();
+            telemetry.addData("Read time", "%.1f ms (want under 5), worst %.0f ms", reader.getReadPeriodMs(), reader.getWorstReadPeriodMs());
+            telemetry.addData("Failed reads", reader.getFailedReads());
+        }
+        telemetry.addData("Beam log", BallCountConfig.LOG_BEAMS ? "ON" : "off");
+        telemetry.addLine();
+        telemetry.addLine("RT intake | RB reverse | hold Y shoot feed");
+        telemetry.addLine("Dpad up/down count +1/-1 | A count 0 | X beam log");
         telemetry.update();
+    }
+
+    private String statusText(BeamBreakData data) {
+        if (!ballCountAction.isAvailable()) {
+            return ballCountAction.getTelemetryLine(); // says which sensor is missing
+        }
+        if (!data.isFresh(WaitForBallCountAction.MAX_DATA_AGE_MS)) {
+            return "NOT READING";
+        }
+        return ballCountAction.isCountReliable() ? "OK" : "BEAM STUCK";
+    }
+
+    /** Positions as BeamBreakPairCounter.snapshot() numbers them: front outer, front inner, back inner, back outer. */
+    private static String beamText(BeamBreakData data, int index) {
+        return data.isBlocked(index) ? "BLOCKED" : "clear";
     }
 }

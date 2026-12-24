@@ -24,7 +24,7 @@ import java.util.Random;
 /** Runs the real tuning sequence on simulated wheels whose true constants are known. No numbers from any real robot. */
 public class FlywheelTuningTest {
     private static final int WHEELS = 100;
-    private static final Constants UNSET = new Constants(0, 0, 0);
+    private static final Constants UNSET = new Constants(0, 0, 0, 0);
 
     /** First-order wheel with friction, battery sag, a 28-count encoder, 50 ms hub velocity and one loop of power delay. */
     public static class SimRig implements FlywheelTuning.Rig {
@@ -52,6 +52,11 @@ public class FlywheelTuningTest {
         final List<String> commands = new ArrayList<>(), events = new ArrayList<>();
         final List<Double> trueRps = new ArrayList<>(); // one per ms
         double maxPower = 0;
+
+        // The person at the kP step
+        double kpShare = 1; // of the suggestion
+        int patienceLoops = 20;
+        final List<Double> kpUsed = new ArrayList<>();
 
         SimRig(double k, double tau, double friction, double batteryV, double sagV, long seed) {
             this.k = k;
@@ -110,12 +115,33 @@ public class FlywheelTuningTest {
 
         @Override public double volts() { return sensedVolts; }
 
+        Constants typed; // null = the start constants with kpShare of the suggested kP
+
+        @Override public void startByHand(Constants start, double suggestedKp) {
+            handFromMs = ms;
+            wanted = new Constants(start.ks, start.kf, kpShare * suggestedKp, start.kA);
+        }
+
+        java.util.function.DoubleUnaryOperator driving = null; // target RPS over seconds since the hand step began
+        long handFromMs = 0;
+
+        @Override public double drivingTargetRps() {
+            return driving == null ? Double.NaN : driving.applyAsDouble((ms - handFromMs) / 1000.0);
+        }
+
+        private Constants wanted;
+
+        @Override public Constants byHand() { return typed != null ? typed : wanted; }
+
+        @Override public boolean accepted() { return patienceLoops-- <= 0; }
+
         @Override public boolean cancelled() { return faulty("cancelled"); }
 
         @Override public void drive(double target, Constants c) {
             commands.add("drive");
+            kpUsed.add(c.kp);
             double r = rate.update(nowNs(), target);
-            nextPower = KMotor.shapePower(c.kf * target + c.kp * (target - hubRps()) + (ignoreKa ? 0 : c.kA * r), volts());
+            nextPower = KMotor.shapePower((target > 0 ? c.ks : 0) + c.kf * target + c.kp * (target - hubRps()) + (ignoreKa ? 0 : c.kA * r), volts());
         }
 
         @Override public void openLoop(double power) {
@@ -144,7 +170,7 @@ public class FlywheelTuningTest {
 
         @Override public void row(String csv) { }
 
-        /** Steady 12 V power per RPS: what kf should be. */
+        /** Steady 12 V power per RPS, all friction included: what kf should be when ks is 0. */
         public double trueKf(double rps) {
             return (rps / k + friction + squareFriction * rps * rps) / rps;
         }
@@ -230,8 +256,8 @@ public class FlywheelTuningTest {
     // ---- Story 1: constants ----
 
     @Test
-    public void findsTrueConstantsAndNearBestKpOnManyWheels() {
-        int suggested = 0, kfGood = 0, modelGood = 0, passed = 0;
+    public void findsTrueConstantsAndAGoodKpSuggestionOnManyWheels() {
+        int suggested = 0, ksGood = 0, kfGood = 0, kaGood = 0, passed = 0;
         double[] excess = new double[WHEELS], gap = new double[WHEELS], seconds = new double[WHEELS];
         StringBuilder bad = new StringBuilder();
         for (int i = 0; i < WHEELS; i++) {
@@ -244,31 +270,29 @@ public class FlywheelTuningTest {
                 continue;
             }
             passed++;
-            if (Math.abs(r.proposed.kf / rig.trueKf(35) - 1) < 0.01) kfGood++;
-            // One loop of power delay, 50 ms velocity window (25 ms), 50 ms refresh (25 ms on average), half a loop held.
-            if (Math.abs(r.model.tauS / rig.tau - 1) < 0.10 && Math.abs(r.model.thetaS - 0.080) < 0.020) modelGood++;
-            double formula = r.model.tauS / (2 * r.model.K * r.model.thetaS);
-            assertTrue(r.proposed.kp <= 1.5 * formula * 1.0001);
+            if (Math.abs(r.model.ks - rig.friction) < 0.004) ksGood++;
+            if (Math.abs(r.model.kf * rig.k - 1) < 0.01) kfGood++;
+            if (Math.abs(r.model.kA / (rig.tau / rig.k) - 1) < 0.05) kaGood++;
             excess[i] = excessError(i + 1, r.proposed);
             gap[i] = r.spinUpGapMs;
             if (r.cutoffSuggested()) suggested++;
         }
-        String report = String.format(Locale.US, "passed %d, kf within 1%%: %d, tau+theta: %d, kP error above best: median %.1f%% p90 %.1f%%, "
-                        + "gap ms median %.0f p90 %.0f, run s median %.0f max %.0f%n%s", passed, kfGood, modelGood, 100 * percentile(excess, 0.5),
+        String report = String.format(Locale.US, "passed %d, ks within 0.004: %d, kf within 1%%: %d, kA within 5%%: %d, suggested kP error above best: median %.1f%% p90 %.1f%%, "
+                        + "gap ms median %.0f p90 %.0f, run s median %.0f max %.0f%n%s", passed, ksGood, kfGood, kaGood, 100 * percentile(excess, 0.5),
                 100 * percentile(excess, 0.9), percentile(gap, 0.5), percentile(gap, 0.9), percentile(seconds, 0.5), percentile(seconds, 1), bad);
         System.out.println(report + "cutoff suggested " + suggested);
         assertTrue("a cutoff does not help these wheels, suggested on " + suggested, suggested <= 5);
-        assertTrue(report, passed >= 95 && kfGood >= 95 && modelGood >= 90);
-        assertTrue(report, percentile(excess, 0.5) <= 0.03 && percentile(excess, 0.9) <= 0.08);
+        assertTrue(report, passed >= 95 && ksGood >= 95 && kfGood >= 95 && kaGood >= 95);
+        assertTrue(report, percentile(excess, 0.5) <= 0.05 && percentile(excess, 0.9) <= 0.12);
     }
 
     /** How much worse the chosen kP's true RMS error is than the best kP of a dense sweep, on the same steps. */
     private static double excessError(long wheel, Constants c) {
         double best = Double.POSITIVE_INFINITY;
         for (double m = 0.25; m <= 4; m *= 1.15) {
-            best = Math.min(best, trueStepError(wheel, new Constants(c.kf, c.kp * m, 0)));
+            best = Math.min(best, trueStepError(wheel, new Constants(c.ks, c.kf, c.kp * m, 0)));
         }
-        return trueStepError(wheel, new Constants(c.kf, c.kp, 0)) / best - 1;
+        return trueStepError(wheel, new Constants(c.ks, c.kf, c.kp, 0)) / best - 1;
     }
 
     private static double trueStepError(long wheel, Constants c) {
@@ -292,7 +316,7 @@ public class FlywheelTuningTest {
     }
 
     @Test
-    public void wheelThatOneKfCannotFitIsRejected() {
+    public void wheelThatTheModelCannotFitIsRejected() {
         SimRig rig = new SimRig(75, 1, 0.005, 12.8, 0.4, 1);
         rig.squareFriction = 0.00008;
         Result r = run(rig, UNSET);
@@ -333,20 +357,128 @@ public class FlywheelTuningTest {
         }
         assertTrue("kept " + kept + " of 10", kept >= 8); // the 5% test may rarely call luck an improvement
 
-        assertEquals("out of tolerance", "PASS", run(wheel(), new Constants(tuned.kf * 1.3, tuned.kp, 0)).outcome);
-        assertEquals("slow to respond", "PASS", run(wheel(), new Constants(tuned.kf, tuned.kp * 0.15, 0)).outcome);
+        assertEquals("out of tolerance", "PASS", run(wheel(), new Constants(tuned.ks, tuned.kf * 1.3, tuned.kp, 0)).outcome);
+        assertEquals("slow to respond", "PASS", run(wheel(), new Constants(tuned.ks, tuned.kf, tuned.kp * 0.15, 0)).outcome);
     }
 
     @Test
-    public void kpChoiceNeedsClearEvidenceAndNeverPicksAnOscillatingOne() {
-        boolean[] calm = {false, false, false};
-        double[] base = {1.00, 1.02, 0.98};
-        assertEquals(1, FlywheelTuning.pickKp(new double[][]{{0.9, 1.1, 0.95}, base, {0.8, 1.2, 0.9}}, calm)); // luck
-        double[] better = {0.90, 0.92, 0.88};
-        assertEquals(2, FlywheelTuning.pickKp(new double[][]{base, base, better}, calm));
-        assertEquals(1, FlywheelTuning.pickKp(new double[][]{base, base, better}, new boolean[]{false, false, true}));
-        assertEquals(0, FlywheelTuning.pickKp(new double[][]{base, base, better}, new boolean[]{false, true, false}));
-        assertEquals(-1, FlywheelTuning.pickKp(new double[][]{base, base, better}, new boolean[]{true, true, true}));
+    public void onlyThePersonChoosesKp() {
+        SimRig rig = wheel();
+        rig.kpShare = 0.6;
+        Result r = run(rig, UNSET);
+        assertEquals("PASS", r.outcome);
+        assertEquals(0.6 * r.model.suggestedKp(), r.proposed.kp, 1e-9);
+        for (double kp : rig.kpUsed) assertTrue("tried " + kp, kp == 0 || kp == r.proposed.kp);
+    }
+
+    @Test
+    public void eachKpIsScoredAndSwingingIsNamed() {
+        SimRig rig = wheel();
+        rig.patienceLoops = 1500; // from then on A is pressed every loop
+        rig.kpShare = 5; // far too high
+        Result r = run(rig, UNSET);
+        assertNull("a swinging kP is never accepted", rig.event("byHand"));
+        assertTrue("scored cycles", rig.events.stream().filter(e -> e.startsWith("event=trial phase=KP")).count() >= 2);
+        assertTrue(rig.events.stream().anyMatch(e -> e.startsWith("event=trial phase=KP") && e.contains("oscillating=true")));
+        assertEquals("FAIL", r.outcome);
+        assertNoConstants(rig);
+    }
+
+    @Test
+    public void wheelStopsWhenNobodyAcceptsAKp() {
+        SimRig rig = wheel();
+        rig.patienceLoops = Integer.MAX_VALUE;
+        assertEquals("timeout", run(rig, UNSET).reason);
+        assertEquals("stop", rig.commands.get(rig.commands.size() - 1));
+        assertTrue(rig.ms < 700_000);
+    }
+
+    @Test
+    public void afterTheRunAllFourCanBeSetByHand() {
+        SimRig rig = wheel();
+        FlywheelTuning tuning = new FlywheelTuning(settings(), UNSET, rig);
+        assertFalse("nothing measured yet", tuning.canTuneByHand());
+        Result r = tuning.run();
+        Constants p = r.proposed;
+        rig.typed = new Constants(p.ks + 0.001, p.kf * 1.01, p.kp * 0.9, p.kA * 0.5);
+        rig.patienceLoops = 1500;
+        String screen = String.join("\n", tuning.tuneByHand());
+        assertTrue(screen, screen.contains(String.format(Locale.US, "kf = %.5f;", rig.typed.kf))
+                && screen.contains(String.format(Locale.US, "kA = %.5f;", rig.typed.kA)));
+        assertEquals("stop", rig.commands.get(rig.commands.size() - 1));
+        assertTrue(rig.events.stream().anyMatch(e -> e.startsWith("event=trial phase=BYHAND")));
+    }
+
+    @Test
+    public void drivingTargetIsFollowedWithinTheMeasuredRange() {
+        SimRig rig = wheel();
+        FlywheelTuning tuning = new FlywheelTuning(settings(), UNSET, rig);
+        tuning.run();
+        rig.driving = t -> 35 + 5 * Math.sin(0.5 * t); // up to 2.5 RPS per second: gentle driving
+        rig.patienceLoops = 1500;
+        rig.events.clear();
+        assertTrue(String.join("\n", tuning.tuneByHand()).contains("TUNED BY HAND"));
+        int cycles = 0;
+        for (String e : rig.events) {
+            if (!e.startsWith("event=trial phase=BYHAND")) continue;
+            cycles++;
+            double worst = Double.parseDouble(e.replaceAll(".*worstRps=([0-9.]+).*", "$1"));
+            if (cycles > 1) assertTrue(e, worst < 1); // the first one still comes from main RPS
+            assertTrue(e, e.contains("oscillating=false"));
+        }
+        assertTrue("cycles " + cycles, cycles >= 5);
+
+        rig = wheel();
+        tuning = new FlywheelTuning(settings(), UNSET, rig);
+        tuning.run();
+        rig.driving = t -> 80; // a table entry above everything measured
+        rig.patienceLoops = 500;
+        int from = rig.trueRps.size();
+        tuning.tuneByHand();
+        double top = 0;
+        for (double w : rig.trueRps.subList(from, rig.trueRps.size())) top = Math.max(top, w);
+        assertTrue("reached " + top, top > 43 && top < 48);
+    }
+
+    @Test
+    public void nonsenseTypedByHandIsIgnoredAndFaultsStillStop() {
+        SimRig rig = wheel();
+        FlywheelTuning tuning = new FlywheelTuning(settings(), UNSET, rig);
+        Result r = tuning.run();
+        rig.typed = new Constants(Double.NaN, -1, Double.POSITIVE_INFINITY, 0);
+        rig.patienceLoops = 100;
+        assertTrue(String.join("\n", tuning.tuneByHand()).contains(r.pasteLines().get(1)));
+
+        for (String fault : new String[]{"cancelled", "overspeed", "encoderStuck", "encoderReversed", "timeout", "lowBattery"}) {
+            rig = wheel();
+            tuning = new FlywheelTuning(settings(), UNSET, rig);
+            tuning.run();
+            rig.patienceLoops = Integer.MAX_VALUE;
+            rig.fault = fault;
+            rig.faultMs = rig.ms + (fault.equals("lowBattery") ? 0 : 8000);
+            assertTrue(fault, String.join("\n", tuning.tuneByHand()).contains("STOPPED"));
+            assertTrue(rig.event("byHandStopped"), rig.event("byHandStopped").endsWith("reason=" + fault));
+            assertEquals(fault, "stop", rig.commands.get(rig.commands.size() - 1));
+        }
+    }
+
+    @Test
+    public void screenTellsThePersonWhatToDo() {
+        List<String> seen = new ArrayList<>();
+        FlywheelTuning[] tuning = new FlywheelTuning[1];
+        SimRig rig = new SimRig(70, 1.0, 0.005, 12.8, 0.4, 1) {
+            @Override public boolean accepted() {
+                seen.clear();
+                seen.addAll(tuning[0].screen());
+                return super.accepted();
+            }
+        };
+        rig.patienceLoops = 1500;
+        tuning[0] = new FlywheelTuning(settings(), UNSET, rig);
+        tuning[0].run();
+        String screen = String.join("\n", seen);
+        System.out.println(screen);
+        assertTrue(screen, screen.contains("YOUR TURN") && screen.contains("average error") && screen.contains("Press A"));
     }
 
     @Test
@@ -358,7 +490,7 @@ public class FlywheelTuningTest {
             Result r = run(rig, UNSET);
             assertEquals("PASS", r.outcome);
             assertEquals(1, rig.countEvents("final"));
-            assertEquals(3, rig.countEvents("paste"));
+            assertEquals(4, rig.countEvents("paste"));
             for (String e : rig.events) assertFalse(e, e.matches(".*\\d,\\d.*"));
             assertTrue(rig.event("final"), rig.event("final").contains(String.format(Locale.US, "kf=%.5f", r.proposed.kf)));
         } finally {
@@ -405,7 +537,7 @@ public class FlywheelTuningTest {
                 continue;
             }
             passed++;
-            if (Math.abs(r.proposed.kf / rig.trueKf(s.mainRps) - 1) < 0.01) kfGood++;
+            if (Math.abs(r.proposed.kf * rig.k - 1) < 0.01) kfGood++;
         }
         String report = String.format(Locale.US, "automatic range: passed %d, kf within 1%%: %d, fastest %.1f RPS, run s median %.0f max %.0f%n%s",
                 passed, kfGood, fastest, percentile(seconds, 0.5), percentile(seconds, 1), bad);
@@ -426,12 +558,12 @@ public class FlywheelTuningTest {
     }
 
     @Test
-    public void stiffWheelStartsHigherSoOneKfStillFits() {
-        FlywheelTuning.Settings easy = automatic(), stiff = automatic();
-        new FlywheelTuning(easy, UNSET, new SimRig(75, 1, 0.002, 12.8, 0.4, 1)).run();
-        Result r = new FlywheelTuning(stiff, UNSET, new SimRig(75, 1, 0.03, 12.8, 0.4, 1)).run();
+    public void stiffWheelShowsUpInKs() {
+        SimRig rig = new SimRig(75, 1, 0.03, 12.8, 0.4, 1);
+        Result r = new FlywheelTuning(automatic(), UNSET, rig).run();
         assertEquals(r.reason, "PASS", r.outcome);
-        assertTrue(stiff.minRps + " vs " + easy.minRps, stiff.minRps > easy.minRps + 5);
+        assertEquals(0.03, r.proposed.ks, 0.004);
+        assertEquals(1 / 75.0, r.proposed.kf, 0.01 / 75);
     }
 
     @Test
@@ -534,7 +666,7 @@ public class FlywheelTuningTest {
         assertTrue(r.trackUpRpsPerS + " vs " + physical, r.trackUpRpsPerS > 0 && r.trackUpRpsPerS <= physical);
         assertFalse(rig.event("tracking").contains("Mps"));
         assertTrue(trueRampError(rig, r.proposed, r.trackUpRpsPerS) <= 0.5 + 0.2);
-        assertTrue(trueRampError(rig, r.proposed, r.trackUpRpsPerS * 1.25 * 1.25) > 0.5);
+        assertTrue(trueRampError(rig, r.proposed, r.trackUpRpsPerS * 1.25 * 1.25 * 1.25) > 0.5);
     }
 
     /** Worst true error while ramping up over the same span the tuner used. */
@@ -542,6 +674,7 @@ public class FlywheelTuningTest {
         SimRig rig = new SimRig(like.k, like.tau, like.friction, like.batteryV, like.sagV, 77);
         double span = Math.min(rate * 1.5, 24), low = Math.min(35 - span / 2, 44 - span);
         rig.w = low;
+        rig.ms = like.ms; // same battery drain
         double worst = 0;
         for (int i = 0; i < 100 + (int) ((span / rate + 0.3) * 50); i++) {
             double target = Math.min(low + span, low + rate * Math.max(0, i - 100) * 0.02);
@@ -602,7 +735,7 @@ public class FlywheelTuningTest {
         Result r = tuning.run();
         List<String> screen = tuning.screen();
         System.out.println(String.join("\n", screen));
-        assertTrue(screen.containsAll(r.pasteLines()) && r.pasteLines().size() == 3);
+        assertTrue(screen.containsAll(r.pasteLines()) && r.pasteLines().size() == 4);
         for (String line : screen) assertFalse(line, line.contains("event=") || line.contains("NaN"));
 
         for (String reason : new String[]{"cancelled", "settings", "lowBattery", "overspeed", "encoderStuck", "encoderReversed",

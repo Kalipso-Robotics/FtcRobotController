@@ -59,7 +59,7 @@ public class Shooter {
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // raw power: our kF/kP + voltage comp are the only velocity loop
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        shooterMotor = new KMotor(motor, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kf);
+        shooterMotor = new KMotor(motor, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kf, ShooterConfig.ks);
         Servo hood = opModeUtilities.getHardwareMap().servo.get("hood");
         this.hood = new KServo(hood, KServo.AXON_MAX_SPEED_DEG_PER_SEC, 255, ShooterInterpolationConfig.MIN_HOOD, hoodFlipDirection)
                 .setLimits(ShooterConfig.HOOD_DOWN_POS, ShooterConfig.HOOD_UP_POS);
