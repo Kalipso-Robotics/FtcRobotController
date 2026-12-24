@@ -124,6 +124,9 @@ public class TurretAutoAlign extends Action {
         if (usedSotm) {
             targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, offsetDeg);
         }
+        // The aim is wrapped to +-180, but the turret's travel is not centered on 0 (see TurretConfig.MIN/MAX_TURRET_DEG):
+        // 100 deg left may only be reachable as 260. In the dead zone this stays past the end, so the turret is not aligned.
+        targetAngleRad = Math.toRadians(Turret.unclampedDegFor(turret.getAngleDeg(), Math.toDegrees(targetAngleRad)));
         logAimTrace(target, pose, usedSotm);
 
         // No encoder: the turret is where we last commanded it once its estimated travel is over.
@@ -147,7 +150,7 @@ public class TurretAutoAlign extends Action {
     /**
      * Every input of the aim, one line, so a bad aim can be recomputed by hand from logcat. Logged on a target or trim
      * change, or when the angle moves more than 0.5 deg (not every loop).
-     * turretDeg = wrap(centerDeg - headingDeg + offsetDeg).
+     * turretDeg = centerDeg - headingDeg + offsetDeg, +-360 to fit the turret's travel.
      */
     private void logAimTrace(Point target, Position pose, boolean usedSotm) {
         double deg = Math.toDegrees(targetAngleRad);
@@ -175,8 +178,7 @@ public class TurretAutoAlign extends Action {
                     centerDeg, distMm, inPerDeg, offsetDeg, bearingTurretOffsetDeg(target, pose.toPoint()), usedSotm, deg,
                     servoPos, Turret.turretDegFromServoPos(servoPos), Turret.clampTurretDeg(deg) != deg);
         });
-        // Near +-180 the wrapped angle flips sign and the servo swings the long way round. +180 and -180 are different
-        // servo positions, so they only point the same way if SERVO_RANGE_DEG and the gear ratio are exactly right.
+        // The target crossed the dead zone, so the turret swings the long way round to the other side.
         if (!Double.isNaN(lastWrapDeg) && Math.abs(deg - lastWrapDeg) > 180) {
             double fromDeg = lastWrapDeg;
             KLog.d(TAG, () -> String.format("event=wrapFlip fromDeg=%.2f toDeg=%.2f headingDeg=%.2f",

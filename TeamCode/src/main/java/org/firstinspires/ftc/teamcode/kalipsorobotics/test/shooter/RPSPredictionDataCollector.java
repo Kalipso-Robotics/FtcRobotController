@@ -137,6 +137,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
 public class RPSPredictionDataCollector extends KOpMode {
     public static final String TAG = "Test_Shooter";
     public static double TURRET_TOLERANCE_DEG = 2;
+    public static boolean TURRET_MOVES = false; // false = turret holds still and counts as aligned; true = auto-aims at the Hive
     private static final double RPS_STEP_BIG = 2;
     private static final double RPS_STEP_SMALL = 0.5;
     private static final double HOOD_STEP = 0.005;
@@ -192,6 +193,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         FlowerMech flower = intake.getFlower();
         Stopper stopper = new Stopper(opModeUtilities);
         Turret turret = Turret.getInstance(opModeUtilities);
+        turret.setAngleDeg(turret.getAngleDeg()); // both servos hold where the last OpMode left them (0 on a fresh start), even with TURRET_MOVES off
         FieldOrientedDriveAction driveAction = new FieldOrientedDriveAction(driveTrain, imuModule);
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, null); // keeps the pose from auto, else the corner
 
@@ -199,7 +201,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         double feedRpsAtStart = IntakeConfig.FEED_RPS;
         boolean feedCompAtStart = IntakeConfig.FEED_RPS_COMP_ON;
         turretAutoAlignTeleOp = new TurretAutoAlign(opModeUtilities, turret); // follows SharedData.getTargetPoint(); updateActions() ticks it
-        turretAutoAlignTeleOp.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY);
+        turretAutoAlignTeleOp.setTurretRunMode(turretRunMode());
         turretAutoAlignTeleOp.setToleranceDeg(TURRET_TOLERANCE_DEG);
         stopper.setPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
         flower.getServo().setPosition(FlowerMech.UP_POS); // start up: the interlock only lets it down once its intake side is down
@@ -561,7 +563,7 @@ public class RPSPredictionDataCollector extends KOpMode {
                     shotLogWriter.writeLine(n + ",done," + (sto ? 1 : 0) + "," + row + ",\"" + lr + "\"");
                     flush(shotLogWriter);
                 }
-                turretAutoAlignTeleOp.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY); // ShootAllAction stops it once the stopper opens
+                turretAutoAlignTeleOp.setTurretRunMode(turretRunMode()); // ShootAllAction stops it once the stopper opens
             }
             wasShooting = shooting;
 
@@ -606,6 +608,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             }
 
             if (!shooting) {
+                stopper.close(); // every loop: only a shot may open it, so the balls stay in
                 if (gamepad1.right_trigger > 0.1) {
                     intake.lower();
                     if (false/*IntakeConfig.FEED_RPS > 0*/) {
@@ -755,7 +758,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         setLastShooterAction(null);
         stopper.setPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
         intake.stop();
-        turretAutoAlignTeleOp.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY);
+        turretAutoAlignTeleOp.setTurretRunMode(turretRunMode());
         KLog.d(TAG, "event=shotCancelled");
         return null;
     }
@@ -769,6 +772,10 @@ public class RPSPredictionDataCollector extends KOpMode {
             }
         }
         return result;
+    }
+
+    private static TurretRunMode turretRunMode() {
+        return TURRET_MOVES ? TurretRunMode.RUN_USING_ODOMETRY : TurretRunMode.STOP;
     }
 
     /** Aim columns for the CSV, read at release (see the class comment for each one). */

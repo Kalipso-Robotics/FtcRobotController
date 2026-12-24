@@ -19,39 +19,50 @@ public class TurretConfig {
     // Axon MAX servo mode: 500-2500 us maps onto its programmed range (355 default). Turret sets that PWM range.
     // If the Axon was reprogrammed to a different range, change this to match.
     public static final double SERVO_RANGE_DEG = 355;
-    // [2026-11-22] 0.2589 pointed the shooter out the BACK: collector commanded 45 right from the corner, turret went
-    // ~225 right. Front = 0.2589 + 180 deg of turret (0.3782 of servo, toward higher pos with dir -1). Fine-tune with
-    // TurretServoTest (hold bumper + dpad).
-    // [2026-11-23] Everything above was measured on the old 50T/15T gears; re-measure after the 60T/20T swap.
-    // [2026-12-21] set to 0.2793 (was 0.4544): the servo position the user read for straight ahead.
-    public static final double SERVO_ZERO_POS = 0.9330;
-    public static final double SERVO_2_ZERO_POS = 0.9330; // TODO-measure
 
-    // Positive turret angle = clockwise seen from above (to the robot's right, same as heading). Check with the
-    // Test_Shooter "turret" log: a positive turretDeg must swing the turret right; if it swings left, flip this.
-    // [2026-11-22] -1: straight ahead needed a HIGHER servo pos than 0.5 to undo "a little right", so higher pos =
-    // turret left (servo mounted facing down). Verify: TurretServoTest dpad right (+5 deg) must turn it right.
-    public static final int SERVO_DIRECTION = -1;
+    // Two Axon MAX servos, "turret1" and "turret2", turn the same gear, so they must always move together.
+    // [2026-12-23] The two ends of the turret's travel, read on each servo by itself, in ServoPosTuner's numbers (servos
+    // FORWARD, 600-2400 us). Each MIN is the same place on the turret, and so is each MAX, so going the same fraction of
+    // the way from MIN to MAX on both servos keeps them from fighting through the gear.
+    // THESE ARE THE ONLY TURRET NUMBERS TO EDIT: everything below, and Turret, is worked out from them. ServoPosTuner
+    // follows Dashboard edits right away; Turret only uses the numbers in this file.
+    public static final boolean SERVO_1_TUNER_REVERSED = false;
+    public static final boolean SERVO_2_TUNER_REVERSED = false;
+    public static double SERVO_1_TUNER_MIN = 0.82;
+    public static double SERVO_1_TUNER_MAX = 0.07;
+    public static double SERVO_2_TUNER_MIN = 0.77;
+    public static double SERVO_2_TUNER_MAX = 0.03;
+    // Where 0 deg (straight ahead) is between the two ends: 0 = MIN, 1 = MAX. ServoPosTuner shows the number.
+    public static double TUNER_ZERO = 0; // straight ahead = the MIN end of both servos. TODO: check on the robot
+    // Turret degrees from MIN to MAX, ~289. 1800/2000: the 600-2400 us range covers only that part of SERVO_RANGE_DEG.
+    public static final double TUNER_TRAVEL_DEG = Math.abs(SERVO_1_TUNER_MAX - SERVO_1_TUNER_MIN)
+            * (1800.0 / 2000.0) * SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG;
 
-    // [2026-12-22] A second Axon MAX, "turret2", turns the same gear as "turret1" (everything above is turret1).
-    // The two can never turn separately: Turret always moves both by the same amount.
-    // turret2's position for straight ahead, from ServoZeroPositionTuner. NaN = not measured yet: turret2 stays off,
-    // because a wrong number here makes the two servos fight each other through the gear.
-    public static final boolean USE_SERVO_2 = !Double.isNaN(SERVO_2_ZERO_POS);
-    // Same as turret1 when both servos are mounted the same way up; -SERVO_DIRECTION if turret2 is upside down.
-    public static final int SERVO_2_DIRECTION = SERVO_DIRECTION; // TODO-measure: check in ServoZeroPositionTuner
+    // The same ends as Turret's servo positions (always forward, 500-2500 us).
+    public static final double SERVO_MIN_POS = tunerToTurretPos(SERVO_1_TUNER_MIN, SERVO_1_TUNER_REVERSED);
+    public static final double SERVO_MAX_POS = tunerToTurretPos(SERVO_1_TUNER_MAX, SERVO_1_TUNER_REVERSED);
+    public static final double SERVO_2_MIN_POS = tunerToTurretPos(SERVO_2_TUNER_MIN, SERVO_2_TUNER_REVERSED);
+    public static final double SERVO_2_MAX_POS = tunerToTurretPos(SERVO_2_TUNER_MAX, SERVO_2_TUNER_REVERSED);
+    // Straight ahead on each servo.
+    public static final double SERVO_ZERO_POS = SERVO_MIN_POS + TUNER_ZERO * (SERVO_MAX_POS - SERVO_MIN_POS);
+    public static final double SERVO_2_ZERO_POS = SERVO_2_MIN_POS + TUNER_ZERO * (SERVO_2_MAX_POS - SERVO_2_MIN_POS);
+    public static final boolean USE_SERVO_2 = !Double.isNaN(SERVO_2_ZERO_POS); // SERVO_2_TUNER_MIN = NaN turns turret2 off
 
-    // Reachable turret travel: the turret angle at each end of the servo, capped at +-180 (no wrap logic, targets past
-    // a limit are clamped). Only symmetric when SERVO_ZERO_POS = 0.5; 0.6371 with dir -1 gives -155.4..+180.
-    private static final double SERVO_END_0_DEG = (0 - SERVO_ZERO_POS) * SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG / SERVO_DIRECTION;
-    private static final double SERVO_END_1_DEG = (1 - SERVO_ZERO_POS) * SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG / SERVO_DIRECTION;
-    // The same two ends for turret2. The turret stops at whichever servo runs out of travel first.
-    private static final double SERVO_2_END_0_DEG = (0 - SERVO_2_ZERO_POS) * SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG / SERVO_2_DIRECTION;
-    private static final double SERVO_2_END_1_DEG = (1 - SERVO_2_ZERO_POS) * SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG / SERVO_2_DIRECTION;
-    private static final double SERVO_2_MIN_DEG = USE_SERVO_2 ? Math.min(SERVO_2_END_0_DEG, SERVO_2_END_1_DEG) : -180;
-    private static final double SERVO_2_MAX_DEG = USE_SERVO_2 ? Math.max(SERVO_2_END_0_DEG, SERVO_2_END_1_DEG) : 180;
-    public static final double MIN_TURRET_DEG = Math.max(Math.max(-180, SERVO_2_MIN_DEG), Math.min(SERVO_END_0_DEG, SERVO_END_1_DEG)); // furthest left
-    public static final double MAX_TURRET_DEG = Math.min(Math.min(180, SERVO_2_MAX_DEG), Math.max(SERVO_END_0_DEG, SERVO_END_1_DEG));  // furthest right
+    // Positive turret angle = clockwise seen from above (to the robot's right, same as heading) = from MIN toward MAX.
+    // -1 = a higher servo position turns the turret left. Check: 90 in ServoPosTuner must turn it right.
+    public static final int SERVO_DIRECTION = SERVO_MAX_POS > SERVO_MIN_POS ? 1 : -1;
+    public static final int SERVO_2_DIRECTION = SERVO_2_MAX_POS > SERVO_2_MIN_POS ? 1 : -1;
+
+    // Reachable turret angles: exactly the measured ends. Can go past 180: with TUNER_ZERO = 0 it is 0 to ~289, so
+    // 100 deg left is reached as 260, and nothing between ~71 left and straight ahead can be reached.
+    public static final double MIN_TURRET_DEG = -TUNER_ZERO * TUNER_TRAVEL_DEG;      // furthest left
+    public static final double MAX_TURRET_DEG = (1 - TUNER_ZERO) * TUNER_TRAVEL_DEG; // furthest right
+
+    /** A ServoPosTuner number (600-2400 us) as the Turret position (forward, 500-2500 us) with the same pulse. */
+    private static double tunerToTurretPos(double tunerPos, boolean reversed) {
+        double forwardPos = reversed ? 1 - tunerPos : tunerPos;
+        return (600 + forwardPos * 1800 - 500) / 2000;
+    }
 
     /** Turret pivot in the robot frame. Edit in AprilTagConfig (ROBOT GEOMETRY) (this is an alias). */
     public static final Point ROBOT_REL_TURRET_POINT = AprilTagConfig.ROBOT_REL_TURRET_POINT;
