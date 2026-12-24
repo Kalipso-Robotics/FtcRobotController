@@ -36,13 +36,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Measures the flywheel's kS, kF and kA by itself, the way PurePursuit's are measured (FlywheelTuning has the method).
- * kP is set by hand in the middle of the run. No balls.
+ * Measures the flywheel's kS, kV and kA by itself, the way PurePursuit's are measured (FlywheelTuning has the method).
+ * kP is set in the middle of the run: by hand, or press Y to search for it automatically. No balls.
  *
  * 1. Guard the wheel, no balls loaded, charged battery. Check that the wheel is rated for SAFE_MAX_RPS.
  * 2. Press A. The wheel spins BY ITSELF after a countdown. B (or Stop) stops it.
- * 3. When it says YOUR TURN, set kP: dpad up/down = KP_STEP, right/left = KP_FINE_STEP. It starts at 0 and the target steps
- *    up and down by itself. Press A when the error is low and it is not swinging. The rest runs by itself.
+ *    For a flywheel that is already tuned, hold BOTH TRIGGERS and press A: it checks the constants in ShooterConfig, searches
+ *    kP closely around theirs and refits kA, with no step 3.
+ * 3. When it says YOUR TURN, press Y to find kP automatically, or set it yourself: dpad up/down = KP_STEP, right/left =
+ *    KP_FINE_STEP. After the search you can still change kP, or search again. The target jumps, then slides like in driving.
+ *    Press A when you are happy with it. The rest runs by itself.
  * 4. PASS shows four lines to copy into ShooterConfig. KEEP CURRENT and FAILED change nothing.
  * 5. Optional: Y tunes by hand for as long as you like, starting from the measured constants. A accepts, B stops.
  *    The sticks drive, as in TeleOp, and the target RPS follows the distance to the Hive through the shooter's distance table.
@@ -73,7 +76,7 @@ public class FlywheelTuner extends KOpMode {
 
     // By hand. Filled in when a by-hand step starts, then live. During the run only HAND_KP counts; after it (Y) all four do.
     public static double HAND_KS = 0;
-    public static double HAND_KF = 0;
+    public static double HAND_KV = 0;
     public static double HAND_KP = 0;
     public static double HAND_KA = 0;
     /** Dpad up/down and right/left. */
@@ -90,18 +93,27 @@ public class FlywheelTuner extends KOpMode {
     /** Real match loop time (interval_ms in a ShooterLog CSV). It is part of the delay that limits kP. */
     public static double MATCH_LOOP_MS = 20;
     public static double MIN_BATTERY_V = 11.5;
-    /** RPS per metre from the distance table, to show the tracking limit as a driving speed. 0 = not shown. */
+    /** RPS per metre from the distance table, for the driving test and to show limits as driving speeds. 0 = unknown. */
     public static double TABLE_SLOPE_RPS_PER_M = 8.3; // TODO-measure, Kalipsim V2 average
+    /** How fast the robot drives toward or away from the Hive in the driving test. With the slope above it sets how fast the target moves. */
+    public static double DRIVE_MPS = 1.3; // TODO-measure
+    /** What kP is chosen for: 0 = only sudden jumps, 1 = only driving, 0.5 = both equally. */
+    public static double DRIVE_WEIGHT = 0.5;
     public static double COUNTDOWN_S = 3;
 
     // How the motor is measured. The defaults should do; FlywheelTuning.Settings explains each.
     public static double RAMP_POWER_PER_S = 0.05;
+    public static double START_POWER = 0.35;
     public static double STEP_SHARE = 0.8;
     public static double SAFE_MARGIN = 1.15;
     public static double USABLE_POWER = 0.8;
     public static double LOWEST_SHARE = 0.3;
-    public static double FIT_WARN_PCT = 1.5;
-    public static double FIT_FAIL_PCT = 5;
+    public static double FIT_WARN_PCT = 3;
+    public static double FIT_FAIL_PCT = 10;
+    public static int AUTO_KP_VALUES = 12; // kPs the Y search tries
+    public static int AUTO_KP_REPEATS = 3; // times it tries each
+    public static double AUTO_KP_TO = 1; // highest kP it tries: 1 = the "highest sensible" on the screen, 2 = calculated to be unstable
+    public static int MEASURE_PASSES = 2; // step 1 repeats: more is slower and more accurate
     public static double KP_STEP_SHARE = 0.1;
     public static double BY_HAND_TIMEOUT_S = 600;
 
@@ -112,7 +124,7 @@ public class FlywheelTuner extends KOpMode {
 
     // Driving, only while tuning by hand after a run
     private DriveTrain driveTrain;
-    private FieldOrientedDriveAction driveAction; // null = not started, or no drivetrain on this robot
+    private FieldOrientedDriveAction driveAction; // null = not started, or drive motors, IMU or odometry missing
     private ResetOdometryToPos zero;
     private boolean handTuning = false;
     private boolean followDistance = true;
@@ -132,7 +144,7 @@ public class FlywheelTuner extends KOpMode {
             List<String> result = null;
             while (opModeIsActive()) {
                 if (kGamePad1.isButtonAFirstPressed()) {
-                    result = tune(shooter);
+                    result = tune(shooter, kGamePad1.isLeftTriggerPressed() && kGamePad1.isRightTriggerPressed());
                     kGamePad1.isButtonYFirstPressed();
                     kGamePad1.isButtonAFirstPressed(); // a press during the run must not start another one
                 }
@@ -160,15 +172,17 @@ public class FlywheelTuner extends KOpMode {
         }
     }
 
-    /** One full run. Returns the result screen. */
-    private List<String> tune(Shooter shooter) {
+    /** One run: for a new flywheel, or fine tuning the constants in ShooterConfig. Returns the result screen. */
+    private List<String> tune(Shooter shooter, boolean fineTune) {
         KLog.setDebug(true); // the results go to KLog; initializeRobot resets this for the next OpMode
         if (file != null) file.close();
         file = new KFileWriter("FlywheelTuner", opModeUtilities); // stays open for tuning by hand
         file.writeLine(FlywheelTuning.CSV_HEADER);
         // A copy: the run can compare against ShooterConfig but never change it.
-        Constants current = new Constants(ShooterConfig.ks, ShooterConfig.kf, ShooterConfig.kp, ShooterConfig.kA);
-        tuning = new FlywheelTuning(settings(), current, new RobotRig(shooter));
+        Constants current = new Constants(ShooterConfig.ks, ShooterConfig.kV, ShooterConfig.kp, ShooterConfig.kA);
+        FlywheelTuning.Settings settings = settings();
+        settings.fineTune = fineTune;
+        tuning = new FlywheelTuning(settings, current, new RobotRig(shooter));
         tuning.run(); // always ends with the motor off
         List<String> screen = tuning.screen();
         addFooter(screen);
@@ -204,7 +218,7 @@ public class FlywheelTuner extends KOpMode {
     private void addFooter(List<String> screen) {
         screen.add("");
         if (tuning.canTuneByHand()) screen.add("Press Y to drive around and tune by hand with live graphs");
-        screen.add("Press A to run again");
+        screen.add("Press A for a new flywheel, or hold both triggers + A to fine tune ShooterConfig's constants");
         screen.add("Full log: RobotLogs/" + new File(file.getPath()).getName());
     }
 
@@ -220,14 +234,21 @@ public class FlywheelTuner extends KOpMode {
         s.matchLoopMs = MATCH_LOOP_MS;
         s.minBatteryV = MIN_BATTERY_V;
         s.tableSlopeRpsPerM = TABLE_SLOPE_RPS_PER_M;
+        s.driveMps = DRIVE_MPS;
+        s.driveWeight = DRIVE_WEIGHT;
         s.countdownS = COUNTDOWN_S;
         s.rampPowerPerS = RAMP_POWER_PER_S;
+        s.startPower = START_POWER;
         s.stepShare = STEP_SHARE;
         s.safeMargin = SAFE_MARGIN;
         s.usablePower = USABLE_POWER;
         s.lowestShare = LOWEST_SHARE;
         s.fitWarnPct = FIT_WARN_PCT;
         s.fitFailPct = FIT_FAIL_PCT;
+        s.measurePasses = MEASURE_PASSES;
+        s.autoKpValues = AUTO_KP_VALUES;
+        s.autoKpRepeats = AUTO_KP_REPEATS;
+        s.autoKpTo = AUTO_KP_TO;
         s.kpStepShare = KP_STEP_SHARE;
         s.byHandTimeoutS = BY_HAND_TIMEOUT_S;
         s.shooterMaxRps = ShooterInterpolationConfig.MAX_RPS;
@@ -236,7 +257,7 @@ public class FlywheelTuner extends KOpMode {
 
     private List<String> readyScreen() {
         List<String> s = new ArrayList<>();
-        s.add("FLYWHEEL TUNER: measures kS, kF and kA. You set kP.");
+        s.add("FLYWHEEL TUNER: finds kS, kV, kP and kA");
         s.add("");
         String problem = settings().problem();
         if (problem != null) {
@@ -251,7 +272,12 @@ public class FlywheelTuner extends KOpMode {
                 settings().topRps(), SAFE_MAX_RPS));
         s.add("1. Take out all balls");
         s.add("2. Keep hands, hair and sleeves away from the wheel");
-        s.add(opModeIsActive() ? "3. Press A to start. The wheel spins BY ITSELF." : "3. Press START, then A. The wheel spins BY ITSELF.");
+        s.add((opModeIsActive() ? "3. " : "3. Press START, then ") + "choose. The wheel spins BY ITSELF:");
+        s.add("     A = new flywheel, measures everything");
+        s.add("     Hold both triggers + A = fine tune the constants in ShooterConfig");
+        if (ShooterConfig.kV > 0) {
+            s.add(String.format(Locale.US, "     (now kS %.5f, kV %.5f, kP %.5f, kA %.5f)", ShooterConfig.ks, ShooterConfig.kV, ShooterConfig.kp, ShooterConfig.kA));
+        }
         s.add("Press B at any time to stop it");
         return s;
     }
@@ -333,11 +359,12 @@ public class FlywheelTuner extends KOpMode {
         @Override
         public void startByHand(Constants start, double suggestedKp) {
             HAND_KS = start.ks;
-            HAND_KF = start.kf;
+            HAND_KV = start.kV;
             HAND_KP = start.kp;
             HAND_KA = start.kA;
             FtcDashboard.getInstance().updateConfig(); // or Dashboard keeps showing the old numbers
             kGamePad1.isButtonAFirstPressed(); // a press from before this step does not count
+            kGamePad1.isButtonYFirstPressed();
         }
 
         @Override
@@ -348,7 +375,12 @@ public class FlywheelTuner extends KOpMode {
                 HAND_KP = Math.max(0, HAND_KP + big * KP_STEP + fine * KP_FINE_STEP);
                 FtcDashboard.getInstance().updateConfig();
             }
-            return new Constants(HAND_KS, HAND_KF, HAND_KP, HAND_KA);
+            return new Constants(HAND_KS, HAND_KV, HAND_KP, HAND_KA);
+        }
+
+        @Override
+        public boolean autoKpPressed() {
+            return kGamePad1.isButtonYFirstPressed();
         }
 
         @Override
@@ -369,7 +401,7 @@ public class FlywheelTuner extends KOpMode {
         @Override
         public void drive(double targetRps, Constants constants) {
             motor.getPIDFController().setKs(constants.ks); // this controller only, not ShooterConfig
-            motor.getPIDFController().setKf(constants.kf);
+            motor.getPIDFController().setKf(constants.kV);
             motor.getPIDFController().setKp(constants.kp);
             shooter.setKa(constants.kA);
             shooter.goToRPS(targetRps);
@@ -401,7 +433,7 @@ public class FlywheelTuner extends KOpMode {
                 if (handTuning) {
                     lines.add("");
                     if (driveAction == null) {
-                        lines.add("No drivetrain found: the target steps by itself");
+                        lines.add("Driving is off: drive motors, IMU or OctoQuad not found. The target steps by itself");
                     } else {
                         lines.add(String.format(Locale.US, "Sticks drive. Target follows %s (X switches)", followDistance ? "DISTANCE" : "AUTOMATIC STEPS"));
                         lines.add(String.format(Locale.US, "Distance %.2f m,  at %s", distanceMm() / 1000, SharedData.getOdometryWheelIMUPosition().toCompactString()));
@@ -432,6 +464,7 @@ public class FlywheelTuner extends KOpMode {
             }
             loopNs = System.nanoTime();
             opModeUtilities.clearBulkCache();
+            motor.getCurrentPosition(); // reads the hub now, so its delay is over before the next loop takes the time
         }
 
         @Override

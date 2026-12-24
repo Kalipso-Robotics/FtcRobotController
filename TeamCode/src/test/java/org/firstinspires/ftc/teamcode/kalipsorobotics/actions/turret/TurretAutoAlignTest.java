@@ -106,7 +106,6 @@ public class TurretAutoAlignTest {
         checkDistance(FieldConfig.FAR_CORNER_ZERO_POSITION, ShooterConfig.TARGET_POINT_2);
         checkDistance(new Position(193, 3315, Math.PI / 2), ShooterConfig.TARGET_POINT_1);
         checkDistance(new Position(3349, 182, Math.toRadians(-1.3)), ShooterConfig.TARGET_POINT_2); // logged shot, 2026-11-23
-        assertEquals(2242.0, ShooterRun.getDistanceToTargetFromCurrentPos(SharedData.getTargetPoint()), 1); // was 2237.56 from the centre
         SharedData.resetOdometryWheelIMUPosition();
     }
 
@@ -116,8 +115,8 @@ public class TurretAutoAlignTest {
         }
         Point cell = SharedData.getTargetPoint();
         assertEquals(expectedCell.getY(), cell.getY(), 1e-9);
-        double pivotX = robot.getX() + 5.6 * Math.cos(robot.getTheta());
-        double pivotY = robot.getY() + 5.6 * Math.sin(robot.getTheta());
+        double pivotX = Turret.launcherPoint(robot).getX();
+        double pivotY = Turret.launcherPoint(robot).getY();
         assertEquals(Math.hypot(cell.getX() - pivotX, cell.getY() - pivotY),
                 ShooterRun.getDistanceToTargetFromCurrentPos(cell), 1e-6);
     }

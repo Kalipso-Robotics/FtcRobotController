@@ -20,29 +20,32 @@
  *    Y                      save the last shot now (optional; marking after Y saves it again, the later row wins)
  *
  *  TUNING  (LUT mode on)                               |  (LUT mode off = manual)
- *    dpad up / down     RPS trim +/- LUT_RPS_STEP      |    target RPS +/- 2
- *    A / B              RPS trim +/- LUT_RPS_STEP_FINE |    target RPS +/- 0.5
- *    dpad right / left  hood trim +/- LUT_HOOD_STEP    |    hood +/- 0.005
- *    LT + A / LT + B    hood trim +/- fine             |    hood +/- 0.001
+ *    dpad up / down     RPS trim +/- STEPS.LUT_RPS     |    target RPS +/- STEPS.MANUAL_RPS
+ *    A / B              RPS trim +/- LUT_RPS_FINE      |    target RPS +/- MANUAL_RPS_FINE
+ *    dpad right / left  hood trim +/- LUT_HOOD         |    hood +/- MANUAL_HOOD
+ *    LT + A / LT + B    hood trim +/- LUT_HOOD_FINE    |    hood +/- MANUAL_HOOD_FINE
  *    L-stick click      trims back to 0 (pure LUT)     |
  *    Type an exact RPS / hood for this distance: Dashboard TYPED_RPS / TYPED_HOOD (0 = off). Works in both modes, the
  *    buttons above then step the typed value, L-stick or R-stick click clears it. RpsTrim / HoodTrim in the CSV = typed - LUT.
  *    The trim stays when you drive to a new spot: reset it (L-stick click) when you move.
  *
  *  AIM
- *    LT + dpad left / right   turret offset -/+ AIM_TRIM_STEP_DEG (+ = right). Distance / RPS / hood stay on center.
+ *    LT + dpad left / right   turret offset -/+ STEPS.TURRET_DEG (+ = right). Distance / RPS / hood stay on center.
  *    LT + R-stick click       offset back to 0 (= what TeleOp / auto aim at)
  *    or type it               Dashboard: RPSPredictionDataCollector.TURRET_OFFSET_DEG, before init or live. Kept between
  *                             runs until the app restarts; TeleOp / auto never see it.
  *    per-bearing table        Dashboard: TurretAimingOffsetConfig (ENABLED + bearingOffsetData), added on top
  *
- *  SETTINGS   every step, start value and log rate is a static below, live on Dashboard.
+ *  SETTINGS   Dashboard, this class: the live values (LUT_MODE, trims, MANUAL_*, TYPED_*, TURRET_*) are the same ones the
+ *             buttons change and the loop refreshes the boxes. STEPS = step per button press, SETUP = start values + intake.
+ *             RPS is rounded to 0.01 and hood to 0.0001 before use.
+ *             Shooter "ready" tolerances: Dashboard ShooterRun group.
  *
  *  GRAPH   FtcDashboard (http://192.168.43.1:8080/dash) Graph view: currentRPS, targetRPS, nextTargetRPS, power, ...
  *
- *  SCREEN
- *    GP1 Start / GP2 Y        collapse / expand the telemetry (SHOW_DETAILS)
- *    GP2 X                    hide / show the button list (SHOW_CONTROLS)
+ *  SCREEN     same text on the Driver Station and in FtcDashboard's Telemetry view
+ *    GP1 Start / GP2 Y        show / hide the detail rows (table, feed, balls, Cell, pose)
+ *    GP2 X                    hide / show the button list
  *
  *  OTHER
  *    LT + Y / LT + X          transfer RPS +/- 1 (IntakeConfig.FEED_RPS, reset at Stop: copy by hand)
@@ -66,6 +69,7 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
@@ -104,10 +108,12 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 
+import java.util.Locale;
+
 /**
  * Shot-table rows: the flywheel runs through ShooterRun in SHOOT_USING_TARGET_RPS_HOOD at the set target RPS and hood
  * (the same loop TeleOp uses: goToRPS = kF * target + kP * error, voltage compensated, plus bang-bang and hood
- * compensation), so ShooterConfig.kf / kp are live. Dashboard edits apply next loop.
+ * compensation), so ShooterConfig.kV / kp are live. Dashboard edits apply next loop.
  * Output: RobotLogs/RPSPredictionData_*.csv with CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,
  * TargetX,TargetY (the Hive Cell center), TurretOffsetDeg (your trim), AimX,AimY (the spot the turret actually aimed at:
  * the Cell center swung around the pivot by TurretOffsetDeg + TableOffsetDeg), BearingDeg (pivot vs the Cell's outward centerline, + = robot at higher x),
@@ -155,44 +161,59 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
 public class RPSPredictionDataCollector extends KOpMode {
     public static final String TAG = "Test_Shooter";
 
-    // ===== SETTINGS (all live on Dashboard; START_* are read at init) =====
-    // Aim
+    // ===== DASHBOARD (sorted by name there). Live values: the buttons and these boxes change the same number. =====
     /** Turret offset, degrees, + = right. Type it here or step it with LT + dpad left / right. */
     public static double TURRET_OFFSET_DEG = 0;
-    public static boolean TURRET_MOVES = false; // false = turret holds still and counts as aligned; true = auto-aims at the Hive
-    // Degrees, not mm along the Cell: a mm shift is seen edge-on from a corner, so it ran out of turret there.
-    public static double AIM_TRIM_STEP_DEG = 0.5;
+    public static boolean TURRET_MOVES = true; // true = auto-aims at the Hive; false = turret holds still and counts as aligned
     public static double TURRET_TOLERANCE_DEG = 2;
-    // Typed target: used exactly as typed at the distance you are standing at, live, in either mode. 0 = off (table / manual).
+    // Typed target: used at the distance you are standing at, live, in either mode. 0 = off (table / manual).
     // The normal RPS / hood buttons step it while it is set; L-stick click or R-stick click clears both back to 0.
     public static double TYPED_RPS = 0;
     public static double TYPED_HOOD = 0;
-    // Start values
-    public static boolean START_LUT_MODE = true; // manual 0.25 hood shot low into the HIVE bottom everywhere (2026-11-28)
-    public static double START_TARGET_RPS = 38;
-    public static double START_HOOD = ShooterInterpolationConfig.MIN_HOOD; // LUT mode / dpad take over after PLAY, clamped to MIN_HOOD..MAX_HOOD
-    // Manual mode steps
-    public static double RPS_STEP_BIG = 2;
-    public static double RPS_STEP_SMALL = 0.5;
-    public static double HOOD_STEP = 0.005;
-    public static double HOOD_STEP_FINE = 0.001;
-    // LUT tune mode steps
-    public static double LUT_RPS_STEP = 0.5;
-    public static double LUT_RPS_STEP_FINE = 0.1;
-    public static double LUT_HOOD_STEP = 0.002;
-    public static double LUT_HOOD_STEP_FINE = 0.0005;
-    // Intake / transfer / flower
-    public static double TRANSFER_RPS_STEP = 1; // ~4% of the transfer's ~27 RPS free speed
-    public static boolean INTAKE_CLOSED_LOOP = false; // true = RT runs the intake at IntakeConfig.FEED_RPS
-    public static double INTAKE_POWER = 1.0; // RT power when INTAKE_CLOSED_LOOP is false
-    public static int MAX_MADE = 4; // made-count ceiling (intake holds 4)
-    public static double TRIGGER_THRESHOLD = 0.1;
-    public static double FLOWER_STICK_DEADBAND = 0.05; // same as TeleOp
-    // Logging / display
-    public static long TURRET_LOG_MS = 250;
-    public static long SHOOTER_LOG_MS = 100; // faster than the turret: shows the RPS dip during a feed
-    public static boolean SHOW_CONTROLS = true; // button list on the Driver Station while running (GP2 X toggles)
-    public static boolean SHOW_DETAILS = true; // false = collapsed telemetry (GP1 Start / GP2 Y toggles)
+    // Set from SETUP / 0 at init
+    public static boolean LUT_MODE = true; // same as the R-stick click
+    public static double RPS_TRIM = 0; // LUT mode: added to the table
+    public static double HOOD_TRIM = 0;
+    public static double MANUAL_RPS = 38; // manual mode's target; in LUT mode it follows the current target, so switching holds it
+    public static double MANUAL_HOOD = ShooterInterpolationConfig.MIN_HOOD;
+    public static Steps STEPS = new Steps();
+    public static Setup SETUP = new Setup();
+
+    /** What one button press changes. One collapsible group on Dashboard. */
+    public static class Steps {
+        public double LUT_RPS = 0.5;
+        public double LUT_RPS_FINE = 0.1;
+        public double LUT_HOOD = 0.002;
+        public double LUT_HOOD_FINE = 0.0005;
+        public double MANUAL_RPS = 2;
+        public double MANUAL_RPS_FINE = 0.5;
+        public double MANUAL_HOOD = 0.005;
+        public double MANUAL_HOOD_FINE = 0.001;
+        // Degrees, not mm along the Cell: a mm shift is seen edge-on from a corner, so it ran out of turret there.
+        public double TURRET_DEG = 0.5;
+        public double TRANSFER_RPS = 1; // ~4% of the transfer's ~27 RPS free speed
+    }
+
+    /** Set before a run. START_* are read at init, the intake ones live. One collapsible group on Dashboard. */
+    public static class Setup {
+        public boolean START_LUT_MODE = true; // manual 0.25 hood shot low into the HIVE bottom everywhere (2026-11-28)
+        public double START_RPS = 38;
+        public double START_HOOD = ShooterInterpolationConfig.MIN_HOOD; // LUT mode / dpad take over after PLAY, clamped to MIN_HOOD..MAX_HOOD
+        public boolean INTAKE_CLOSED_LOOP = false; // true = RT runs the intake at IntakeConfig.FEED_RPS
+        public double INTAKE_POWER = 1.0; // RT power when INTAKE_CLOSED_LOOP is false
+    }
+
+    // Not on Dashboard
+    private static final int MAX_MADE = 4; // made-count ceiling (intake holds 4)
+    private static final double TRIGGER_THRESHOLD = 0.1;
+    private static final double FLOWER_STICK_DEADBAND = 0.05; // same as TeleOp
+    private static final long TURRET_LOG_MS = 250;
+    private static final long SHOOTER_LOG_MS = 100; // faster than the turret: shows the RPS dip during a feed
+    private static final long CONFIG_PUSH_MS = 200; // how often the loop refreshes the Dashboard boxes; each push sends every @Config value
+    static final int SCREEN_WIDTH = 44; // monospace columns, same as CompareOdometryTest
+    // static: the choice survives a restart of the OpMode
+    private static boolean showControls = true; // GP2 X toggles
+    private static boolean showDetails = false; // GP1 Start / GP2 Y toggles
 
     /** Columns of one shot, shared by RPSPredictionData and ShotLog. */
     private static final String SHOT_COLUMNS = "CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,TargetX,TargetY,"
@@ -203,30 +224,77 @@ public class RPSPredictionDataCollector extends KOpMode {
             + "TableOffsetDeg,Kf,Kp,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort";
 
     private KFileWriter eventWriter;
+    private TelemetryPacket packet; // this loop's Dashboard packet
 
-    /** Button list, built on demand so it shows the current step sizes. */
+    /** One row on the Driver Station and in Dashboard's Telemetry view, cut to the screen width so it never wraps. */
+    private void line(String text) {
+        String row = text.length() > SCREEN_WIDTH ? text.substring(0, SCREEN_WIDTH) : text;
+        telemetry.addLine(row);
+        packet.addLine("<code>" + row.replace(' ', '\u00A0') + "</code>"); // Dashboard shows HTML, which would collapse the padding
+    }
+
+    /** A row whose label always takes the same 9 columns. */
+    private void data(String label, String format, Object... args) {
+        line(String.format(Locale.US, "%-9s", label) + String.format(Locale.US, format, args));
+    }
+
+    /** A Dashboard graph number. Dashboard prints these too, so the decimals are fixed; the graph reads the text fine. */
+    private void graph(String key, double value) {
+        packet.put(key, String.format(Locale.US, "%.4f", value));
+    }
+
+    /**
+     * The number in exactly the columns its format reserves ("%6.2f" = 6), so nothing after it moves. NaN / infinite shows
+     * as "--", a number too big for its columns as "####".
+     */
+    static String fixed(String format, double value) {
+        int width = String.format(Locale.US, format, 0.0).length();
+        String text = Double.isNaN(value) || Double.isInfinite(value) ? "--" : String.format(Locale.US, format, value);
+        return text.length() > width ? "##########".substring(0, width) : String.format(Locale.US, "%" + width + "s", text);
+    }
+
+    static double round(double value, int decimals) {
+        double scale = Math.pow(10, decimals);
+        return Math.round(value * scale) / scale;
+    }
+
+    /** 0.0005 instead of 5.0E-4. */
+    private static String num(double value) {
+        return new java.text.DecimalFormat("0.####").format(value);
+    }
+
+    /** Button list, built on demand so it shows the current step sizes. Same number of rows in both modes. */
+    static String[] controls(boolean lutMode) {
+        double rps = lutMode ? STEPS.LUT_RPS : STEPS.MANUAL_RPS, rpsFine = lutMode ? STEPS.LUT_RPS_FINE : STEPS.MANUAL_RPS_FINE;
+        double hood = lutMode ? STEPS.LUT_HOOD : STEPS.MANUAL_HOOD, hoodFine = lutMode ? STEPS.LUT_HOOD_FINE : STEPS.MANUAL_HOOD_FINE;
+        return new String[]{
+                "---------------- CONTROLS ------------------",
+                "Shoot    LB shoot/cancel  X shooter on/off",
+                "Intake   RT hold",
+                "Made     LT+RB +1   LT+Back -1",
+                "Missed   LT+dpad U high  D low",
+                "         GP2 dpad L/R/U/D  GP2 B clear",
+                "Save     next LB, or Y now",
+                "RPS      dpad U/D " + num(rps) + "   A/B " + num(rpsFine),
+                "Hood     dpad R/L " + num(hood) + "   LT+A/B " + num(hoodFine),
+                "Turret   LT+dpad L/R " + num(STEPS.TURRET_DEG) + "   LT+R-stick 0",
+                "Mode     R-stick LUT/manual  L-stick reset",
+                "Rezero   RB near corner   Back far corner",
+                "Feed     LT+Y/X " + num(STEPS.TRANSFER_RPS) + " RPS   LT+L-stick flower",
+                "Screen   Start details   GP2 X controls",
+        };
+    }
+
     private void showControls(boolean lutMode) {
-        double rpsBig = lutMode ? LUT_RPS_STEP : RPS_STEP_BIG, rpsFine = lutMode ? LUT_RPS_STEP_FINE : RPS_STEP_SMALL;
-        double hoodBig = lutMode ? LUT_HOOD_STEP : HOOD_STEP, hoodFine = lutMode ? LUT_HOOD_STEP_FINE : HOOD_STEP_FINE;
-        String what = lutMode ? "trim" : "target";
-        telemetry.addLine("SHOOT: X shooter on/off, LB shoot/cancel, RT intake");
-        telemetry.addLine("MARK (after the shot ends):");
-        telemetry.addLine("  made: LT+RB = +1, LT+Back = -1 (0 if unmarked)");
-        telemetry.addLine("  missed: LT+dpad Up = high, Down = low");
-        telemetry.addLine("  missed: GP2 dpad L/R/Up/Down, GP2 B = clear");
-        telemetry.addLine("  save: next LB, or Y now");
-        telemetry.addLine("RPS " + what + ": dpad U/D " + rpsBig + ", A/B " + rpsFine);
-        telemetry.addLine("Hood " + what + ": dpad R/L " + hoodBig + ", LT+A/B " + hoodFine);
-        telemetry.addLine("Turret offset: LT+dpad L/R " + AIM_TRIM_STEP_DEG + " deg, LT+R-stick = 0");
-        telemetry.addLine("R-stick: LUT/manual, L-stick: trims + typed to 0");
-        telemetry.addLine("Rezero: RB near corner, Back far corner");
-        telemetry.addLine("LT+Y/X: transfer RPS +/-" + TRANSFER_RPS_STEP + ", LT+L-stick: flower");
-        telemetry.addLine("Screen: Start or GP2 Y = collapse, GP2 X = controls");
+        for (String row : controls(lutMode)) {
+            line(row);
+        }
     }
 
     @Override
     public void runOpMode() throws InterruptedException {
         initializeRobot();
+        telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE); // columns line up on the Driver Station
         DriveTrain.setInstanceNull();
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
@@ -253,7 +321,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         eventWriter = new KFileWriter("RPSPredictionEvents", opModeUtilities);
         eventWriter.writeLine("TimeMs,Event");
         logEvent(String.format("event=config turretOffsetDeg=%.2f tableOffsetOn=%b turretToleranceDeg=%.2f kf=%.5f kp=%.4f feedRps=%.2f feedRpsTol=%.2f feedRpsComp=%b feedRpsCompGain=%.3f feedGateTimeoutMs=%.0f stabilizeMs=%.0f",
-                TURRET_OFFSET_DEG, TurretAimingOffsetConfig.ENABLED, TURRET_TOLERANCE_DEG, ShooterConfig.kf, ShooterConfig.kp,
+                TURRET_OFFSET_DEG, TurretAimingOffsetConfig.ENABLED, TURRET_TOLERANCE_DEG, ShooterConfig.kV, ShooterConfig.kp,
                 IntakeConfig.FEED_RPS, IntakeConfig.FEED_RPS_TOLERANCE, IntakeConfig.FEED_RPS_COMP_ON, IntakeConfig.FEED_RPS_COMP_GAIN,
                 (double) IntakeConfig.FEED_GATE_TIMEOUT_MS, (double) ShooterConfig.timeToStabilize));
         logEvent(String.format("event=turretConfig degPerServoDeg=%.4f servoRangeDeg=%.1f zeroPos=%.3f dir=%d limitsDeg=%.1f..%.1f pivot=%s startPose=%s",
@@ -262,6 +330,7 @@ public class RPSPredictionDataCollector extends KOpMode {
                 SharedData.getOdometryWheelIMUPosition()));
         long lastTurretLogMs = 0;
         long lastShooterLogMs = 0;
+        long lastConfigPushMs = 0;
 
         KFileWriter fileWriter = new KFileWriter("RPSPredictionData", opModeUtilities);
         fileWriter.writeLine(SHOT_COLUMNS);
@@ -276,8 +345,8 @@ public class RPSPredictionDataCollector extends KOpMode {
         flush(shotLogWriter);
         boolean lastShooterTimedOut = false;
 
-        double targetRPS = START_TARGET_RPS;
-        double hoodPosition = START_HOOD;
+        double targetRPS = SETUP.START_RPS;
+        double hoodPosition = SETUP.START_HOOD;
         shooter.getHood().setPosition(hoodPosition);
         // ShootAllAction needs a ShooterRun; updateActions() ticks it (KOpMode.shooterRun). STOP until X turns it on.
         ShooterRun rpsLoop = new ShooterRun(opModeUtilities, shooter, 0, hoodPosition);
@@ -293,10 +362,14 @@ public class RPSPredictionDataCollector extends KOpMode {
         ShootAllAction shot = null;
         boolean wasShooting = false;
         // LUT tune mode
-        boolean lutMode = START_LUT_MODE;
-        double rpsTrim = 0;
-        double hoodTrim = 0;
-        double lastTypedRps = 0, lastTypedHood = 0; // to log Dashboard edits
+        boolean lutMode = SETUP.START_LUT_MODE;
+        LUT_MODE = lutMode;
+        RPS_TRIM = 0;
+        HOOD_TRIM = 0;
+        MANUAL_RPS = targetRPS;
+        MANUAL_HOOD = hoodPosition;
+        dashboard.updateConfig();
+        double lastTypedRps = 0, lastTypedHood = 0, lastRpsTrim = 0, lastHoodTrim = 0; // to log Dashboard edits
         // snapshot at LB: what the shot was fired with (the live values keep tracking the LUT during the shot)
         double shotTargetRPS = 0, shotHood = 0, shotLutRPS = 0, shotLutHood = 0, shotRpsTrim = 0, shotHoodTrim = 0;
         boolean shotLutMode = false;
@@ -309,9 +382,11 @@ public class RPSPredictionDataCollector extends KOpMode {
         int shotNumber = 0; // n= in event=shotDone / shotMarked, ties a mark to its shot
         boolean lastSaved = true; // lastShot is in the CSV; false = saved on the next LB (or Stop)
 
+        packet = new TelemetryPacket();
+        line("> Press PLAY to start");
         showControls(lutMode);
-        telemetry.addLine("Press PLAY to start");
         telemetry.update();
+        dashboard.sendTelemetryPacket(packet);
         waitForStart();
 
         while (opModeIsActive()) {
@@ -338,18 +413,16 @@ public class RPSPredictionDataCollector extends KOpMode {
             boolean leftStickClick = kGamePad1.isLeftStickButtonFirstPressed();
             boolean resetTrim = leftStickClick && !ltHeld; // LT + left stick click toggles the flower instead
             if (kGamePad1.isStartButtonFirstPressed() | kGamePad2.isButtonYFirstPressed()) { // | not ||: read both, FirstPressed clears itself
-                SHOW_DETAILS = !SHOW_DETAILS;
-                dashboard.updateConfig();
+                showDetails = !showDetails;
             }
             if (kGamePad2.isButtonXFirstPressed()) {
-                SHOW_CONTROLS = !SHOW_CONTROLS;
-                dashboard.updateConfig();
+                showControls = !showControls;
             }
             boolean markChanged = false;
             // LT + RB / Back: mark how many balls of the last shot went in (made). Without LT they rezero.
             if (ltHeld && (rightBumper || backButton)) {
                 if (isPending(shot)) {
-                    message = "Shot still running: mark it after it ends";
+                    message = "Shot running: mark it after it ends";
                 } else if (lastShot == null) {
                     message = "No shot to mark: shoot with LB first";
                 } else {
@@ -358,7 +431,7 @@ public class RPSPredictionDataCollector extends KOpMode {
                     } else {
                         madeCount = madeCount < 0 ? 0 : Math.max(0, madeCount - 1);
                     }
-                    message = "Marked last shot: " + madeCount + " made (Y to save)";
+                    message = "Marked " + madeCount + " made";
                     markChanged = true;
                 }
             }
@@ -370,7 +443,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             boolean m2Clear = kGamePad2.isButtonBFirstPressed();
             if (m2Left || m2Right || m2Up || m2Down || m2Clear) {
                 if (isPending(shot)) {
-                    message = "Shot still running: mark misses after it ends";
+                    message = "Shot running: mark it after it ends";
                 } else if (lastShot == null) {
                     message = "No shot to mark: shoot with LB first";
                 } else {
@@ -379,7 +452,7 @@ public class RPSPredictionDataCollector extends KOpMode {
                     if (m2Up) missHigh++;
                     if (m2Down) missShort++;
                     if (m2Clear) missLeft = missRight = missHigh = missShort = 0;
-                    message = String.format("Last shot misses: left %d  right %d  HIGH %d  LOW %d", missLeft, missRight, missHigh, missShort);
+                    message = m2Clear ? "Misses cleared" : "Miss marked";
                     markChanged = true;
                 }
             }
@@ -393,12 +466,12 @@ public class RPSPredictionDataCollector extends KOpMode {
             }
             if (!ltHeld && rightBumper) {
                 setLastZeroAction(new ResetOdometryToPos(new Position(FieldConfig.CORNER_ZERO_POSITION))); // updateActions() applies it
-                message = "Rezeroed to corner " + FieldConfig.CORNER_ZERO_POSITION;
+                message = "Rezeroed: near corner";
                 logEvent("event=rezero from=" + SharedData.getOdometryWheelIMUPosition() + " to=" + FieldConfig.CORNER_ZERO_POSITION);
             }
             if (!ltHeld && backButton) {
                 setLastZeroAction(new ResetOdometryToPos(new Position(TwoTipSoloAuto.ROBOT_START_POS)));
-                message = "Rezeroed to far corner " + TwoTipSoloAuto.ROBOT_START_POS;
+                message = "Rezeroed: far corner";
                 logEvent("event=rezero from=" + SharedData.getOdometryWheelIMUPosition() + " to=" + TwoTipSoloAuto.ROBOT_START_POS);
             }
             // Flower: GP1 LT + left stick click toggles down/up; GP2 left stick like TeleOp (up = down, down = up).
@@ -416,7 +489,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             if (flowerWantDown != null && flowerWantDown != flowerDown) {
                 if (flowerWantDown && !intake.getModule(ModuleConfig.FLOWER_SIDE).isDown()) {
                     if (ltHeld && leftStickClick) {
-                        message = "Flower not lowered: intake side " + ModuleConfig.FLOWER_SIDE + " is not down (hold RT first)";
+                        message = "Flower blocked: hold RT to lower intake";
                         logEvent("event=flowerRefused reason=intakeSideNotDown");
                     }
                 } else {
@@ -426,42 +499,44 @@ public class RPSPredictionDataCollector extends KOpMode {
                 }
             }
             IShooterPredictor.ShooterParams lut = shooter.getPrediction(distanceMM); // same table + offsets TeleOp uses
-            if (toggleLut) {
+            if (toggleLut || LUT_MODE != lutMode) { // button or a Dashboard edit
                 lutMode = !lutMode;
+                LUT_MODE = lutMode;
                 TYPED_RPS = 0;
                 TYPED_HOOD = 0;
                 if (lutMode) {
-                    rpsTrim = 0;
-                    hoodTrim = 0;
-                    message = "LUT mode ON: tracking the table, trims 0";
+                    RPS_TRIM = 0;
+                    HOOD_TRIM = 0;
+                    message = "LUT mode: following table, trims 0";
                 } else {
-                    message = "LUT mode off: manual, holding " + String.format("%.2f RPS / %.4f hood", targetRPS, hoodPosition);
+                    message = "Manual mode: holding the last target";
                 }
                 logEvent(String.format("event=lutModeToggle on=%b distanceMm=%.0f lutRps=%.2f lutHood=%.4f",
                         lutMode, distanceMM, lut.shooterRPS, lut.hoodPosition));
             }
             if (trimTurret && dpadLeft) {
-                TURRET_OFFSET_DEG -= AIM_TRIM_STEP_DEG;
+                TURRET_OFFSET_DEG -= STEPS.TURRET_DEG;
             }
             if (trimTurret && dpadRight) {
-                TURRET_OFFSET_DEG += AIM_TRIM_STEP_DEG;
+                TURRET_OFFSET_DEG += STEPS.TURRET_DEG;
             }
             if (ltHeld && rightStickClick) {
                 TURRET_OFFSET_DEG = 0;
             }
-            TURRET_OFFSET_DEG = Math.round(TURRET_OFFSET_DEG * 100) / 100.0;
+            TURRET_OFFSET_DEG = round(TURRET_OFFSET_DEG, 2);
             if (TurretConfig.TURRET_OFFSET_DEG != TURRET_OFFSET_DEG) { // buttons or a Dashboard edit
                 TurretConfig.TURRET_OFFSET_DEG = TURRET_OFFSET_DEG;
-                dashboard.updateConfig(); // show the button change in the Dashboard box
                 logEvent(String.format("event=turretOffsetSet offsetDeg=%.2f bearingDeg=%.1f", TURRET_OFFSET_DEG,
                         bearingDeg(hiveTarget, SharedData.getOdometryWheelIMUPosition())));
             }
             turretAutoAlignTeleOp.setToleranceDeg(TURRET_TOLERANCE_DEG);
+            if (!isPending(shot)) { // a running shot owns the mode
+                turretAutoAlignTeleOp.setTurretRunMode(turretRunMode()); // TURRET_MOVES edits apply live
+            }
             if (trimTurret && (buttonX || buttonY)) {
                 // floor at one step: <= 0 would drop PushBall back to open loop
-                IntakeConfig.FEED_RPS = Math.max(TRANSFER_RPS_STEP,
-                        IntakeConfig.FEED_RPS + (buttonY ? TRANSFER_RPS_STEP : -TRANSFER_RPS_STEP));
-                dashboard.updateConfig(); // show the button change in the Dashboard box
+                IntakeConfig.FEED_RPS = Math.max(STEPS.TRANSFER_RPS,
+                        round(IntakeConfig.FEED_RPS + (buttonY ? STEPS.TRANSFER_RPS : -STEPS.TRANSFER_RPS), 2));
                 logEvent("event=transferRpsSet rps=" + IntakeConfig.FEED_RPS);
             }
             driveAction.move(gamepad1);
@@ -485,43 +560,51 @@ public class RPSPredictionDataCollector extends KOpMode {
             double rpsStep = 0, hoodStep = 0;
             int fine = (buttonA ? 1 : 0) - (buttonB ? 1 : 0);
             if (trimTurret) {
-                hoodStep = fine * (lutMode ? LUT_HOOD_STEP_FINE : HOOD_STEP_FINE);
+                hoodStep = fine * (lutMode ? STEPS.LUT_HOOD_FINE : STEPS.MANUAL_HOOD_FINE);
             } else {
-                rpsStep = ((dpadUp ? 1 : 0) - (dpadDown ? 1 : 0)) * (lutMode ? LUT_RPS_STEP : RPS_STEP_BIG)
-                        + fine * (lutMode ? LUT_RPS_STEP_FINE : RPS_STEP_SMALL);
-                hoodStep = ((dpadRight ? 1 : 0) - (dpadLeft ? 1 : 0)) * (lutMode ? LUT_HOOD_STEP : HOOD_STEP);
+                rpsStep = ((dpadUp ? 1 : 0) - (dpadDown ? 1 : 0)) * (lutMode ? STEPS.LUT_RPS : STEPS.MANUAL_RPS)
+                        + fine * (lutMode ? STEPS.LUT_RPS_FINE : STEPS.MANUAL_RPS_FINE);
+                hoodStep = ((dpadRight ? 1 : 0) - (dpadLeft ? 1 : 0)) * (lutMode ? STEPS.LUT_HOOD : STEPS.MANUAL_HOOD);
             }
             if (resetTrim) {
-                rpsTrim = 0;
-                hoodTrim = 0;
+                RPS_TRIM = 0;
+                HOOD_TRIM = 0;
                 TYPED_RPS = 0;
                 TYPED_HOOD = 0;
             }
             // Typed value wins, else LUT + trim, else the manual target. Rounding removes float drift from the steps.
             if (rpsStep != 0 && TYPED_RPS > 0) {
-                TYPED_RPS = Math.max(1, Math.round((TYPED_RPS + rpsStep) * 100) / 100.0); // never steps down to 0 = off
-            } else if (lutMode) {
-                rpsTrim = Math.round((rpsTrim + rpsStep) * 100) / 100.0;
-            } else {
-                targetRPS += rpsStep;
+                TYPED_RPS = Math.max(1, round(TYPED_RPS + rpsStep, 2)); // never steps down to 0 = off
+            } else if (rpsStep != 0 && lutMode) {
+                RPS_TRIM = round(RPS_TRIM + rpsStep, 2);
+            } else if (rpsStep != 0) {
+                MANUAL_RPS = round(MANUAL_RPS + rpsStep, 2);
             }
             if (hoodStep != 0 && TYPED_HOOD > 0) {
-                TYPED_HOOD = MathFunctions.clamp(Math.round((TYPED_HOOD + hoodStep) * 10000) / 10000.0,
+                TYPED_HOOD = MathFunctions.clamp(round(TYPED_HOOD + hoodStep, 4),
                         ShooterInterpolationConfig.MIN_HOOD, ShooterInterpolationConfig.MAX_HOOD);
-            } else if (lutMode) {
-                hoodTrim = Math.round((hoodTrim + hoodStep) * 10000) / 10000.0;
-            } else {
-                hoodPosition += hoodStep;
+            } else if (hoodStep != 0 && lutMode) {
+                HOOD_TRIM = round(HOOD_TRIM + hoodStep, 4);
+            } else if (hoodStep != 0) {
+                MANUAL_HOOD = round(MANUAL_HOOD + hoodStep, 4);
             }
-            double typedRps = TYPED_RPS, typedHood = TYPED_HOOD; // read once: Dashboard writes them from its own thread
-            targetRPS = MathFunctions.clamp(typedRps > 0 ? typedRps : lutMode ? lut.shooterRPS + rpsTrim : targetRPS,
+            // read once: Dashboard writes them from its own thread
+            double typedRps = TYPED_RPS, typedHood = TYPED_HOOD, rpsTrim = RPS_TRIM, hoodTrim = HOOD_TRIM;
+            double manualRps = MANUAL_RPS, manualHood = MANUAL_HOOD;
+            boolean manualEdited = !lutMode && (manualRps != targetRPS || manualHood != hoodPosition); // they match after every loop
+            // Rounded like the CSV: the row, the screen and the Dashboard boxes all show exactly what the shooter was told.
+            targetRPS = MathFunctions.clamp(round(typedRps > 0 ? typedRps : lutMode ? lut.shooterRPS + rpsTrim : manualRps, 2),
                     0, ShooterInterpolationConfig.MAX_RPS);
-            hoodPosition = MathFunctions.clamp(typedHood > 0 ? typedHood : lutMode ? lut.hoodPosition + hoodTrim : hoodPosition,
+            hoodPosition = MathFunctions.clamp(round(typedHood > 0 ? typedHood : lutMode ? lut.hoodPosition + hoodTrim : manualHood, 4),
                     ShooterInterpolationConfig.MIN_HOOD, ShooterInterpolationConfig.MAX_HOOD);
-            if (rpsStep != 0 || hoodStep != 0 || resetTrim || typedRps != lastTypedRps || typedHood != lastTypedHood) {
+            if (manualRps != targetRPS) MANUAL_RPS = targetRPS; // clamped, or following the table / typed value
+            if (manualHood != hoodPosition) MANUAL_HOOD = hoodPosition;
+            if (rpsStep != 0 || hoodStep != 0 || resetTrim || manualEdited || typedRps != lastTypedRps || typedHood != lastTypedHood
+                    || rpsTrim != lastRpsTrim || hoodTrim != lastHoodTrim) {
+                lastRpsTrim = rpsTrim;
+                lastHoodTrim = hoodTrim;
                 lastTypedRps = typedRps;
                 lastTypedHood = typedHood;
-                dashboard.updateConfig(); // show the button change in the Dashboard box
                 logEvent(String.format("event=targetSet distanceMm=%.0f targetRps=%.2f hood=%.4f lutMode=%b typedRps=%.2f typedHood=%.4f lutRps=%.2f rpsTrim=%.2f lutHood=%.4f hoodTrim=%.4f",
                         distanceMM, targetRPS, hoodPosition, lutMode, typedRps, typedHood, lut.shooterRPS, rpsTrim, lut.hoodPosition, hoodTrim));
             }
@@ -558,19 +641,19 @@ public class RPSPredictionDataCollector extends KOpMode {
                         shotHood - ShooterInterpolationConfig.hoodOffset - ShooterInterpolationConfig.HOOD_INIT_OFFSET,
                         tofLut.timeOfFlightMS(distanceMM));
                 pendingAimCols = aimColumns(hiveTarget, aim, shotPose, turretAutoAlignTeleOp, turret)
-                        + String.format(",%.2f,%.5f,%.4f", tableOffsetDeg, ShooterConfig.kf, ShooterConfig.kp);
+                        + String.format(",%.2f,%.5f,%.4f", tableOffsetDeg, ShooterConfig.kV, ShooterConfig.kp);
                 String s = pendingShot + " lut=" + pendingLutCols + " aim=" + pendingAimCols;
                 logEvent("event=shotRecorded row=" + s);
             }
             if (wasShooting && !shooting) {
                 if (pendingShot == null) {
-                    message = "Not fed: shooter or turret not ready in time (ShootAllAction abort), nothing recorded";
+                    message = "Not fed: not ready in time, no row";
                     logEvent("event=shotAborted");
                 } else {
                     boolean transferTimedOut = shot.intakeTimedOut();
                     lastShot = pendingShot + "," + (transferTimedOut ? 1 : 0) + "," + pendingLutCols + "," + pendingAimCols;
                     lastSaved = false;
-                    message = "Shot done: mark it (LT+RB made, LT+dpad up/down high/low), then just LB again";
+                    message = "Shot done: mark it, then LB again";
                     pendingShot = null;
                     pendingLutCols = null;
                     pendingAimCols = null;
@@ -633,12 +716,12 @@ public class RPSPredictionDataCollector extends KOpMode {
                 stopper.close(); // every loop: only a shot may open it, so the balls stay in
                 if (gamepad1.right_trigger > TRIGGER_THRESHOLD) {
                     intake.lower();
-                    if (INTAKE_CLOSED_LOOP) {
+                    if (SETUP.INTAKE_CLOSED_LOOP) {
                         // same closed loop and target as PushBall's feed, so LT + Y/X changes this too
                         intake.getModule(IntakeSide.FRONT).runRPS(IntakeConfig.FEED_RPS);
                         intake.getModule(IntakeSide.BACK).runRPS(IntakeConfig.FEED_RPS);
                     } else {
-                        intake.run(INTAKE_POWER);
+                        intake.run(SETUP.INTAKE_POWER);
                     }
                 } else {
                     intake.stop();
@@ -646,7 +729,10 @@ public class RPSPredictionDataCollector extends KOpMode {
             }
 
             pidf.setKp(ShooterConfig.kp); // every loop: Dashboard edits apply live
-            pidf.setKf(ShooterConfig.kf);
+            pidf.setKf(ShooterConfig.kV);
+            pidf.setKi(ShooterConfig.ki);
+            pidf.setKd(ShooterConfig.kd);
+            pidf.setKs(ShooterConfig.ks);
             if (!shooterOn) {
                 if (rpsLoop.getShooterRunMode() != ShooterRunMode.STOP) {
                     rpsLoop.stop();
@@ -661,20 +747,23 @@ public class RPSPredictionDataCollector extends KOpMode {
 
             // FtcDashboard graph: plain numbers only (text can't be plotted). targetRPS = what the flywheel is chasing now:
             // 0 when off, locked at the LB value during a shot.
-            TelemetryPacket packet = new TelemetryPacket();
-            packet.put("currentRPS", shooter.getRPS());
-            packet.put("targetRPS", rpsLoop.getTargetRPS());
-            packet.put("nextTargetRPS", targetRPS); // your setting: moves with the buttons / TYPED_RPS even while off or shooting
-            packet.put("tableRPS", lut.shooterRPS);
-            packet.put("power", shooter.getShooterMotor().getPower());
-            packet.put("voltage", SharedData.getVoltage());
-            packet.put("hood", hoodPosition);
-            packet.put("distanceMM", distanceMM);
-            packet.put("turretOffsetDeg", TURRET_OFFSET_DEG);
-            packet.put("feedTargetRPS", IntakeConfig.FEED_RPS);
-            packet.put("feedFrontRPS", intake.getModule(IntakeSide.FRONT).getRPS());
-            packet.put("feedBackRPS", intake.getModule(IntakeSide.BACK).getRPS());
-            dashboard.sendTelemetryPacket(packet);
+            packet = new TelemetryPacket();
+            graph("currentRPS", shooter.getRPS());
+            graph("targetRPS", rpsLoop.getTargetRPS());
+            graph("nextTargetRPS", targetRPS); // your setting: moves with the buttons / TYPED_RPS even while off or shooting
+            graph("tableRPS", lut.shooterRPS);
+            graph("power", shooter.getShooterMotor().getPower());
+            graph("voltage", SharedData.getVoltage());
+            graph("hood", hoodPosition);
+            graph("distanceMM", distanceMM);
+            graph("turretOffsetDeg", TURRET_OFFSET_DEG);
+            graph("feedTargetRPS", IntakeConfig.FEED_RPS);
+            graph("feedFrontRPS", intake.getModule(IntakeSide.FRONT).getRPS());
+            graph("feedBackRPS", intake.getModule(IntakeSide.BACK).getRPS());
+            if (nowMs - lastConfigPushMs >= CONFIG_PUSH_MS) { // button changes show in the boxes; a box you are typing in is left alone
+                lastConfigPushMs = nowMs;
+                dashboard.updateConfig();
+            }
 
             if (nowMs - lastShooterLogMs >= SHOOTER_LOG_MS) {
                 lastShooterLogMs = nowMs;
@@ -683,12 +772,12 @@ public class RPSPredictionDataCollector extends KOpMode {
                         rpsLoop.isWithinRange(), turretAutoAlignTeleOp.isWithinRange(), shooting,
                         intake.getModule(IntakeSide.FRONT).getRPS(), intake.getModule(IntakeSide.BACK).getRPS(), intake.getBallCount(),
                         lutMode, lut.shooterRPS, lut.hoodPosition, rpsTrim, hoodTrim, IntakeConfig.FEED_RPS,
-                        intake.getModule(IntakeSide.FRONT).getPower(), intake.getModule(IntakeSide.BACK).getPower(), ShooterConfig.kf, ShooterConfig.kp));
+                        intake.getModule(IntakeSide.FRONT).getPower(), intake.getModule(IntakeSide.BACK).getPower(), ShooterConfig.kV, ShooterConfig.kp));
             }
 
             if (!trimTurret && buttonY) {
                 if (shooting) {
-                    message = "Shot still running: press Y after it ends";
+                    message = "Shot running: press Y after it ends";
                     logEvent("event=saveRefused reason=shooting");
                 } else if (lastShot != null) {
                     String row = shotRow(lastShot, shotBallsLoaded, madeCount, missLeft, missRight, missHigh, missShort);
@@ -709,63 +798,56 @@ public class RPSPredictionDataCollector extends KOpMode {
                     && transferB.isAtRPS(IntakeConfig.FEED_RPS, IntakeConfig.FEED_RPS_TOLERANCE);
             boolean transferMaxed = Math.max(transferA.getPower(), transferB.getPower()) >= 0.99;
             Position telePose = SharedData.getOdometryWheelIMUPosition();
-            if (!message.isEmpty()) {
-                telemetry.addLine(">> " + message);
-            }
+            line(message.isEmpty() ? "" : "> " + message);
             String shotState = "idle";
             if (shooting && shot.getOpenStopper().getHasStarted()) {
                 shotState = "FEEDING";
             } else if (shooting) {
-                shotState = "waiting for" + (shot.getShooterReady().getIsDone() ? "" : " shooter")
+                shotState = "WAIT" + (shot.getShooterReady().getIsDone() ? "" : " shooter")
                         + (turretAutoAlignTeleOp.isWithinRange() ? "" : " turret") + (shot.getIntakeReady().getIsDone() ? "" : " transfer");
             }
-            telemetry.addData("Shot", shotState);
-            telemetry.addData("Mode", "%s, shooter %s", lutMode ? "LUT" : "MANUAL", shooterOn ? "ON" : "OFF");
+            // Every row is always there and every number keeps its columns, so nothing on the screen moves.
+            String turretState = !TURRET_MOVES ? "HELD, not aiming" : turret.isClamped() ? "AT LIMIT"
+                    : turretAutoAlignTeleOp.isWithinRange() ? "OK" : "moving";
+            boolean hasShot = lastShot != null;
+            data("Shot", "%s", shotState);
+            data("Mode", "%-6s  shooter %s", lutMode ? "LUT" : "MANUAL", shooterOn ? "ON" : "OFF");
+            data("RPS", "%s / %s  %-3s  %s", fixed("%5.1f", shooter.getRPS()), fixed("%5.2f", targetRPS),
+                    rpsLoop.isWithinRange() ? "OK" : "out", typedRps > 0 ? "TYPED" : "");
+            data("Hood", "%s  %s", fixed("%6.4f", hoodPosition), typedHood > 0 ? "TYPED" : "");
+            data("Trim", "%s", lutMode ? "RPS " + fixed("%+6.2f", rpsTrim) + "   hood " + fixed("%+7.4f", hoodTrim) : "off");
+            data("Distance", "%s mm", fixed("%5.0f", distanceMM));
+            data("Turret", "%s deg  %s", fixed("%6.1f", turret.getAngleDeg()), turretState);
+            data("Offset", "%s deg", fixed("%+6.2f", TURRET_OFFSET_DEG));
+            data("Last", "%s", !hasShot ? "none" : String.format(Locale.US, "#%-3d made %s of %s  %s", shotNumber,
+                    madeCount < 0 ? "?" : String.valueOf(madeCount), shotBallsLoaded > 0 ? String.valueOf(shotBallsLoaded) : "?",
+                    lastSaved ? "saved" : "saves on next LB"));
+            data("Missed", "%s", !hasShot ? "-" : String.format(Locale.US, "left %d  right %d  high %d  low %d", missLeft, missRight, missHigh, missShort));
+            data("Suspect", "%s", !hasShot || !(lastShooterTimedOut || lastTransferTimedOut) ? "-"
+                    : (lastShooterTimedOut ? "shooter " : "") + (lastTransferTimedOut ? "transfer " : "") + "timed out");
 
-            if (SHOW_DETAILS) {
-                telemetry.addLine("--- SHOOTER ---");
-                telemetry.addData("RPS", "%.1f / %.2f  %s%s", shooter.getRPS(), targetRPS, rpsLoop.isWithinRange() ? "OK" : "out", typedRps > 0 ? "  TYPED" : "");
-                telemetry.addData("Hood", "%.4f%s", hoodPosition, typedHood > 0 ? "  TYPED" : "");
-                telemetry.addData("Table here", "%.2f RPS, hood %.4f", lut.shooterRPS, lut.hoodPosition);
-                if (lutMode) {
-                    telemetry.addData("Trim", "RPS %+.2f, hood %+.4f", rpsTrim, hoodTrim);
-                }
-                telemetry.addData("Transfer", "%.1f, %.1f / %.1f  %s%s", transferA.getRPS(), transferB.getRPS(), IntakeConfig.FEED_RPS,
-                        transferReady ? "OK" : "out", transferMaxed ? "  MAXED" : "");
-                telemetry.addData("Balls", "%d, flower %s", intake.getBallCount(), flowerDown ? "DOWN" : "UP");
-
-                telemetry.addLine("--- AIM ---");
-                telemetry.addData("Cell", "%s, %.0f mm, bearing %.0f deg", cellFacing(hiveTarget) > 0 ? "A" : "B", distanceMM,
-                        bearingDeg(hiveTarget, telePose));
-                telemetry.addData("Turret offset", "%+.2f deg, table %+.2f", TURRET_OFFSET_DEG,
-                        TurretAutoAlign.bearingTurretOffsetDeg(hiveTarget, telePose.toPoint()));
-                telemetry.addData("Turret", "%.1f deg  %s", turret.getAngleDeg(),
-                        turret.isClamped() ? "AT LIMIT" : turretAutoAlignTeleOp.isWithinRange() ? "OK" : "moving");
-                telemetry.addData("Pose", "%.0f, %.0f, %.1f deg", telePose.getX(), telePose.getY(), Math.toDegrees(telePose.getTheta()));
-            } else {
-                telemetry.addData("RPS", "%.1f / %.2f  %s", shooter.getRPS(), targetRPS, rpsLoop.isWithinRange() ? "OK" : "out");
-                telemetry.addData("Aim", "%.0f mm, offset %+.2f deg%s", distanceMM, TURRET_OFFSET_DEG, turret.isClamped() ? "  AT LIMIT" : "");
+            if (showDetails) {
+                line("----------------- DETAILS ------------------");
+                data("Table", "%s RPS   hood %s", fixed("%5.2f", lut.shooterRPS), fixed("%6.4f", lut.hoodPosition));
+                data("Feed", "%s %s / %s  %-3s  %s", fixed("%5.1f", transferA.getRPS()), fixed("%5.1f", transferB.getRPS()),
+                        fixed("%4.1f", IntakeConfig.FEED_RPS), transferReady ? "OK" : "out", transferMaxed ? "MAXED" : "");
+                data("Balls", "%d   flower %s", intake.getBallCount(), flowerDown ? "DOWN" : "UP");
+                data("Cell", "%s   bearing %s deg", cellFacing(hiveTarget) > 0 ? "A" : "B", fixed("%4.0f", bearingDeg(hiveTarget, telePose)));
+                data("Aim table", " %s deg", fixed("%+6.2f", TurretAutoAlign.bearingTurretOffsetDeg(hiveTarget, telePose.toPoint())));
+                data("Pose", "%s, %s, %s deg", fixed("%5.0f", telePose.getX()), fixed("%5.0f", telePose.getY()),
+                        fixed("%6.1f", Math.toDegrees(telePose.getTheta())));
             }
-
-            if (lastShot != null) {
-                telemetry.addLine("--- LAST SHOT #" + shotNumber + (lastSaved ? " (saved) ---" : " (saves on next LB) ---"));
-                telemetry.addData("Made", (madeCount < 0 ? "NOT MARKED" : String.valueOf(madeCount))
-                        + (shotBallsLoaded > 0 ? " of " + shotBallsLoaded : ""));
-                telemetry.addData("Missed", "left %d, right %d, high %d, low %d", missLeft, missRight, missHigh, missShort);
-                if (lastShooterTimedOut || lastTransferTimedOut) {
-                    telemetry.addLine("SUSPECT:" + (lastShooterTimedOut ? " shooter" : "") + (lastTransferTimedOut ? " transfer" : "") + " timed out");
-                }
-            }
-            if (SHOW_CONTROLS) {
-                telemetry.addLine("--- CONTROLS ---");
+            if (showControls) {
                 showControls(lutMode);
             }
             telemetry.update();
+            dashboard.sendTelemetryPacket(packet); // graph numbers + the same text as the Driver Station
         }
 
         TurretConfig.TURRET_OFFSET_DEG = 0; // static: don't leak the trim (or the feed target / comp) into TeleOp
         IntakeConfig.FEED_RPS = feedRpsAtStart;
         IntakeConfig.FEED_RPS_COMP_ON = feedCompAtStart;
+        dashboard.updateConfig(); // show the restored values
         if (isPending(shot)) {
             cancelShot(shot, stopper, intake);
         }
@@ -831,7 +913,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         double lateralMm = (aimSpot.getX() - cell.getX()) * Math.sin(toCenter) - (aimSpot.getY() - cell.getY()) * Math.cos(toCenter);
         Velocity v = SharedData.getOdometryWheelIMUVelocity();
         HiveStateDetectionAction.Cell up = SharedData.getHiveUpCell();
-        return String.format(java.util.Locale.US, "%s,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.1f,%.2f,%.2f,%d,%d,%d,%.4f,%.4f,%.5f,%s",
+        return String.format(Locale.US, "%s,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.1f,%.2f,%.2f,%d,%d,%d,%.4f,%.4f,%.5f,%s",
                 cellFacing(cell) > 0 ? "A" : "B", pivot.getX(), pivot.getY(), pivot.distanceTo(aimSpot),
                 Math.toDegrees(toCenter), Math.toDegrees(toAim), Math.toDegrees(MathFunctions.angleWrapRad(toAim - toCenter)), lateralMm,
                 Math.toDegrees(align.getTargetAngleRad()), align.getDeltaAngleDeg(), turret.isClamped() ? 1 : 0,

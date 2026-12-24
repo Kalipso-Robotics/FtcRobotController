@@ -19,15 +19,17 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.IShooterPr
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+@Config
 public class ShooterRun extends Action {
     public static final String TAG = "Shooting_ShooterRun";
 
-    public static final double FAR_TOLERANCE = 0.75; // TODO-measure
-    public static final double MIDDLE_TOLERANCE = 0.75; // TODO-measure
-    public static final double NEAR_TOLERANCE = 0.60; // TODO-measure; RPS reads in 0.714 steps (20 ticks/s, 28 CPR)
+    public static double FAR_TOLERANCE = 0.75; // TODO-measure
+    public static double MIDDLE_TOLERANCE = 0.75; // TODO-measure
+    public static double NEAR_TOLERANCE = 0.60; // TODO-measure; RPS reads in 0.714 steps (20 ticks/s, 28 CPR)
     private final OpModeUtilities opModeUtilities;
     private ShooterRunMode shooterRunMode = ShooterRunMode.SHOOT_USING_CURRENT_POINT;
     private final Shooter shooter;

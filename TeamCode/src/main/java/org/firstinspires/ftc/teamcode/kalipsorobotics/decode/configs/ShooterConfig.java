@@ -36,19 +36,19 @@ public class ShooterConfig {
     public static double kp_rampDown = 0.085; // 0.003
     public static double ki = 0;
     public static double kd = 0;
-    // kf = steady power / steady RPS at about 0.8 power on a full battery, measured with MotorPowerRPSDataCollector.
-    public static double kf = 0.0158; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
+    // kV = steady power / steady RPS at about 0.8 power on a full battery, measured with MotorPowerRPSDataCollector.
+    public static double kV = 0.01246; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
 
     /**
-     * Power that overcomes friction, added whenever the target is above 0. Set it together with kf, from FlywheelTuner: with
-     * ks above 0, kf no longer means power / RPS, so do not mix it with a kf from KfSweep or MotorPowerRPSDataCollector.
+     * Power that overcomes friction, added whenever the target is above 0. Set it together with kV, from FlywheelTuner: with
+     * ks above 0, kV no longer means power / RPS, so do not mix it with a kV from KfSweep or MotorPowerRPSDataCollector.
      */
-    public static double ks = 0;
+    public static double ks = 0.17607;
 
-    public static double kp = 0.14250; //TODO tune until going from depot to near is fast enough
+    public static double kp = 0.28499; //TODO tune until going from depot to near is fast enough
 
     /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */
-    public static double kA = 0;
+    public static double kA = 0.02177;
     /** Target changes faster than this (RPS per second) are jumps, such as switching goals: kA ignores them. */
     public static double KA_MAX_RATE = 40; // TODO-measure
     public static boolean shouldBangBangCompensate = false;
@@ -77,7 +77,7 @@ public class ShooterConfig {
     public static double PASS_HOOD = 0.2; // TODO-measure
 
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
-    // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kf after.
+    // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kV after.
     public static double VOLTAGE_COMP_EXPONENT = 1; // TODO-measure
 
     /** Log every flywheel loop to RobotLogs/ShooterLog_<date>.csv and report each ball dip (modules/shooter/ShooterLog). */

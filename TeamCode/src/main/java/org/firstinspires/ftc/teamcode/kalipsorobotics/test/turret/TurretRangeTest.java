@@ -14,22 +14,22 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 
 /**
  * Measures the turret servo's real range (is SERVO_RANGE_DEG 255, 355 or something else?).
- * It drives the servo with RAW positions (0..1), with none of Turret's angle/gear/zero conversions in between, so
+ * Both servos move together (turret2 follows turret1 between their measured ends). It drives them with RAW positions (0..1), with none of Turret's angle/gear/zero conversions in between, so
  * what you measure is only the servo range and the gearing.
  *
  * HOW TO USE (zero and range in one go):
  *  1. INIT, START. Dpad L/R moves the servo -/+0.02 (bumper held: -/+0.002), up/down -/+0.1.
  *  2. Turn the turret until it points EXACTLY straight ahead (0 deg), and press A. That position is the true
- *     SERVO_ZERO_POS.
+ *     zero.
  *  3. Turn the turret CLOCKWISE (to the robot's right, the positive direction) until it points EXACTLY straight
  *     back (180 deg from A), and press B.
- *  4. The RESULT block gives SERVO_ZERO_POS, SERVO_RANGE_DEG (turret degrees converted with the gear ratio in TurretConfig), and
+ *  4. The RESULT block gives TUNER_ZERO, SERVO_RANGE_DEG (turret degrees converted with the gear ratio in TurretConfig), and
  *     SERVO_DIRECTION. Also logged to logcat (Test_TurretRange).
  *     X / Y jump back to mark A / B to re-check.
  *  Math: turret deg per 1.0 of position = 180 / |posB - posA|; RANGE = that / gear ratio; gear ratio = TURRET_DEG_PER_SERVO_DEG.
  *
  * Gear conversions (same as TurretConfig / Turret): turretDeg = (pos - SERVO_ZERO_POS) * RANGE / SERVO_DIRECTION * ratio,
- * ratio = TURRET_DEG_PER_SERVO_DEG (60/20 * 37/92). The telemetry shows the turret angle this gives for the current
+ * ratio = TURRET_DEG_PER_SERVO_DEG (60/24 * 50/84). The telemetry shows the turret angle this gives for the current
  * position and for each candidate range, measured from the zero position (positive = right, as in the real turret).
  * Back toggles ANGLE MODE: dpad then commands turret degrees through Turret.servoPosFromTurretDeg, the same code path the
  * real turret uses (dpad L/R -/+5 deg, bumper -/+0.5, up/down -/+15), so you can compare the commanded turret angle
@@ -45,10 +45,9 @@ public class TurretRangeTest extends KOpMode {
 
     /** How far the turret turns from mark A to mark B. */
     private static final double B_MARK_DEG = 180;
-    // 180 deg of turret is 180 / ratio / range = 0.42 of position at a 355 range (0.59 at 255), so the 0.02..0.98 limits leave
-    // room from a zero near the middle of the travel.
-    private static final double MIN_POS = 0.02;
-    private static final double MAX_POS = 0.98;
+    // turret1's measured ends: past them the turret is against its hard stop.
+    private static final double MIN_POS = Math.min(TurretConfig.SERVO_MIN_POS, TurretConfig.SERVO_MAX_POS);
+    private static final double MAX_POS = Math.max(TurretConfig.SERVO_MIN_POS, TurretConfig.SERVO_MAX_POS);
     private static final double COARSE = 0.1;
     private static final double STEP = 0.02;
     private static final double FINE = 0.002;
@@ -60,19 +59,39 @@ public class TurretRangeTest extends KOpMode {
         return servoDeg * TurretConfig.TURRET_DEG_PER_SERVO_DEG;
     }
 
+    private Servo servo;
+    private TurretServoLog log;
+    private Servo servo2; // null = turret2 is off in TurretConfig
+
+    // Same as Turret: REV hubs default to 600-2400 us, which would only reach 90% of the Axon's range.
+    private Servo findServo(String name) {
+        Servo found = opModeUtilities.getHardwareMap().servo.get(name);
+        if (found instanceof PwmControl) {
+            ((PwmControl) found).setPwmRange(new PwmControl.PwmRange(500, 2500));
+        }
+        return found;
+    }
+
+    /** Both servos turn the same gear, so turret2 goes the same part of the way between its own ends. */
+    private void moveTo(double pos) {
+        servo.setPosition(pos);
+        if (servo2 != null) {
+            servo2.setPosition(Turret.servo2PosFromTurretDeg(Turret.turretDegFromServoPos(pos)));
+        }
+        log.event("move", String.format("turretDeg=%.2f", Turret.turretDegFromServoPos(pos)));
+    }
+
     @Override
     public void runOpMode() throws InterruptedException {
         initializeRobot();
-        Servo servo = opModeUtilities.getHardwareMap().servo.get("turret1");
-        // Same as Turret: REV hubs default to 600-2400 us, which would only reach 90% of the Axon's range.
-        if (servo instanceof PwmControl) {
-            ((PwmControl) servo).setPwmRange(new PwmControl.PwmRange(500, 2500));
-        }
+        servo = findServo("turret1");
+        servo2 = TurretConfig.USE_SERVO_2 ? findServo("turret2") : null;
+        log = new TurretServoLog(TAG, hardwareMap, servo, servo2);
 
         double pos = TurretConfig.SERVO_ZERO_POS;
         Double markA = null;
         Double markB = null;
-        servo.setPosition(pos);
+        moveTo(pos);
         boolean angleMode = false;
         boolean bAtServoLimit = false; // B was pressed with the servo stopped at its end: the turret did not make the full turn
         double turretDeg = 0;
@@ -118,7 +137,7 @@ public class TurretRangeTest extends KOpMode {
                 turretDeg = Turret.turretDegFromServoPos(pos); // show where the clamp actually put it
             }
             if (moved) {
-                servo.setPosition(pos);
+                moveTo(pos);
             }
             if (kGamePad2.isButtonAFirstPressed()) {
                 markA = pos;
@@ -149,7 +168,7 @@ public class TurretRangeTest extends KOpMode {
                 double delta = Math.abs(markB - markA);
                 telemetry.addData("deltaPos A to B", "%.4f", delta);
                 if (bAtServoLimit) {
-                    telemetry.addLine("B is AT THE SERVO LIMIT (" + MIN_POS + " / " + MAX_POS + "): the servo ran out of travel before the turret"
+                    telemetry.addLine(String.format("B is AT THE SERVO LIMIT (%.3f / %.3f)", MIN_POS, MAX_POS) + ": the servo ran out of travel before the turret"
                             + " finished the turn. Redo: set mark A closer to the opposite end of the travel, then turn again.");
                     servoRangeLine = "invalid: B hit the servo limit, redo A and B";
                 } else if (delta < 0.2) {
@@ -162,7 +181,7 @@ public class TurretRangeTest extends KOpMode {
                     int direction = (markB - markA) < 0 ? -1 : 1; // turned clockwise (positive): -1 means position went down
                     servoRangeLine = String.format("%.1f deg   (config now %.0f)", rangeDeg, TurretConfig.SERVO_RANGE_DEG);
                     telemetry.addLine("=== RESULT (A = turret 0 deg, B = turret 180 deg clockwise) ===");
-                    telemetry.addData("SERVO_ZERO_POS", "%.4f   (config now %.4f)", markA, TurretConfig.SERVO_ZERO_POS);
+                    telemetry.addData("TUNER_ZERO", "%.4f   (config now %.4f)", TurretConfig.tunerZeroFor(markA), TurretConfig.TUNER_ZERO);
                     telemetry.addData("SERVO_RANGE_DEG", "%.1f   (config now %.0f)  if the gear ratio %.4f is right", rangeDeg, TurretConfig.SERVO_RANGE_DEG, ratio);
                     telemetry.addData("SERVO_DIRECTION", "%d   (config now %d)", direction, TurretConfig.SERVO_DIRECTION);
                     telemetry.addData("range formula", "%.0f turret deg / deltaPos %.4f / gear ratio %.4f = %.1f", B_MARK_DEG, delta, ratio, rangeDeg);
@@ -180,6 +199,7 @@ public class TurretRangeTest extends KOpMode {
                 }
                 telemetry.addLine("RANGE = turret deg between A and B / deltaPos / gear ratio (TURRET_DEG_PER_SERVO_DEG)");
             }
+            log.update(telemetry);
             telemetry.addData("SERVO RANGE", servoRangeLine); // last line, so it is the first thing you read at the bottom
             telemetry.update();
         }

@@ -39,7 +39,7 @@ import java.util.ArrayDeque;
  *
  *   1 KF     Open loop sweep (KfSweep, the same one IntakeTest uses): RB runs the flywheel at 0.3, 0.5 ... 0.9, then 1.0,
  *            10 s each. After 2 s of spin-up each loop takes kF = power / (RPS * voltageScale); a step's kF is the average
- *            of its samples and kF = the average of the steps. It goes into ShooterConfig.kf when the sweep finishes.
+ *            of its samples and kF = the average of the steps. It goes into ShooterConfig.kV when the sweep finishes.
  *   2 KP     Forced oscillation. The normal ShooterRun loop with kP starting at 0 (so the % error is kF's alone).
  *            Raise kP until the RPS keeps oscillating (OSCILLATING; kick it with an RPS step or a ball), then RB:
  *            that kP is Ku and kP becomes KU_FRACTION * Ku.
@@ -143,7 +143,7 @@ public class ShooterDataCollector extends KOpMode {
         String message = "";
         long lastTuneLogMs = 0;
         KLog.d(TAG, () -> String.format("event=start kp=%.5f kf=%.5f voltageCompExponent=%.2f defaultVoltage=%.2f bangBang=%b",
-                ShooterConfig.kp, ShooterConfig.kf, ShooterConfig.VOLTAGE_COMP_EXPONENT,
+                ShooterConfig.kp, ShooterConfig.kV, ShooterConfig.VOLTAGE_COMP_EXPONENT,
                 ShooterInterpolationConfig.DEFAULT_VOLTAGE, ShooterConfig.shouldBangBangCompensate));
         telemetry.addLine(stage.prompt);
         telemetry.update();
@@ -199,7 +199,7 @@ public class ShooterDataCollector extends KOpMode {
                     kfMeasured = false;
                 }
                 Stage s = stage;
-                KLog.d(TAG, () -> String.format("event=stage stage=%s kp=%.5f kf=%.5f", s, ShooterConfig.kp, ShooterConfig.kf));
+                KLog.d(TAG, () -> String.format("event=stage stage=%s kp=%.5f kf=%.5f", s, ShooterConfig.kp, ShooterConfig.kV));
             }
             boolean closedLoop = stage != Stage.KF;
 
@@ -231,7 +231,7 @@ public class ShooterDataCollector extends KOpMode {
                 acceptedKp = ShooterConfig.kp;
             }
             pidf.setKp(ShooterConfig.kp); // every loop: Dashboard edits apply live too
-            pidf.setKf(ShooterConfig.kf);
+            pidf.setKf(ShooterConfig.kV);
 
             // ---- Drive the flywheel ----
             if (spinning && closedLoop) {
@@ -265,9 +265,9 @@ public class ShooterDataCollector extends KOpMode {
                 if (Double.isNaN(sweep.result(0))) {
                     message = "kF sweep: the flywheel never moved, kF unchanged";
                 } else {
-                    ShooterConfig.kf = sweep.result(0);
+                    ShooterConfig.kV = sweep.result(0);
                     kfMeasured = true;
-                    message = String.format("kF sweep done: kF %.5f now in use (copy into ShooterConfig)", ShooterConfig.kf);
+                    message = String.format("kF sweep done: kF %.5f now in use (copy into ShooterConfig)", ShooterConfig.kV);
                 }
             }
             double errorPct = closedLoop ? percent(activeTarget - rps, activeTarget) : 0;
@@ -282,7 +282,7 @@ public class ShooterDataCollector extends KOpMode {
                 ResponseTracker.Event event = response.update(nowMs, activeTarget, rps);
                 if (event != ResponseTracker.Event.NONE) {
                     KLog.d(TAG, () -> String.format("event=%s targetRps=%.1f rps=%.2f errorPct=%.2f %s kp=%.5f kf=%.5f voltage=%.2f",
-                            event, activeTarget, rps, errorPct, response.summary(), ShooterConfig.kp, ShooterConfig.kf, voltage));
+                            event, activeTarget, rps, errorPct, response.summary(), ShooterConfig.kp, ShooterConfig.kV, voltage));
                 }
             }
             if ((spinning || sweep.isRunning()) && nowMs - lastTuneLogMs >= TUNE_LOG_MS) {
@@ -292,8 +292,8 @@ public class ShooterDataCollector extends KOpMode {
                 KLog.d(TAG, () -> String.format("event=tune stage=%s targetRps=%.1f rps=%.2f rpsAvg=%.2f errorPct=%.2f errorAvgPct=%.2f spread=%.2f "
                                 + "power=%.3f pTerm=%.4f fTerm=%.4f kp=%.5f kf=%.5f steady=%b %s voltage=%.2f voltageScale=%.3f shooting=%b",
                         s, closedLoop ? activeTarget : 0, rps, rpsAvg, errorPct, errorAvgPct, window.spread(), motorPower,
-                        closedLoop ? ShooterConfig.kp * (activeTarget - rps) : 0, closedLoop ? ShooterConfig.kf * activeTarget : 0,
-                        ShooterConfig.kp, ShooterConfig.kf, steady, oscillation, voltage, KMotor.voltageScale(voltage), shooting));
+                        closedLoop ? ShooterConfig.kp * (activeTarget - rps) : 0, closedLoop ? ShooterConfig.kV * activeTarget : 0,
+                        ShooterConfig.kp, ShooterConfig.kV, steady, oscillation, voltage, KMotor.voltageScale(voltage), shooting));
             }
 
             // ---- RB: kF sample / accept Ku ----
@@ -370,11 +370,11 @@ public class ShooterDataCollector extends KOpMode {
             telemetry.addData("voltage", "%.2f", voltage);
             telemetry.addData("voltage comp exponent / scale", "%.2f / %.3f", ShooterConfig.VOLTAGE_COMP_EXPONENT, KMotor.voltageScale(voltage));
             telemetry.addLine("--- Tuning (copy to ShooterConfig) ---");
-            telemetry.addData("kF in use", "%.5f", ShooterConfig.kf);
+            telemetry.addData("kF in use", "%.5f", ShooterConfig.kV);
             sweep.addTelemetry(telemetry, new double[]{rps}); // live, per-step and final sweep kF, every stage
             telemetry.addData("kP", "%.5f", ShooterConfig.kp);
             if (stage != Stage.KF) {
-                telemetry.addData("P term / F term", "%.4f / %.4f", ShooterConfig.kp * (activeTarget - rps), ShooterConfig.kf * activeTarget);
+                telemetry.addData("P term / F term", "%.4f / %.4f", ShooterConfig.kp * (activeTarget - rps), ShooterConfig.kV * activeTarget);
                 telemetry.addData("oscillation", "%s %s", oscillating ? "OSCILLATING" : "no", oscillation);
                 telemetry.addData("Ku / accepted kP", "%.5f / %.5f", ku, acceptedKp);
                 telemetry.addData("response", response.summary());
@@ -417,7 +417,7 @@ public class ShooterDataCollector extends KOpMode {
         shooter.stop();
         intake.stop();
         kfSamples.close();
-        KLog.d(TAG, () -> String.format("event=done kp=%.5f kf=%.5f", ShooterConfig.kp, ShooterConfig.kf));
+        KLog.d(TAG, () -> String.format("event=done kp=%.5f kf=%.5f", ShooterConfig.kp, ShooterConfig.kV));
         cleanupRobot();
     }
 

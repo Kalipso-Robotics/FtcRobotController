@@ -29,7 +29,7 @@ import java.util.ArrayList;
  *   X = cancel
  * The stopper is held closed the whole OpMode. Intake: load the balls before pressing. Each press is one sequence on one motor; the screen then shows that motor's results.
  * Run a motor's kF first: its kP sequence uses the kF that measured (the config kF if it was not run). Nothing is written
- * into the configs: copy the values at the end into ShooterConfig.kf / kp or IntakeConfig.SIDE_A.kF / kP (SIDE_B).
+ * into the configs: copy the values at the end into ShooterConfig.kV / kp or IntakeConfig.SIDE_A.kF / kP (SIDE_B).
  * Pattern source: this file's pre-milestone-2 two-motor version.
  *
  * kF: open loop, power POWER_START to POWER_END in POWER_INCREMENT steps. Each step waits the motor's stabilization time,
@@ -219,7 +219,7 @@ public class MotorPowerRPSDataCollector extends LinearOpMode {
         private final KMotor motor;
 
         ShooterTuned(KMotor motor) {
-            super("Shooter", TAG, "A", "B", "ShooterConfig.kf / kp", "MotorPowerRPSData", "MotorKpTuning",
+            super("Shooter", TAG, "A", "B", "ShooterConfig.kV / kp", "MotorPowerRPSData", "MotorKpTuning",
                     SHOOTER_STABILIZATION_MS, SHOOTER_KP_STEP_RPS, SHOOTER_START_TOLERANCE_RPS, SHOOTER_START_STEADY_RPS,
                     SHOOTER_START_TIMEOUT_MS);
             this.motor = motor;
@@ -259,7 +259,7 @@ public class MotorPowerRPSDataCollector extends LinearOpMode {
 
         @Override
         double configKf() {
-            return ShooterConfig.kf;
+            return ShooterConfig.kV;
         }
 
         @Override
@@ -751,7 +751,7 @@ public class MotorPowerRPSDataCollector extends LinearOpMode {
 
         KLog.d(TAG, "event=motorsInit");
         return new KMotor(motor,
-            ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kf);
+            ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kV);
     }
 
     /**

@@ -16,33 +16,33 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 /**
- * Hand tune the flywheel kF (velocity feedforward) and kP (proportional to the RPS error), one gamepad.
- * The flywheel runs the same KMotor.goToRPS loop TeleOp uses: power = (kF * target + kP * error) * DEFAULT_VOLTAGE / battery.
- * kF / kP edits (gamepad or Dashboard ShooterConfig) apply live. Nothing is saved: copy the final kF / kP into ShooterConfig.
+ * Hand tune the flywheel kV (velocity feedforward) and kP (proportional to the RPS error), one gamepad.
+ * The flywheel runs the same KMotor.goToRPS loop TeleOp uses: power = (kV * target + kP * error) * DEFAULT_VOLTAGE / battery.
+ * kV / kP edits (gamepad or Dashboard ShooterConfig) apply live. Nothing is saved: copy the final kV / kP into ShooterConfig.
  *
  * GP1  X  flywheel on/off            A  recovery test (drop DROP_RPS, then time the climb back to TARGET_RPS)
- *      Y  mode: kF ONLY (starts here) / kF + kP
- *      dpad up/down    kP +/- KP_STEP          dpad right/left  kF +/- KF_STEP
+ *      Y  mode: kV ONLY (starts here) / kV + kP
+ *      dpad up/down    kP +/- KP_STEP          dpad right/left  kV +/- KF_STEP
  *      RB / LB         target RPS +/- 5
  * Dashboard (FlywheelPIDFTuner): TARGET_RPS, DROP_RPS, KP_STEP, KF_STEP. Graph errorPct, errorAvgPct, rps.
  *
  * What runs in each mode (see gains()):
- *  kF ONLY  kP = kI = kD = 0 in the controller, whatever ShooterConfig says (ShooterConfig.kp is kept, not zeroed).
- *           dpad up/down and A are ignored. Pure feedforward, so errorAvgPct shows kF's error alone.
- *  kF + kP  ShooterConfig kp / ki / kd, the same gains TeleOp builds the Shooter with.
- *  Both     voltage compensation ON, as in TeleOp (ShooterConfig.VOLTAGE_COMP_EXPONENT): kF is power at 12 V per RPS,
+ *  kV ONLY  kP = kI = kD = 0 in the controller, whatever ShooterConfig says (ShooterConfig.kp is kept, not zeroed).
+ *           dpad up/down and A are ignored. Pure feedforward, so errorAvgPct shows kV's error alone.
+ *  kV + kP  ShooterConfig kp / ki / kd, the same gains TeleOp builds the Shooter with.
+ *  Both     voltage compensation ON, as in TeleOp (ShooterConfig.VOLTAGE_COMP_EXPONENT): kV is power at 12 V per RPS,
  *           the same definition MotorPowerRPSDataCollector measures. Bang-bang (ShooterRun only) is never used here.
  *
  * Procedure
- *  1. kF, in kF ONLY mode. X on at TARGET_RPS. Wait ~2 s, then read errorAvgPct:
- *     positive = too slow, raise kF; negative = too fast, lower kF. Repeat at ~30, 40 and 50 RPS (RB / LB).
- *     Pick the kF that keeps errorAvgPct within about +/-2% at every RPS (kF alone always lands a bit off).
- *  2. kP. Y to kF + kP mode. Raise kP in KP_STEP steps. errorAvgPct shrinks toward 0. Keep raising until rps visibly hunts up and down
+ *  1. kV, in kV ONLY mode. X on at TARGET_RPS. Wait ~2 s, then read errorAvgPct:
+ *     positive = too slow, raise kV; negative = too fast, lower kV. Repeat at ~30, 40 and 50 RPS (RB / LB).
+ *     Pick the kV that keeps errorAvgPct within about +/-2% at every RPS (kV alone always lands a bit off).
+ *  2. kP. Y to kV + kP mode. Raise kP in KP_STEP steps. errorAvgPct shrinks toward 0. Keep raising until rps visibly hunts up and down
  *     on the Dashboard graph (errorPct swinging more than ~3% back and forth), then back kP off to about half of that.
  *  3. Recovery. Press A at the shooting RPS: the target drops DROP_RPS (about one ball's dip), holds, then jumps back up;
  *     the time to get back inside RECOVERY_TOL_PCT and stay there is recovery ms. Raise kP while recovery ms falls and
  *     overshoot stays small. If power shows 1.00 during the climb, the motor is maxed out: more kP will not help.
- *  4. Re-check step 1's errorAvgPct with the final kP, at all three RPS. Copy kF / kP into ShooterConfig.
+ *  4. Re-check step 1's errorAvgPct with the final kP, at all three RPS. Copy kV / kP into ShooterConfig.
  *
  * Good enough (estimates for this motor and hub; TODO-measure against real shots):
  *  errorAvgPct  |x| < 1% good, < 2% acceptable. The hub reports velocity in ~0.7 RPS steps (~1.8% at 40 RPS), so the
@@ -80,7 +80,7 @@ public class FlywheelPIDFTuner extends KOpMode {
         boolean kfOnly = true; // step 1 first: kP cannot run until Y is pressed
         double lastTarget = Double.NaN;
 
-        telemetry.addLine("FlywheelPIDFTuner: procedure is in the class comment. X = on, Y = mode (starts kF ONLY)");
+        telemetry.addLine("FlywheelPIDFTuner: procedure is in the class comment. X = on, Y = mode (starts kV ONLY)");
         telemetry.update();
         waitForStart();
 
@@ -113,13 +113,13 @@ public class FlywheelPIDFTuner extends KOpMode {
             if (!kfOnly) {
                 ShooterConfig.kp = Math.max(0, ShooterConfig.kp + KP_STEP * kpSteps);
             }
-            ShooterConfig.kf = Math.max(0, ShooterConfig.kf
+            ShooterConfig.kV = Math.max(0, ShooterConfig.kV
                     + KF_STEP * ((kGamePad1.isDpadRightFirstPressed() ? 1 : 0) - (kGamePad1.isDpadLeftFirstPressed() ? 1 : 0)));
             double[] pid = gains(kfOnly, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd);
             pidf.setKp(pid[0]); // every loop: Dashboard edits apply live too
             pidf.setKi(pid[1]);
             pidf.setKd(pid[2]);
-            pidf.setKf(ShooterConfig.kf);
+            pidf.setKf(ShooterConfig.kV);
 
             double target = recovery.target(TARGET_RPS, DROP_RPS);
             if (target != lastTarget) {
@@ -135,7 +135,7 @@ public class FlywheelPIDFTuner extends KOpMode {
 
             double errorPct = on ? 100 * (target - rps) / target : 0;
             double errorAvgPct = on ? 100 * (target - avg.rpsAvg()) / target : 0;
-            telemetry.addData("mode (Y)", kfOnly ? "kF ONLY (kP/kI/kD forced 0)" : "kF + kP");
+            telemetry.addData("mode (Y)", kfOnly ? "kV ONLY (kP/kI/kD forced 0)" : "kV + kP");
             telemetry.addData("on", on);
             telemetry.addData("targetRPS", "%.1f", on ? target : 0);
             telemetry.addData("rps", "%.2f", rps);
@@ -144,7 +144,7 @@ public class FlywheelPIDFTuner extends KOpMode {
             telemetry.addData("recovery (A; goal < 400 ms, overshoot < 3%)", recovery.result);
             telemetry.addData("kP (active / saved)", "%.5f / %.5f", pid[0], ShooterConfig.kp);
             telemetry.addData("kI / kD (active)", "%.5f / %.5f", pid[1], pid[2]);
-            telemetry.addData("kF", "%.5f", ShooterConfig.kf);
+            telemetry.addData("kV", "%.5f", ShooterConfig.kV);
             telemetry.addData("power", "%.2f", shooter.getShooterMotor().getPower());
             telemetry.addData("voltage", "%.2f", SharedData.getVoltage());
             telemetry.addData("voltage comp (exponent / scale)", "%.2f / %.3f",
@@ -154,11 +154,11 @@ public class FlywheelPIDFTuner extends KOpMode {
             updateActions(); // refreshes the battery voltage the power is compensated with
         }
         shooter.stop();
-        KLog.d(TAG, () -> String.format("event=done kp=%.5f kf=%.5f (copy into ShooterConfig)", ShooterConfig.kp, ShooterConfig.kf));
+        KLog.d(TAG, () -> String.format("event=done kp=%.5f kV=%.5f (copy into ShooterConfig)", ShooterConfig.kp, ShooterConfig.kV));
         cleanupRobot();
     }
 
-    /** {kP, kI, kD} the controller runs: all 0 in kF-only mode (pure feedforward), else the config gains. */
+    /** {kP, kI, kD} the controller runs: all 0 in kV-only mode (pure feedforward), else the config gains. */
     static double[] gains(boolean kfOnly, double kp, double ki, double kd) {
         return kfOnly ? new double[] {0, 0, 0} : new double[] {kp, ki, kd};
     }
@@ -219,10 +219,10 @@ public class FlywheelPIDFTuner extends KOpMode {
             if (held) {
                 phase = Phase.IDLE;
                 result = String.format("%.0f ms, overshoot %.1f%%", insideSinceMs - startMs, overshootPct);
-                KLog.d(TAG, () -> "event=recovery " + result + String.format(" kp=%.5f kf=%.5f", ShooterConfig.kp, ShooterConfig.kf));
+                KLog.d(TAG, () -> "event=recovery " + result + String.format(" kp=%.5f kV=%.5f", ShooterConfig.kp, ShooterConfig.kV));
             } else if (timedOut) {
                 phase = Phase.IDLE;
-                result = "did not recover in 3 s (kF / kP too low?)";
+                result = "did not recover in 3 s (kV / kP too low?)";
             }
         }
     }

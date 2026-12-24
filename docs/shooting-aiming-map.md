@@ -21,7 +21,7 @@ Traced from code on master @ 6868412f (2026-12-04). Read-only audit, no code cha
    │      fieldAim = atan2(cell − pivot)
    │      turretDeg = wrap(fieldAim − heading + TURRET_OFFSET_DEG)   (SOTM replaces this if SOTMConfig.aimTurret)
    │      clamp to [MIN_TURRET_DEG, MAX_TURRET_DEG] = [-180, +180]  (servo ends ≈ -233 / +195)
-   │      servoPos = 0.4555 − turretDeg / 1.2065 / 355        (no encoder)
+   │      servoPos = zeroPos − turretDeg / 1.4881 / 355       (no encoder)
    │      isWithinRange = servo travel-time estimate over && |Δ| < tolerance (2° in both OpModes)
    │
    └──► DISTANCE  ShooterRun.getDistanceToTargetFromCurrentPos(cell)   actions/shooter/ShooterRun.java:314
@@ -107,8 +107,8 @@ Aim-point history (`git log -L`):
 | Old aim pair 2189.8 / 1391.9 | Earlier on-field/CAD numbers | Midpoint 1790.9 (≈ 141 in field), not 1803.4 |
 | Cell switch line y = 1803.4, deadband 150 | Derived / TODO-measure | Switches on robot centre y, not line of sight |
 | Turret pivot (5.6, 0) | CAD | |
-| SERVO_ZERO_POS 0.4555 | **TODO-measure** | A constant offset error on every aim |
-| Gear ratio 1.2065, range 355° | Spec | An error here grows with turret angle |
+| TurretConfig.TUNER_ZERO 0.5 (sets both servos' zeros) | **TODO-measure** | A constant offset error on every aim |
+| Gear ratio 1.4881 (60:24, 50:84), range 355° | Spec | An error here grows with turret angle |
 | Corner zeros (278, 188) / (3315, 193) | Measured | Define the odometry origin |
 | Hive footprint, deadzones | Nominal (manual), centred on the field | Path planning only |
 | LUT rows | Measured (collector sessions) | See §6 |
@@ -141,7 +141,7 @@ Aim-point history (`git log -L`):
    - The collector freezes RPS/hood at the LB press and always uses the 0.60 RPS tolerance.
    - TeleOp tracks live distance during the feed and uses 0.75 beyond 1785 mm, so it fires looser than the 1802/1911/2251 rows were collected at.
 7. **Static trims leak between runs.** `rpsOffset` and `hoodOffset` are never reset anywhere. `TURRET_OFFSET_DEG` isn't reset at TeleOp init. One TeleOp hood press (0.02) is about 40 fine collector steps and persists until the app restarts. The collector's `LUTRows` output subtracts the offsets; the CSV `LutRPS`/`LutHood` columns include them.
-8. **The turret is open-loop.** "Aligned" is a servo travel-time estimate, and SERVO_ZERO_POS is still TODO-measure. Collector columns `TurretWantDeg` and MissLeft/Right separate a constant zero error from a ratio error (which grows with angle).
+8. **The turret is open-loop.** "Aligned" is a servo travel-time estimate, and TUNER_ZERO is still TODO-measure. Collector columns `TurretWantDeg` and MissLeft/Right separate a constant zero error from a ratio error (which grows with angle).
 9. **Stale comments:**
    - ShooterConfig:17 (400.7)
    - ShooterConfig:61 (abort on timeout)

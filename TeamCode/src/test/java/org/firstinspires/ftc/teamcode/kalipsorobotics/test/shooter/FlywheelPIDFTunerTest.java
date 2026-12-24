@@ -39,6 +39,6 @@ public class FlywheelPIDFTunerTest {
         for (double ms = 0; ms <= 7000 && test.phase != RecoveryTest.Phase.IDLE; ms += 20) {
             test.update(ms, 35, 40, 5);
         }
-        assertEquals("did not recover in 3 s (kF / kP too low?)", test.result);
+        assertEquals("did not recover in 3 s (kV / kP too low?)", test.result);
     }
 }

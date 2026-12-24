@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 /**
- * Points the turret at a fixed angle (deg, robot frame, clamped by Turret) and is done when it stops moving.
+ * Points the turret at a fixed angle (deg, robot frame, the long way round if needed, clamped by Turret) and is done when it stops moving.
  * Use it to pre-aim before the start or the park.
  * Auto: {@code new TurretSetAngle(turret, 0)}
  * Pattern source: TurretReady (done on !turret.isMoving()).
@@ -28,7 +28,7 @@ public class TurretSetAngle extends Action {
         }
         if (!hasStarted) {
             hasStarted = true;
-            turret.setAngleDeg(angleDeg);
+            turret.setAngleDeg(Turret.reachableDegFor(turret.getAngleDeg(), angleDeg)); // -90 may only be reachable as 270
             KLog.d(TAG, () -> "name=" + getName() + " event=start angleDeg=" + angleDeg);
             return; // isMoving() is set by setAngleDeg; check from the next loop
         }

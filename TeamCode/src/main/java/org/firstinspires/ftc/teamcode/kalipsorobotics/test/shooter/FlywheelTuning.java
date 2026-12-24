@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FeedforwardFit;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 
 import java.util.ArrayList;
@@ -17,10 +16,11 @@ import java.util.Map;
  * The flywheel tuning sequence, without hardware: FlywheelTuner runs it on the robot, FlywheelTuningTest on a simulated
  * wheel. Math and sources: specs/010-flywheel-tuner/research.md.
  *
- * System identification, the same as PurePursuit's (FeedforwardPathFollowCalibration) and with the same FeedforwardFit:
- *     power at 12 V = kS + kF * RPS + kA * (RPS per second)
- * Slow power ramps give kS and kF, sudden power steps give kA. A flywheel only turns one way, so ramp up and ramp down take
- * the place of forward and backward. A person then sets kP by hand; the rest of the run tests kA and compares the new
+ * System identification with the same model and tests as PurePursuit's (FeedforwardPathFollowCalibration):
+ *     power at 12 V = kS + kV * RPS + kA * (RPS per second)
+ * Slow power ramps give kS and kV, sudden power steps give kA. A flywheel only turns one way, so ramp up and ramp down take
+ * the place of forward and backward. The fit is fitMotor, not PurePursuit's FeedforwardFit: on the logs of 2026-12-23 its kA
+ * varied 12% between runs and this one's 3%. A person then sets kP by hand; the rest of the run fits kA and compares the new
  * constants with the current ones.
  *
  * All RPS here are motor RPS, the same number ShooterConfig and the shooter loop use.
@@ -43,6 +43,9 @@ public class FlywheelTuning {
 
         /** The constants the person wants now. Called every loop of a by-hand step. */
         Constants byHand();
+
+        /** The person asked for the automatic kP search. Only during the run's by-hand step. */
+        boolean autoKpPressed();
 
         /** Target RPS for where the robot is now, while tuning by hand after the run. NaN = automatic steps instead. */
         double drivingTargetRps();
@@ -74,9 +77,10 @@ public class FlywheelTuning {
         void row(String csv);
     }
 
-    public static final String CSV_HEADER = "t_ms,phase,trial,target_rps,hub_rps,counts,power,volts,ks,kf,kp,kA";
+    public static final String CSV_HEADER = "t_ms,phase,trial,target_rps,hub_rps,counts,power,volts,ks,kV,kp,kA";
     /** Cut-offs of a one-sided 5% paired t test. */
     static final double T_3_PAIRS = 2.92, T_4_PAIRS = 2.35;
+    private static final double T_KA = 2.57; // one-sided 1%, 20 tests less 3 fitted numbers
     /**
      * A gap to the physical limit is normal: near the target the loop reacts one delay late. On simulated wheels that took
      * up to about 5 delays, and even the best possible cutoff saved little of it. Only a gap this much larger is worth chasing.
@@ -89,28 +93,35 @@ public class FlywheelTuning {
     private static final double LEAD_S = 0.3; // steady part before a profile starts
     private static final double RAMP_STEP = 1.25;
     private static final double RAMP_S = 1.5;
+    /**
+     * Average power change per loop that means the motor is slamming on and off. The hub RPS moves in 0.7 steps, so kP 0.2
+     * moves the power 0.14 per step and stays under this. Real log of 2026-12-23: kP 0.6 gave up to 0.17, 0.8 and up 0.18 to 0.34.
+     */
+    static final double SLAM_POWER_JUMP = 0.18;
+    /** Lowest kP of the automatic search, as a share of highestKp. */
+    private static final double AUTO_KP_FROM = 0.3;
 
     public static class Constants {
-        public final double ks, kf, kp, kA;
+        public final double ks, kV, kp, kA;
 
-        public Constants(double ks, double kf, double kp, double kA) {
+        public Constants(double ks, double kV, double kp, double kA) {
             this.ks = ks;
-            this.kf = kf;
+            this.kV = kV;
             this.kp = kp;
             this.kA = kA;
         }
 
         boolean sameAs(Constants o) {
-            return ks == o.ks && kf == o.kf && kp == o.kp && kA == o.kA;
+            return ks == o.ks && kV == o.kV && kp == o.kp && kA == o.kA;
         }
 
         /** Typed by a person, so it may be anything. */
         boolean valid() {
-            return ks >= 0 && kf >= 0 && kp >= 0 && kA >= 0 && ks + kf + kp + kA < Double.POSITIVE_INFINITY;
+            return ks >= 0 && kV >= 0 && kp >= 0 && kA >= 0 && ks + kV + kp + kA < Double.POSITIVE_INFINITY;
         }
 
         private String keys() {
-            return f("ks=%.5f kf=%.5f kp=%.5f kA=%.5f", ks, kf, kp, kA);
+            return f("ks=%.5f kV=%.5f kp=%.5f kA=%.5f", ks, kV, kp, kA);
         }
     }
 
@@ -125,17 +136,35 @@ public class FlywheelTuning {
         public double matchLoopMs = 20;
         public double minBatteryV = 11.5;
         public double tableSlopeRpsPerM = 0;
+        /** How fast the robot drives toward or away from the Hive in the driving test, and how much that test counts for kP. */
+        public double driveMps = 1.3, driveWeight = 0.5;
         public double countdownS = 3;
         /** Power added per second in the slow ramps. Slow, so the wheel's acceleration takes little of the power. */
         public double rampPowerPerS = 0.05;
+        /**
+         * Friction can hold a wheel at rest, so the first ramp may reach this power before no movement counts as a dead
+         * encoder. Not higher: with the encoder unplugged the wheel turns unseen up to here.
+         */
+        public double startPower = 0.35;
         /** Power of the sudden steps, as a share of the ramp's highest power. At 0.8 they end at or under the ramp's top speed. */
         public double stepShare = 0.8;
         /** Automatic RPS range: aim this many times under safeMaxRps, and keep power spare to recover from a ball. */
         public double safeMargin = 1.15, usablePower = 0.8;
         /** Automatic lowest RPS, as a share of the highest. */
         public double lowestShare = 0.3;
-        /** How far kS and kF may miss the power really needed, percent. */
-        public double fitWarnPct = 1.5, fitFailPct = 5;
+        /**
+         * How far kS and kV may miss the power really needed, percent. Only a rough check: kP makes up for most of a miss, and
+         * step 5 checks the RPS itself against toleranceRps.
+         */
+        public double fitWarnPct = 3, fitFailPct = 10;
+        /** How many times step 1 measures the motor. All passes are fitted together. */
+        public int measurePasses = 2;
+        /** The automatic kP search: how many kPs, and how many times each. */
+        public int autoKpValues = 12, autoKpRepeats = 3;
+        /** Start from the current constants: a finer kP search around theirs, and nobody sets kP by hand. */
+        public boolean fineTune = false;
+        /** Highest kP it tries, as a share of Model.highestKp. 2 is where the loop is calculated to go unstable. */
+        public double autoKpTo = 1;
         /** Size of the target steps used to judge kP, as a share of main RPS. */
         public double kpStepShare = 0.1;
         /** By hand, the wheel stops after this long without a change. */
@@ -163,11 +192,18 @@ public class FlywheelTuning {
             if (!(countsPerRev > 0)) p.add("COUNTS_PER_REV must be above 0");
             if (!(motorRevsPerWheelRev > 0)) p.add("MOTOR_REVS_PER_WHEEL_REV must be above 0");
             if (!(matchLoopMs >= 5 && matchLoopMs <= 100)) p.add("MATCH_LOOP_MS must be 5 to 100");
-            if (!(rampPowerPerS >= 0.01 && rampPowerPerS <= 0.2)) p.add("settings.rampPowerPerS must be 0.01 to 0.2");
+            if (!(rampPowerPerS >= 0.01 && rampPowerPerS <= 0.2)) p.add("RAMP_POWER_PER_S must be 0.01 to 0.2");
+            if (!(startPower >= 0.1 && startPower <= 0.5)) p.add("START_POWER must be 0.1 to 0.5");
             if (!(stepShare >= 0.4 && stepShare <= 0.9)) p.add("STEP_SHARE must be 0.4 to 0.9");
             if (!(usablePower >= 0.3 && usablePower <= 1)) p.add("USABLE_POWER must be 0.3 to 1");
             if (!(lowestShare >= 0.1 && lowestShare <= 0.8)) p.add("LOWEST_SHARE must be 0.1 to 0.8");
             if (!(fitFailPct > 0 && fitWarnPct > 0)) p.add("FIT_WARN_PCT and FIT_FAIL_PCT must be above 0");
+            if (!(measurePasses >= 1 && measurePasses <= 4)) p.add("MEASURE_PASSES must be 1 to 4");
+            if (!(autoKpValues >= 3 && autoKpValues <= 40)) p.add("AUTO_KP_VALUES must be 3 to 40");
+            if (!(autoKpRepeats >= 3 && autoKpRepeats <= 10)) p.add("AUTO_KP_REPEATS must be 3 to 10");
+            if (!(autoKpTo >= 0.5 && autoKpTo <= 2)) p.add("AUTO_KP_TO must be 0.5 to 2");
+            if (!(driveMps >= 0.1 && driveMps <= 4)) p.add("DRIVE_MPS must be 0.1 to 4");
+            if (!(driveWeight >= 0 && driveWeight <= 1)) p.add("DRIVE_WEIGHT must be 0 to 1");
             if (!(kpStepShare >= 0.03 && kpStepShare <= 0.3)) p.add("KP_STEP_SHARE must be 0.03 to 0.3");
             if (!(byHandTimeoutS >= 10)) p.add("BY_HAND_TIMEOUT_S must be at least 10");
             if (!(countdownS >= 3)) p.add("COUNTDOWN_S must be at least 3");
@@ -181,25 +217,42 @@ public class FlywheelTuning {
     }
 
     public static class Model {
-        public double ks, kf, kA, rSquared;
+        public double ks, kV, kA;
         /** Response time, and the delay from a speed change to the power that answers it. */
         public double tauS, delayS;
+        /** How old the hub's RPS reading is. */
+        public double hubDelayS;
         /** Worst difference between the power the fit predicts and the power really needed, over the RPS range. */
         public double holdErrorPct;
+        /** Largest difference in predicted power between two passes of the measurement. */
+        public double repeatPct;
 
         /** Only a place to start by hand (SIMC rule): the person decides. */
         double suggestedKp() {
             return kA / (2 * delayS);
         }
 
+        /** Half the kP where this delay makes the loop unstable (gain margin 2). Above it the motor starts to slam. */
+        double highestKp() {
+            return Math.PI / 4 * kA / delayS;
+        }
+
+        /**
+         * The kA to use with this kP. While the target moves, the late RPS reading looks low by rate * delay even when the
+         * wheel is exactly on target, so kP already adds kp * delay of the push kA is for. The full kA on top overshoots.
+         */
+        double drivingKa(double kp) {
+            return Math.max(0, kA - kp * hubDelayS);
+        }
+
         /** RPS per second available going up from this RPS at this battery voltage. */
         double accel(double rps, double volts) {
-            return (1 / KMotor.voltageScale(volts) - ks - kf * rps) / kA;
+            return (1 / KMotor.voltageScale(volts) - ks - kV * rps) / kA;
         }
 
         /** RPS per second when coasting down through this RPS. */
         double decel(double rps) {
-            return (ks + kf * rps) / kA;
+            return (ks + kV * rps) / kA;
         }
     }
 
@@ -234,6 +287,15 @@ public class FlywheelTuning {
             return this;
         }
 
+        /** To another RPS the way it changes while driving: a little each loop, gently at both ends, fastest in the middle. */
+        Profile drive(double rps, double peakRate) {
+            double from = last(), start = end(), length = Math.PI / 2 * Math.abs(rps - from) / peakRate;
+            for (int i = 1; i <= 20; i++) {
+                points.add(new double[]{start + length * i / 20, from + (rps - from) * (1 - Math.cos(Math.PI * i / 20)) / 2});
+            }
+            return this;
+        }
+
         double at(double t) {
             for (int i = points.size() - 1; i > 0; i--) {
                 double[] a = points.get(i - 1), b = points.get(i);
@@ -251,7 +313,7 @@ public class FlywheelTuning {
         final List<Double> t = new ArrayList<>(), counts = new ArrayList<>(), hub = new ArrayList<>();
         final List<Double> target = new ArrayList<>(), power = new ArrayList<>(), volts = new ArrayList<>();
         double rmsRps = Double.NaN, worstRps = Double.NaN;
-        boolean oscillating, hitFullPower;
+        boolean oscillating, slamming, hitFullPower;
         double restVolts;
         private final double countsPerRev;
 
@@ -283,17 +345,48 @@ public class FlywheelTuning {
             return (revsAt(to) - revsAt(from)) / (to - from);
         }
 
-        /** Fills rms and worst error over [from, to]. */
-        Trial score(double from, double to) {
-            double sum = 0, worst = 0;
+        /**
+         * rpsAt averaged over 100 ms either side. The loop's clock is off by 1 to 1.5 ms on the robot, which moves one rpsAt
+         * by 0.4 RPS at 47 RPS: too much to hold against a 0.5 RPS tolerance.
+         */
+        double steadyRpsAt(double time) {
+            double sum = 0;
+            for (int i = -5; i <= 5; i++) sum += rpsAt(MathFunctions.clamp(time + i * HALF_WINDOW_S / 5, HALF_WINDOW_S, end() - HALF_WINDOW_S));
+            return sum / 11;
+        }
+
+        /**
+         * The rms error with 50 ms either side in place of 100, for choosing kP. The longer average hides fast shaking, so
+         * in simulation it picked kPs that were 1.4 to 1.7 times too high.
+         */
+        double sharpRms(double from, double to) {
+            double sum = 0;
             int n = 0;
             for (int i = 0; i < size(); i++) {
                 double time = t.get(i);
                 if (time < from || time > to || time < HALF_WINDOW_S || time > end() - HALF_WINDOW_S) continue;
+                double error = (revsAt(time + 0.05) - revsAt(time - 0.05)) / 0.1 - target.get(i);
+                sum += error * error;
+                n++;
+            }
+            return Math.sqrt(sum / n);
+        }
+
+        /** Fills rms and worst error over [from, to]. */
+        Trial score(double from, double to) {
+            double sum = 0, worst = 0, recent = 0; // recent: sum of the errors in the last 100 ms, for the reason in steadyRpsAt
+            int n = 0;
+            List<double[]> errors = new ArrayList<>();
+            for (int i = 0, first = 0; i < size(); i++) {
+                double time = t.get(i);
+                if (time < from || time > to || time < HALF_WINDOW_S || time > end() - HALF_WINDOW_S) continue;
                 double error = rpsAt(time) - target.get(i);
                 sum += error * error;
-                worst = Math.max(worst, Math.abs(error));
                 n++;
+                errors.add(new double[]{time, error});
+                recent += error;
+                while (time - errors.get(first)[0] > HALF_WINDOW_S) recent -= errors.get(first++)[1];
+                if (time - errors.get(0)[0] >= 0.8 * HALF_WINDOW_S) worst = Math.max(worst, Math.abs(recent / (n - first)));
             }
             rmsRps = n == 0 ? Double.NaN : Math.sqrt(sum / n);
             worstRps = n == 0 ? Double.NaN : worst;
@@ -320,6 +413,13 @@ public class FlywheelTuning {
                 if (t.get(i) >= from && t.get(i) <= to && (full ? power.get(i) >= 0.999 : power.get(i) <= 0.001)) n++;
             }
             return n >= 2;
+        }
+
+        /** Average change in motor power from one loop to the next. A few target steps barely move it. */
+        double powerJump() {
+            double sum = 0;
+            for (int i = 1; i < size(); i++) sum += Math.abs(power.get(i) - power.get(i - 1));
+            return size() < 2 ? 0 : sum / (size() - 1);
         }
 
         /** KpTuner's swing rule on [from, to]; a downward step is mirrored so it reads as an upward one. */
@@ -350,6 +450,8 @@ public class FlywheelTuning {
         public double spinUpMs = Double.NaN, spinUpLimitMs = Double.NaN, spinUpGapMs = Double.NaN;
         /** Average error on the shared comparison test; NaN = not compared. */
         public double currentRms = Double.NaN, newRms = Double.NaN;
+        /** Fine tuning: how far the current kS and kV are from this run's measurement, percent of power; NaN = not checked. */
+        public double currentMissPct = Double.NaN;
 
         public boolean cutoffSuggested() {
             return model != null && spinUpGapMs > SPIN_UP_GAP_MS + 1000 * SPIN_UP_GAP_DELAYS * model.delayS;
@@ -364,7 +466,7 @@ public class FlywheelTuning {
         static List<String> lines(Constants c) {
             return Arrays.asList(
                     f("public static double ks = %.5f;", c.ks),
-                    f("public static double kf = %.5f;", c.kf),
+                    f("public static double kV = %.5f;", c.kV),
                     f("public static double kp = %.5f;", c.kp),
                     f("public static double kA = %.5f;", c.kA));
         }
@@ -396,6 +498,8 @@ public class FlywheelTuning {
     private double lastCycleError = Double.NaN;
     private boolean targetLimited = false; // the driving target is outside the measured range
     private double swingingKp = Double.POSITIVE_INFINITY; // lowest kP seen swinging: it and anything higher are not accepted
+    private Constants lastScored; // A waits for a score, or a bad kP could be accepted before it shows
+    private boolean lastSlammed; // the last scored kP slammed the motor: a warning only, the person decides
     private final List<String> kpHistory = new ArrayList<>(); // newest first
 
     // Guard state
@@ -421,6 +525,10 @@ public class FlywheelTuning {
                 detail = problem;
                 throw new Stopped("settings");
             }
+            if (settings.fineTune && !(current.valid() && current.kV > 0 && current.kp > 0)) {
+                detail = "Fine tuning needs kV and kp in ShooterConfig. Press A alone for a full run";
+                throw new Stopped("settings");
+            }
             sequence();
         } catch (Stopped e) {
             result.outcome = "FAIL";
@@ -439,19 +547,28 @@ public class FlywheelTuning {
     }
 
     private void sequence() {
-        rig.log(f("event=settings minRps=%.2f mainRps=%.2f maxTuneRps=%.2f safeMaxRps=%.2f toleranceRps=%.2f loopMs=%.0f battery=%.2f",
-                settings.minRps, settings.mainRps, settings.maxTuneRps, settings.safeMaxRps, settings.toleranceRps,
-                settings.matchLoopMs, rig.volts()));
+        rig.log(f("event=settings mode=%s minRps=%.2f mainRps=%.2f maxTuneRps=%.2f safeMaxRps=%.2f toleranceRps=%.2f loopMs=%.0f battery=%.2f",
+                settings.fineTune ? "fineTune" : "newFlywheel", settings.minRps, settings.mainRps, settings.maxTuneRps,
+                settings.safeMaxRps, settings.toleranceRps, settings.matchLoopMs, rig.volts()));
         countdown();
 
-        begin(1, "Measuring the motor (gives kS, kF and kA)");
+        begin(1, "Measuring the motor (gives kS, kV and kA)");
         model = measureModel();
         result.model = model;
 
-        begin(2, "YOUR TURN: set kP");
-        Constants best = byHand(new Constants(model.ks, model.kf, 0, 0), false);
+        Constants best;
+        if (settings.fineTune) {
+            Constants start = checkCurrent();
+            begin(2, "Fine tuning kP around yours");
+            // Never far above the highest sensible kP, but always including the current one.
+            double most = Math.max(current.kp, Math.min(1.4 * current.kp, settings.autoKpTo * model.highestKp()));
+            best = autoKp(start, 0.7 * current.kp, most, current.kp);
+        } else {
+            begin(2, "YOUR TURN: set kP");
+            best = byHand(new Constants(model.ks, model.kV, 0, model.kA), false);
+        }
 
-        begin(3, "Following a moving target (testing kA)");
+        begin(3, "Driving (fitting kA)");
         best = chooseKa(best);
         track(best);
 
@@ -461,6 +578,22 @@ public class FlywheelTuning {
         begin(5, "Comparing the new constants with the current ones");
         result.proposed = handStart = best;
         compare(best);
+    }
+
+    /**
+     * Compares the current kS and kV with this run's. Close = the same wheel measured twice, so the average is better than
+     * either. Far = the wheel has changed, and only the new measurement counts.
+     */
+    private Constants checkCurrent() {
+        double miss = 0;
+        for (double rps : new double[]{settings.minRps, settings.mainRps, settings.maxTuneRps}) {
+            double power = model.ks + model.kV * rps;
+            miss = Math.max(miss, 100 * Math.abs(current.ks + current.kV * rps - power) / power);
+        }
+        result.currentMissPct = miss;
+        boolean same = miss <= settings.fitWarnPct;
+        rig.log(f("event=currentCheck missPct=%.2f averaged=%b", miss, same));
+        return same ? new Constants((model.ks + current.ks) / 2, (model.kV + current.kV) / 2, 0, 0) : new Constants(model.ks, model.kV, 0, 0);
     }
 
     private void countdown() {
@@ -489,14 +622,15 @@ public class FlywheelTuning {
     }
 
     private void fail(String reason) {
-        rig.stop(); // before anything else
-        throw new Stopped(reason);
+        fail(reason, "");
     }
 
     private void fail(String reason, String why) {
-        rig.stop();
-        detail = why;
-        throw new Stopped(reason);
+        rig.stop(); // before anything else
+        // Pressing Stop makes the hub answer 0 to a read under way, which looks like a broken encoder.
+        boolean cancelled = rig.cancelled();
+        detail = cancelled ? "" : why;
+        throw new Stopped(cancelled ? "cancelled" : reason);
     }
 
     /** Called at the start of every loop of every step, before any power command. */
@@ -506,17 +640,25 @@ public class FlywheelTuning {
         int counts = rig.counts();
         double hub = rig.hubRps();
         if (Math.abs(hub) > settings.safeMaxRps) fail("overspeed", f("Reached %.1f RPS", Math.abs(hub)));
+        // Before the encoder checks: after a hung loop the counts can be unchanged, and that is not a bad encoder.
+        if (now > deadlineNs) fail("timeout");
         maxCounts = Math.max(maxCounts, counts);
         if (maxCounts - counts >= 5) fail("encoderReversed"); // a flywheel never turns backwards
-        // Stuck = powered but no new count. A wheel that was turning shows it sooner than one still starting.
-        if (counts != lastCounts || rig.lastPower() < 0.1) {
+        // Stuck = powered but no new count. Counts that end at speed are a bad cable. A wheel at rest may just need more
+        // power against friction, but not without limit, because an unplugged encoder hides the speed: a bare 6000 RPM
+        // motor does about 100 RPS at full power.
+        boolean wasTurning = rpsAtLastMove > 5;
+        double allowed = wasTurning ? 0.1 : Math.min(settings.startPower, settings.topRps() / 100);
+        if (counts != lastCounts || rig.lastPower() < allowed) {
             lastCounts = counts;
             lastMoveNs = now;
             rpsAtLastMove = hub;
-        } else if (now - lastMoveNs > (rpsAtLastMove > 5 ? 150e6 : 700e6)) {
-            fail("encoderStuck");
+        } else if (now - lastMoveNs > (wasTurning ? 150e6 : 700e6)) {
+            fail("encoderStuck", wasTurning ? "The counts stopped while the wheel was turning"
+                    : f("The wheel never started, up to %.0f%% power. If you saw it turn, it is the encoder cable. If not, turn it by hand"
+                    + " to feel for rubbing, then raise START_POWER%s", 100 * rig.lastPower(),
+                    settings.topRps() / 100 < settings.startPower ? " and SAFE_MAX_RPS, which also limits it" : ""));
         }
-        if (now > deadlineNs) fail("timeout");
     }
 
     private void limitTime(double seconds) {
@@ -579,7 +721,7 @@ public class FlywheelTuning {
 
     private void row(String trial, double hub, int counts, double volts, Constants c) {
         rig.row(f("%.1f,%s,%s,%.2f,%.3f,%d,%.4f,%.2f,%.5f,%.5f,%.5f,%.5f", seconds() * 1000, PHASES[step], trial, shownTarget, hub,
-                counts, rig.lastPower(), volts, c.ks, c.kf, c.kp, c.kA));
+                counts, rig.lastPower(), volts, c.ks, c.kV, c.kp, c.kA));
     }
 
     /** Closed loop to a target until it stays in tolerance for 0.3 s; gives up (without failing) after maxS. */
@@ -622,8 +764,9 @@ public class FlywheelTuning {
     }
 
     private void logTrial(String phase, Trial t) {
-        rig.log(f("event=trial phase=%s label=%s %s rmsRps=%.3f worstRps=%.3f oscillating=%b fullPower=%b volts=%.2f",
-                phase, t.label, t.constants.keys(), t.rmsRps, t.worstRps, t.oscillating, t.hitFullPower, t.restVolts));
+        rig.log(f("event=trial phase=%s label=%s %s rmsRps=%.3f worstRps=%.3f oscillating=%b slamming=%b powerJump=%.3f fullPower=%b volts=%.2f",
+                phase, t.label, t.constants.keys(), t.rmsRps, t.worstRps, t.oscillating, t.slamming, t.powerJump(), t.hitFullPower,
+                t.restVolts));
     }
 
     // ---- Step 1: system identification ----
@@ -634,38 +777,80 @@ public class FlywheelTuning {
         return record(new Trial(label, NONE, settings.countsPerRev), seconds, t -> 0, t -> rig.openLoop(power));
     }
 
+    /**
+     * Holds one power until the speed stops rising: a ramp alone is too short to warm the wheel. Compares 10 s averages,
+     * after 5 s for the speed to arrive, and gives up waiting at 60 s.
+     */
+    private void warmUntilSteady(double power) {
+        Trial t = new Trial("soak", NONE, settings.countsPerRev);
+        double from = seconds(), mark = 5, before = Double.NaN;
+        limitTime(62);
+        while (seconds() - from < 60) {
+            sample(t, from, power);
+            if (t.end() - mark < 10) continue;
+            double now = (t.revsAt(t.end()) - t.revsAt(mark)) / (t.end() - mark);
+            if (Math.abs(now - before) < 0.0025 * now) break;
+            before = now;
+            mark = t.end();
+        }
+        guard(); // a loop that hung ends the while without a guard
+    }
+
     private Model measureModel() {
         double cap = settings.topRps();
-        doing = f("Measuring the motor: slow ramp up (never above %.0f RPS)", cap);
-        Trial up = ramp("rampUp", 0, cap);
-        double peak = up.effectivePower(up.size() - 1);
-        doing = "Measuring the motor: slow ramp down";
-        Trial down = ramp("rampDown", peak, 0);
+        // Friction drops as a cold wheel warms up (2026-12-23: 0.49 power for 14 RPS cold, 0.45 a minute later). Mixing the
+        // two misses both, so the first ramp and the hold after it are not fitted: they warm it up and find the top power.
+        doing = f("Warming up the wheel (never above %.0f RPS)", cap);
+        Trial warm = ramp("warmUp", 0, cap);
+        double peak = warm.effectivePower(warm.size() - 1);
+        doing = "Warming up until the speed stops changing (up to 1 minute)";
+        warmUntilSteady(settings.stepShare * peak);
 
         // Steady speed trails a rising ramp, so a share of its last power ends at or under the speed it reached.
-        FeedforwardFit fit = new FeedforwardFit(Math.max(5, 0.2 * speedAtEnd(up)));
-        addRun(fit, up, true);
-        addRun(fit, down, true);
-        for (int i = 1; i <= 2; i++) {
-            doing = f("Measuring the motor: sudden step %d of 2", i);
-            // Long enough for a slow wheel; a fast one ends its step once the speed stops rising.
-            addRun(fit, step("step" + i, settings.stepShare * peak), false);
-            step("stepDown" + i, 0.25 * peak);
+        double minSpeed = Math.max(5, 0.2 * speedAtEnd(warm));
+        List<Trial> all = new ArrayList<>();
+        double[] low = {Double.MAX_VALUE, Double.MAX_VALUE}, high = {0, 0}; // power each pass predicts at 0.4 and 1 * cap
+        for (int pass = 1; pass <= settings.measurePasses; pass++) {
+            List<Trial> alone = new ArrayList<>();
+            String name = f("Measuring the motor, pass %d of %d: ", pass, settings.measurePasses);
+            if (pass > 1) step("settle", settings.stepShare * peak); // the last pass ended slow
+            doing = name + "slow ramp down";
+            Trial down = ramp("rampDown", settings.stepShare * peak, 0);
+            alone.add(down);
+            for (int i = 1; i <= 2; i++) {
+                doing = name + f("sudden step %d of 2", i);
+                // Long enough for a slow wheel; a fast one ends its step once the speed stops rising.
+                alone.add(step("step" + i, settings.stepShare * peak));
+                alone.add(step("stepDown" + i, 0.25 * peak));
+            }
+            doing = name + "slow ramp up";
+            alone.add(ramp("rampUp", down.effectivePower(down.size() - 1), cap)); // from there, so the wheel keeps turning
+            alone.add(step("slowDown", 0.25 * peak)); // the first check below is at the lowest RPS
+            all.addAll(alone);
+            double[] a = fitMotor(alone, minSpeed);
+            rig.log(f("event=pass number=%d ks=%.5f kV=%.5f kA=%.5f", pass, a[0], a[1], a[2]));
+            for (int i = 0; i < 2; i++) {
+                double power = a[0] + a[1] * cap * (i == 0 ? 0.4 : 1);
+                low[i] = Math.min(low[i], power);
+                high[i] = Math.max(high[i], power);
+            }
         }
         rig.stop(); // nothing may be powered while the fit runs
-        FeedforwardFit.Result r = fit.solve();
-        if (r == null || !(r.feedforward.kV > 0) || !(r.feedforward.kA > 0)) {
+        double[] fit = fitMotor(all, minSpeed);
+        if (!(fit[1] > 0 && fit[2] > 0)) { // also when NaN
             fail("poorFit", "The wheel did not respond like a flywheel");
         }
         Model m = new Model();
-        m.ks = Math.max(0, r.feedforward.kS); // friction cannot push: slightly below 0 is measurement noise
-        m.kf = r.feedforward.kV;
-        m.kA = r.feedforward.kA;
-        m.rSquared = r.rSquared;
-        m.tauS = m.kA / m.kf;
-        // Half the hub's 50 ms velocity window, its refresh (25 ms on average), one loop to act, half a loop held.
-        m.delayS = 0.05 + 1.5 * settings.matchLoopMs / 1000;
-        rig.log(f("event=model ks=%.5f kf=%.5f kA=%.5f tauS=%.3f rSquared=%.4f", m.ks, m.kf, m.kA, m.tauS, m.rSquared));
+        m.ks = Math.max(0, fit[0]); // friction cannot push: slightly below 0 is measurement noise
+        m.kV = fit[1];
+        m.kA = fit[2];
+        for (int i = 0; i < 2; i++) if (high[i] > 0) m.repeatPct = Math.max(m.repeatPct, 100 * (high[i] - low[i]) / high[i]);
+        m.tauS = m.kA / m.kV;
+        // How late the hub reports a speed (measured), one loop to act, half a loop held.
+        double hubDelay = m.hubDelayS = hubDelayS(all);
+        m.delayS = hubDelay + 1.5 * settings.matchLoopMs / 1000;
+        rig.log(f("event=model ks=%.5f kV=%.5f kA=%.5f tauS=%.3f repeatPct=%.2f hubDelayS=%.3f suggestedKp=%.4f highestKp=%.4f",
+                m.ks, m.kV, m.kA, m.tauS, m.repeatPct, hubDelay, m.suggestedKp(), m.highestKp()));
         fillRange(m, cap);
         checkModel(m);
         return m;
@@ -697,7 +882,7 @@ public class FlywheelTuning {
             if (seconds() - from - checked < 0.5) continue;
             checked = seconds() - from;
             double now = speedAtEnd(t);
-            if (Math.abs(now - before) < 0.05 * now) break;
+            if (Math.abs(now - before) <= 0.05 * now) break; // = : friction may stop the wheel
             before = now;
         }
         guard();
@@ -709,9 +894,10 @@ public class FlywheelTuning {
         guard();
         double hub = rig.hubRps(), volts = rig.volts();
         int counts = rig.counts();
+        double time = seconds() - from; // before the motor write, whose length varies
         shownTarget = 0;
         rig.openLoop(power);
-        t.t.add(seconds() - from);
+        t.t.add(time);
         t.counts.add((double) counts);
         t.hub.add(hub);
         t.volts.add(volts);
@@ -725,32 +911,64 @@ public class FlywheelTuning {
         return t.rpsAt(t.end() - HALF_WINDOW_S);
     }
 
-    /** Hands a recording to PurePursuit's fit. Speed comes from the counts either side, so it has no delay. */
-    private static void addRun(FeedforwardFit fit, Trial t, boolean slow) {
-        List<double[]> rows = new ArrayList<>();
-        for (int i = 0; i < t.size(); i++) {
-            double time = t.t.get(i);
-            if (time < HALF_WINDOW_S || time > t.end() - HALF_WINDOW_S) continue;
-            rows.add(new double[]{time, t.effectivePower(i), t.rpsAt(time)});
+    /**
+     * Least squares of power = kS + kV * w + kA * dw/dt, integrated over 1 s windows:
+     * area under the power = kS * time + kV * revolutions + kA * (speed change).
+     * No acceleration is needed, so encoder noise cannot pull kA low the way it does when dw/dt is a measured slope.
+     */
+    static double[] fitMotor(List<Trial> trials, double minSpeed) {
+        double[][] a = new double[3][4];
+        for (Trial t : trials) {
+            int n = t.size();
+            double[] area = new double[n];
+            for (int i = 1; i < n; i++) area[i] = area[i - 1] + t.effectivePower(i - 1) * (t.t.get(i) - t.t.get(i - 1));
+            for (int i = 0, j = 0; i < n; i++) {
+                double from = t.t.get(i);
+                while (j < n && t.t.get(j) < from + 1) j++;
+                if (j == n || t.t.get(j) > t.end() - HALF_WINDOW_S) break;
+                if (from < HALF_WINDOW_S) continue;
+                double to = t.t.get(j), before = t.rpsAt(from), after = t.rpsAt(to);
+                if (Math.min(before, after) < minSpeed) continue; // friction is not constant near a standstill
+                addRow(a, new double[]{to - from, t.revsAt(to) - t.revsAt(from), after - before}, area[j] - area[i]);
+            }
         }
-        double[][] c = new double[3][rows.size()];
-        for (int i = 0; i < rows.size(); i++) for (int k = 0; k < 3; k++) c[k][i] = rows.get(i)[k];
-        if (slow) fit.addQuasistaticRun(c[0], c[1], c[2]);
-        else fit.addDynamicRun(c[0], c[1], c[2]);
+        return solve(a);
+    }
+
+    /** How far the hub RPS trails the true speed: the shift that makes the two agree best while the speed changes. */
+    static double hubDelayS(List<Trial> trials) {
+        double best = 0.05, least = Double.MAX_VALUE;
+        for (double delay = 0; delay <= 0.12; delay += 0.005) {
+            double sum = 0;
+            for (Trial t : trials) {
+                if (!t.label.startsWith("step")) continue; // the ramps change too slowly to show it
+                for (int i = 0; i < t.size(); i++) {
+                    double time = t.t.get(i);
+                    if (time < 0.12 + HALF_WINDOW_S || time > t.end() - HALF_WINDOW_S) continue; // the same samples for every delay
+                    double error = t.hub.get(i) - t.rpsAt(time - delay);
+                    sum += error * error;
+                }
+            }
+            if (sum < least) {
+                least = sum;
+                best = delay;
+            }
+        }
+        return MathFunctions.clamp(best, 0.02, 0.1);
     }
 
     /** Fills in the RPS settings left at 0, from what this motor can do and SAFE_MAX_RPS allows. */
     private void fillRange(Model m, double cap) {
         double scale = KMotor.voltageScale(rig.volts());
         boolean measured = settings.minRps == 0 || settings.mainRps == 0 || settings.maxTuneRps == 0;
-        double usable = (settings.usablePower / scale - m.ks) / m.kf;
+        double usable = (settings.usablePower / scale - m.ks) / m.kV;
         if (settings.maxTuneRps == 0) {
             if (usable < cap / 2) {
                 fail("tooWeak", f("%.0f%% power only reaches %.0f RPS, SAFE_MAX_RPS allows %.0f", 100 * settings.usablePower, usable, cap));
             }
             settings.maxTuneRps = Math.min(usable, cap);
         }
-        double most = (m.ks + m.kf * settings.maxTuneRps) * scale;
+        double most = (m.ks + m.kV * settings.maxTuneRps) * scale;
         if (most > 1) {
             fail("outOfTolerance", f("The motor cannot reach %.0f RPS: it would need %.0f%% power", settings.maxTuneRps, 100 * most));
         }
@@ -768,24 +986,24 @@ public class FlywheelTuning {
         if (problem != null) fail("settings", problem);
     }
 
-    /** Holds three speeds on kS and kF alone. This catches a wheel the straight-line model does not fit. */
+    /** Holds three speeds on kS and kV alone. This catches a wheel the straight-line model does not fit. */
     private void checkModel(Model m) {
         double[] targets = {settings.minRps, settings.mainRps, settings.maxTuneRps};
         Trial[] holds = new Trial[3];
         for (int i = 0; i < 3; i++) {
-            doing = f("Checking kS and kF at %.0f RPS", targets[i]);
-            double power = m.ks + m.kf * targets[i];
+            doing = f("Checking kS and kV at %.0f RPS", targets[i]);
+            double power = m.ks + m.kV * targets[i];
             holds[i] = hold("hold" + (int) Math.round(targets[i]), power, MathFunctions.clamp(3 * m.tauS, 2, 10));
-            double steady = power / steadyKf(holds[i], m.tauS);
-            m.holdErrorPct = Math.max(m.holdErrorPct, 100 * Math.abs(m.ks + m.kf * steady - power) / power);
+            double steady = power / steadyKv(holds[i], m.tauS);
+            m.holdErrorPct = Math.max(m.holdErrorPct, 100 * Math.abs(m.ks + m.kV * steady - power) / power);
         }
         checkSensor(holds);
         rig.log(f("event=modelCheck holdErrorPct=%.2f", m.holdErrorPct));
         if (m.holdErrorPct > settings.fitFailPct) {
-            fail("poorFit", f("kS and kF miss the power really needed by %.1f%% somewhere in the RPS range", m.holdErrorPct));
+            fail("poorFit", f("kS and kV miss the power really needed by %.1f%% somewhere in the RPS range", m.holdErrorPct));
         }
         if (m.holdErrorPct > settings.fitWarnPct) {
-            rig.log(f("event=warning text=\"kS and kF miss by %.1f%% somewhere in the RPS range\"", m.holdErrorPct));
+            rig.log(f("event=warning text=\"kS and kV miss by %.1f%% somewhere in the RPS range\"", m.holdErrorPct));
         }
     }
 
@@ -796,9 +1014,9 @@ public class FlywheelTuning {
             int bad = 0, n = 0;
             for (int i = 0; i < h.size(); i++) {
                 double t = h.t.get(i);
-                if (t < h.end() - 1 || t > h.end() - HALF_WINDOW_S) continue;
+                if (t < h.end() - 1 || t > h.end() - 2 * HALF_WINDOW_S) continue;
                 n++;
-                if (Math.abs(h.hub.get(i) - h.rpsAt(t)) > 2 * stepRps) bad++;
+                if (Math.abs(h.hub.get(i) - h.steadyRpsAt(t)) > 2 * stepRps) bad++;
             }
             if (bad > 0.02 * n) {
                 fail("sensorNoise", f("RPS readings jump by more than %.1f RPS at a steady speed", 2 * stepRps));
@@ -810,7 +1028,7 @@ public class FlywheelTuning {
      * Power at 12 V per steady RPS, from the end of a hold. The wheel may still be creeping, so a parabola through the
      * counts gives its speed and acceleration, and the model says where it would end up: w + tau * dw/dt.
      */
-    static double steadyKf(Trial h, double tau) {
+    static double steadyKv(Trial h, double tau) {
         double window = MathFunctions.clamp(tau, 1, 2);
         double from = h.end() - window, mid = h.end() - window / 2;
         double[][] a = new double[3][4];
@@ -870,6 +1088,22 @@ public class FlywheelTuning {
         return new Profile(main).hold(LEAD_S).jump(main + d).hold(segmentS).jump(main - d).hold(segmentS).jump(main).hold(segmentS);
     }
 
+    /** Driving away from the Hive, back past the start, and home. The speed is what the distance table asks, if the motor can. */
+    private Profile addDrive(Profile p) {
+        double wanted = settings.tableSlopeRpsPerM * settings.driveMps, most = 1.6 * easyRate(); // easyRate is half of what the motor has
+        double rate = wanted > 0 ? Math.min(wanted, most) : easyRate();
+        double reach = Math.min(rate * 0.75, 0.9 * Math.min(settings.maxTuneRps - settings.mainRps, settings.mainRps - settings.minRps));
+        return p.drive(settings.mainRps + reach, rate).drive(settings.mainRps - reach, rate).drive(settings.mainRps, rate).hold(0.3);
+    }
+
+    /** {jumps, driving, both}: rms errors, and their weighted geometric mean, so neither wins by having bigger numbers. */
+    private double[] kpScore(Trial t, double segmentS) {
+        double split = LEAD_S + 3 * segmentS, jumps = t.sharpRms(0, split), driving = t.score(split, t.end()).rmsRps;
+        double w = settings.driveWeight, both = Math.exp((1 - w) * Math.log(jumps) + w * Math.log(driving));
+        t.score(0, t.end());
+        return new double[]{jumps, driving, both};
+    }
+
     /** Oscillation on each step of stepProfile. */
     private boolean oscillates(Trial t, double segmentS) {
         return t.swings(LEAD_S, LEAD_S + segmentS, false) || t.swings(LEAD_S + segmentS, LEAD_S + 2 * segmentS, true)
@@ -877,17 +1111,68 @@ public class FlywheelTuning {
     }
 
     /**
-     * A person sets the constants while the target steps up and down by itself. Each full cycle on the same constants is
+     * Tries many kPs, each with its drivingKa, on the same jumps and driving as by hand, each several times. The order rotates, so battery drain and warming favor
+     * none. A kP that swings or slams the motor ends the search upward.
+     *
+     * @param include a kP that must be among them; 0 = none
+     */
+    private Constants autoKp(Constants start, double from, double to, double include) {
+        double segment = segmentS();
+        Profile profile = addDrive(stepProfile(segment));
+        int n = settings.autoKpValues, repeats = settings.autoKpRepeats, calm = n;
+        double[] kp = new double[n];
+        double[][] rms = new double[n][repeats];
+        for (int i = 0; i < n; i++) {
+            kp[i] = from * Math.pow(to / from, i / (n - 1.0));
+        }
+        if (include > 0) {
+            int nearest = 0;
+            for (int i = 1; i < n; i++) if (Math.abs(kp[i] - include) < Math.abs(kp[nearest] - include)) nearest = i;
+            kp[nearest] = include;
+        }
+        for (int repeat = 0; repeat < repeats; repeat++) {
+            for (int j = 0; j < n; j++) {
+                int i = (j + repeat * n / repeats) % n;
+                if (i >= calm) continue;
+                doing = f("Automatic kP: round %d of %d, trying %.3f", repeat + 1, repeats, kp[i]);
+                Trial t = trial("autoKp#" + (repeat + 1), new Constants(start.ks, start.kV, kp[i], model.drivingKa(kp[i])), profile);
+                t.oscillating = oscillates(t, segment);
+                t.slamming = t.powerJump() > SLAM_POWER_JUMP;
+                logTrial("KP", t);
+                rms[i][repeat] = kpScore(t, segment)[2];
+                if (t.oscillating || t.slamming) calm = i;
+            }
+        }
+        if (calm == 0) fail("oscillating", "RPS kept swinging at every kP that was tried");
+        int pick = pickKp(rms, calm);
+        lastCycleError = average(rms[pick]);
+        String line = f("Automatic: kP %.4f, average error %.2f RPS (jumps and driving). Tried %.3f to %.3f", kp[pick], lastCycleError, kp[0], kp[calm - 1]);
+        kpHistory.add(0, line);
+        if (kpHistory.size() > KP_HISTORY) kpHistory.remove(KP_HISTORY);
+        rig.log(f("event=autoKp kp=%.5f rmsRps=%.3f calmUpTo=%.5f tried=%d", kp[pick], lastCycleError, kp[calm - 1], n));
+        return new Constants(start.ks, start.kV, kp[pick], model.drivingKa(kp[pick]));
+    }
+
+    /** The highest of the first calm kPs that is not clearly worse than the best one. */
+    static int pickKp(double[][] rms, int calm) {
+        int best = 0;
+        for (int i = 1; i < calm; i++) if (average(rms[i]) < average(rms[best])) best = i;
+        for (int i = calm - 1; i > best; i--) if (!clearlyLower(rms[best], rms[i], rms[best].length == 3 ? T_3_PAIRS : T_4_PAIRS)) return i;
+        return best;
+    }
+
+    /**
+     * A person sets the constants while the target jumps, then slides like in driving, by itself. Each full cycle on the same constants is
      * scored and shown, so they see what a change did. Ends when they accept.
      *
-     * @param all false = only kP can change (during the run); true = all four, and the target also ramps, to show kA
+     * @param all false = only kP can change (during the run); true = all four
      */
     private Constants byHand(Constants start, boolean all) {
         double suggested = model.suggestedKp(), segment = segmentS(), changedS = seconds();
-        Profile profile = stepProfile(segment);
-        if (all) profile = addRamps(profile);
+        Profile profile = addDrive(stepProfile(segment));
         swingingKp = Double.POSITIVE_INFINITY;
         lastCycleError = Double.NaN;
+        lastScored = null;
         kpHistory.clear();
         rig.startByHand(start, suggested);
         byHand = start;
@@ -896,12 +1181,12 @@ public class FlywheelTuning {
             Constants scored = byHand;
             Trial t = new Trial("byHand", scored, settings.countsPerRev);
             t.restVolts = rig.volts();
-            boolean accepted = false, switched = false;
+            boolean accepted = false, switched = false, search = false;
             boolean driving = all && !Double.isNaN(rig.drivingTargetRps());
             double length = driving ? DRIVING_CYCLE_S : profile.end();
             limitTime(length + 2);
             double from = seconds();
-            while (seconds() - from < length && !accepted) {
+            while (seconds() - from < length && !accepted && !search) {
                 guard();
                 if (seconds() - changedS > settings.byHandTimeoutS) {
                     fail("timeout", f("Nothing was changed or accepted for %.0f s", settings.byHandTimeoutS));
@@ -909,13 +1194,14 @@ public class FlywheelTuning {
                 double time = seconds() - from, hub = rig.hubRps(), volts = rig.volts();
                 int counts = rig.counts();
                 Constants wanted = rig.byHand();
-                if (!all) wanted = new Constants(start.ks, start.kf, wanted.kp, start.kA);
+                if (!all) wanted = new Constants(start.ks, start.kV, wanted.kp, model.drivingKa(wanted.kp));
                 if (!wanted.sameAs(byHand) && wanted.valid()) {
-                    if (wanted.ks != byHand.ks || wanted.kf != byHand.kf || wanted.kA != byHand.kA) swingingKp = Double.POSITIVE_INFINITY;
+                    if (wanted.ks != byHand.ks || wanted.kV != byHand.kV || wanted.kA != byHand.kA) swingingKp = Double.POSITIVE_INFINITY;
                     byHand = wanted;
                     changedS = seconds();
                 }
-                accepted = rig.accepted() && byHand.kp < swingingKp;
+                search = !all && rig.autoKpPressed();
+                accepted = rig.accepted() && byHand == lastScored && byHand.kp > 0 && byHand.kp < swingingKp; // with no kP the later checks can only fail
                 double live = driving ? rig.drivingTargetRps() : Double.NaN;
                 switched |= driving ? Double.isNaN(live) : all && !Double.isNaN(rig.drivingTargetRps());
                 if (switched) break;
@@ -938,24 +1224,37 @@ public class FlywheelTuning {
                 rig.log(f("event=byHand %s suggestedKp=%.5f", handStart.keys(), suggested));
                 return handStart;
             }
+            if (search) {
+                byHand = null; // no by-hand instructions on the screen meanwhile
+                begin(2, "Finding kP automatically");
+                Constants found = autoKp(start, AUTO_KP_FROM * model.highestKp(), settings.autoKpTo * model.highestKp(), 0);
+                begin(2, "YOUR TURN: finish with this kP, or change it");
+                rig.startByHand(found, suggested);
+                byHand = lastScored = found; // already scored, so A works at once
+                lastSlammed = false;
+                settle(settings.mainRps, byHand);
+                changedS = seconds();
+                continue;
+            }
             if (switched || scored != byHand) continue; // changed during the cycle: no fair score
             t.score(0, length);
             t.hitFullPower = t.powerLimited(0, length, true);
             // While the target moves, RPS changes are not swings: judge only when the robot stood still.
             boolean steady = Collections.max(t.target) - Collections.min(t.target) < 0.3;
             t.oscillating = driving ? steady && t.swings(0, length + 1, false) : oscillates(t, segment);
+            t.slamming = t.powerJump() > SLAM_POWER_JUMP; // RPS can look steady while this happens
             if (t.oscillating) swingingKp = Math.min(swingingKp, scored.kp);
-            lastCycleError = t.rmsRps;
+            lastSlammed = t.slamming;
+            double[] score = driving ? null : kpScore(t, segment);
+            lastCycleError = driving ? t.rmsRps : score[2];
+            lastScored = scored;
             logTrial(PHASES[step], t);
-            kpHistory.add(0, f("kP %.4f: average error %.2f RPS, %s", scored.kp, t.rmsRps, t.oscillating ? "SWINGING: too high"
+            kpHistory.add(0, f("kP %.4f: error %s, %s", scored.kp,
+                    driving ? f("%.2f RPS", t.rmsRps) : f("%.2f in jumps, %.2f driving", score[0], score[1]), t.oscillating ? "SWINGING: too high"
+                    : t.slamming ? "motor SLAMMING on and off"
                     : driving ? f("worst %.2f, %s", t.worstRps, steady ? "standing still" : "target moving") : "steady"));
             if (kpHistory.size() > KP_HISTORY) kpHistory.remove(KP_HISTORY);
         }
-    }
-
-    private Profile addRamps(Profile profile) {
-        double rate = easyRate();
-        return profile.ramp(settings.maxTuneRps, rate).hold(0.4).ramp(settings.mainRps, rate).hold(0.4);
     }
 
     /** The motor has been measured, so constants can be tuned by hand. */
@@ -969,7 +1268,7 @@ public class FlywheelTuning {
      */
     public List<String> tuneByHand() {
         if (!canTuneByHand()) throw new IllegalStateException("run() has not measured the motor");
-        Constants start = handStart != null ? handStart : new Constants(model.ks, model.kf, 0, 0);
+        Constants start = handStart != null ? handStart : new Constants(model.ks, model.kV, 0, 0);
         List<String> s = new ArrayList<>();
         finished = false;
         detail = "";
@@ -1052,20 +1351,57 @@ public class FlywheelTuning {
         return MathFunctions.clamp(rate, 1, 20);
     }
 
+    /**
+     * Drives with five shares of the measured kA. Squared error against kA is a parabola, so a parabola through all the
+     * tests finds the bottom better than any single one. kA stays 0 if it does not clearly help.
+     */
     private Constants chooseKa(Constants c) {
-        Constants with = new Constants(c.ks, c.kf, c.kp, model.kA);
-        Profile profile = rampProfile(easyRate());
-        double[] off = new double[3], helped = new double[3];
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 2; j++) {
-                boolean on = (i + j) % 2 == 1;
-                doing = f("Testing kA (helps while driving): test %d of 6", i * 2 + j + 1);
-                Trial t = trial((on ? "kAon#" : "kAoff#") + (i + 1), on ? with : c, profile);
+        Profile profile = addDrive(new Profile(settings.mainRps).hold(LEAD_S));
+        double[] shares = {0, 0.25, 0.5, 0.75, 1};
+        int n = shares.length, repeats = 4;
+        List<double[]> points = new ArrayList<>();
+        for (int repeat = 0; repeat < repeats; repeat++) {
+            for (int j = 0; j < n; j++) {
+                int i = (j + repeat) % n; // a different order each round, so a draining battery is fair to all
+                doing = f("Driving with different kA (test %d of %d)", repeat * n + j + 1, n * repeats);
+                Trial t = trial(f("kA%.2fx#%d", shares[i], repeat + 1), new Constants(c.ks, c.kV, c.kp, shares[i] * model.kA), profile);
                 logTrial("KA", t);
-                (on ? helped : off)[i] = t.rmsRps; // the worst error is one noisy reading
+                points.add(new double[]{shares[i], t.rmsRps * t.rmsRps}); // not the worst error: that is one noisy reading
             }
         }
-        return clearlyLower(helped, off, T_3_PAIRS) ? with : c;
+        double[] parabola = parabola(points);
+        double share = MathFunctions.clamp(parabola[0], 0, 1);
+        boolean helps = share > 0 && parabola[1] > T_KA;
+        rig.log(f("event=kA bestShare=%.3f expectedShare=%.3f helps=%b", share, model.drivingKa(c.kp) / model.kA, helps));
+        return new Constants(c.ks, c.kV, c.kp, helps ? share * model.kA : 0);
+    }
+
+    /**
+     * Least squares y = a + b x + c x^2 through {x, y}. Returns the x of its bottom (of the lowest point if it has none), and
+     * how surely y falls when x leaves 0: -b over its standard error.
+     */
+    static double[] parabola(List<double[]> points) {
+        int n = points.size();
+        double x = 0, xx = 0, y = 0;
+        for (double[] p : points) {
+            x += p[0] / n;
+            xx += p[0] * p[0] / n;
+            y += p[1] / n;
+        }
+        double[] lowest = points.get(0);
+        double uu = 0, uv = 0, vv = 0, uy = 0, vy = 0;
+        for (double[] p : points) {
+            double u = p[0] - x, v = p[0] * p[0] - xx;
+            uu += u * u;
+            uv += u * v;
+            vv += v * v;
+            uy += u * p[1];
+            vy += v * p[1];
+            if (p[1] < lowest[1]) lowest = p;
+        }
+        double d = uu * vv - uv * uv, b = (uy * vv - vy * uv) / d, c = (vy * uu - uy * uv) / d, squares = 0;
+        for (double[] p : points) squares += Math.pow(p[1] - y - b * (p[0] - x) - c * (p[0] * p[0] - xx), 2);
+        return new double[]{c > 0 ? -b / (2 * c) : lowest[0], -b / Math.sqrt(squares / (n - 3) * vv / d)};
     }
 
     /** Raises the ramp rate until the error leaves tolerance, separately for speeding up and slowing down. */
@@ -1122,7 +1458,7 @@ public class FlywheelTuning {
             ms[i] = 1000 * enterAndStayS(t, main);
             limitMs[i] = 1000 * limitS(t, main);
             if (Double.isNaN(ms[i])) {
-                fail("outOfTolerance", f("The wheel did not settle at %.0f RPS from a full stop. If it was swinging, use a lower kP", main));
+                fail("outOfTolerance", f("The wheel did not settle at %.0f RPS from a full stop. If it was swinging, use a lower kP. If it was slow to get there, a higher one", main));
             }
         }
         Arrays.sort(ms);
@@ -1155,7 +1491,7 @@ public class FlywheelTuning {
     private double enterAndStayS(Trial t, double targetRps) {
         double inside = Double.NaN;
         for (int i = 0; i < t.size() && t.t.get(i) <= t.end() - HALF_WINDOW_S; i++) {
-            if (Math.abs(t.rpsAt(t.t.get(i)) - targetRps) > settings.toleranceRps) {
+            if (Math.abs(t.steadyRpsAt(t.t.get(i)) - targetRps) > settings.toleranceRps) {
                 inside = Double.NaN;
             } else if (Double.isNaN(inside)) {
                 inside = t.t.get(i);
@@ -1182,7 +1518,7 @@ public class FlywheelTuning {
     // ---- Step 5: comparison ----
 
     private void compare(Constants proposed) {
-        boolean haveCurrent = current.kf > 0;
+        boolean haveCurrent = current.kV > 0;
         String[] newProblem = limitsProblem("new", proposed);
         if (newProblem != null) fail(newProblem[0], newProblem[1]);
         if (!haveCurrent) {
@@ -1193,7 +1529,7 @@ public class FlywheelTuning {
         String[] currentProblem = limitsProblem("current", current);
 
         double segment = segmentS();
-        Profile profile = addRamps(stepProfile(segment));
+        Profile profile = addDrive(stepProfile(segment));
         double[] old = new double[4], fresh = new double[4];
         int[] done = {0, 0};
         for (int i = 0; i < 8; i++) {
@@ -1204,7 +1540,7 @@ public class FlywheelTuning {
             t.oscillating = oscillates(t, segment);
             logTrial("COMPARE", t);
             if (isNew && t.oscillating) fail("oscillating", "It happened in the final comparison");
-            (isNew ? fresh : old)[n] = t.rmsRps;
+            (isNew ? fresh : old)[n] = kpScore(t, segment)[2];
         }
         result.currentRms = average(old);
         result.newRms = average(fresh);
@@ -1240,13 +1576,18 @@ public class FlywheelTuning {
         if (!finished) {
             s.add(step == 0 || step == 6 ? doing : f("STEP %d of 5: %s", step, doing));
             if (byHand != null) {
-                s.add(f("kP = %.4f   (a rough place to start: %.4f)", byHand.kp, model.suggestedKp()));
-                if (step == 6) s.add(f("kS = %.5f  kF = %.5f  kA = %.5f", byHand.ks, byHand.kf, byHand.kA));
-                s.add(step == 6 ? "Dpad changes kP. Dashboard changes all: HAND_KS, HAND_KF, HAND_KP, HAND_KA"
+                s.add(f("kP = %.4f   (calculated for this wheel: start at %.3f, highest sensible %.3f)", byHand.kp, model.suggestedKp(), model.highestKp()));
+                if (step == 6) s.add(f("kS = %.5f  kV = %.5f  kA = %.5f", byHand.ks, byHand.kV, byHand.kA));
+                s.add(step == 6 ? "Dpad changes kP. Dashboard changes all: HAND_KS, HAND_KV, HAND_KP, HAND_KA"
                         : "Dpad up/down: big change.  Right/left: small change.  Or HAND_KP on Dashboard");
+                if (step == 2) s.add(f("Press Y to find kP automatically (up to %d tests, a few minutes)", settings.autoKpValues * settings.autoKpRepeats));
                 if (targetLimited) s.add(f("Target is held inside %.0f to %.0f RPS, the range this run measured", settings.minRps, settings.maxTuneRps));
                 s.add("Raise kP while the error clearly drops, then stop. If it says SWINGING, lower it.");
-                s.add(byHand.kp >= swingingKp ? f("A will not accept this: kP %.4f was SWINGING. Go lower", swingingKp) : "Press A when you are happy with it");
+                if (byHand.kp > 1.001 * model.highestKp()) s.add("This is above the highest sensible kP: the error can look better than it is");
+                s.add(byHand.kp <= 0 ? "A works once kP is above 0"
+                        : byHand.kp >= swingingKp ? f("A will not accept this: kP %.4f was SWINGING. Go lower", swingingKp)
+                        : byHand != lastScored ? "Wait for the score of this kP (a few seconds)" : lastSlammed ? "The motor is SLAMMING on and off: hard on the motor and battery. Press A only if the error is clearly lower than at a smaller kP"
+                        : "Press A when you are happy with it");
             }
             s.add("Press B to stop");
             s.add("");
@@ -1271,25 +1612,36 @@ public class FlywheelTuning {
             s.add("");
             s.addAll(result.pasteLines());
             if (result.proposed.kA == 0) s.add("(kA is 0 because it did not clearly help)");
+            else s.add(f("kA is %.0f%% of what the wheel alone needs: kP does the rest. If you change kP later, run this again",
+                    100 * result.proposed.kA / model.kA));
         } else {
             s.add("KEEP CURRENT: your constants are already as good. Change nothing.");
         }
         s.add("");
         s.add("HOW GOOD IT IS");
+        if (!Double.isNaN(result.currentMissPct)) {
+            s.add(result.currentMissPct <= settings.fitWarnPct
+                    ? f("CHECKED: your kS and kV still match this wheel, within %.1f%% power", result.currentMissPct)
+                    : f("CHANGED: your kS and kV are off by %.1f%% power. Check for rubbing, or a new wheel or motor", result.currentMissPct));
+        }
         s.add(f("Tuned from %.0f to %.0f RPS, mostly at %.0f", settings.minRps, settings.maxTuneRps, settings.mainRps));
         if (!Double.isNaN(result.usableRps)) {
             s.add(f("This motor can hold about %.0f RPS and still have power to recover%s", result.usableRps,
                     result.usableRps > settings.maxTuneRps * 1.05 ? f(" (SAFE_MAX_RPS %.0f kept this run lower)", settings.safeMaxRps) : ""));
         }
         s.add(Double.isNaN(result.currentRms) ? "No current constants to compare with"
-                : f("Average error on the same test: current %.2f RPS, new %.2f RPS", result.currentRms, result.newRms));
+                : f("Error on the same test (jumps and driving): current %.2f RPS, new %.2f RPS", result.currentRms, result.newRms));
         s.add(f("Spin-up: 0 to %.0f RPS in %.2f s (this motor's limit is %.2f s)", settings.mainRps, result.spinUpMs / 1000,
                 result.spinUpLimitMs / 1000));
         if (result.cutoffSuggested()) s.add("Spin-up is slower than it should be: a learned cutoff may be worth adding");
         s.add(trackLine("Target rising", result.trackUpRpsPerS, result.trackUpLimitedBy));
         s.add(trackLine("Target falling", result.trackDownRpsPerS, result.trackDownLimitedBy));
+        if (settings.measurePasses > 1) {
+            s.add(f("Measured %d times: the passes agree within %.1f%%%s", settings.measurePasses, model.repeatPct,
+                    model.repeatPct > settings.fitWarnPct ? ". That is a lot: check for rubbing, then rerun" : ""));
+        }
         if (model.holdErrorPct > settings.fitWarnPct) {
-            s.add(f("Note: kS and kF miss the power needed by up to %.1f%%", model.holdErrorPct));
+            s.add(f("Note: kS and kV miss the power needed by up to %.1f%%", model.holdErrorPct));
         }
         if (settings.motorRevsPerWheelRev != 1) {
             s.add(f("Wheel speed at main: %.1f RPS (all other numbers are motor RPS)", settings.mainRps / settings.motorRevsPerWheelRev));

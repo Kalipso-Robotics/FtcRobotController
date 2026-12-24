@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 /**
  * Two servos, "turret1" and "turret2", turn the turret through the same gear (see TurretConfig), so every move goes
- * to both. turret2 stays off until TurretConfig.SERVO_2_ZERO_POS is measured. There is no encoder, so the
+ * to both. turret2 stays off while TurretConfig.SERVO_2_TUNER_MIN is NaN. There is no encoder, so the
  * angle we report is the last one we commanded. Servos wrapped in KServo the same way Stopper does.
  *
  * Angle convention (same as last year's motor turret): 0 = straight ahead, positive turns
@@ -110,7 +110,8 @@ public class Turret {
         turnOn(turretServo);
         turnOn(turret2Servo);
         if (changed && KLog.isDebug()) { // only on change: every loop floods logcat and evicts the init logs
-            KLog.d(TAG, () -> String.format("targetDeg=%.2f servoPos=%.4f", clampedDeg, servoPos));
+            KLog.d(TAG, () -> String.format("targetDeg=%.2f servoPos=%.4f servo2Pos=%.4f", clampedDeg, servoPos,
+                    turret2Servo == null ? Double.NaN : servo2PosFromTurretDeg(clampedDeg)));
         }
     }
 

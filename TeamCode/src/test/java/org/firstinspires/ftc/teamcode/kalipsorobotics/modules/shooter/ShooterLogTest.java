@@ -71,8 +71,8 @@ public class ShooterLogTest {
     /** A real control loop on simulated wheels; kicks take RPS away the way a ball does. Returns the dips reported. */
     private static List<ShooterLog.Dip> shoot(int wheel, IntToDoubleFunction target, double kick, int... kickMs) {
         SimRig rig = SimRig.random(wheel);
-        double kf = rig.trueKf(35);
-        FlywheelTuning.Constants c = new FlywheelTuning.Constants(0, kf, rig.tau * kf / 0.16, 0);
+        double kV = rig.trueKv(35);
+        FlywheelTuning.Constants c = new FlywheelTuning.Constants(0, kV, rig.tau * kV / 0.16, 0);
         ShooterLog.DipDetector d = new ShooterLog.DipDetector();
         List<ShooterLog.Dip> dips = new ArrayList<>();
         rig.w = target.applyAsDouble(0);
