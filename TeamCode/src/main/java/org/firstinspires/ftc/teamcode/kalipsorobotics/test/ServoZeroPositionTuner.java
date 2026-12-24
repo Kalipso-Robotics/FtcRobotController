@@ -38,6 +38,15 @@ import java.util.TreeMap;
  *     2. While they hold, point the turret straight ahead and put the servos on the gear.
  *     3. Fine-tune with dpad and A, then Y. Buzzing or a hot servo: STOP, take turret2 off and put it on again.
  *     4. Copy turret1's zero into SERVO_ZERO_POS and turret2's into SERVO_2_ZERO_POS.
+ *   Lining up turret2 (both on the gear, but slower together than turret1 alone):
+ *     X / B = change only turret2's number by -/+ 0.001, then A to move.
+ *     Left bumper = switch between BOTH, ONLY turret1 and ONLY turret2. The other servo's signal is turned off, so it
+ *     should go loose. Check first: with both off (STOP), the turret must turn by hand. If it does not, unplug instead.
+ *     1. ONLY turret1: move to a safe number, like 0.2, and mark with tape where the turret points.
+ *     2. ONLY turret2: move to the same turret1 number.
+ *     3. Use X / B and A until the turret points at the tape. The screen shows the SERVO_2_ZERO_POS to copy.
+ *     4. Do it again at a second number, like 0.4. The two answers should be almost the same.
+ *     Do not press Y for this: Y is only for when the turret points straight ahead.
  *   Later: both start at their zeros from TurretConfig, so they can stay on the gear.
  *   Took a turret servo off the gear? Set SERVO_2_ZERO_POS back to NaN and do the first time again.
  */
@@ -67,11 +76,30 @@ public class ServoZeroPositionTuner extends KOpMode {
             isOn = true;
             sentPosition = position;
             servo.setPosition(position);
+            if (servo instanceof PwmControl) {
+                ((PwmControl) servo).setPwmEnable(); // in case turnOff() turned the signal off
+            }
+        }
+
+        /** Turns the servo's signal off, so it stops holding. The next A turns it on again. */
+        void turnOff() {
+            isOn = false;
+            if (servo instanceof PwmControl) {
+                ((PwmControl) servo).setPwmDisable();
+            }
         }
 
         /** Changes the number on the screen, staying inside the servo's 0..1 range. The servo does not move. */
         void changePosition(double change) {
             position = MathFunctions.clamp(position + change, 0, 1);
+        }
+
+        /** Only the turret has a second servo to line up, so for every other servo this does nothing. */
+        void changeSecondServo(double change) {
+        }
+
+        /** Only the turret has two servos to switch between, so for every other servo this does nothing. */
+        void switchActiveServos() {
         }
 
         /** The servo must be on, or the number was never tried on the real servo. */
@@ -93,10 +121,18 @@ public class ServoZeroPositionTuner extends KOpMode {
         }
     }
 
-    /** turret1 and turret2 as one item: they always move at the same time, by the same amount. */
+    /** Which turret servos A moves. */
+    private enum ActiveServos {
+        BOTH,         // normal: both move together
+        ONLY_TURRET1, // turret2's signal is off
+        ONLY_TURRET2  // turret1's signal is off
+    }
+
+    /** turret1 and turret2 as one item: their numbers always change together. A moves both, or one if the other is off. */
     private static class TurretServos extends TunedServo {
         private final TunedServo turret1;
         private final TunedServo turret2;
+        private ActiveServos activeServos = ActiveServos.BOTH;
 
         TurretServos(TunedServo turret1, TunedServo turret2) {
             super("turret1 + turret2", turret1.servo);
@@ -108,8 +144,26 @@ public class ServoZeroPositionTuner extends KOpMode {
 
         @Override
         void moveToPosition() {
-            turret1.moveToPosition();
-            turret2.moveToPosition();
+            if (activeServos != ActiveServos.ONLY_TURRET2) {
+                turret1.moveToPosition();
+            }
+            if (activeServos != ActiveServos.ONLY_TURRET1) {
+                turret2.moveToPosition();
+            }
+        }
+
+        /** BOTH -> ONLY turret1 -> ONLY turret2 -> BOTH. Both go loose, and nothing moves until the next A. */
+        @Override
+        void switchActiveServos() {
+            if (activeServos == ActiveServos.BOTH) {
+                activeServos = ActiveServos.ONLY_TURRET1;
+            } else if (activeServos == ActiveServos.ONLY_TURRET1) {
+                activeServos = ActiveServos.ONLY_TURRET2;
+            } else {
+                activeServos = ActiveServos.BOTH;
+            }
+            turret1.turnOff();
+            turret2.turnOff();
         }
 
         /** Both by the same amount. If one is at the end of its range, neither changes. */
@@ -124,6 +178,22 @@ public class ServoZeroPositionTuner extends KOpMode {
             }
         }
 
+        /** Changes only turret2's number, to line it up with turret1. */
+        @Override
+        void changeSecondServo(double change) {
+            turret2.changePosition(change);
+        }
+
+        /**
+         * The SERVO_2_ZERO_POS that keeps the two servos lined up the way they are on the screen now.
+         * Example: turret1's zero is 0.0. If turret1 = 0.200 and turret2 = 0.212 point the same way, the answer is 0.012.
+         */
+        private double linedUpZero2() {
+            boolean sameDirection = TurretConfig.SERVO_2_DIRECTION == TurretConfig.SERVO_DIRECTION;
+            double turret1FromZero = turret1.position - TurretConfig.SERVO_ZERO_POS;
+            return turret2.position - (sameDirection ? turret1FromZero : -turret1FromZero);
+        }
+
         @Override
         void saveZero() {
             turret1.saveZero();
@@ -133,7 +203,12 @@ public class ServoZeroPositionTuner extends KOpMode {
         @Override
         String positionText() {
             String warning = TurretConfig.USE_SERVO_2 ? "" : "\nturret2 has no zero yet: keep it OFF the gear for the first A";
-            return "turret1: " + turret1.positionText() + "   turret2: " + turret2.positionText() + warning;
+            String text1 = activeServos == ActiveServos.ONLY_TURRET2 ? String.format("%.4f  OFF", turret1.position) : turret1.positionText();
+            String text2 = activeServos == ActiveServos.ONLY_TURRET1 ? String.format("%.4f  OFF", turret2.position) : turret2.positionText();
+            return "turret1: " + text1 + "   turret2: " + text2
+                    + "\nleft bumper: switch servos. Now: " + activeServos
+                    + "\nX/B: change only turret2 by " + FINE_STEP
+                    + String.format("\nif both point the same way: SERVO_2_ZERO_POS = %.4f", linedUpZero2()) + warning;
         }
 
         @Override
@@ -179,6 +254,17 @@ public class ServoZeroPositionTuner extends KOpMode {
             }
             if (kGamePad1.isDpadLeftFirstPressed()) {
                 chosen.changePosition(-step);
+            }
+
+            if (kGamePad1.isButtonBFirstPressed()) {
+                chosen.changeSecondServo(FINE_STEP);
+            }
+            if (kGamePad1.isButtonXFirstPressed()) {
+                chosen.changeSecondServo(-FINE_STEP);
+            }
+
+            if (kGamePad1.isLeftBumperFirstPressed()) {
+                chosen.switchActiveServos();
             }
 
             // 3. Move the servo there.
