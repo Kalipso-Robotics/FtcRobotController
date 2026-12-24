@@ -1,5 +1,7 @@
 # Shooter RPS Iterative Learning Controller (ILC + slow gain tuner)
 
+> **Superseded 2026-12-22** by `specs/010-flywheel-tuner/`. The code this describes was removed; use FlywheelTuner and ShooterLog.
+
 Date: 2026-11-30. Status: implemented, not yet run on the robot.
 
 ## Why

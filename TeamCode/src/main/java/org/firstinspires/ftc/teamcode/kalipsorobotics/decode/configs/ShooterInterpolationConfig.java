@@ -83,6 +83,30 @@ public class ShooterInterpolationConfig {
             //1436, 39.9 + adjustShooterRPS, 0.4399, FEED_RPS, unconfirmed
             //1507, 41.43 + adjustShooterRPS, 0.4301, FEED_RPS, unconfirmed
     };
+//    // NEW SHOOTER, NOT MEASURED: Kalipsim V2 simulation, a starting point only.
+//    // Hood degrees: 0 = up (steepest), 19.5 = fully lowered. Columns match shooterData (tof in ms, no feed latency).
+//    // To use: 1. run FlywheelTuner. 2. Measure the two hood servo positions. 3. Tune SIM_TO_REAL_RPS:
+//    //   shoot from 936, 1462 and 2274 mm, k = RPS that scores / sim RPS at each, then use the average.
+//    //   If k differs by more than about 2% between spots, one k is not enough: correct those rows by hand.
+//    // adjustShooterRPS and adjustHoodPos are left out: they are old-robot corrections, k replaces them.
+//    static double SIM_TO_REAL_RPS = 1.0; // TODO-measure, k: above 1 = the real shots land short
+//    static double HOOD_SERVO_AT_0_DEG = 0; // TODO-measure
+//    static double HOOD_SERVO_AT_19_5_DEG = 0; // TODO-measure
+//    static double hoodServo(double deg) {
+//        return HOOD_SERVO_AT_0_DEG + (HOOD_SERVO_AT_19_5_DEG - HOOD_SERVO_AT_0_DEG) * deg / 19.5;
+//    }
+//    public static double[] shooterData = {
+//            936, 46.49 * SIM_TO_REAL_RPS, hoodServo(0), FEED_RPS, 495,
+//            1085, 47.42 * SIM_TO_REAL_RPS, hoodServo(0), FEED_RPS, 570,
+//            1194, 48.4 * SIM_TO_REAL_RPS, hoodServo(0.5), FEED_RPS, 609,
+//            1316, 49.43 * SIM_TO_REAL_RPS, hoodServo(2.5), FEED_RPS, 615,
+//            1462, 50.68 * SIM_TO_REAL_RPS, hoodServo(4.5), FEED_RPS, 627,
+//            1591, 51.7 * SIM_TO_REAL_RPS, hoodServo(6.5), FEED_RPS, 628,
+//            1761, 53.05 * SIM_TO_REAL_RPS, hoodServo(8.5), FEED_RPS, 641,
+//            1930, 54.41 * SIM_TO_REAL_RPS, hoodServo(10), FEED_RPS, 662,
+//            2100, 55.87 * SIM_TO_REAL_RPS, hoodServo(12), FEED_RPS, 674,
+//            2274, 57.53 * SIM_TO_REAL_RPS, hoodServo(14), FEED_RPS, 684
+//    };
 //    // Kalipsim LUT 2026-12-06, RPS scale 1, aim back 2.6 up -1.5 (one table, Goal A and B)
 //    public static double[] shooterData = {
 //            762, 36.22 + adjustShooterRPS, 0.54, FEED_RPS,

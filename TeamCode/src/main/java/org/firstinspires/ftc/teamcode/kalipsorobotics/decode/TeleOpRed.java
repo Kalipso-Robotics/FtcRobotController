@@ -154,6 +154,7 @@ public class TeleOpRed extends KOpMode {
 
 
         // ============== LONG RUNNING ACTIONS =================
+        startBallCount(intake, stopper); // does nothing until the beam breaks are in the robot configuration
         octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities);
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, null);
 //        odometry.setShouldFallbackToWheelTheta(true);
@@ -314,6 +315,7 @@ public class TeleOpRed extends KOpMode {
             telemetry.addData("Corner zero off", lastCornerZeroText);
             telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
             telemetry.addData("Intake running", intakeRunHeld);
+            telemetry.addData("Balls ", ballCountAction.getTelemetryLine());
             telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
             telemetry.addData("Shooter Target Rps ", "%.2f Target Hood %.2f",shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition());
             telemetry.addData("Shooter Current RPS ", "%.2f", shooterRun.getCurrentRPS());

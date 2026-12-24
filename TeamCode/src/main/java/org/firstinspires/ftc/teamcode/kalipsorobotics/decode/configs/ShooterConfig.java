@@ -41,7 +41,10 @@ public class ShooterConfig {
 
     public static double kp = 0.14250; //TODO tune until going from depot to near is fast enough
 
+    /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */
     public static double kA = 0;
+    /** Target changes faster than this (RPS per second) are jumps, such as switching goals: kA ignores them. */
+    public static double KA_MAX_RATE = 40; // TODO-measure
     public static boolean shouldBangBangCompensate = false;
 
     public static double accelBoostDeltaRPSThreshold = 3; // TODO-measure
@@ -71,11 +74,6 @@ public class ShooterConfig {
     // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kf after.
     public static double VOLTAGE_COMP_EXPONENT = 1; // TODO-measure
 
-    // Ball-dip iterative learning (modules/shooter/ShooterILC). Both off = shooter exactly as before.
-    /** Add the learned per-volley power profile (OdometryLog/ilc_profile.csv) after each PushBall feed. */
-    public static boolean ILC_PLAYBACK = false;
-    /** Log every flywheel loop to RobotLogs/ShooterILC_<date>.csv for pythonScripts/shooter_ilc.py. */
-    public static boolean ILC_LOG = false;
-    /** Cap on the learned extra power, either sign. */
-    public static double ILC_MAX_POWER = 0.15;
+    /** Log every flywheel loop to RobotLogs/ShooterLog_<date>.csv and report each ball dip (modules/shooter/ShooterLog). */
+    public static boolean SHOT_LOG = false;
 }
