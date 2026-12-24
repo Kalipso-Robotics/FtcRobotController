@@ -197,6 +197,7 @@ public class RPSPredictionDataCollector extends KOpMode {
     /** Set before a run. START_* are read at init, the intake ones live. One collapsible group on Dashboard. */
     public static class Setup {
         public boolean START_LUT_MODE = true; // manual 0.25 hood shot low into the HIVE bottom everywhere (2026-11-28)
+        public double START_HEADING_DEG = 180; // init heading; the robot starts at the corner (x, y) facing this way
         public double START_RPS = 38;
         public double START_HOOD = ShooterInterpolationConfig.MIN_HOOD; // LUT mode / dpad take over after PLAY, clamped to MIN_HOOD..MAX_HOOD
         public boolean INTAKE_CLOSED_LOOP = false; // true = RT runs the intake at IntakeConfig.FEED_RPS
@@ -308,7 +309,9 @@ public class RPSPredictionDataCollector extends KOpMode {
         FtcDashboard dashboard = FtcDashboard.getInstance();
         turret.setAngleDeg(turret.getAngleDeg()); // both servos hold where the last OpMode left them (0 on a fresh start), even with TURRET_MOVES off
         FieldOrientedDriveAction driveAction = new FieldOrientedDriveAction(driveTrain, imuModule);
-        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, null); // keeps the pose from auto, else the corner
+        Position cornerStart = FieldConfig.CORNER_ZERO_POSITION;
+        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule,
+                new Position(cornerStart.getX(), cornerStart.getY(), Math.toRadians(SETUP.START_HEADING_DEG))); // corner x/y, init heading from SETUP
 
         TurretConfig.TURRET_OFFSET_DEG = TURRET_OFFSET_DEG;
         double feedRpsAtStart = IntakeConfig.FEED_RPS;
