@@ -21,7 +21,7 @@ public class IntakeConfig {
     public static IntakeModuleConfig SIDE_FRONT = new IntakeModuleConfig("intakeFront", "intakePivot1",
             DcMotorSimple.Direction.FORWARD, PIVOT_DOWN_POS_SIDE_FRONT, PIVOT_UP_POS_SIDE_FRONT, 0.28, 0.15598, 0.083115); // TODO-measure: kF, kP
     public static IntakeModuleConfig SIDE_BACK = new IntakeModuleConfig("intakeBack", "intakePivot2",
-            DcMotorSimple.Direction.REVERSE3dddxz, PIVOT_DOWN_POS_SIDE_BACK, PIVOT_UP_POS_SIDE_BACK, 0.25, 0.11183, 0.101175); // TODO-measure: kF, kP
+            DcMotorSimple.Direction.REVERSE, PIVOT_DOWN_POS_SIDE_BACK, PIVOT_UP_POS_SIDE_BACK, 0.25, 0.11183, 0.101175); // TODO-measure: kF, kP
 
     public static double INTAKE_FLOWER_LIFT_SIDE_BACK = 0.03;
     public static double intakeBallTimeMS = 5250; // TODO-measure

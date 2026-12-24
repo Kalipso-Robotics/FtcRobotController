@@ -224,7 +224,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         boolean lastShooterTimedOut = false;
 
         double targetRPS = 38;
-        double hoodPosition = 0.4292;
+        double hoodPosition = ShooterInterpolationConfig.MIN_HOOD; // LUT mode / dpad take over after PLAY, clamped to MIN_HOOD..MAX_HOOD
         shooter.getHood().setPosition(hoodPosition);
         // ShootAllAction needs a ShooterRun; updateActions() ticks it (KOpMode.shooterRun). STOP until X turns it on.
         ShooterRun rpsLoop = new ShooterRun(opModeUtilities, shooter, 0, hoodPosition);
