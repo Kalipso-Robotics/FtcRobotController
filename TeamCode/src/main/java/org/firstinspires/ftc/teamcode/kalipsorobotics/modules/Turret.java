@@ -105,10 +105,22 @@ public class Turret {
         busyUntilMs = Math.max(busyUntilMs, System.currentTimeMillis() + turretServo.estimateFinishTimeMs(turretServo.getPosition(), servoPos));
         turretServo.setTargetPosition(servoPos);
         if (turret2Servo != null) {
-            turret2Servo.setPosition(servo2PosFromTurretDeg(clampedDeg)); // same amount as turret1, from its own zero
+            turret2Servo.setPosition(servo2PosFromTurretDeg(clampedDeg)); // same part of the way between its own two ends
         }
+        turnOn(turretServo);
+        turnOn(turret2Servo);
         if (changed && KLog.isDebug()) { // only on change: every loop floods logcat and evicts the init logs
             KLog.d(TAG, () -> String.format("targetDeg=%.2f servoPos=%.4f", clampedDeg, servoPos));
+        }
+    }
+
+    /**
+     * Servo signals are off at the start of every OpMode and only a new position turns them on. A position the hub
+     * already holds from the last OpMode is skipped, which would leave a servo limp. Call after setting the position.
+     */
+    private static void turnOn(KServo servo) {
+        if (servo != null && servo.getServo() instanceof PwmControl) {
+            ((PwmControl) servo.getServo()).setPwmEnable();
         }
     }
 
@@ -147,18 +159,26 @@ public class Turret {
 
     /**
      * Turret angle that points at headingDeg (any wrap, e.g. -270 = 90), turning the short way from currentDeg unless
-     * that would cross a hard stop, then the long way. So "behind" is +180 from the right side and -180 from the left.
+     * that would cross a hard stop, then the long way. In the dead zone it stops at the nearest end.
      */
     public static double reachableDegFor(double currentDeg, double headingDeg) {
+        return clampTurretDeg(unclampedDegFor(currentDeg, headingDeg));
+    }
+
+    /**
+     * reachableDegFor before the clamp: in the dead zone this is the angle just past the end the turret stops at, so
+     * "this minus the turret's angle" is how far off the aim really is.
+     */
+    public static double unclampedDegFor(double currentDeg, double headingDeg) {
         final double EPS = 1e-6; // angleWrapDeg goes through radians, so 180 can come back as 180.0000000001
+        final double SWITCH_ENDS_DEG = 10; // in the middle of the dead zone, don't swing back and forth between the ends
         double shortWay = currentDeg + MathFunctions.angleWrapDeg(headingDeg - currentDeg);
         double longWay = shortWay - Math.signum(shortWay - currentDeg) * 360;
-        for (double deg : new double[]{shortWay, longWay}) {
-            if (deg >= TurretConfig.MIN_TURRET_DEG - EPS && deg <= TurretConfig.MAX_TURRET_DEG + EPS) {
-                return clampTurretDeg(deg);
-            }
-        }
-        return clampTurretDeg(shortWay); // heading is in the dead zone: get as close as the stop allows
+        double shortMissDeg = Math.abs(shortWay - clampTurretDeg(shortWay));
+        double longMissDeg = Math.abs(longWay - clampTurretDeg(longWay));
+        if (shortMissDeg <= EPS) return clampTurretDeg(shortWay);
+        if (longMissDeg <= EPS) return clampTurretDeg(longWay);
+        return longMissDeg + SWITCH_ENDS_DEG < shortMissDeg ? longWay : shortWay;
     }
 
     public static double servoPosFromTurretDeg(double turretDeg) {
@@ -166,10 +186,10 @@ public class Turret {
         return KServo.clampServoPos(TurretConfig.SERVO_ZERO_POS + TurretConfig.SERVO_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);
     }
 
-    /** servoPosFromTurretDeg for turret2: the same turn, measured from turret2's own zero. */
+    /** servoPosFromTurretDeg for turret2: the same fraction of the way between turret2's own two ends. */
     public static double servo2PosFromTurretDeg(double turretDeg) {
-        double servoDeg = turretDeg / TurretConfig.TURRET_DEG_PER_SERVO_DEG;
-        return KServo.clampServoPos(TurretConfig.SERVO_2_ZERO_POS + TurretConfig.SERVO_2_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);
+        double travel = turretDeg / TurretConfig.TUNER_TRAVEL_DEG;
+        return KServo.clampServoPos(TurretConfig.SERVO_2_ZERO_POS + travel * (TurretConfig.SERVO_2_MAX_POS - TurretConfig.SERVO_2_MIN_POS));
     }
 
     public static double turretDegFromServoPos(double servoPos) {

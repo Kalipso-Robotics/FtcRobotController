@@ -98,7 +98,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // ===================== TIMING (ms) =====================
     static final double AUTO_LENGTH_MS = 30000;
-    static final double FORCE_PARK_MS_LEFT = 2700;     // TODO-check: enough time to park from anywhere?
+    static final double FORCE_PARK_MS_LEFT = 2000;     // TODO-check: enough time to park from anywhere?
     static final double FIRST_SHOT_READY_MS = 3500;    // the shooter starts from a stop, so it gets longer
     static final double GARDEN_TIMEOUT_MS = 1500;
     static final double GO_TO_TIMEOUT_MS = 5000;       // give up if blocked, so the robot never keeps pushing

@@ -42,20 +42,39 @@ public class TurretTest {
     }
 
     @Test
+    public void bothServos_hitTheirMeasuredEndsTogether() {
+        // Measured forward at 600-2400 us: turret1 0.82 to 0.07, turret2 0.77 to 0.03. Turret uses 500-2500 us.
+        assertEquals(0.05 + 0.9 * 0.82, Turret.servoPosFromTurretDeg(TurretConfig.MIN_TURRET_DEG), 1e-9);
+        assertEquals(0.05 + 0.9 * 0.77, Turret.servo2PosFromTurretDeg(TurretConfig.MIN_TURRET_DEG), 1e-9);
+        assertEquals(0.05 + 0.9 * 0.07, Turret.servoPosFromTurretDeg(TurretConfig.MAX_TURRET_DEG), 1e-9);
+        assertEquals(0.05 + 0.9 * 0.03, Turret.servo2PosFromTurretDeg(TurretConfig.MAX_TURRET_DEG), 1e-9);
+    }
+
+    /** With straight ahead at the MIN end the turret reaches 0 to ~289 deg. */
+    @Test
     public void reachableDegFor_cardinals() {
-        // Current config reaches -180..+180 (TurretConfig caps it there).
         assertEquals(0, Turret.reachableDegFor(30, 0), 1e-9);
         assertEquals(90, Turret.reachableDegFor(0, 90), 1e-9);
-        assertEquals(-90, Turret.reachableDegFor(0, -90), 1e-9);
         assertEquals(90, Turret.reachableDegFor(0, -270), 1e-9);
-        // Behind: stay on the side you're on instead of swinging through the front.
         assertEquals(180, Turret.reachableDegFor(10, 180), 1e-9);
-        assertEquals(-180, Turret.reachableDegFor(-10, 180), 1e-9);
-        assertEquals(-180, Turret.reachableDegFor(-10, -180), 1e-9);
-        // Short way from +170 to -90 is +100 deg past the stop (270), so go the long way.
-        assertEquals(-90, Turret.reachableDegFor(170, -90), 1e-9);
-        assertEquals(90, Turret.reachableDegFor(-170, 90), 1e-9);
-        // From +180 (back, right side), -180 is the same place: don't move.
-        assertEquals(180, Turret.reachableDegFor(180, -180), 1e-9);
+        assertEquals(180, Turret.reachableDegFor(10, -180), 1e-9);
+        // Left is only reachable the long way round.
+        assertEquals(270, Turret.reachableDegFor(0, -90), 1e-9);
+        assertEquals(270, Turret.reachableDegFor(170, -90), 1e-9);
+        // Crossing straight back does not swing the turret around.
+        assertEquals(181, Turret.reachableDegFor(179, -179), 1e-9);
+    }
+
+    @Test
+    public void deadZone_stopsAtTheNearestEndAndKeepsTheMiss() {
+        double max = TurretConfig.MAX_TURRET_DEG;
+        assertEquals(0, Turret.reachableDegFor(0, -10), 1e-9);
+        assertEquals(-10, Turret.unclampedDegFor(0, -10), 1e-9);
+        assertEquals(0, Turret.reachableDegFor(max, -10), 1e-9); // far closer to the other end: go there
+        assertEquals(max, Turret.reachableDegFor(max, -65), 1e-9);
+        assertEquals(295, Turret.unclampedDegFor(max, -65), 1e-9);
+        // Middle of the dead zone: stay at the end it is already at.
+        assertEquals(0, Turret.reachableDegFor(0, -36), 1e-9);
+        assertEquals(max, Turret.reachableDegFor(max, -36), 1e-9);
     }
 }
