@@ -20,8 +20,8 @@ KAL_TEST=TeamCode/src/test/java/org/firstinspires/ftc/teamcode/kalipsorobotics/p
 # Shared folders and files, relative to the main / test roots. Everything else in either repo is not shared.
 MAIN_ITEMS="path drive localization math/MathUtil.java math/Matrix.java time/Clock.java"
 TEST_ITEMS="path drive localization time/FakeClock.java"
-# Folders a shared file may name from Kalipso's own package (checked in each shared file's imports).
-SHARED_DIRS="path|drive|localization|math|time"
+# The same list as a pattern for imports: path|drive|localization|math\.MathUtil|...
+SHARED_NAMES=$(for item in $MAIN_ITEMS $TEST_ITEMS; do item=${item%.java}; echo "${item//\//\\.}"; done | paste -sd '|' -)
 
 die() { echo "follower-sync: $*" >&2; exit 1; }
 
@@ -31,8 +31,9 @@ usage: ./follower-sync.sh check | to-cubelib | from-cubelib
   check         show every difference between Kalipso's copy and the library (exit 1 if any)
   to-cubelib    copy Kalipso -> library. The normal direction: Kalipso tests first.
   from-cubelib  copy library -> Kalipso
-Both copies delete files that no longer exist at the source, refuse if the target's shared
-paths have uncommitted or untracked changes, and end by running check.
+Both copies overwrite the target, so work committed only there is replaced and files that are not
+at the source are deleted. They refuse if the target's shared paths have uncommitted or untracked
+changes, list what they changed, and end by running check.
 Library checkout: \$CUBELIB_DIR, or ../FtcRobotController (now: $LIB)
 EOF
   exit 2
@@ -49,8 +50,8 @@ stage() {
   for kind in main test; do
     if [ $kind = main ]; then root=$mroot items=$MAIN_ITEMS; else root=$troot items=$TEST_ITEMS; fi
     for item in $items; do
-      [ -e "$repo/$root/$item" ] || continue
-      find "$repo/$root/$item" -type f | while IFS= read -r f; do
+      [ -e "$repo/$root/$item" ] || die "$repo has no $root/$item. Is it on a branch with the follower? Nothing was changed."
+      find "$repo/$root/$item" -type f ! -name .DS_Store | while IFS= read -r f; do
         local rel=${f#"$repo/$root/"}
         mkdir -p "$dest/$kind/$(dirname "$rel")"
         if [ -z "$fwd" ]; then cp "$f" "$dest/$kind/$rel"; else
@@ -74,7 +75,7 @@ forbidden() {
   local f hits=0 bad
   while IFS= read -r f; do
     bad=$(grep -on 'org\.firstinspires\.ftc\.teamcode[A-Za-z0-9_.]*' "$f" \
-      | grep -Ev ":$(esc "$KAL_PKG")\.($SHARED_DIRS)([.;]|\$)" || true)
+      | grep -Ev ":$(esc "$KAL_PKG")\.(($SHARED_NAMES)(\.|\$)|[a-z]+\$)" || true)
     [ -z "$bad" ] || { echo "$f: names other Kalipso code:" >&2; echo "$bad" | sed 's/^/    line /' >&2; hits=1; }
   done < <(
     for item in $MAIN_ITEMS; do [ -e "$KAL_MAIN/$item" ] && find "$KAL_MAIN/$item" -type f; done
@@ -109,7 +110,7 @@ copy() {
   trap cleanup EXIT
 
   git -C "$dst" rev-parse --git-dir >/dev/null 2>&1 || die "$dst is not a git repo, so a copy could not be undone."
-  dirty=$(git -C "$dst" status --porcelain --ignored -- "${paths[@]}")
+  dirty=$(git -C "$dst" status --porcelain --ignored --untracked-files=all -- "${paths[@]}" ':(exclude,glob)**/.DS_Store')
   [ -z "$dirty" ] || { echo "$dirty" >&2; die "$dst has uncommitted, untracked or ignored files in the shared paths (above). Commit or stash them first. Nothing was changed."; }
 
   stage "$1" "$2" "$3" "$tmp" "$4"
@@ -125,6 +126,8 @@ copy() {
     done
   done
   copying=""
+  echo "Changed in $dst (nothing below means it was already the same):"
+  git -C "$dst" status --short --untracked-files=all -- "${paths[@]}"
   do_check
 }
 
@@ -137,7 +140,11 @@ cleanup() {
     git -C "$dst" checkout -q HEAD -- "$path" 2>/dev/null || true
     git -C "$dst" clean -fdq -- "$path"
   done
-  echo "follower-sync: the copy did not finish. The shared files in $dst are back to its last commit." >&2
+  if [ -z "$(git -C "$dst" status --porcelain -- "${paths[@]}")" ]; then
+    echo "follower-sync: the copy did not finish. The shared files in $dst are back to its last commit." >&2
+  else
+    echo "follower-sync: the copy did not finish, and $dst could not be put back. Run there: git checkout HEAD -- ${paths[*]}" >&2
+  fi
 }
 
 case "${1:-}" in
