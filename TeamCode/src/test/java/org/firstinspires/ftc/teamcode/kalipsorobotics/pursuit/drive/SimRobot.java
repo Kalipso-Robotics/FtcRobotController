@@ -34,7 +34,10 @@ final class SimRobot implements Localizer, Drivetrain {
     double heading;
     /** Robot-frame speed of each axis at the wheel rim: forward, left, turn. */
     final double[] rim = new double[3];
-    private double[] powers = new double[4];
+    double batteryReading = 12;
+    /** The most the motors have pushed the robot along the floor, in in/s^2. */
+    double hardestPush;
+    double[] powers = new double[4];
 
     SimRobot(FollowerConfig config) {
         follower = new Follower(this, this, config, clock);
@@ -47,17 +50,20 @@ final class SimRobot implements Localizer, Drivetrain {
     void step() {
         clock.advanceMillis(DT * 1000);
         follower.periodic();
-        ChassisSpeeds volts = kinematics().toChassis(powers).times(batteryVolts());
+        ChassisSpeeds volts = kinematics().toChassis(powers).times(12);
         double[] axisVolts = {volts.vx, volts.vy, volts.omega * LEVER_ARM};
         int substeps = 20;
         for (int s = 0; s < substeps; s++) {
+            double[] accel = new double[3];
             for (int i = 0; i < 3; i++) {
                 double drag = AXES[i].kS * Math.signum(rim[i]);
                 if (rim[i] == 0) drag = Math.max(-AXES[i].kS, Math.min(AXES[i].kS, axisVolts[i]));
                 double before = rim[i];
-                rim[i] += (axisVolts[i] - drag - AXES[i].kV * rim[i]) / AXES[i].kA * DT / substeps;
+                accel[i] = (axisVolts[i] - drag - AXES[i].kV * rim[i]) / AXES[i].kA;
+                rim[i] += accel[i] * DT / substeps;
                 if (before * rim[i] < 0 && Math.abs(axisVolts[i]) <= AXES[i].kS) rim[i] = 0;
             }
+            hardestPush = Math.max(hardestPush, Math.hypot(accel[0], accel[1]));
             ChassisSpeeds velocity = fieldVelocity();
             x += velocity.vx * DT / substeps;
             y += velocity.vy * DT / substeps;
@@ -101,7 +107,7 @@ final class SimRobot implements Localizer, Drivetrain {
 
     @Override
     public double batteryVolts() {
-        return 12;
+        return batteryReading;
     }
 
     @Override

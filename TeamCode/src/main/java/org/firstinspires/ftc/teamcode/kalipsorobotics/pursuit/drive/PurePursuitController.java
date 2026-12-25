@@ -14,18 +14,21 @@ import java.util.List;
  */
 final class PurePursuitController {
     private static final ChassisSpeeds PURE_TURN = new ChassisSpeeds(0, 0, 1);
+    /** Times maxAccel, because a path may brake and corner at maxAccel at the same time. */
+    private static final double MAX_CHANGE = Math.sqrt(2);
 
     private final List<List<PathPoint>> legs;
     private final FollowerConfig config;
     private final DriveFeedforward feedforward;
     private int leg;
     private int index;
-    private double speed;
+    /** The field velocity last asked for, or null to start from the robot's own. */
+    private ChassisSpeeds command;
 
     // Results of the last update. The velocities are in the robot frame.
     PathPoint closest;
     Pose2d lookahead;
-    double headingError;
+    double targetHeading;
     ChassisSpeeds velocity = ChassisSpeeds.ZERO;
     ChassisSpeeds acceleration = ChassisSpeeds.ZERO;
     /** True while the robot is at the end of the path, within tolerance and nearly at rest. */
@@ -37,6 +40,12 @@ final class PurePursuitController {
         this.feedforward = feedforward;
         closest = legs.get(0).get(0);
         lookahead = closest.pose;
+        targetHeading = closest.pose.heading;
+    }
+
+    /** Call this when the motors were off, so the next update starts from the robot's own speed. */
+    void release() {
+        command = null;
     }
 
     void update(Pose2d pose, ChassisSpeeds fieldVelocity, double dt) {
@@ -45,11 +54,19 @@ final class PurePursuitController {
                 && pose.distanceTo(points.get(index + 1).pose) <= pose.distanceTo(points.get(index).pose)) {
             index++;
         }
+        // Where the path turns back sharply, the next points are farther away before they are closer.
+        double window = points.get(index).distance + config.lookahead;
+        for (int i = index + 1; i < points.size() && points.get(i).distance <= window; i++) {
+            if (pose.distanceTo(points.get(i).pose) <= pose.distanceTo(points.get(index).pose)) index = i;
+        }
         closest = points.get(index);
         PathPoint end = points.get(points.size() - 1);
         boolean ending = end.distance - closest.distance <= config.lookahead;
         int ahead = ending ? points.size() - 1 : index;
-        while (points.get(ahead).distance < closest.distance + config.lookahead && ahead < points.size() - 1) ahead++;
+        while (ahead < points.size() - 1 && points.get(ahead).distance < closest.distance + config.lookahead
+                && closest.pose.distanceTo(points.get(ahead + 1).pose) >= closest.pose.distanceTo(points.get(ahead).pose)) {
+            ahead++;
+        }
         lookahead = points.get(ahead).pose;
 
         double toTarget = pose.distanceTo(lookahead);
@@ -58,17 +75,24 @@ final class PurePursuitController {
                 ending ? 0 : closest.headingRate).fieldToRobot(pose.heading);
 
         double limit = ending
-                ? DriveFeedforward.approachSpeed(toTarget, config.positionKp, config.maxAccel)
+                ? Math.min(config.maxSpeed, DriveFeedforward.approachSpeed(toTarget, config.positionKp, config.maxAccel))
                 : closest.speed;
-        double next = Math.min(limit, speed + feedforward.maxAccel(direction, speed) * dt);
-        double accel = MathUtil.clamp((next - speed) / dt, -config.maxAccel, config.maxAccel);
-        speed = next;
+        ChassisSpeeds last = (command == null ? fieldVelocity : command).fieldToRobot(pose.heading);
+        double lastSpeed = Math.max(0, last.vx * direction.vx + last.vy * direction.vy);
+        double speed = Math.min(limit, lastSpeed + feedforward.maxAccel(direction, lastSpeed) * dt);
+        double accel = MathUtil.clamp((speed - lastSpeed) / dt, -config.maxAccel, config.maxAccel);
 
-        headingError = Heading.turn(pose.heading, (ending ? end : closest).pose.heading);
+        ChassisSpeeds change = new ChassisSpeeds(direction.vx * speed - last.vx, direction.vy * speed - last.vy, 0);
+        double most = MAX_CHANGE * config.maxAccel * dt;
+        if (change.speed() > most) change = change.times(most / change.speed());
+
+        targetHeading = (ending ? end : closest).pose.heading;
+        double headingError = Heading.turn(pose.heading, targetHeading);
         double maxTurn = feedforward.maxSpeed(PURE_TURN);
         double omega = speed * direction.omega + DriveFeedforward.approachSpeed(
                 headingError, config.headingKp, feedforward.maxAccel(PURE_TURN, 0));
-        velocity = new ChassisSpeeds(direction.vx * speed, direction.vy * speed, MathUtil.clamp(omega, -maxTurn, maxTurn));
+        velocity = new ChassisSpeeds(last.vx + change.vx, last.vy + change.vy, MathUtil.clamp(omega, -maxTurn, maxTurn));
+        command = velocity.robotToField(pose.heading);
         acceleration = new ChassisSpeeds(direction.vx * accel, direction.vy * accel, 0);
 
         double headingTolerance = Math.toRadians(config.headingToleranceDegrees);

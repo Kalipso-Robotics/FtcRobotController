@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower.Status;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Heading;
@@ -193,6 +194,103 @@ public class FollowerTest {
         assertTrue("the pause still shows", follower.loopSeconds() > 2);
     }
 
+    @Test
+    public void aPathSetLongBeforeTheRobotStartsStillRuns() {
+        follower.follow(LINE);
+        robot.clock.advanceMillis(20_000);
+        steps(1);
+        assertStatus(Status.FOLLOWING, true, false, false);
+        assertEquals(0, follower.elapsedSeconds(), 0);
+    }
+
+    @Test
+    public void aBadFirstReadingOrPoseDoesNotSpoilTheOnesAfterIt() {
+        robot.x = Double.NaN;
+        Follower late = new Follower(robot, robot, SimRobot.config(), robot.clock);
+        late.follow(LINE);
+        robot.clock.advanceMillis(20);
+        late.periodic();
+        robot.x = 0;
+        late.setPose(new Pose2d(Double.NaN, 0, 0));
+        assertEquals("a pose that is not a number is ignored", 0, robot.x, 0);
+        robot.clock.advanceMillis(20);
+        late.periodic();
+        assertTrue("power " + late.wheelPowers()[0], late.wheelPowers()[0] > 0);
+    }
+
+    @Test
+    public void theRobotStartsGentlyAfterASecondOfBadReadings() {
+        follower.follow(LINE);
+        steps(20);
+        robot.y = Double.NaN;
+        steps(50);
+        robot.y = 0;
+        robot.hardestPush = 0;
+        steps(5);
+        assertTrue("pushed for " + robot.hardestPush, robot.hardestPush < 2 * 170);
+    }
+
+    @Test
+    public void aDeadLocalizerNeverArrives() {
+        follower.hold(follower.pose());
+        robot.y = Double.NaN;
+        steps(10);
+        assertStatus(Status.FOLLOWING, true, false, false);
+    }
+
+    @Test
+    public void aNullPathLeavesTheOldOneRunning() {
+        follower.follow(LINE);
+        try {
+            follower.follow(null);
+            fail();
+        } catch (NullPointerException e) {
+            assertEquals("path", e.getMessage());
+        }
+        assertEquals(LINE, follower.path());
+        assertTrue(robot.run(5) > 0);
+    }
+
+    // Config and battery
+
+    @Test
+    public void aBadConfigValueIsNamed() {
+        FollowerConfig config = SimRobot.config();
+        SimRobot robot = new SimRobot(config);
+        config.maxSpeed = -30;
+        try {
+            robot.follower.follow(LINE);
+            fail();
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("maxSpeed"));
+        }
+    }
+
+    @Test
+    public void aBadConfigValueWhileDrivingStopsTheMotorsUntilItIsFixed() {
+        FollowerConfig config = SimRobot.config();
+        SimRobot robot = new SimRobot(config);
+        robot.follower.follow(LINE);
+        for (int i = 0; i < 20; i++) robot.step();
+        config.maxAccel = 0;
+        robot.step();
+        assertArrayEquals(new double[4], robot.follower.wheelPowers(), 0);
+        config.maxAccel = 170;
+        assertTrue(robot.run(5) > 0);
+        assertEquals(Status.ARRIVED, robot.follower.status());
+    }
+
+    @Test
+    public void aBatteryReadingThatCannotBeTrueIsIgnored() {
+        for (double reading : new double[]{0, 1, Double.NaN}) {
+            SimRobot robot = new SimRobot();
+            robot.batteryReading = reading;
+            robot.follower.follow(LINE);
+            assertTrue("battery " + reading, robot.run(5) > 0);
+            assertEquals(12, robot.follower.batteryVolts(), 0);
+        }
+    }
+
     // State
 
     @Test
@@ -211,7 +309,7 @@ public class FollowerTest {
         assertEquals(before.speed(), follower.speed(), 1e-9);
         assertEquals(before.speed(), follower.robotVelocity().speed(), 1e-9);
         assertEquals(SimRobot.DT, follower.loopSeconds(), 1e-9);
-        assertEquals(40 * SimRobot.DT, follower.elapsedSeconds(), 1e-9);
+        assertEquals("the timer starts with the first loop", 39 * SimRobot.DT, follower.elapsedSeconds(), 1e-9);
     }
 
     @Test
@@ -257,6 +355,15 @@ public class FollowerTest {
         assertEquals(20 / 48.0, follower.completion(), 0.02);
         assertEquals("a straight line is planned at full speed in the middle", 79, follower.plannedSpeed(), 1e-9);
         assertEquals(Math.hypot(28, 3), follower.distanceToEnd(), 1e-9);
+    }
+
+    @Test
+    public void headingErrorStaysTrueAfterThePathIsFinished() {
+        follower.follow(LINE);
+        robot.run(5);
+        robot.heading = -1.5;
+        steps(1);
+        assertEquals(1.5, follower.headingError(), 1e-9);
     }
 
     @Test

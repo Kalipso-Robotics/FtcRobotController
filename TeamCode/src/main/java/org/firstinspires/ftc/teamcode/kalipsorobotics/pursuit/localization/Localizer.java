@@ -3,11 +3,16 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.localization;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.ChassisSpeeds;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Pose2d;
 
-/** Says where the robot is and how fast it moves. {@link Pose2d} describes the coordinates. */
+/**
+ * Says where the robot is and how fast it moves. {@link Pose2d} describes the coordinates. Return NaN
+ * in the pose or the velocity while there is no data, and the follower stops the motors until it is
+ * back.
+ */
 public interface Localizer {
     /** Reads the sensors. The follower calls this once per loop, before the getters. */
     void update();
 
+    /** Never null, also before the first update(). */
     Pose2d pose();
 
     /** Velocity along the field's axes, not the robot's. */

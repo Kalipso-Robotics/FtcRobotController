@@ -12,6 +12,9 @@ import java.util.List;
  * <p>The robot drives through the joins between parts, and stops only to turn in place or to
  * reverse. If a part's heading rule does not start at the heading the last part ended with, the
  * robot turns to it over the first foot. Call {@link #turnTo} first to turn in place instead.
+ *
+ * <p>Where a path turns back within one lookahead of itself, the robot cuts off the tip. If it has
+ * to reach the tip, end the path there and follow a second one.
  */
 public final class Path {
     private static final double SPACING = 1;
@@ -81,10 +84,13 @@ public final class Path {
         return then(Curve.spline(direction, fromEnd(points)), heading);
     }
 
-    /** Turns in place, the short way around, to a heading in radians. */
-    public Path turnTo(double heading) {
+    /**
+     * Turns in place, the short way around, to a heading in radians. Half a turn can go either way,
+     * so split it in two if the side matters.
+     */
+    public Path turnTo(double radians) {
         Vector2d here = end().position();
-        return then(t -> here, Heading.linearTo(heading));
+        return then(t -> here, Heading.linearTo(radians));
     }
 
     /**

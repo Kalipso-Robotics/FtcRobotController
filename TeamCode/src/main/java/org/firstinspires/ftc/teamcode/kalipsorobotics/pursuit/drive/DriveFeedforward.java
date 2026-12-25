@@ -24,15 +24,34 @@ final class DriveFeedforward {
         return volts;
     }
 
-    /** Fastest speed along a direction of motion (a robot-frame motion per unit of speed). */
+    /** Speed along a direction of motion (a robot-frame motion per unit of speed) at full power. */
+    double topSpeed(ChassisSpeeds direction, double volts) {
+        return (volts - config.kS) / (config.kV * wheelSpeedPerSpeed(direction));
+    }
+
+    /** How much of a velocity, from 0 to 1, the motors can add to a motion that comes first. */
+    double shareLeft(ChassisSpeeds velocity, ChassisSpeeds first, ChassisSpeeds firstAccel,
+                     ChassisSpeeds firstError, double volts) {
+        double[] firstVolts = kinematics.toWheels(first.times(config.kV)
+                .plus(firstAccel.times(config.kA)).plus(firstError.times(config.velocityKp)));
+        double[] wanted = kinematics.toWheels(velocity.times(config.kV));
+        double share = 1;
+        for (int i = 0; i < wanted.length; i++) {
+            double left = Math.max(0, volts - config.kS - Math.abs(firstVolts[i]));
+            if (Math.abs(wanted[i]) > left) share = Math.min(share, left / Math.abs(wanted[i]));
+        }
+        return share;
+    }
+
+    /** Fastest speed a path may plan along a direction. */
     double maxSpeed(ChassisSpeeds direction) {
-        return config.speedFraction * usableVolts() / (config.kV * wheelSpeedPerSpeed(direction));
+        return config.speedFraction * topSpeed(direction, config.nominalVolts);
     }
 
     /** Acceleration still available along a direction at a speed: the lower of grip and spare volts. */
     double maxAccel(ChassisSpeeds direction, double speed) {
         double wheels = wheelSpeedPerSpeed(direction);
-        double spareVolts = usableVolts() - config.kV * wheels * speed;
+        double spareVolts = config.nominalVolts - config.kS - config.kV * wheels * speed;
         return Math.max(0, Math.min(config.maxAccel, spareVolts / config.kA) / wheels);
     }
 
@@ -49,9 +68,5 @@ final class DriveFeedforward {
 
     private double wheelSpeedPerSpeed(ChassisSpeeds direction) {
         return Kinematics.maxAbs(kinematics.toWheels(direction));
-    }
-
-    private double usableVolts() {
-        return config.nominalVolts - config.kS;
     }
 }
