@@ -31,7 +31,8 @@ public class TurretTest {
     public void targetBeyondRange_clampsToLimit() {
         assertEquals(TurretConfig.MAX_TURRET_DEG, Turret.clampTurretDeg(TurretConfig.MAX_TURRET_DEG + 15), 1e-12);
         assertEquals(TurretConfig.MIN_TURRET_DEG, Turret.clampTurretDeg(TurretConfig.MIN_TURRET_DEG - 15), 1e-12);
-        assertEquals(12.4, Turret.clampTurretDeg(12.4), 1e-12);
+        double inside = (TurretConfig.MIN_TURRET_DEG + TurretConfig.MAX_TURRET_DEG) / 2;
+        assertEquals(inside, Turret.clampTurretDeg(inside), 1e-12);
     }
 
     @Test
@@ -42,41 +43,38 @@ public class TurretTest {
         }
     }
 
+    /** 2026-12-24: 0.9105 in ServoPosTuner is straight ahead (odometry side) on both servos, and lower numbers turn the turret clockwise. */
     @Test
-    public void bothServos_hitTheirMeasuredEndsTogether() {
-        // Measured forward at 600-2400 us: turret1 0.82 to 0.07, turret2 0.77 to 0.03. Turret uses 500-2500 us.
-        assertEquals(0.05 + 0.9 * 0.82, Turret.servoPosFromTurretDeg(-TurretConfig.TUNER_ZERO * TurretConfig.TUNER_TRAVEL_DEG), 1e-9);
-        assertEquals(0.05 + 0.9 * 0.77, Turret.servo2PosFromTurretDeg(-TurretConfig.TUNER_ZERO * TurretConfig.TUNER_TRAVEL_DEG), 1e-9);
-        assertEquals(0.05 + 0.9 * 0.07, Turret.servoPosFromTurretDeg((1 - TurretConfig.TUNER_ZERO) * TurretConfig.TUNER_TRAVEL_DEG), 1e-9);
-        assertEquals(0.05 + 0.9 * 0.03, Turret.servo2PosFromTurretDeg((1 - TurretConfig.TUNER_ZERO) * TurretConfig.TUNER_TRAVEL_DEG), 1e-9);
+    public void zero_isStraightAheadAndGoesDownClockwise() {
+        assertEquals(0.05 + 0.9 * 0.9105, Turret.servoPosFromTurretDeg(0), 1e-9);
+        assertEquals(0.05 + 0.9 * 0.9105, Turret.servo2PosFromTurretDeg(0), 1e-9);
+        // From the gears, not the limits: 0.9 * 355 * 1.4881 = 475.4 turret deg per 1.0 of tuner position
+        assertEquals(0.9105 - 90 / 475.45, TurretConfig.servo1TunerPos(90), 1e-4);
+        assertEquals(0.53525, TurretConfig.servo1TunerPos(178.41), 1e-4); // seen facing away from the odometry side
     }
 
-    /** The numbers the tuning OpModes print must be the ones TurretConfig takes. */
+    /** ServoPosTuner (600-2400 us) and Turret (500-2500 us) must send both servos to the same place, all inside 0..1. */
     @Test
-    public void tunerNumbers_roundTrip() {
-        assertEquals(0.77, TurretConfig.turretToTunerPos(TurretConfig.SERVO_2_MIN_POS, TurretConfig.SERVO_2_TUNER_REVERSED), 1e-9);
-        assertEquals(0.03, TurretConfig.turretToTunerPos(TurretConfig.SERVO_2_MAX_POS, TurretConfig.SERVO_2_TUNER_REVERSED), 1e-9);
-        // Straight ahead found 10 deg to the right of today's zero moves TUNER_ZERO by 10 deg of travel.
-        assertEquals(TurretConfig.TUNER_ZERO + 10 / TurretConfig.TUNER_TRAVEL_DEG,
-                TurretConfig.tunerZeroFor(Turret.servoPosFromTurretDeg(10)), 1e-9);
+    public void tunerAndTurret_agreeAcrossTheWholeRange() {
+        for (double deg = TurretConfig.MIN_TURRET_DEG; deg <= TurretConfig.MAX_TURRET_DEG; deg += 7.5) {
+            double pos1 = TurretConfig.servo1TunerPos(deg), pos2 = TurretConfig.servo2TunerPos(deg);
+            assertEquals(0.05 + 0.9 * pos1, Turret.servoPosFromTurretDeg(deg), 1e-9);
+            assertEquals(0.05 + 0.9 * pos2, Turret.servo2PosFromTurretDeg(deg), 1e-9);
+            assertEquals(deg, TurretConfig.servo1Deg(pos1), 1e-9);
+            assertTrue("deg=" + deg, pos1 >= 0.16 - 1e-9 && pos1 <= 0.9105 + 1e-9 && pos2 >= 0.16 - 1e-9 && pos2 <= 0.9105 + 1e-9);
+        }
     }
 
-    /** The wiring wraps at straight back: left is left, right is right, never more than 180 either way. */
+    /** Straight ahead is at one end, so the left side is reached the long way round, as 180 to 357. */
     @Test
-    public void reachableDegFor_wrapsAt180() {
+    public void reachableDegFor_turnsOneWayFromStraightAhead() {
         assertEquals(90, Turret.reachableDegFor(0, 90), 1e-9);
-        assertEquals(-90, Turret.reachableDegFor(0, -90), 1e-9);
-        assertEquals(90, Turret.reachableDegFor(0, -270), 1e-9);
-        assertEquals(-90, Turret.reachableDegFor(0, 270), 1e-9);
-        // 2026-12-24 video: the Hive 63 left, asked for as 297, is reached by turning 63 left.
-        assertEquals(-63, Turret.reachableDegFor(0, 297), 1e-9);
-        // From 170 right to 170 left: round the front, not through straight back.
-        assertEquals(-170, Turret.reachableDegFor(170, -170), 1e-9);
-        assertTrue(TurretConfig.MIN_TURRET_DEG >= -180 && TurretConfig.MAX_TURRET_DEG <= 180);
-        assertTrue(TurretConfig.MIN_TURRET_DEG < -170 && TurretConfig.MAX_TURRET_DEG > 170);
+        assertEquals(270, Turret.reachableDegFor(0, -90), 1e-9);
+        assertEquals(190, Turret.reachableDegFor(170, -170), 1e-9); // straight through the back
+        assertEquals(10, Turret.reachableDegFor(350, 10), 1e-9);    // round the back, not through straight ahead
     }
 
-    /** Auto-align's path at every robot heading: both servos always sit at the same part of their travel, on target when reachable. */
+    /** Auto-align's path at every robot heading: both servos always turn by the same amount, on target when reachable. */
     @Test
     public void autoAlign_bothServosAgreeAndPointAtTheTarget() {
         double turretDeg = 0;
@@ -84,25 +82,13 @@ public class TurretTest {
             double aimDeg = Math.toDegrees(TurretAutoAlign.calculateTargetAngleRad(Math.toRadians(40), Math.toRadians(heading), 0));
             double wantDeg = Turret.unclampedDegFor(turretDeg, aimDeg);
             turretDeg = Turret.clampTurretDeg(wantDeg);
-            double travel1 = (Turret.servoPosFromTurretDeg(turretDeg) - TurretConfig.SERVO_MIN_POS) / (TurretConfig.SERVO_MAX_POS - TurretConfig.SERVO_MIN_POS);
-            double travel2 = (Turret.servo2PosFromTurretDeg(turretDeg) - TurretConfig.SERVO_2_MIN_POS) / (TurretConfig.SERVO_2_MAX_POS - TurretConfig.SERVO_2_MIN_POS);
-            assertEquals("heading=" + heading, travel1, travel2, 1e-9);
-            assertTrue("heading=" + heading, travel1 > -1e-9 && travel1 < 1 + 1e-9);
+            double servo1Moved = (Turret.servoPosFromTurretDeg(turretDeg) - TurretConfig.SERVO_ZERO_POS) * TurretConfig.SERVO_DIRECTION;
+            double servo2Moved = (Turret.servo2PosFromTurretDeg(turretDeg) - TurretConfig.SERVO_2_ZERO_POS) * TurretConfig.SERVO_2_DIRECTION;
+            assertEquals("heading=" + heading, servo1Moved, servo2Moved, 1e-9);
             if (wantDeg == turretDeg) {
                 assertEquals("heading=" + heading, 1, Math.cos(Math.toRadians(turretDeg + heading - 40)), 1e-9);
             }
         }
-    }
-
-    /** The gap at straight back: stay at the end it is at, and report how far off that is. */
-    @Test
-    public void gapAtTheBack_staysAtTheEndItIsAt() {
-        double min = TurretConfig.MIN_TURRET_DEG, max = TurretConfig.MAX_TURRET_DEG;
-        double inGap = (max + min + 360) / 2;
-        assertEquals(max, Turret.reachableDegFor(max, inGap), 1e-9);
-        assertEquals(inGap, Turret.unclampedDegFor(max, inGap), 1e-9);
-        assertEquals(min, Turret.reachableDegFor(min, inGap), 1e-9);
-        assertEquals(inGap - 360, Turret.unclampedDegFor(min, inGap), 1e-9);
     }
 
     /** From every angle to every heading: on target whenever any turn of it is reachable, by the shortest reachable way. */

@@ -50,8 +50,12 @@ public class IntakeConfig {
     // TransferReady gives up after this long (with balls against the closed stopper the transfer may never reach
     // FEED_RPS) and lets the shot go on, flagged timedOut(). Logged as Shooting_TransferReady event=timeout.
     public static double FEED_GATE_TIMEOUT_MS = 1500; // TODO-measure
+    // ShootAllAction: how long the intake pushes the balls against the closed stopper before it opens.
+    public static double SHOT_PRE_FEED_MS = 200; // TODO-measure
     // ShootAllAction: how long the stopper stays open (IntakeRun feeding) before it closes and the intake stops.
-    public static double shootTimeMS = 1200; // TODO-measure: ms 500
+    public static double shootTimeMS = 1400; // TODO-measure: ms 500
+    // ShootAllAction's feed power, both sides, open loop: 1 = full power. 0 = hold FEED_RPS instead. The same at every distance (not in the shot table).
+    public static double SHOT_FEED_POWER = 1.0;
     // IntakeRun (ShootAllAction's feed): side B's target RPS = side A's target * this. 1 = both sides the same speed.
     // < 1 slows side B relative to A, > 1 speeds it up. Changes shot consistency; tune with IntakeRatioShotTest.
     public static double FEED_SIDE_B_RATIO = 1.0; // TODO-measure

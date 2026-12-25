@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -24,6 +25,7 @@ public class KServo {
     private double prevTime;
     private double startTime;
     private double estimatedFinishTime;
+    private boolean isReleased = false;
 
     public KServo(Servo servo, double servoSpeedDegPerSec, double rangeDegrees, double zeroPosition, boolean flipDirection) {
         this.servo = servo;
@@ -62,16 +64,38 @@ public class KServo {
     }
 
     public void setTargetPosition(double position) {
-        lastPosition = servo.getPosition();
+        // While released, getPosition() is a rounded read back from the hub: the last target is where the servo was left.
+        lastPosition = isReleased ? targetPosition : servo.getPosition();
         targetPosition = MathFunctions.clamp(position, minPos, maxPos);
         if (Math.abs(lastPosition - targetPosition) >= 0.000001) {
             estimatedFinishTime = estimateFinishTimeMs(lastPosition, targetPosition);
             startTime = System.currentTimeMillis();
-            servo.setPosition(targetPosition);
+            servo.setPosition(targetPosition); // also turns a released servo back on
+            isReleased = false;
         }
 
 
 //        time.reset();
+    }
+
+    /**
+     * Cuts the servo signal so it stops holding and rests. The next setTargetPosition to a different position (or any
+     * setPosition) powers it again; repeating the current target leaves it off.
+     */
+    public void release() {
+        if (!isReleased && servo instanceof PwmControl) {
+            ((PwmControl) servo).setPwmDisable();
+            isReleased = true;
+        }
+    }
+
+    public boolean isReleased() {
+        return isReleased;
+    }
+
+    /** Time since setTargetPosition last started a move. */
+    public double getMsSinceMoveStart() {
+        return getTime() - startTime;
     }
 
     public double getCurrentPosition() {
@@ -105,6 +129,7 @@ public class KServo {
 
     public void setPosition(double position) {
         servo.setPosition(MathFunctions.clamp(position, minPos, maxPos));
+        isReleased = false;
     }
 
     public boolean isCurrentPosEqualTo(double position) {

@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
+import static org.junit.Assert.assertSame;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -43,5 +48,16 @@ public class TagPoseScreenTest {
     public void errPct_wrapsHeadingAcross180() {
         String s = TagPoseScreen.errPct(0, 0, Math.toRadians(179), 0, 0, Math.toRadians(-179), 1000);
         assertEquals("(+0.0%, +0.0%, -3.5%)", s);
+    }
+
+    /** On RED the turret must aim between blue's own tags (fixed field spots), not at the red Hive. */
+    @Test
+    public void blueGoal_onRed_isTheBlueCellOnTheRobotsEnd() {
+        Point highY = LimelightTagPoseTest.blueGoal(ShooterConfig.TARGET_POINT_1, AllianceColor.RED);
+        Point lowY = LimelightTagPoseTest.blueGoal(ShooterConfig.TARGET_POINT_2, AllianceColor.RED);
+        double half = FieldConfig.FIELD_MM / 2;
+        assertTrue(highY.getY() > half && lowY.getY() < half);
+        assertTrue(highY.getX() > half && lowY.getX() > half); // red's Hive is on the low-x side
+        assertSame(ShooterConfig.TARGET_POINT_1, LimelightTagPoseTest.blueGoal(ShooterConfig.TARGET_POINT_1, AllianceColor.BLUE));
     }
 }

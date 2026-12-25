@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig.FEED_RPS;
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.*;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -19,19 +18,17 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
         final double distanceMM;
         final double shooterRPS;
         final double hoodPosition;
-        final double intakeRPS;
         final double tofMS;
 
-        DataPoint(double distanceMM, double rps, double hoodPosition, double intakeRPS, double tofMS) {
+        DataPoint(double distanceMM, double rps, double hoodPosition, double tofMS) {
             this.distanceMM = distanceMM;
             this.shooterRPS = rps;
             this.hoodPosition = hoodPosition;
-            this.intakeRPS = intakeRPS;
             this.tofMS = tofMS;
         }
     }
 
-    // Rows come from ShooterInterpolationConfig.shooterData (distanceMM, rps, hoodPosition, intakeRPS, tofMS).
+    // Rows come from ShooterInterpolationConfig.shooterData (distanceMM, rps, hoodPosition, tofMS).
     // Rebuilt by each constructor so a second lookup never duplicates rows.
     private final ArrayList<DataPoint> dataPoints = new ArrayList<>();
     private boolean emptyTableLogged = false;
@@ -40,9 +37,9 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
      * Default constructor - copies the rows from ShooterInterpolationConfig.shooterData.
      */
     public ShooterInterpolationDataLookup() {
-        // 5 values per row; a trailing partial row is ignored.
-        for (int i = 0; i + 4 < shooterData.length; i += 5) {
-            dataPoints.add(new DataPoint(shooterData[i], shooterData[i + 1], shooterData[i + 2], shooterData[i + 3], shooterData[i + 4]));
+        // 4 values per row; a trailing partial row is ignored.
+        for (int i = 0; i + 3 < shooterData.length; i += 4) {
+            dataPoints.add(new DataPoint(shooterData[i], shooterData[i + 1], shooterData[i + 2], shooterData[i + 3]));
         }
     }
 
@@ -60,15 +57,14 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
                 emptyTableLogged = true;
                 KLog.e(Shooter.TAG, "event=emptyInterpolationTable rps=" + DEFAULT_RPS + " hood=" + MIN_HOOD);
             }
-            return toParams(DEFAULT_RPS, MIN_HOOD, FEED_RPS);
+            return toParams(DEFAULT_RPS, MIN_HOOD);
         }
 
         int i = segment(distanceMM);
         DataPoint lower = dataPoints.get(i);
         DataPoint upper = dataPoints.get(Math.min(i + 1, dataPoints.size() - 1));
         double t = fraction(distanceMM, lower, upper);
-        return toParams(lerp(lower.shooterRPS, upper.shooterRPS, t), lerp(lower.hoodPosition, upper.hoodPosition, t),
-                lerp(lower.intakeRPS, upper.intakeRPS, t));
+        return toParams(lerp(lower.shooterRPS, upper.shooterRPS, t), lerp(lower.hoodPosition, upper.hoodPosition, t));
     }
 
     /**
@@ -100,9 +96,9 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
         return a + t * (b - a);
     }
 
-    private IShooterPredictor.ShooterParams toParams(double shooterRPS, double hood, double intakeRPS) {
+    private IShooterPredictor.ShooterParams toParams(double shooterRPS, double hood) {
         double clampedHood = clampHood(hood) + HOOD_INIT_OFFSET;
-        return new IShooterPredictor.ShooterParams(shooterRPS + rpsOffset, clampedHood + hoodOffset, intakeRPS);
+        return new IShooterPredictor.ShooterParams(shooterRPS + rpsOffset, clampedHood + hoodOffset);
     }
 
     /**

@@ -1,0 +1,149 @@
+event=config names=[frontOuterBeam, frontInnerBeam, backInnerBeam, backOuterBeam] controlHub=false blockedIsLow=true readPeriodMs=4 clearFlickerMs=8.0 fullShotMs=500 msPerBallShot=100 justEnteredMs=150 available=true
+t=2883295.6 gap=5.0 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=0.0 raw=HHHH stopper=0 fail=0
+t=2884579.3 gap=8.9 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=1283.7 raw=HHHH stopper=0 fail=0
+t=2884586.3 gap=7.0 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=7.0 raw=HHHH stopper=0 fail=0
+event=motor t=2884581.4 frontMA=3 backMA=0 frontRPS=0.19 backRPS=-0.00 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2884607.1 frontMA=5544 backMA=0 frontRPS=3.28 backRPS=3.08 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2884640.3 frontMA=5544 backMA=5569 frontRPS=7.32 backRPS=7.13 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2884668.4 frontMA=4636 backMA=5569 frontRPS=11.56 backRPS=11.56 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2884696.1 gap=5.4 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=109.8 raw=HHHH stopper=0 fail=0
+t=2884702.5 gap=6.3 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=6.3 raw=HHHH stopper=0 fail=0
+t=2885146.7 gap=5.0 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=444.3 raw=HHHH stopper=0 fail=0
+t=2885153.3 gap=6.6 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=6.6 raw=HHHH stopper=0 fail=0
+event=motor t=2885160.0 frontMA=4140 backMA=3 frontRPS=2.31 backRPS=0.96 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2885189.0 frontMA=4140 backMA=5893 frontRPS=6.36 backRPS=4.43 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2885214.2 frontMA=4953 backMA=5893 frontRPS=9.83 backRPS=8.48 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2885225.2 gap=7.5 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=71.9 raw=HHHH stopper=0 fail=0
+t=2885237.7 gap=12.4 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=12.4 raw=HHHH stopper=0 fail=0
+t=2886622.1 gap=8.7 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=1384.4 raw=HHHH stopper=0 fail=0
+t=2886628.0 gap=5.9 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=5.9 raw=HHHH stopper=0 fail=0
+event=motor t=2886632.0 frontMA=2420 backMA=0 frontRPS=0.96 backRPS=0.39 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2886662.9 gap=8.8 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=34.9 raw=HHHH stopper=0 fail=0
+t=2886669.6 gap=6.7 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=6.7 raw=HHHH stopper=0 fail=0
+t=2886939.3 gap=10.3 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=269.7 raw=HHHH stopper=0 fail=0
+t=2886945.9 gap=6.6 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=6.6 raw=HHHH stopper=0 fail=0
+event=motor t=2886942.5 frontMA=7 backMA=1392 frontRPS=0.39 backRPS=-0.00 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2886970.3 frontMA=5846 backMA=1392 frontRPS=3.66 backRPS=2.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2886996.2 frontMA=5846 backMA=5587 frontRPS=7.51 backRPS=7.32 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2887024.1 frontMA=4607 backMA=5587 frontRPS=10.21 backRPS=9.83 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2887051.4 frontMA=4607 backMA=4089 frontRPS=13.87 backRPS=13.68 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2887078.1 frontMA=3477 backMA=4089 frontRPS=16.18 backRPS=16.38 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2887106.3 frontMA=3477 backMA=2956 frontRPS=17.92 backRPS=18.11 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2887140.2 gap=5.4 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=194.3 raw=HHHH stopper=0 fail=0
+t=2887147.2 gap=7.0 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=7.0 raw=HHHH stopper=0 fail=0
+t=2889216.9 gap=6.0 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=2069.7 raw=HHHH stopper=0 fail=0
+t=2889223.5 gap=6.6 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=6.6 raw=HHHH stopper=0 fail=0
+event=motor t=2889218.7 frontMA=266 backMA=0 frontRPS=0.39 backRPS=-0.00 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889246.8 frontMA=266 backMA=4975 frontRPS=3.85 backRPS=3.28 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889277.3 frontMA=5471 backMA=4975 frontRPS=7.71 backRPS=7.13 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889305.2 frontMA=5471 backMA=4607 frontRPS=11.95 backRPS=11.56 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889332.5 frontMA=3929 backMA=4607 frontRPS=14.07 backRPS=13.68 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889358.3 frontMA=3929 backMA=3393 frontRPS=16.38 backRPS=16.18 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889384.0 frontMA=2817 backMA=3393 frontRPS=18.30 backRPS=18.30 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889412.9 frontMA=2817 backMA=2686 frontRPS=19.08 backRPS=19.08 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889441.2 frontMA=2263 backMA=2686 frontRPS=20.23 backRPS=20.23 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889469.9 frontMA=2263 backMA=2048 frontRPS=21.00 backRPS=21.00 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889496.7 frontMA=2001 backMA=2048 frontRPS=21.39 backRPS=21.97 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889524.2 frontMA=2001 backMA=1822 frontRPS=21.97 backRPS=22.16 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889551.3 frontMA=1844 backMA=1822 frontRPS=22.35 backRPS=22.74 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889576.4 frontMA=1844 backMA=1724 frontRPS=22.35 backRPS=22.74 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889605.0 frontMA=1694 backMA=1724 frontRPS=22.74 backRPS=22.93 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889630.3 frontMA=1694 backMA=1724 frontRPS=22.93 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889657.5 frontMA=1622 backMA=1724 frontRPS=23.12 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889684.4 frontMA=1622 backMA=1527 frontRPS=23.12 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889710.8 frontMA=1487 backMA=1527 frontRPS=23.31 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889737.0 frontMA=1487 backMA=1414 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889763.8 frontMA=1516 backMA=1414 frontRPS=23.31 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889790.3 frontMA=1516 backMA=1563 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889818.5 frontMA=1541 backMA=1563 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889844.4 frontMA=1541 backMA=1509 frontRPS=23.31 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889869.7 frontMA=1578 backMA=1509 frontRPS=23.51 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889896.0 frontMA=1578 backMA=1498 frontRPS=23.31 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889922.0 frontMA=1476 backMA=1498 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889950.7 frontMA=1476 backMA=1308 frontRPS=23.51 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2889979.0 frontMA=1479 backMA=1308 frontRPS=23.31 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890004.6 frontMA=1479 backMA=1476 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890032.1 frontMA=1512 backMA=1476 frontRPS=23.70 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890057.5 frontMA=1512 backMA=1585 frontRPS=23.70 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890083.4 frontMA=1468 backMA=1585 frontRPS=23.51 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890112.1 frontMA=1468 backMA=1337 frontRPS=23.51 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890138.7 frontMA=1454 backMA=1337 frontRPS=23.51 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890166.9 frontMA=1454 backMA=1403 frontRPS=23.51 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890192.8 frontMA=1516 backMA=1403 frontRPS=23.31 backRPS=24.08 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890221.3 frontMA=1516 backMA=1479 frontRPS=23.51 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890247.2 frontMA=1527 backMA=1479 frontRPS=23.70 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890272.8 frontMA=1527 backMA=1439 frontRPS=23.51 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890298.3 frontMA=1512 backMA=1439 frontRPS=23.51 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890324.2 frontMA=1512 backMA=1406 frontRPS=23.31 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890354.1 frontMA=1465 backMA=1406 frontRPS=23.31 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890379.4 frontMA=1465 backMA=1268 frontRPS=23.51 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890409.2 frontMA=1519 backMA=1268 frontRPS=23.51 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890435.6 frontMA=1519 backMA=1523 frontRPS=23.51 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890462.1 frontMA=1490 backMA=1523 frontRPS=23.70 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890492.3 frontMA=1490 backMA=1509 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890518.6 frontMA=1465 backMA=1509 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890544.9 frontMA=1465 backMA=1268 frontRPS=23.51 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890573.1 frontMA=1483 backMA=1268 frontRPS=23.31 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890601.2 frontMA=1483 backMA=1494 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890626.8 frontMA=1556 backMA=1494 frontRPS=23.31 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890652.5 frontMA=1556 backMA=1570 frontRPS=23.51 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890677.5 frontMA=1556 backMA=1570 frontRPS=23.31 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890703.0 frontMA=1556 backMA=1257 frontRPS=23.31 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890730.4 frontMA=1516 backMA=1257 frontRPS=23.51 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890758.3 frontMA=1516 backMA=1388 frontRPS=23.51 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2890790.2 frontMA=1530 backMA=1388 frontRPS=23.51 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2890819.1 gap=8.9 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=1595.6 raw=HHHH stopper=0 fail=0
+t=2890825.6 gap=6.5 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=6.5 raw=HHHH stopper=0 fail=0
+t=2891405.2 gap=13.1 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=579.7 raw=HHHH stopper=0 fail=0
+event=motor t=2891416.7 frontMA=944 backMA=0 frontRPS=0.39 backRPS=-0.00 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2891442.3 frontMA=944 backMA=4053 frontRPS=4.05 backRPS=3.28 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2891468.3 frontMA=5835 backMA=4053 frontRPS=6.94 backRPS=6.36 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2891497.6 frontMA=5835 backMA=4829 frontRPS=9.25 backRPS=10.21 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2891522.8 frontMA=4486 backMA=4829 frontRPS=11.18 backRPS=12.91 frontPower=1.00 backPower=1.00 real=0 count=0
+event=motor t=2891548.0 frontMA=4486 backMA=3626 frontRPS=14.26 backRPS=15.41 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2891574.9 gap=11.4 m=1 f=1 b=1 c=0 front=[X.] back=[..] prevMs=169.7 raw=LHHH stopper=0 fail=0
+t=2891581.3 gap=6.4 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=6.4 raw=HHHH stopper=0 fail=0
+event=motor t=2891576.1 frontMA=3510 backMA=3626 frontRPS=16.18 backRPS=17.53 frontPower=1.00 backPower=1.00 real=0 count=0
+t=2891587.5 gap=6.2 m=2 f=1 b=1 c=1 front=[.X] back=[..] prevMs=6.2 raw=HLHH stopper=0 fail=0
+t=2891593.7 gap=6.2 m=0 f=1 b=1 c=1 front=[..] back=[..] prevMs=6.2 raw=HHHH stopper=0 fail=0
+event=motor t=2891604.4 frontMA=3510 backMA=2598 frontRPS=17.53 backRPS=19.08 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891630.0 frontMA=3069 backMA=2598 frontRPS=17.92 backRPS=19.85 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891655.2 frontMA=3069 backMA=2139 frontRPS=17.92 backRPS=20.62 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891683.9 frontMA=3047 backMA=2139 frontRPS=17.92 backRPS=21.39 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891709.2 frontMA=3047 backMA=1778 frontRPS=17.92 backRPS=21.97 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891734.2 frontMA=2872 backMA=1778 frontRPS=18.30 backRPS=22.16 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891761.4 frontMA=2872 backMA=1607 frontRPS=18.50 backRPS=22.35 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891792.9 frontMA=2653 backMA=1607 frontRPS=19.27 backRPS=21.77 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891821.8 frontMA=2653 backMA=1687 frontRPS=19.85 backRPS=21.97 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891847.0 frontMA=2238 backMA=1687 frontRPS=21.00 backRPS=22.74 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891872.1 frontMA=2238 backMA=1782 frontRPS=21.39 backRPS=22.54 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891899.4 frontMA=1953 backMA=1782 frontRPS=21.77 backRPS=22.54 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891929.3 frontMA=1953 backMA=1694 frontRPS=22.35 backRPS=22.93 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891957.7 frontMA=1829 backMA=1694 frontRPS=22.35 backRPS=22.74 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2891983.0 frontMA=1829 backMA=1643 frontRPS=22.54 backRPS=22.93 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892011.3 frontMA=1618 backMA=1643 frontRPS=22.74 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892039.8 frontMA=1618 backMA=1592 frontRPS=23.12 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892065.5 frontMA=1589 backMA=1592 frontRPS=22.93 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892094.3 frontMA=1589 backMA=1654 frontRPS=22.93 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892122.3 frontMA=1640 backMA=1654 frontRPS=23.12 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892148.1 frontMA=1640 backMA=1625 frontRPS=23.31 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892174.6 frontMA=1574 backMA=1625 frontRPS=23.31 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892202.6 frontMA=1574 backMA=1432 frontRPS=23.31 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892228.4 frontMA=1523 backMA=1432 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892253.5 frontMA=1523 backMA=1465 frontRPS=23.31 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892281.9 frontMA=1494 backMA=1465 frontRPS=23.12 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892308.1 frontMA=1494 backMA=1519 frontRPS=23.51 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892333.9 frontMA=1541 backMA=1519 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892361.4 frontMA=1541 backMA=1585 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892386.8 frontMA=1570 backMA=1585 frontRPS=23.31 backRPS=23.51 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892420.5 frontMA=1570 backMA=1414 frontRPS=23.31 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892446.0 frontMA=1487 backMA=1414 frontRPS=23.31 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892471.6 frontMA=1487 backMA=1570 frontRPS=23.31 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892499.1 frontMA=1490 backMA=1570 frontRPS=23.31 backRPS=23.89 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892526.4 frontMA=1490 backMA=1622 frontRPS=23.51 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892554.1 frontMA=1614 backMA=1622 frontRPS=23.12 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892580.5 frontMA=1614 backMA=1337 frontRPS=23.12 backRPS=23.70 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892608.5 frontMA=1541 backMA=1337 frontRPS=23.31 backRPS=23.31 frontPower=1.00 backPower=1.00 real=0 count=1
+event=motor t=2892635.9 frontMA=1541 backMA=1501 frontRPS=23.12 backRPS=23.12 frontPower=1.00 backPower=1.00 real=0 count=1
+t=2892664.3 gap=9.0 m=0 f=0 b=1 c=1 front=[..] back=[..] prevMs=1070.6 raw=HHHH stopper=0 fail=0
+t=2892671.2 gap=6.9 m=0 f=0 b=0 c=1 front=[..] back=[..] prevMs=6.9 raw=HHHH stopper=0 fail=0

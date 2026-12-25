@@ -34,23 +34,23 @@ import java.util.TreeMap;
  * TURRET: turret1 and turret2 turn the same gear, so they are ONE item in the list. Every A moves both at the same time
  * by the same part of their travel, and Y saves both. The screen shows the numbers to type into TurretConfig.
  *   Only checking straight ahead? The ServoPositionTuner OpMode does that from the Dashboard.
- *   First time (TurretConfig.SERVO_2_TUNER_MIN = NaN): start with turret2 OFF the gear. Its number is not known yet, so
+ *   First time (TurretConfig.SERVO_2_ZERO = NaN): start with turret2 OFF the gear. Its number is not known yet, so
  *   on the gear the two would fight.
  *     1. Press A. Both servos go to the same number and hold it.
  *     2. While they hold, point the turret straight ahead and put the servos on the gear.
  *     3. Fine-tune with dpad and A, then Y. Buzzing or a hot servo: STOP, take turret2 off and put it on again.
- *     4. Copy TUNER_ZERO, SERVO_2_TUNER_MIN and SERVO_2_TUNER_MAX from the screen.
+ *     4. Copy SERVO_1_ZERO and SERVO_2_ZERO from the screen.
  *   Lining up turret2 (both on the gear, but slower together than turret1 alone):
  *     X / B = change only turret2's number by -/+ 0.001, then A to move.
  *     Left bumper = switch between BOTH, ONLY turret1 and ONLY turret2. The other servo's signal is turned off, so it
  *     should go loose. Check first: with both off (STOP), the turret must turn by hand. If it does not, unplug instead.
  *     1. ONLY turret1: move to a safe number, like 0.2, and mark with tape where the turret points.
  *     2. ONLY turret2: move to the same turret1 number.
- *     3. Use X / B and A until the turret points at the tape. The screen shows the SERVO_2_TUNER_MIN and MAX to copy.
+ *     3. Use X / B and A until the turret points at the tape. The screen shows the SERVO_2_ZERO to copy.
  *     4. Do it again at a second number, like 0.4. The two answers should be almost the same.
  *     Do not press Y for this: Y is only for when the turret points straight ahead.
  *   Later: both start at their zeros from TurretConfig, so they can stay on the gear.
- *   Took a turret servo off the gear? Set SERVO_2_TUNER_MIN back to NaN and do the first time again.
+ *   Took a turret servo off the gear? Set SERVO_2_ZERO back to NaN and do the first time again.
  */
 @TeleOp(name = "ServoZeroPositionTuner", group = "Check")
 public class ServoZeroPositionTuner extends KOpMode {
@@ -136,9 +136,6 @@ public class ServoZeroPositionTuner extends KOpMode {
         private final TunedServo turret1;
         private final TunedServo turret2;
         private ActiveServos activeServos = ActiveServos.BOTH;
-        // turret2's two ends. Until they are measured, assume the same as turret1's.
-        private final double min2 = TurretConfig.USE_SERVO_2 ? TurretConfig.SERVO_2_MIN_POS : TurretConfig.SERVO_MIN_POS;
-        private final double max2 = TurretConfig.USE_SERVO_2 ? TurretConfig.SERVO_2_MAX_POS : TurretConfig.SERVO_MAX_POS;
 
         TurretServos(TunedServo turret1, TunedServo turret2) {
             super("turret1 + turret2", turret1.servo);
@@ -173,11 +170,11 @@ public class ServoZeroPositionTuner extends KOpMode {
             KLog.d(TAG, () -> "event=switchServos active=" + activeServos);
         }
 
-        /** Both by the same part of their own travel, like Turret, so they do not fight. If one is at the end of its range, neither changes. */
+        /** Both by the same angle, like Turret, so they do not fight. If one is at the end of its range, neither changes. */
         @Override
         void changePosition(double change) {
             double newPosition1 = turret1.position + change;
-            double newPosition2 = turret2.position + change * (max2 - min2) / (TurretConfig.SERVO_MAX_POS - TurretConfig.SERVO_MIN_POS);
+            double newPosition2 = turret2.position + change * TurretConfig.SERVO_2_DIRECTION * TurretConfig.SERVO_DIRECTION;
             if (isInRange(newPosition1) && isInRange(newPosition2)) {
                 turret1.position = newPosition1;
                 turret2.position = newPosition2;
@@ -190,23 +187,18 @@ public class ServoZeroPositionTuner extends KOpMode {
             turret2.changePosition(change);
         }
 
-        /**
-         * The TurretConfig numbers that keep the two servos lined up the way they are on the screen now: both of
-         * turret2's ends move by how far turret2 is from where turret1's position says it should be.
-         */
-        private String linedUpEnds2() {
-            double expected2 = min2 + TurretConfig.tunerZeroFor(turret1.position) * (max2 - min2);
-            double shift = turret2.position - expected2;
-            return String.format("SERVO_2_TUNER_MIN = %.4f  SERVO_2_TUNER_MAX = %.4f",
-                    TurretConfig.turretToTunerPos(min2 + shift, TurretConfig.SERVO_2_TUNER_REVERSED),
-                    TurretConfig.turretToTunerPos(max2 + shift, TurretConfig.SERVO_2_TUNER_REVERSED));
+        /** The turret2 zero that keeps the two servos lined up the way they are on the screen now, with turret1's zero as it is. */
+        private String linedUpZero2() {
+            double moved2 = (turret1.position - TurretConfig.SERVO_ZERO_POS) * TurretConfig.SERVO_2_DIRECTION * TurretConfig.SERVO_DIRECTION;
+            return String.format("SERVO_2_ZERO = %.4f",
+                    TurretConfig.turretToTunerPos(turret2.position - moved2, TurretConfig.SERVO_2_TUNER_REVERSED));
         }
 
         @Override
         void saveZero() {
             turret1.saveZero();
             turret2.saveZero();
-            KLog.d(TAG, () -> "event=saveTurretZero " + zeroText() + " linedUp: " + linedUpEnds2());
+            KLog.d(TAG, () -> "event=saveTurretZero " + zeroText() + " linedUp: " + linedUpZero2());
         }
 
         @Override
@@ -217,13 +209,15 @@ public class ServoZeroPositionTuner extends KOpMode {
             return "turret1: " + text1 + "   turret2: " + text2
                     + "\nleft bumper: switch servos. Now: " + activeServos
                     + "\nX/B: change only turret2 by " + FINE_STEP
-                    + "\nif both point the same way: " + linedUpEnds2() + warning;
+                    + "\nif both point the same way: " + linedUpZero2() + warning;
         }
 
         @Override
         String zeroText() {
             return "turret: " + (Double.isNaN(turret1.savedZero) ? "not saved"
-                    : String.format("TUNER_ZERO = %.4f", TurretConfig.tunerZeroFor(turret1.savedZero)));
+                    : String.format("SERVO_1_ZERO = %.4f", TurretConfig.turretToTunerPos(turret1.savedZero, TurretConfig.SERVO_1_TUNER_REVERSED)))
+                    + (Double.isNaN(turret2.savedZero) ? ""
+                    : String.format("  SERVO_2_ZERO = %.4f", TurretConfig.turretToTunerPos(turret2.savedZero, TurretConfig.SERVO_2_TUNER_REVERSED)));
         }
 
         private static boolean isInRange(double position) {

@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  *     zero.
  *  3. Turn the turret CLOCKWISE (to the robot's right, the positive direction) until it points EXACTLY straight
  *     back (180 deg from A), and press B.
- *  4. The RESULT block gives TUNER_ZERO, SERVO_RANGE_DEG (turret degrees converted with the gear ratio in TurretConfig), and
+ *  4. The RESULT block gives the two ZEROs, SERVO_RANGE_DEG (turret degrees converted with the gear ratio in TurretConfig), and
  *     SERVO_DIRECTION. Also logged to logcat (Test_TurretRange).
  *     X / Y jump back to mark A / B to re-check.
  *  Math: turret deg per 1.0 of position = 180 / |posB - posA|; RANGE = that / gear ratio; gear ratio = TURRET_DEG_PER_SERVO_DEG.
@@ -45,9 +45,9 @@ public class TurretRangeTest extends KOpMode {
 
     /** How far the turret turns from mark A to mark B. */
     private static final double B_MARK_DEG = 180;
-    // turret1's measured ends: past them the turret is against its hard stop.
-    private static final double MIN_POS = Math.min(TurretConfig.SERVO_MIN_POS, TurretConfig.SERVO_MAX_POS);
-    private static final double MAX_POS = Math.max(TurretConfig.SERVO_MIN_POS, TurretConfig.SERVO_MAX_POS);
+    // turret1 at the turret's two limits (the wiring).
+    private static final double MIN_POS = Math.min(Turret.servoPosFromTurretDeg(TurretConfig.MIN_TURRET_DEG), Turret.servoPosFromTurretDeg(TurretConfig.MAX_TURRET_DEG));
+    private static final double MAX_POS = Math.max(Turret.servoPosFromTurretDeg(TurretConfig.MIN_TURRET_DEG), Turret.servoPosFromTurretDeg(TurretConfig.MAX_TURRET_DEG));
     private static final double COARSE = 0.1;
     private static final double STEP = 0.02;
     private static final double FINE = 0.002;
@@ -181,7 +181,8 @@ public class TurretRangeTest extends KOpMode {
                     int direction = (markB - markA) < 0 ? -1 : 1; // turned clockwise (positive): -1 means position went down
                     servoRangeLine = String.format("%.1f deg   (config now %.0f)", rangeDeg, TurretConfig.SERVO_RANGE_DEG);
                     telemetry.addLine("=== RESULT (A = turret 0 deg, B = turret 180 deg clockwise) ===");
-                    telemetry.addData("TUNER_ZERO", "%.4f   (config now %.4f)", TurretConfig.tunerZeroFor(markA), TurretConfig.TUNER_ZERO);
+                    telemetry.addData("zeros", "%s   (config now %.4f, %.4f)", TurretConfig.zerosAt(Turret.turretDegFromServoPos(markA)),
+                            TurretConfig.SERVO_1_ZERO, TurretConfig.SERVO_2_ZERO);
                     telemetry.addData("SERVO_RANGE_DEG", "%.1f   (config now %.0f)  if the gear ratio %.4f is right", rangeDeg, TurretConfig.SERVO_RANGE_DEG, ratio);
                     telemetry.addData("SERVO_DIRECTION", "%d   (config now %d)", direction, TurretConfig.SERVO_DIRECTION);
                     telemetry.addData("range formula", "%.0f turret deg / deltaPos %.4f / gear ratio %.4f = %.1f", B_MARK_DEG, delta, ratio, rangeDeg);

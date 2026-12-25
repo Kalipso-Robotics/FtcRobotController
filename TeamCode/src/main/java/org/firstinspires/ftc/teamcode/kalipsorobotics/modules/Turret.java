@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 /**
  * Two servos, "turret1" and "turret2", turn the turret through the same gear (see TurretConfig), so every move goes
- * to both. turret2 stays off while TurretConfig.SERVO_2_TUNER_MIN is NaN. There is no encoder, so the
+ * to both. turret2 stays off while TurretConfig.SERVO_2_ZERO is NaN. There is no encoder, so the
  * angle we report is the last one we commanded. Servos wrapped in KServo the same way Stopper does.
  *
  * Angle convention (same as last year's motor turret): 0 = straight ahead, positive turns
@@ -105,7 +105,7 @@ public class Turret {
         busyUntilMs = Math.max(busyUntilMs, System.currentTimeMillis() + turretServo.estimateFinishTimeMs(turretServo.getPosition(), servoPos));
         turretServo.setTargetPosition(servoPos);
         if (turret2Servo != null) {
-            turret2Servo.setPosition(servo2PosFromTurretDeg(clampedDeg)); // same part of the way between its own two ends
+            turret2Servo.setPosition(servo2PosFromTurretDeg(clampedDeg)); // the same angle from its own zero
         }
         turnOn(turretServo);
         turnOn(turret2Servo);
@@ -187,10 +187,10 @@ public class Turret {
         return KServo.clampServoPos(TurretConfig.SERVO_ZERO_POS + TurretConfig.SERVO_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);
     }
 
-    /** servoPosFromTurretDeg for turret2: the same fraction of the way between turret2's own two ends. */
+    /** servoPosFromTurretDeg for turret2: the same number of degrees from turret2's own zero (same gears). */
     public static double servo2PosFromTurretDeg(double turretDeg) {
-        double travel = turretDeg / TurretConfig.TUNER_TRAVEL_DEG;
-        return KServo.clampServoPos(TurretConfig.SERVO_2_ZERO_POS + travel * (TurretConfig.SERVO_2_MAX_POS - TurretConfig.SERVO_2_MIN_POS));
+        double servoDeg = turretDeg / TurretConfig.TURRET_DEG_PER_SERVO_DEG;
+        return KServo.clampServoPos(TurretConfig.SERVO_2_ZERO_POS + TurretConfig.SERVO_2_DIRECTION * servoDeg / TurretConfig.SERVO_RANGE_DEG);
     }
 
     public static double turretDegFromServoPos(double servoPos) {

@@ -255,6 +255,7 @@ public class IntakeRatioShotTest extends KOpMode {
                     message = "Shooter is off: press X first";
                 } else {
                     shot = new ShootAllAction(turret, stopper, intake, shooter, rpsLoop, turretAutoAlignTeleOp, targetRPS, hoodPosition);
+                    shot.getIntakeRun().setPower(0); // this test compares RPS targets
                     shot.setEnableLimelightZeroing(false);
                     shot.setName("ratioTestShot");
                     setLastShooterAction(shot);
@@ -324,9 +325,8 @@ public class IntakeRatioShotTest extends KOpMode {
             } else if (shot.getOpenStopper().getHasStarted()) {
                 telemetry.addData("Shot", "FEEDING");
             } else {
-                telemetry.addData("Shot", "waiting: shooter %s  turret %s  intake %s",
-                        shot.getShooterReady().getIsDone() ? "READY" : "no", turretAutoAlignTeleOp.isWithinRange() ? "READY" : "no",
-                        shot.getIntakeReady().getIsDone() ? (shot.intakeTimedOut() ? "TIMED OUT" : "READY") : "no");
+                telemetry.addData("Shot", "waiting: shooter %s  turret %s",
+                        shot.getShooterReady().getIsDone() ? "READY" : "no", turretAutoAlignTeleOp.isWithinRange() ? "READY" : "no");
             }
             telemetry.addData("Intake actual RPS A / B", "%.2f / %.2f", sideA.getRPS(), sideB.getRPS());
             telemetry.addData("Intake power A / B", "%.2f / %.2f%s", sideA.getPower(), sideB.getPower(),

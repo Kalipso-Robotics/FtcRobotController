@@ -36,10 +36,9 @@ public class TurretServoLog {
         this.servo1 = servo1;
         this.servo2 = servo2;
         KLog.setDebug(true); // these tests exist to be read back from the log
-        KLog.d(tag, () -> String.format(Locale.US, "event=config tuner1=%.4f..%.4f tuner2=%.4f..%.4f tunerZero=%.4f useServo2=%b"
+        KLog.d(tag, () -> String.format(Locale.US, "event=config tunerZero1=%.4f tunerZero2=%.4f useServo2=%b"
                         + " zeroPos1=%.4f zeroPos2=%.4f limitsDeg=%.1f..%.1f dir1=%d dir2=%d rangeDeg=%.1f ratio=%.4f",
-                TurretConfig.SERVO_1_TUNER_MIN, TurretConfig.SERVO_1_TUNER_MAX, TurretConfig.SERVO_2_TUNER_MIN, TurretConfig.SERVO_2_TUNER_MAX,
-                TurretConfig.TUNER_ZERO, TurretConfig.USE_SERVO_2, TurretConfig.SERVO_ZERO_POS, TurretConfig.SERVO_2_ZERO_POS,
+                TurretConfig.SERVO_1_ZERO, TurretConfig.SERVO_2_ZERO, TurretConfig.USE_SERVO_2, TurretConfig.SERVO_ZERO_POS, TurretConfig.SERVO_2_ZERO_POS,
                 TurretConfig.MIN_TURRET_DEG, TurretConfig.MAX_TURRET_DEG, TurretConfig.SERVO_DIRECTION, TurretConfig.SERVO_2_DIRECTION,
                 TurretConfig.SERVO_RANGE_DEG, TurretConfig.TURRET_DEG_PER_SERVO_DEG));
         logHardware("turret1", servo1);
@@ -82,15 +81,14 @@ public class TurretServoLog {
         return String.format(Locale.US, "%.4f  %.0f us  signal %s", position(servo), pulseUs(servo), isOn(servo) ? "ON" : "OFF");
     }
 
-    /** turret1 minus turret2, in turret degrees, from where each is between its own two ends. NaN with one servo. */
+    /** turret1 minus turret2, in turret degrees, from how far each is from its own zero. NaN with one servo. */
     private double gapDeg() {
         return gapDeg(pulseUs(servo1), pulseUs(servo2));
     }
 
     static double gapDeg(double us1, double us2) {
-        double travel1 = ((us1 - 500) / 2000 - TurretConfig.SERVO_MIN_POS) / (TurretConfig.SERVO_MAX_POS - TurretConfig.SERVO_MIN_POS);
-        double travel2 = ((us2 - 500) / 2000 - TurretConfig.SERVO_2_MIN_POS) / (TurretConfig.SERVO_2_MAX_POS - TurretConfig.SERVO_2_MIN_POS);
-        return (travel1 - travel2) * TurretConfig.TUNER_TRAVEL_DEG;
+        return TurretConfig.servo1Deg(TurretConfig.turretToTunerPos((us1 - 500) / 2000, TurretConfig.SERVO_1_TUNER_REVERSED))
+                - TurretConfig.servo2Deg(TurretConfig.turretToTunerPos((us2 - 500) / 2000, TurretConfig.SERVO_2_TUNER_REVERSED));
     }
 
     private static double position(Servo servo) {

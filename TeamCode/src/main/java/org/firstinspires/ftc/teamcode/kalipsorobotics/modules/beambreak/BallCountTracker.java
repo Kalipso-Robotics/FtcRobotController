@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 /**
  * Balls held, from everything that changes it: intaking adds, reversing subtracts (both from the beams, see
@@ -44,6 +45,8 @@ public class BallCountTracker {
 
     private void shotEnded(double timeMs) {
         double sinceMs = timeMs - BallCountConfig.JUST_ENTERED_MS;
+        int before = counter.getCount();
+        double shotFedMs = fedMs;
         if (fedMs >= BallCountConfig.FULL_SHOT_MS) {
             counter.resetKeepingEnteredSince(sinceMs);
             estimated = false;
@@ -57,6 +60,8 @@ public class BallCountTracker {
             }
         }
         fedMs = 0;
+        KLog.d("BeamBreak_BallCount", () -> "event=stopperClosed fedMs=" + Math.round(shotFedMs) + " count=" + before + "->" + counter.getCount()
+                + " estimated=" + estimated);
     }
 
     public synchronized int getCount() {

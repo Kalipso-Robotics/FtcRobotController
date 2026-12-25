@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -73,21 +72,21 @@ public class DriveTrain {
         driveTrain.bLeft.setDirection(DcMotorSimple.Direction.FORWARD);
         driveTrain.bRight.setDirection(DcMotorSimple.Direction.FORWARD);
 
-//        driveTrain.fLeft.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-//        driveTrain.bLeft.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-//        driveTrain.fRight.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-//        driveTrain.bRight.setZeroPowerBehavior(DrivetrainConfig.zeroPowerBehavior);
-
-                driveTrain.fLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        driveTrain.bLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        driveTrain.fRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        driveTrain.bRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        // The pure pursuit constants were tuned with FLOAT, so autos keep it. TeleOp switches to brake after this.
+        driveTrain.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         //driveTrain.goBildaPinpointDriver = hardwareMap.get(GoBildaPinpointDriver.class,"goBildaOdometry");
 
         driveTrain.rightEncoder = driveTrain.bRight;
         driveTrain.leftEncoder = driveTrain.bLeft;
         driveTrain.backEncoder = driveTrain.fRight;
+    }
+
+    public void setZeroPowerBehavior(DcMotor.ZeroPowerBehavior behavior) {
+        fLeft.setZeroPowerBehavior(behavior);
+        fRight.setZeroPowerBehavior(behavior);
+        bLeft.setZeroPowerBehavior(behavior);
+        bRight.setZeroPowerBehavior(behavior);
     }
 
     public void setFLeftPower(double power) {

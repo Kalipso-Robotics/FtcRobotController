@@ -12,12 +12,10 @@ public interface IShooterPredictor {
     class ShooterParams {
         public final double shooterRPS;
         public final double hoodPosition;
-        public final double intakeRPS;
 
-        public ShooterParams(double shooterRPS, double hoodPosition, double intakeRPS) {
+        public ShooterParams(double shooterRPS, double hoodPosition) {
             this.shooterRPS = shooterRPS;
             this.hoodPosition = hoodPosition;
-            this.intakeRPS = intakeRPS;
         }
 
         @Override

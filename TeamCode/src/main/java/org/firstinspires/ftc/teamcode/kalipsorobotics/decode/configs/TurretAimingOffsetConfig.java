@@ -14,44 +14,52 @@ import com.acmerobotics.dashboard.config.Config;
  */
 @Config
 public class TurretAimingOffsetConfig {
-    /** Off by default: turn on from Dashboard to A/B test in TeleOp. false = no bearing offset. */
-    public static boolean ENABLED = false;
+    /** false = no bearing offset. */
+    public static boolean ENABLED = true;
 
     // Rows of: bearingDeg, extraBearingDeg (sorted by bearing). Empty = no offset.
     // Below the first row: first row's value. Above the last row: last row's value.
+    // Robot 2026-12-24, Cell A only, best guess from few shots.
+    public static double[] bearingOffsetData = {
+            -43, -2.0,
+            -34, -2.0,
+            -28, 0.0,
+            -5, 0.0,
+            56, 0.0,
+    };
     // Sim 2026-12-20. Comment = make rate without -> with the offset. "flag" = one distance's own best differs
     // (range shown) and it loses N pp with this averaged value. Tune in TeleOp (aimTrace: bearingDeg, bearingOffsetDeg).
-    public static double[] bearingOffsetData = {
-            -75, -4.5, // 0.15 -> 0.69; flag: a distance loses 20 pp vs its own best (-7.5..-3.5)
-            -70, -4.5, // 0.25 -> 0.73; flag: 14 pp (-6.75..-3.5)
-            -65, -3.5, // 0.34 -> 0.73; flag: 8 pp (-5.25..-3.5)
-            -60, -3.5, // 0.45 -> 0.72; flag: 3 pp (-4.5..-2.5)
-            -55, -2.5, // 0.52 -> 0.70
-            -50, -2.5, // 0.58 -> 0.70
-            -45, -2.0, // 0.61 -> 0.71
-            -40, -1.5, // 0.65 -> 0.71
-            -35, -1.5, // 0.66 -> 0.71
-            -30, -1.0, // 0.70 -> 0.73
-            -25, -1.0, // 0.74 -> 0.75
-            -20, -1.5, // 0.75 -> 0.75
-            -15, -1.0, // 0.75 -> 0.75
-            -10, -0.5, // 0.76 -> 0.76
-            -5, 0.0,   // 0.76 -> 0.76
-            0, 0.0,    // 0.76 -> 0.76
-            5, -0.5,   // 0.76 -> 0.76
-            10, 0.0,   // 0.76 -> 0.76
-            15, 0.0,   // 0.75 -> 0.75
-            20, 0.5,   // 0.75 -> 0.75
-            25, 0.5,   // 0.74 -> 0.75
-            30, 1.0,   // 0.71 -> 0.73
-            35, 1.0,   // 0.68 -> 0.72
-            40, 1.5,   // 0.67 -> 0.72
-            45, 1.5,   // 0.65 -> 0.73
-            50, 2.0,   // 0.58 -> 0.69
-            55, 2.5,   // 0.53 -> 0.69; flag: 3 pp (1.5..3.5)
-            60, 3.0,   // 0.43 -> 0.69; flag: 5 pp (2..4.5)
-            65, 3.5,   // 0.33 -> 0.68; flag: 10 pp (2.5..5.5)
-            70, 3.5,   // 0.23 -> 0.67; flag: 19 pp (2.75..6.5)
-            75, 4.0,   // 0.17 -> 0.64; flag: 21 pp (3..7.75)
-    };
+//            -75, -4.5, // 0.15 -> 0.69; flag: a distance loses 20 pp vs its own best (-7.5..-3.5)
+//            -70, -4.5, // 0.25 -> 0.73; flag: 14 pp (-6.75..-3.5)
+//            -65, -3.5, // 0.34 -> 0.73; flag: 8 pp (-5.25..-3.5)
+//            -60, -3.5, // 0.45 -> 0.72; flag: 3 pp (-4.5..-2.5)
+//            -55, -2.5, // 0.52 -> 0.70
+//            -50, -2.5, // 0.58 -> 0.70
+//            -45, -2.0, // 0.61 -> 0.71
+//            -40, -1.5, // 0.65 -> 0.71
+//            -35, -1.5, // 0.66 -> 0.71
+//            -30, -1.0, // 0.70 -> 0.73
+//            -25, -1.0, // 0.74 -> 0.75
+//            -20, -1.5, // 0.75 -> 0.75
+//            -15, -1.0, // 0.75 -> 0.75
+//            -10, -0.5, // 0.76 -> 0.76
+//            -5, 0.0,   // 0.76 -> 0.76
+//            0, 0.0,    // 0.76 -> 0.76
+//            5, -0.5,   // 0.76 -> 0.76
+//            10, 0.0,   // 0.76 -> 0.76
+//            15, 0.0,   // 0.75 -> 0.75
+//            20, 0.5,   // 0.75 -> 0.75
+//            25, 0.5,   // 0.74 -> 0.75
+//            30, 1.0,   // 0.71 -> 0.73
+//            35, 1.0,   // 0.68 -> 0.72
+//            40, 1.5,   // 0.67 -> 0.72
+//            45, 1.5,   // 0.65 -> 0.73
+//            50, 2.0,   // 0.58 -> 0.69
+//            55, 2.5,   // 0.53 -> 0.69; flag: 3 pp (1.5..3.5)
+//            60, 3.0,   // 0.43 -> 0.69; flag: 5 pp (2..4.5)
+//            65, 3.5,   // 0.33 -> 0.68; flag: 10 pp (2.5..5.5)
+//            70, 3.5,   // 0.23 -> 0.67; flag: 19 pp (2.75..6.5)
+//            75, 4.0,   // 0.17 -> 0.64; flag: 21 pp (3..7.75)
+    // far pos is +2 deg offset
+
 }

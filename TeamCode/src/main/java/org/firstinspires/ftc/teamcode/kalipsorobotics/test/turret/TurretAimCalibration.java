@@ -167,13 +167,13 @@ public class TurretAimCalibration extends KOpMode {
         if (Math.abs(two.deltaErrDeg) <= SAME_ERROR_DEG) {
             return new String[]{
                     String.format("the servo ZERO is off: the code aims %.2f deg away from the center at both headings", two.meanErrDeg),
-                    String.format("TurretConfig.TUNER_ZERO = %.4f", zeroFor(two.meanErrDeg))};
+                    String.format("TurretConfig: %s", zeroFor(two.meanErrDeg))};
         }
         String changed = String.format("the aim error changes by %.2f deg when the robot turns 180 deg (A %.2f, B %.2f)", two.deltaErrDeg, two.errA, two.errB);
         if (scale3 == null || pivot3 == null || !scale3.valid) {
             return new String[]{
                     changed + ", so it is more than the zero: either the servo RANGE (scale) or the turret PIVOT position. Press X at a third heading (90) to find out which",
-                    String.format("if SCALE: SERVO_RANGE_DEG %.1f, TUNER_ZERO %.4f   if PIVOT: ROBOT_REL_TURRET_POINT (%.1f, 0), TUNER_ZERO %.4f",
+                    String.format("if SCALE: SERVO_RANGE_DEG %.1f, %s   if PIVOT: ROBOT_REL_TURRET_POINT (%.1f, 0), %s",
                             two.scaleValid ? TurretConfig.SERVO_RANGE_DEG / two.scaleSlope : Double.NaN, zeroFor(two.scaleOffsetDeg),
                             two.pivotX, zeroFor(two.pivotOffsetDeg))};
         }
@@ -183,13 +183,13 @@ public class TurretAimCalibration extends KOpMode {
             return new String[]{
                     String.format("the servo RANGE is wrong: the turret really turns %.1f%% of what the config says, so SERVO_RANGE_DEG is %.1f, not %.0f",
                             100 * scale3.slope, TurretConfig.SERVO_RANGE_DEG / scale3.slope, TurretConfig.SERVO_RANGE_DEG),
-                    String.format("TurretConfig.SERVO_RANGE_DEG = %.1f and TUNER_ZERO = %.4f", TurretConfig.SERVO_RANGE_DEG / scale3.slope, zeroFor(scale3.offsetDeg))};
+                    String.format("TurretConfig.SERVO_RANGE_DEG = %.1f and %s", TurretConfig.SERVO_RANGE_DEG / scale3.slope, zeroFor(scale3.offsetDeg))};
         }
         if (pivotFits && !scaleFits) {
             return new String[]{
                     String.format("the turret PIVOT is in the wrong place: it is %.1f mm ahead of the odometry point, the config says %.1f mm",
                             pivot3.pivotX, TurretConfig.ROBOT_REL_TURRET_POINT.getX()),
-                    String.format("TurretConfig.ROBOT_REL_TURRET_POINT = (%.1f, 0) and TUNER_ZERO = %.4f", pivot3.pivotX, zeroFor(pivot3.offsetDeg))};
+                    String.format("TurretConfig.ROBOT_REL_TURRET_POINT = (%.1f, 0) and %s", pivot3.pivotX, zeroFor(pivot3.offsetDeg))};
         }
         if (scaleFits) {
             return new String[]{
@@ -226,8 +226,8 @@ public class TurretAimCalibration extends KOpMode {
     private static void logResult(TurretAimFit.TwoPoint r, TurretAimFit.ScaleFit scale3, TurretAimFit.PivotFit pivot3, TurretAimFit.Sample b) {
         double dist = Math.hypot(b.targetX - b.x, b.targetY - b.y);
         KLog.d(TAG, () -> String.format("event=result errA=%.2f errB=%.2f deltaErrDeg=%.2f distMm=%.0f"
-                        + " scaleValid=%b scaleSlope=%.4f scaleOffsetDeg=%.2f suggestedRangeDeg=%.1f suggestedZeroIfScale=%.4f"
-                        + " pivotX=%.2f pivotOffsetDeg=%.2f pivotResidualDeg=%.3f suggestedZeroIfPivot=%.4f"
+                        + " scaleValid=%b scaleSlope=%.4f scaleOffsetDeg=%.2f suggestedRangeDeg=%.1f suggestedZeroIfScale=[%s]"
+                        + " pivotX=%.2f pivotOffsetDeg=%.2f pivotResidualDeg=%.3f suggestedZeroIfPivot=[%s]"
                         + " threeScaleRms=%s threePivotRms=%s",
                 r.errA, r.errB, r.deltaErrDeg, dist, r.scaleValid, r.scaleSlope, r.scaleOffsetDeg,
                 r.scaleValid ? TurretConfig.SERVO_RANGE_DEG / r.scaleSlope : Double.NaN, zeroFor(r.scaleOffsetDeg),
@@ -235,9 +235,8 @@ public class TurretAimCalibration extends KOpMode {
                 scale3 == null ? "n/a" : String.format("%.2f", scale3.rmsDeg), pivot3 == null ? "n/a" : String.format("%.2f", pivot3.rmsDeg)));
     }
 
-    /** TUNER_ZERO that removes a constant turret error of offsetDeg (the code needed to aim offsetDeg further than it did). */
-    private static double zeroFor(double offsetDeg) {
-        return TurretConfig.tunerZeroFor(TurretConfig.SERVO_ZERO_POS
-                + TurretConfig.SERVO_DIRECTION * offsetDeg / (TurretConfig.TURRET_DEG_PER_SERVO_DEG * TurretConfig.SERVO_RANGE_DEG));
+    /** The zeros that remove a constant turret error of offsetDeg (the code needed to aim offsetDeg further than it did). */
+    private static String zeroFor(double offsetDeg) {
+        return TurretConfig.zerosAt(offsetDeg);
     }
 }

@@ -6,19 +6,20 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 /**
  * Shoot-on-the-move tunables. Units: mm, ms, rad.
  *
- * Tuning recipe: (1) measure time of flight per LUT row on slow-mo video (the 5th column of
+ * Tuning recipe: (1) measure time of flight per LUT row on slow-mo video (the 4th column of
  * ShooterInterpolationConfig.shooterData; miss ~= robot speed * flight-time error, so ~50 ms is plenty),
- * (2) measure TurretConfig.ROBOT_REL_TURRET_POINT, (3) on strafing shots tune K until they land.
+ * (2) check that shots standing still score, (3) run the "Shoot On The Move Test" OpMode and tune K on strafing shots.
+ * Steps for the driver: docs/shoot-on-the-move.md.
  */
 @Config
 public class SOTMConfig {
     // ---- Switch ----
 
     /** Dashboard kill switch: runs the SOTM thread and aims the turret at the virtual goal (and keeps it tracking
-     *  during a shot). At standstill the deadband makes the solution equal the static aim. */
+     *  during a shot). At standstill the lead is zero, so it aims like the static aim. */
     public static boolean aimTurret = false;
     /** Shooter RPS looks up the virtual-goal distance instead of the real one. Only applies while aimTurret is on.
-     *  Turn on once the RPS LUT and PIDF are tuned. */
+     *  Turn on once the RPS LUT and PIDF are tuned. Off = shots while driving toward / away from the goal go long / short. */
     public static boolean adjustShooterRPS = false;
 
     // ---- Tuned: shot timing (SOTM shots only, TeleOp; Auto never has a fresh solution) ----
@@ -27,6 +28,8 @@ public class SOTMConfig {
     public static double SHOT_STABILIZE_MS = 40;
     /** From LB: any gate still not ready by now is forced done and the shot fires. 0 = fire immediately. */
     public static double SHOT_MAX_WAIT_MS = 250;
+    /** ...but never while RPS is further off than this (flywheel still spinning up) or the turret is still swinging. */
+    public static double SHOT_FORCE_MAX_RPS_ERROR = 3; // TODO-measure
 
     // ---- Measured (physical constants, not Dashboard-tuned) ----
 
@@ -38,17 +41,25 @@ public class SOTMConfig {
     // ---- Tuned: shot model ----
 
     /** Lead scale t' = K * t: the virtual goal leads by robot velocity * K * LUT time of flight. ~1
-     *  (a bit above 1 covers feed/release latency). Raise it if moving shots land behind the direction
-     *  of travel, lower it if they land ahead. */
+     *  (a bit above 1 covers feed/release latency). The ball keeps the robot's speed, so too little lead lands
+     *  it AHEAD, the way the robot is driving: raise K. Lands behind (lagging the robot): lower K. */
     public static double K = 1.0;
 
     // ---- Tuned: motion estimate ----
 
-    /** Velocity is fitted over this much odometry history. */
+    /** Velocity is fitted over this much odometry history. Raise if the turret jitters while driving, lower if it is late
+     *  when the robot speeds up or brakes. Leave it alone if neither happens. */
     public static double MOTION_FIT_WINDOW_MS = 60;
 
     // ---- Solver limits ----
 
+    /** Passes of "distance -> flight time -> distance". It settles in 3 or 4, so raising it changes nothing; 0 = no lead at all. */
     public static int MAX_ITERATIONS = 6;
+    /** An older solution is ignored and the aim falls back to no lead. Raise only if the test says NO SOLUTION while driving. */
     public static double MAX_SOLUTION_AGE_MS = 50;
+
+    // ---- "Shoot On The Move Test" OpMode only ----
+
+    /** Drive power at full stick, 0 to 1. 1 = no cap; lower it for repeatable passes. RB still drives at 0.3. */
+    public static double TEST_DRIVE_POWER = 1;
 }

@@ -99,7 +99,14 @@ public class FlywheelTuning {
      */
     static final double SLAM_POWER_JUMP = 0.18;
     /** Lowest kP of the automatic search, as a share of highestKp. */
-    private static final double AUTO_KP_FROM = 0.3;
+    private static final double AUTO_KP_FROM = 0.6;
+    /**
+     * The search only takes a kP if this many times more was also calm on the real wheel. The model does not limit it: it only
+     * says where to look. The room is for what changes after tuning: battery, friction, a slower loop.
+     */
+    static final double KP_ROOM = 1.25;
+    /** The most error a higher kP may cost, as measured on the wheel. One test repeats within about 2%. */
+    private static final double KP_GIVE = 1.03;
 
     public static class Constants {
         public final double ks, kV, kp, kA;
@@ -121,7 +128,7 @@ public class FlywheelTuning {
         }
 
         private String keys() {
-            return f("ks=%.5f kV=%.5f kp=%.5f kA=%.5f", ks, kV, kp, kA);
+            return f("ks=%.6f kV=%.6f kp=%.6f kA=%.6f", ks, kV, kp, kA);
         }
     }
 
@@ -160,11 +167,11 @@ public class FlywheelTuning {
         /** How many times step 1 measures the motor. All passes are fitted together. */
         public int measurePasses = 2;
         /** The automatic kP search: how many kPs, and how many times each. */
-        public int autoKpValues = 12, autoKpRepeats = 3;
+        public int autoKpValues = 7, autoKpRepeats = 3;
         /** Start from the current constants: a finer kP search around theirs, and nobody sets kP by hand. */
         public boolean fineTune = false;
         /** Highest kP it tries, as a share of Model.highestKp. 2 is where the loop is calculated to go unstable. */
-        public double autoKpTo = 1;
+        public double autoKpTo = 2;
         /** Size of the target steps used to judge kP, as a share of main RPS. */
         public double kpStepShare = 0.1;
         /** By hand, the wheel stops after this long without a change. */
@@ -201,7 +208,7 @@ public class FlywheelTuning {
             if (!(measurePasses >= 1 && measurePasses <= 4)) p.add("MEASURE_PASSES must be 1 to 4");
             if (!(autoKpValues >= 3 && autoKpValues <= 40)) p.add("AUTO_KP_VALUES must be 3 to 40");
             if (!(autoKpRepeats >= 3 && autoKpRepeats <= 10)) p.add("AUTO_KP_REPEATS must be 3 to 10");
-            if (!(autoKpTo >= 0.5 && autoKpTo <= 2)) p.add("AUTO_KP_TO must be 0.5 to 2");
+            if (!(autoKpTo >= 0.5 && autoKpTo <= 3)) p.add("AUTO_KP_TO must be 0.5 to 3");
             if (!(driveMps >= 0.1 && driveMps <= 4)) p.add("DRIVE_MPS must be 0.1 to 4");
             if (!(driveWeight >= 0 && driveWeight <= 1)) p.add("DRIVE_WEIGHT must be 0 to 1");
             if (!(kpStepShare >= 0.03 && kpStepShare <= 0.3)) p.add("KP_STEP_SHARE must be 0.03 to 0.3");
@@ -232,7 +239,7 @@ public class FlywheelTuning {
             return kA / (2 * delayS);
         }
 
-        /** Half the kP where this delay makes the loop unstable (gain margin 2). Above it the motor starts to slam. */
+        /** Half the kP where this delay is calculated to make the loop unstable (gain margin 2). The real wheel may allow more. */
         double highestKp() {
             return Math.PI / 4 * kA / delayS;
         }
@@ -465,10 +472,10 @@ public class FlywheelTuning {
 
         static List<String> lines(Constants c) {
             return Arrays.asList(
-                    f("public static double ks = %.5f;", c.ks),
-                    f("public static double kV = %.5f;", c.kV),
-                    f("public static double kp = %.5f;", c.kp),
-                    f("public static double kA = %.5f;", c.kA));
+                    f("public static double ks = %.6f;", c.ks),
+                    f("public static double kV = %.6f;", c.kV),
+                    f("public static double kp = %.6f;", c.kp),
+                    f("public static double kA = %.6f;", c.kA));
         }
     }
 
@@ -560,9 +567,9 @@ public class FlywheelTuning {
         if (settings.fineTune) {
             Constants start = checkCurrent();
             begin(2, "Fine tuning kP around yours");
-            // Never far above the highest sensible kP, but always including the current one.
-            double most = Math.max(current.kp, Math.min(1.4 * current.kp, settings.autoKpTo * model.highestKp()));
-            best = autoKp(start, 0.7 * current.kp, most, current.kp);
+            // The same search as for a new wheel, stretched if needed so that the current kP can be chosen.
+            best = autoKp(start, Math.min(current.kp, AUTO_KP_FROM * model.highestKp()),
+                    Math.max(1.001 * KP_ROOM * current.kp, settings.autoKpTo * model.highestKp()), current.kp);
         } else {
             begin(2, "YOUR TURN: set kP");
             best = byHand(new Constants(model.ks, model.kV, 0, model.kA), false);
@@ -720,7 +727,7 @@ public class FlywheelTuning {
     }
 
     private void row(String trial, double hub, int counts, double volts, Constants c) {
-        rig.row(f("%.1f,%s,%s,%.2f,%.3f,%d,%.4f,%.2f,%.5f,%.5f,%.5f,%.5f", seconds() * 1000, PHASES[step], trial, shownTarget, hub,
+        rig.row(f("%.1f,%s,%s,%.2f,%.3f,%d,%.4f,%.2f,%.6f,%.6f,%.6f,%.6f", seconds() * 1000, PHASES[step], trial, shownTarget, hub,
                 counts, rig.lastPower(), volts, c.ks, c.kV, c.kp, c.kA));
     }
 
@@ -828,7 +835,7 @@ public class FlywheelTuning {
             alone.add(step("slowDown", 0.25 * peak)); // the first check below is at the lowest RPS
             all.addAll(alone);
             double[] a = fitMotor(alone, minSpeed);
-            rig.log(f("event=pass number=%d ks=%.5f kV=%.5f kA=%.5f", pass, a[0], a[1], a[2]));
+            rig.log(f("event=pass number=%d ks=%.6f kV=%.6f kA=%.6f", pass, a[0], a[1], a[2]));
             for (int i = 0; i < 2; i++) {
                 double power = a[0] + a[1] * cap * (i == 0 ? 0.4 : 1);
                 low[i] = Math.min(low[i], power);
@@ -849,7 +856,7 @@ public class FlywheelTuning {
         // How late the hub reports a speed (measured), one loop to act, half a loop held.
         double hubDelay = m.hubDelayS = hubDelayS(all);
         m.delayS = hubDelay + 1.5 * settings.matchLoopMs / 1000;
-        rig.log(f("event=model ks=%.5f kV=%.5f kA=%.5f tauS=%.3f repeatPct=%.2f hubDelayS=%.3f suggestedKp=%.4f highestKp=%.4f",
+        rig.log(f("event=model ks=%.6f kV=%.6f kA=%.6f tauS=%.3f repeatPct=%.2f hubDelayS=%.3f suggestedKp=%.4f highestKp=%.4f",
                 m.ks, m.kV, m.kA, m.tauS, m.repeatPct, hubDelay, m.suggestedKp(), m.highestKp()));
         fillRange(m, cap);
         checkModel(m);
@@ -1098,7 +1105,7 @@ public class FlywheelTuning {
 
     /** {jumps, driving, both}: rms errors, and their weighted geometric mean, so neither wins by having bigger numbers. */
     private double[] kpScore(Trial t, double segmentS) {
-        double split = LEAD_S + 3 * segmentS, jumps = t.sharpRms(0, split), driving = t.score(split, t.end()).rmsRps;
+        double split = LEAD_S + 3 * segmentS, jumps = t.sharpRms(0, split), driving = t.sharpRms(split, t.end());
         double w = settings.driveWeight, both = Math.exp((1 - w) * Math.log(jumps) + w * Math.log(driving));
         t.score(0, t.end());
         return new double[]{jumps, driving, both};
@@ -1144,20 +1151,23 @@ public class FlywheelTuning {
             }
         }
         if (calm == 0) fail("oscillating", "RPS kept swinging at every kP that was tried");
-        int pick = pickKp(rms, calm);
+        int roomy = calm;
+        while (roomy > 1 && kp[roomy - 1] * KP_ROOM > kp[calm - 1]) roomy--;
+        int pick = pickKp(rms, roomy);
         lastCycleError = average(rms[pick]);
-        String line = f("Automatic: kP %.4f, average error %.2f RPS (jumps and driving). Tried %.3f to %.3f", kp[pick], lastCycleError, kp[0], kp[calm - 1]);
+        String line = f("Automatic: kP %.6f, average error %.2f RPS (jumps and driving). %s", kp[pick], lastCycleError,
+                calm < n ? f("Shaking started at %.3f", kp[calm]) : f("No shaking up to %.3f", kp[n - 1]));
         kpHistory.add(0, line);
         if (kpHistory.size() > KP_HISTORY) kpHistory.remove(KP_HISTORY);
-        rig.log(f("event=autoKp kp=%.5f rmsRps=%.3f calmUpTo=%.5f tried=%d", kp[pick], lastCycleError, kp[calm - 1], n));
+        rig.log(f("event=autoKp kp=%.6f rmsRps=%.3f calmUpTo=%.6f tried=%d", kp[pick], lastCycleError, kp[calm - 1], n));
         return new Constants(start.ks, start.kV, kp[pick], model.drivingKa(kp[pick]));
     }
 
-    /** The highest of the first calm kPs that is not clearly worse than the best one. */
+    /** The highest of the first calm kPs that is as good as the best one: within KP_GIVE of it, and not clearly worse. */
     static int pickKp(double[][] rms, int calm) {
         int best = 0;
         for (int i = 1; i < calm; i++) if (average(rms[i]) < average(rms[best])) best = i;
-        for (int i = calm - 1; i > best; i--) if (!clearlyLower(rms[best], rms[i], rms[best].length == 3 ? T_3_PAIRS : T_4_PAIRS)) return i;
+        for (int i = calm - 1; i > best; i--) if (average(rms[i]) <= KP_GIVE * average(rms[best]) && !clearlyLower(rms[best], rms[i], rms[best].length == 3 ? T_3_PAIRS : T_4_PAIRS)) return i;
         return best;
     }
 
@@ -1221,7 +1231,7 @@ public class FlywheelTuning {
             if (accepted) {
                 handStart = byHand;
                 byHand = null;
-                rig.log(f("event=byHand %s suggestedKp=%.5f", handStart.keys(), suggested));
+                rig.log(f("event=byHand %s suggestedKp=%.6f", handStart.keys(), suggested));
                 return handStart;
             }
             if (search) {
@@ -1249,7 +1259,7 @@ public class FlywheelTuning {
             lastCycleError = driving ? t.rmsRps : score[2];
             lastScored = scored;
             logTrial(PHASES[step], t);
-            kpHistory.add(0, f("kP %.4f: error %s, %s", scored.kp,
+            kpHistory.add(0, f("kP %.6f: error %s, %s", scored.kp,
                     driving ? f("%.2f RPS", t.rmsRps) : f("%.2f in jumps, %.2f driving", score[0], score[1]), t.oscillating ? "SWINGING: too high"
                     : t.slamming ? "motor SLAMMING on and off"
                     : driving ? f("worst %.2f, %s", t.worstRps, steady ? "standing still" : "target moving") : "steady"));
@@ -1576,16 +1586,16 @@ public class FlywheelTuning {
         if (!finished) {
             s.add(step == 0 || step == 6 ? doing : f("STEP %d of 5: %s", step, doing));
             if (byHand != null) {
-                s.add(f("kP = %.4f   (calculated for this wheel: start at %.3f, highest sensible %.3f)", byHand.kp, model.suggestedKp(), model.highestKp()));
-                if (step == 6) s.add(f("kS = %.5f  kV = %.5f  kA = %.5f", byHand.ks, byHand.kV, byHand.kA));
+                s.add(f("kP = %.6f   (calculated for this wheel: start at %.3f, shaking expected near %.3f)", byHand.kp, model.suggestedKp(), 2 * model.highestKp()));
+                if (step == 6) s.add(f("kS = %.6f  kV = %.6f  kA = %.6f", byHand.ks, byHand.kV, byHand.kA));
                 s.add(step == 6 ? "Dpad changes kP. Dashboard changes all: HAND_KS, HAND_KV, HAND_KP, HAND_KA"
                         : "Dpad up/down: big change.  Right/left: small change.  Or HAND_KP on Dashboard");
                 if (step == 2) s.add(f("Press Y to find kP automatically (up to %d tests, a few minutes)", settings.autoKpValues * settings.autoKpRepeats));
                 if (targetLimited) s.add(f("Target is held inside %.0f to %.0f RPS, the range this run measured", settings.minRps, settings.maxTuneRps));
                 s.add("Raise kP while the error clearly drops, then stop. If it says SWINGING, lower it.");
-                if (byHand.kp > 1.001 * model.highestKp()) s.add("This is above the highest sensible kP: the error can look better than it is");
+                if (byHand.kp > 1.001 * model.highestKp()) s.add("High kP: listen for the motor shaking. The error can look better than it is");
                 s.add(byHand.kp <= 0 ? "A works once kP is above 0"
-                        : byHand.kp >= swingingKp ? f("A will not accept this: kP %.4f was SWINGING. Go lower", swingingKp)
+                        : byHand.kp >= swingingKp ? f("A will not accept this: kP %.6f was SWINGING. Go lower", swingingKp)
                         : byHand != lastScored ? "Wait for the score of this kP (a few seconds)" : lastSlammed ? "The motor is SLAMMING on and off: hard on the motor and battery. Press A only if the error is clearly lower than at a smaller kP"
                         : "Press A when you are happy with it");
             }

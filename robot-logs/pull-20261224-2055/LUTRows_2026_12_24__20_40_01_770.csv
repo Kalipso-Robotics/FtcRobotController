@@ -1,0 +1,12 @@
+// paste into ShooterInterpolationConfig.shooterData (distanceMM, rps, hood, tofMS); keep sorted by distance. tofMS is the current table value: replace it with the slow-mo measurement
+1572, 54.00, 0.1620, 1772, // made ?
+1572, 54.00, 0.1620, 1772, // made ?
+1572, 56.00, 0.1620, 1772, // made ?
+1572, 54.00, 0.1720, 1772, // made 3
+1572, 54.00, 0.1720, 1772, // made ?
+1572, 54.50, 0.1670, 1772, // made 3
+1572, 54.50, 0.1670, 1772, // made ?
+1572, 54.50, 0.1670, 1772, // made ?
+1572, 55.00, 0.1670, 1772, // made ?
+1572, 54.00, 0.1670, 1772, // made 4
+1572, 54.50, 0.1670, 1772, // made ?

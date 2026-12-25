@@ -37,18 +37,18 @@ public class ShooterConfig {
     public static double ki = 0;
     public static double kd = 0;
     // kV = steady power / steady RPS at about 0.8 power on a full battery, measured with MotorPowerRPSDataCollector.
-    public static double kV = 0.01246; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
+    public static double kV = 0.013431; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
 
     /**
      * Power that overcomes friction, added whenever the target is above 0. Set it together with kV, from FlywheelTuner: with
      * ks above 0, kV no longer means power / RPS, so do not mix it with a kV from KfSweep or MotorPowerRPSDataCollector.
      */
-    public static double ks = 0.17607;
+    public static double ks = 0.196855;
 
-    public static double kp = 0.28499; //TODO tune until going from depot to near is fast enough
+    public static double kp = 0.288487; //TODO tune until going from depot to near is fast enough
 
     /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */
-    public static double kA = 0.02177;
+    public static double kA = 0.026551;
     /** Target changes faster than this (RPS per second) are jumps, such as switching goals: kA ignores them. */
     public static double KA_MAX_RATE = 40; // TODO-measure
     public static boolean shouldBangBangCompensate = false;
@@ -61,8 +61,8 @@ public class ShooterConfig {
     public static boolean hoodFlipDirection = true;
     // Hood mechanical hard limits (raw servo pos). Every hood command is clamped to these in KServo.
     // Measure with HoodServoToZero (A = down, Y = up). 0..1 = no limit until measured.
-    public static final double HOOD_DOWN_POS = 0; // TODO-measure
-    public static final double HOOD_UP_POS = 1; // TODO-measure
+    public static final double HOOD_DOWN_POS = 0.14; // TODO-measure
+    public static final double HOOD_UP_POS = 0.264; // TODO-measure
     /** Flywheel motor direction; Shooter and MotorPowerRPSDataCollector both use it. */
     public static DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO-measure
 

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
@@ -7,12 +8,15 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.FrameSnapshot;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RezeroDecision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RezeroDecision.RezeroResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -29,6 +33,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagFix;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagObservation;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -38,17 +43,25 @@ import java.util.Locale;
  * The screen answers, top to bottom: can it rezero now / is vision right (vs odometry) / are the axes and maps right
  * (camera height and pitch) / which tag is odd.
  *
- * Starts on the near corner (FieldConfig.CORNER_ZERO_POSITION), turret auto-aiming by odometry.
+ * Starts at the TwoTip start (TwoTipSoloAuto.ROBOT_START_POS). The turret aims at the Hive by odometry from INIT to STOP,
+ * unless B or LB / RB turns that off. Keep the robot still at INIT: the OctoQuad gyro calibrates first.
  * INIT: GP1 LB = BLUE, RB = RED. The field maps must be bundled (full Android Studio install), else INIT shows why and stops.
  * RUN:  A rezero (allowHeading = true)   B turret auto-aim on/off   LB / RB turret -/+10 deg (auto-aim off)
  *       Y clear the vision window
  * Logcat: grep KLog_Vision_ (Vision_Tag per tag, Vision_Frame per frame, Vision_Rezero per rezero).
  */
+@Config
 @TeleOp(name = "LimelightTagPoseTest", group = "Check")
 public class LimelightTagPoseTest extends KOpMode {
     public static final String TAG_LOG = "Vision_Tag";
     public static final String FRAME_LOG = "Vision_Frame";
     static final double TURRET_STEP_DEG = 10;
+
+    /**
+     * TEMP, for testing: true = blue Hive only, whichever alliance is picked: every tag except 38-45 is dropped and the
+     * turret aims at the blue goal. Live on the Dashboard.
+     */
+    public static boolean BLUE_TAGS_ONLY = true;
 
     // Sanity tolerances shown in brackets on the screen.
     static final double CAM_HEIGHT_TOL_MM = 40;
@@ -85,22 +98,36 @@ public class LimelightTagPoseTest extends KOpMode {
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule.setInstanceNull();
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
+        Position start = TwoTipSoloAuto.ROBOT_START_POS;
+        // Before the turret moves: this calibrates the OctoQuad gyro, which drifts if the robot shakes meanwhile.
+        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, new Position(start));
         Turret.setInstanceNull();
         turret = Turret.getInstance(opModeUtilities);
 
-        camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor);
+        camera = new LimelightAprilTagCamera(opModeUtilities, allianceColor) {
+            @Override
+            public List<TagObservation> getLatestObservations() {
+                List<TagObservation> tags = super.getLatestObservations();
+                if (!BLUE_TAGS_ONLY) return tags;
+                List<TagObservation> blue = new ArrayList<>();
+                for (TagObservation tag : tags) if (AprilTagConfig.ownCellOf(tag.getTagId(), AllianceColor.BLUE) != 0) blue.add(tag);
+                return blue;
+            }
+        };
         camera.start(); // see tags during INIT; the detection action is made at play, once the alliance is picked
 
-        Position start = FieldConfig.CORNER_ZERO_POSITION; // near corner (AprilTagConfig ROBOT GEOMETRY)
+        TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret);
+        turretAim.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY); // auto-aim on from the start
         while (opModeInInit()) {
+            aimAtGoal(turretAim);
             AllianceColor picked = kGamePad1.isLeftBumperFirstPressed() ? AllianceColor.BLUE
                     : kGamePad1.isRightBumperFirstPressed() ? AllianceColor.RED : null;
             if (picked != null) allianceColor = picked;
             List<TagObservation> obs = camera.getLatestObservations();
-            telemetry.addLine("Put the robot on the near corner, then press play:");
+            telemetry.addLine("Put the robot at the TwoTip start, then press play:");
             telemetry.addData("start", fmt(start));
             telemetry.addData("alliance (LB blue / RB red)", allianceColor);
-            telemetry.addData("tags seen", obs.size());
+            telemetry.addData("tags seen", obs.size() + (BLUE_TAGS_ONLY ? "  (BLUE ONLY: aiming at the blue goal)" : ""));
             telemetry.update();
         }
         if (isStopRequested()) { camera.stop(); cleanupRobot(); return; }
@@ -108,13 +135,10 @@ public class LimelightTagPoseTest extends KOpMode {
         AprilTagDetectionAction detection = new AprilTagDetectionAction(opModeUtilities, camera);
         detection.setName("tagPoseTest");
         HiveStateDetectionAction hiveState = new HiveStateDetectionAction(detection, turret, allianceColor);
-        TurretAutoAlign turretAim = new TurretAutoAlign(opModeUtilities, turret);
-        turretAim.setTurretRunMode(TurretRunMode.RUN_USING_ODOMETRY); // auto-aim on from the start
-        OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, new Position(start));
 
         while (opModeIsActive()) {
             handleButtons(turretAim);
-            turretAim.updateCheckDone();
+            aimAtGoal(turretAim);
             detection.updateCheckDone();
             hiveState.updateCheckDone(); // TagLocalizer + VisionWindow -> SharedData.getVisionPose()
             if (rezero != null && rezero.updateCheckDone()) finishRezero();
@@ -129,6 +153,21 @@ public class LimelightTagPoseTest extends KOpMode {
         }
         camera.stop();
         cleanupRobot();
+    }
+
+    private void aimAtGoal(TurretAutoAlign turretAim) {
+        turretAim.setTargetPoint(BLUE_TAGS_ONLY ? blueGoal(SharedData.getTargetPoint(), allianceColor) : null); // null = our own Hive
+        turretAim.updateCheckDone();
+    }
+
+    /**
+     * The blue Hive's Cell on the robot's end of the field, in our alliance's frame. BLUE: our own target. RED: the blue
+     * Hive is ours turned 180 deg about the field center, so our high-y Cell A's neighbor is blue's Cell B, and the reverse.
+     */
+    static Point blueGoal(Point ownTarget, AllianceColor alliance) {
+        if (alliance == AllianceColor.BLUE) return ownTarget;
+        Point blueCell = ownTarget == ShooterConfig.TARGET_POINT_1 ? ShooterConfig.TARGET_POINT_2 : ShooterConfig.TARGET_POINT_1;
+        return new Point(FieldConfig.FIELD_MM - blueCell.getX(), FieldConfig.FIELD_MM - blueCell.getY());
     }
 
     // ---- buttons ----
@@ -192,6 +231,7 @@ public class LimelightTagPoseTest extends KOpMode {
         boolean robotStill = frame == null || frame.robotStill;
         telemetry.addLine(String.format(Locale.US, " LIMELIGHT REZERO  %s   turret %s %+.1f° %s   robot %s", allianceColor,
                 aiming ? "AUTO" : "MANUAL", turret.getAngleDeg(), turret.isMoving() ? "MOVING" : "still", robotStill ? "still" : "MOVING"));
+        if (BLUE_TAGS_ONLY) telemetry.addLine(" BLUE ONLY: tags 38-45, aiming at the blue goal");
     }
 
     private void resultBlock(Position odo, VisionPose vision, FrameSnapshot frame) {

@@ -172,7 +172,7 @@ Source: `docs/biobuzz-robot-handoff.md` (full hardware notes), `K/navigation/Rob
 | Stopper | servo holding balls under the shooter. Opening it while feeding shoots. |
 | Shooter | 1 × 6000 RPM motor to 6 flywheels, 1:1, keep setpoints ≤ about 70 RPS, hood about 30–40° of travel: all from the team's robot notes, not enforced in code (hood servo end positions are TODO-measure). Speed and hood come from a distance table (`ShooterInterpolationConfig`). |
 | Turret | servo, no encoder, pivot 5.6 mm ahead of centre. Limits about ±180° (`MIN/MAX_TURRET_DEG`). It aims at `SharedData.getTargetPoint()` from odometry. |
-| Shot | `ShootAllAction` (section 6): shooter at speed, turret aligned and intake at feed speed (all in parallel, each with a timeout) → open stopper → feed for `shootTimeMS` 1200 → close the stopper and stop the intake. Gate timeouts: shooter 1000 by default (`TwoTipSoloAuto` uses 3500), turret 3000, intake 1500. |
+| Shot | `ShootAllAction` (section 6): shooter at speed, turret aligned and intake at feed speed (all in parallel, each with a timeout) → start the intake → `SHOT_PRE_FEED_MS` 200 later open the stopper → feed for `shootTimeMS` 1400 → close the stopper and stop the intake. Gate timeouts: shooter 1000 by default (`TwoTipSoloAuto` uses 3500), turret 3000, intake 1500. |
 | Camera | Limelight 3A on the turret: Hive state (and relocalization, which autos don't use). An Arducam ball camera (`BallVision`) is used by vision pickups. |
 
 ---
@@ -209,7 +209,7 @@ Packages are relative to `K/`. Times are in ms and distances in mm. This section
 | `ShooterReady` (`actions/shooter`) | `(ShooterRun)`, `setTimeOutMs` | Done when the shooter is in range, or after the timeout (default 1000). |
 | `TurretAutoAlign` (`actions/turret`) | `(opModeUtilities, turret[, Point fixedTarget])`, `setTargetPoint`, `stop()` | Each tick it aims the turret from odometry at `SharedData.getTargetPoint()` (or the fixed target). **Never done.** "In range" means within 1.5° and not moving. |
 | `TurretReady` (`actions/turret`) | `(TurretAutoAlign)` | Done when aligned, or after 3000. |
-| `ShootAllAction` (`actions/shooter`, set) | `(turret, stopper, intake, shooter, shooterRun, turretAutoAlign)` (aims by distance) or `(…, rps, hoodPos)`; `setTargetPoint(TARGET_POINT_1/2)`, `setShooterReadyTimeoutMs`, `setShootTimeMs` (1200) | Applies the target to the shooter, turret and intake, and closes the stopper. Then `shooterReady` ∥ `turretReady` ∥ `intakeRun` ∥ `intakeReady` (feed gate, 1500 timeout) → open stopper → wait `shootTimeMS` (1200) → close stopper and stop the intake. The turret holds still while the stopper is open. Autos fire on timeout. |
+| `ShootAllAction` (`actions/shooter`, set) | `(turret, stopper, intake, shooter, shooterRun, turretAutoAlign)` (aims by distance) or `(…, rps, hoodPos)`; `setTargetPoint(TARGET_POINT_1/2)`, `setShooterReadyTimeoutMs`, `setShootTimeMs` (1400) | Applies the target to the shooter and turret, and closes the stopper. Then `shooterReady` ∥ `turretReady` → `intakeRun` feeds at `SHOT_FEED_POWER` (1 = full power, open loop) → wait `SHOT_PRE_FEED_MS` (200) → open stopper → wait `shootTimeMS` (1400) → close stopper and stop the intake. The turret holds still while the stopper is open. Autos fire on timeout. |
 | `PushBall` (`actions/shooter/pusher`, set) | `(stopper, intake)` | An alternative feed that the autos don't use. Intake stop, then both sides spin at 0.9 power against the closed stopper for `PRE_FEED_MS` (150) and stay spinning while it opens (`STOPPER_OPEN_MS` 100). Then FRONT and BACK each feed for 1000 ms holding 5 RPS. Then close the stopper. |
 
 ### Intake and flower
@@ -222,7 +222,7 @@ Packages are relative to `K/`. Times are in ms and distances in mm. This section
 | `FullFlowerAction` (`actions/intake`, set) | `(stopper, intake, intakeTimeMS, power, flowerMech, driveTrain, Position flowerIntakePos, boolean flowerSideOnly)`; `getGoToFlower()` returns its path | `goToFlower` (adaptive path via (x, y+100) then `flowerIntakePos`, timeout 5000, radius 75, angle 15°) ∥ intake running (back side only if `flowerSideOnly`). After the path: drive straight −`PUSH_IN_MM` (300, backward, timeout 1000) ∥ arm DOWN → HOVER → DOWN. After the push-in: wait `intakeTimeMS` → stop intake. It ends `PUSH_IN_MM` behind `flowerIntakePos`, with the arm still down. |
 | `CheckHiveStateAction` (`actions/cameraVision`) | factories `untilKnown(Cell, ms)`, `untilSettled(Cell[, ms])`, `untilUp(Cell[, ms])`; `.setKnownEndsOnTip(bool)` | Tells vision which Cell to look at (`SharedData.startHiveLook`/`stopHiveLook`). It moves nothing and doesn't write the up-Cell; vision does. It puts `getHiveUpCell()` into its action result. Done conditions: `untilKnown` = a fresh reading (or a tip, if `knownEndsOnTip`); `untilSettled` = a fresh reading and not tipping; `untilUp` = that Cell up and not tipping. All of them also end on timeout (default `AprilTagConfig.HIVE_WAIT_TIMEOUT_MS` 5000). |
 
-Other config the sim may need (`IntakeConfig`): `FEED_GATE_TIMEOUT_MS` 1500, `shootTimeMS` 1200, `PIVOT_MOVE_MS` 400, `FEED_RPS` 5. `ShooterConfig.SHOOTER_READY_TIMEOUT_MS` 1000.
+Other config the sim may need (`IntakeConfig`): `FEED_GATE_TIMEOUT_MS` 1500, `shootTimeMS` 1400, `PIVOT_MOVE_MS` 400, `FEED_RPS` 5. `ShooterConfig.SHOOTER_READY_TIMEOUT_MS` 1000.
 
 ---
 
@@ -872,7 +872,7 @@ This lists **every** class under `K/` that inherits from `Action` (directly or i
 | `IntakeFullAction` | `KActionSet` | (Stopper stopper, Intake intake, double timeMS, double power) <br> (Stopper stopper, IntakeModule side, double timeMS, double power) | Closes the stopper and runs one or both intake sides (lowered) at a power for a time. | 7/9 |
 | `IntakeModuleLower` | `Action` | (IntakeModule side) | Lowers one intake side, done after IntakeConfig.PIVOT_MOVE_MS. | 6/9 |
 | `IntakeModuleRaise` | `Action` | (IntakeModule side) | Raises one intake side. | 4/9 |
-| `IntakeReady` | `Action` | (IntakeRun intakeRun) | Shot gate for the intake, like ShooterReady: done once IntakeRun reports either side within IntakeConfig.FEED_RPS_TOLERANCE of its target RPS. | 0/9 |
+| `IntakeReady` | `Action` | (IntakeRun intakeRun) | Watches whether the feed reached its RPS (no longer a shot gate): done once IntakeRun reports either side within IntakeConfig.FEED_RPS_TOLERANCE of its target RPS. | 0/9 |
 | `IntakeReverse` | `Action` | (Intake intake) | Runs both intake sides at -1 (spit out), done at once; something else must stop it. | 0/9 |
 | `IntakeRun` | `Action` | (Intake intake, double targetRPS) <br> (Intake intake, Point targetPoint) | Pattern: ShooterRun, RPS only (no hood). | 0/9 |
 | `IntakeStop` | `Action` | (Intake intake) <br> (IntakeRun intakeRun) <br> (IntakeFullAction intakeFullAction) | Stops an Intake, an IntakeRun or an IntakeFullAction, done at once. | 6/9 |

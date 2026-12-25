@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToPos;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
@@ -69,7 +70,7 @@ public class TeleOpRed extends KOpMode {
     private Stopper stopper = null;
     private SOTM sotm = null;
 
-    ShootAllAction shootAllAction = null;
+    protected ShootAllAction shootAllAction = null;
 
 
     AutoToBallsPathingAction flowerAssist = null; // GP1 X: drive to the nearest Flower and pick it up
@@ -114,6 +115,7 @@ public class TeleOpRed extends KOpMode {
     private boolean flowerAssistPressed;
     private boolean wallSquareEnabled = WallSquareGuide.ENABLED_DEFAULT; // GP1 B toggles
     private boolean toggleWallSquarePressed;
+    private String wallSquareText = "on";
     private boolean passButtonPressed;
     // GP2 right-stick click: re-zero x/y to the Limelight after every shot. Manual rezero (GP2 left-stick click) works either way.
     private boolean autoReZeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
@@ -142,6 +144,7 @@ public class TeleOpRed extends KOpMode {
         KLog.d("TeleOp_Init", "Starting initializeRobot()");
         // ============== MODULES =================
         driveTrain = DriveTrain.getInstance(opModeUtilities);
+        driveTrain.setZeroPowerBehavior(DrivetrainConfig.TELEOP_ZERO_POWER_BEHAVIOR);
         turret = Turret.getInstance(opModeUtilities);
         intake = new Intake(opModeUtilities);
         AutoToBallsPathingAction.checkFlowerClearance();
@@ -200,7 +203,6 @@ public class TeleOpRed extends KOpMode {
 
         KLog.d("TeleOp_Run", () -> "After waitForStart() - stopper is: " + (stopper != null ? "NOT NULL" : "NULL"));
 
-        turretAutoAlignTeleOp.setToleranceDeg(2);
 
         if (stopper == null) {
             KLog.e("TeleOp_Run", "ERROR: Stopper is NULL when trying to create closeStopper action!");
@@ -294,6 +296,7 @@ public class TeleOpRed extends KOpMode {
 
             // ========== HANDLE TURRET ==========
             updateHiveTarget();
+            turretAutoAlignTeleOp.setToleranceDeg(TurretConfig.TELEOP_TOLERANCE_DEG);
             handleTurret();
             // ========== HANDLE INTAKE (Priority Order: Shoot > Stall > Manual > Idle) ==========
             handleIntake();
@@ -309,31 +312,8 @@ public class TeleOpRed extends KOpMode {
 
             // ========== UPDATE ACTIONS ==========
             updateActions();
-            telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());
-            telemetry.addData("Shot: ", shootCount);
-            telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
-            telemetry.addData("Corner zero off", lastCornerZeroText);
-            telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
-            telemetry.addData("Intake running", intakeRunHeld);
-            telemetry.addData("Balls ", ballCountAction.getTelemetryLine());
-            telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
-            telemetry.addData("Shooter Target Rps ", "%.2f Target Hood %.2f",shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition());
-            telemetry.addData("Shooter Current RPS ", "%.2f", shooterRun.getCurrentRPS());
-            telemetry.addData("Shooter Delta RPS ", "%.2f %s", shooterRun.getTargetRPS() - shooterRun.getCurrentRPS(),
-                    shooterRun.isWithinRange() ? "IN RANGE" : "OUT OF RANGE");
-            telemetry.addData("Intake Current Rps A ", "%.2f",intake.getRPSSideA());
-            telemetry.addData("Intake Current Rps B ", "%.2f",intake.getRPSSideB());
-            telemetry.addData("Hive Cell ", hiveTarget == TARGET_POINT_1 ? "A" : "B");
-            telemetry.addData("Up CELL (seen) ", upCellText());
-            telemetry.addData("Hive tipping ", SharedData.isHiveTipping());
-            telemetry.addData("Auto rezero ", (autoReZeroEnabled ? "ON" : "OFF") + " (GP2 R-stick)  manual: GP2 L-stick");
-            telemetry.addData("Limelight fix ", limelightFixText());
-            telemetry.addData("Distance ", "%.0f", shooterRun.getDistanceMM());
-            telemetry.addData("Rps Offset ", "%.2f", ShooterInterpolationConfig.rpsOffset);
-            telemetry.addData("Hood Offset ", "%.2f", ShooterInterpolationConfig.hoodOffset);
-            telemetry.addData("Turret Offset Deg ", "%.1f", TurretConfig.TURRET_OFFSET_DEG);
-            telemetry.addLine("Turret Mode: " + turretAutoAlignTeleOp.getTurretRunMode());
-            telemetry.addData("Delta Heading (Turret)", turretAutoAlignTeleOp.getDeltaAngleDeg());
+            onLoop();
+            showTelemetry();
             // Same values as the telemetry above, to LogCat (tag = caption). Lambdas: only built when KLog is on.
             KLog.d("Odometry", () -> SharedData.getOdometryWheelIMUPosition().toCompactString());
             KLog.d("Shot", () -> String.valueOf(shootCount));
@@ -356,6 +336,51 @@ public class TeleOpRed extends KOpMode {
         }
         cleanupRobot();
     }
+
+    /** Drive power at full stick without RB. Test OpModes override it. */
+    protected double fullStickPower() {
+        return 1;
+    }
+
+    /** False = LB always shoots and GP1 Y does nothing. Test OpModes override it. */
+    protected boolean passingEnabled() {
+        return PASSING_ENABLED;
+    }
+
+    /** Runs once per loop, after the actions and before the telemetry lines, for test OpModes built on this TeleOp. */
+    protected void onLoop() {
+    }
+
+    /** The driver's screen, once per loop. Test OpModes override it with a shorter one. */
+    protected void showTelemetry() {
+        telemetry.addData("Wall square ", wallSquareText);
+        telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());
+        telemetry.addData("Shot: ", shootCount);
+        telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
+        telemetry.addData("Corner zero off", lastCornerZeroText);
+        telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
+        telemetry.addData("Intake running", intakeRunHeld);
+        telemetry.addData("Balls ", ballCountAction.getTelemetryLine());
+        telemetry.addData("Flower pos", "%.2f", intake.getFlower().getServo().getPosition());
+        telemetry.addData("Shooter Target Rps ", "%.2f Target Hood %.2f",shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition());
+        telemetry.addData("Shooter Current RPS ", "%.2f", shooterRun.getCurrentRPS());
+        telemetry.addData("Shooter Delta RPS ", "%.2f %s", shooterRun.getTargetRPS() - shooterRun.getCurrentRPS(),
+                shooterRun.isWithinRange() ? "IN RANGE" : "OUT OF RANGE");
+        telemetry.addData("Intake Current Rps A ", "%.2f",intake.getRPSSideA());
+        telemetry.addData("Intake Current Rps B ", "%.2f",intake.getRPSSideB());
+        telemetry.addData("Hive Cell ", hiveTarget == TARGET_POINT_1 ? "A" : "B");
+        telemetry.addData("Up CELL (seen) ", upCellText());
+        telemetry.addData("Hive tipping ", SharedData.isHiveTipping());
+        telemetry.addData("Auto rezero ", (autoReZeroEnabled ? "ON" : "OFF") + " (GP2 R-stick)  manual: GP2 L-stick");
+        telemetry.addData("Limelight fix ", limelightFixText());
+        telemetry.addData("Distance ", "%.0f", shooterRun.getDistanceMM());
+        telemetry.addData("Rps Offset ", "%.2f", ShooterInterpolationConfig.rpsOffset);
+        telemetry.addData("Hood Offset ", "%.2f", ShooterInterpolationConfig.hoodOffset);
+        telemetry.addData("Turret Offset Deg ", "%.1f", TurretConfig.TURRET_OFFSET_DEG);
+        telemetry.addLine("Turret Mode: " + turretAutoAlignTeleOp.getTurretRunMode());
+        telemetry.addData("Delta Heading (Turret)", turretAutoAlignTeleOp.getDeltaAngleDeg());
+    }
+
     private void handleDriving() {
         if (resetDriveForwardPressed && driveAction instanceof FieldOrientedDriveAction) {
             ((FieldOrientedDriveAction) driveAction).setForwardToCurrentHeading();
@@ -364,7 +389,7 @@ public class TeleOpRed extends KOpMode {
         if (slowDrivePressed) {
             driveAction.setPowerCoefficient(0.3);
         } else {
-            driveAction.setPowerCoefficient(1);
+            driveAction.setPowerCoefficient(fullStickPower());
         }
 
         if (toggleWallSquarePressed) {
@@ -374,8 +399,8 @@ public class TeleOpRed extends KOpMode {
         Position pos = SharedData.getOdometryWheelIMUPosition();
         Double squareTarget = wallSquareEnabled && driveAction instanceof FieldOrientedDriveAction && !isPending(flowerAssist)
                 ? WallSquareGuide.targetHeading(pos) : null;
-        telemetry.addData("Wall square ", !wallSquareEnabled ? "OFF (GP1 B)"
-                : squareTarget == null ? "on" : String.format("SQUARING -> %.0f deg", Math.toDegrees(squareTarget)));
+        wallSquareText = !wallSquareEnabled ? "OFF (GP1 B)"
+                : squareTarget == null ? "on" : String.format("SQUARING -> %.0f deg", Math.toDegrees(squareTarget));
 
         if (squareTarget != null) {
             ((FieldOrientedDriveAction) driveAction).move(gamepad1, stick -> WallSquareGuide.turn(stick, pos));
@@ -633,7 +658,7 @@ public class TeleOpRed extends KOpMode {
 
         // Priority 2- Execute shoot sequence. Only the up CELL scores: if the CELL on our end was last seen down,
         // LB passes under the Hive instead of shooting at it.
-        if (PASSING_ENABLED && shootAllActionPressed && isOurCellDown()) {
+        if (shootAllActionPressed && isOurCellDown()) {
             startPass("ourCellDown");
         } else if (shootAllActionPressed) {
             if (!isPending(shootAllAction)) {
@@ -661,7 +686,7 @@ public class TeleOpRed extends KOpMode {
         }
 
         // Pass (not while a shot or pass is pending, see return above)
-        if (PASSING_ENABLED && passButtonPressed && !shotOrPassPending()) {
+        if (passingEnabled() && passButtonPressed && !shotOrPassPending()) {
             startPass("button");
         }
     }
@@ -735,7 +760,7 @@ public class TeleOpRed extends KOpMode {
 
     /** Doubt = shoot: only a confirmed, fresh camera answer passes (SharedData.isCellConfirmedDown). */
     private boolean isOurCellDown() {
-        return SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveStateDetectionAction.Cell.A : HiveStateDetectionAction.Cell.B);
+        return passingEnabled() && SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveStateDetectionAction.Cell.A : HiveStateDetectionAction.Cell.B);
     }
 
     /** Weak fixed RPS/hood shot under the Hive to the far half (FieldConfig.passTarget). */

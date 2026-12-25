@@ -22,16 +22,16 @@ public class PurePursuitConfig {
     // ===================== MEASURED: describe the robot =====================
 
     /** Feedforward power per mm/s of wheel speed. */
-    public static double K_V = 0.0003195;
+    public static double K_V = 0.0003283;
     /**
      * Feedforward power that just overcomes friction, added in the direction a wheel turns.
      * 0 = off. Measure K_S, K_V and K_A together with DriveSysIdTuner and use all three together.
      */
-    public static double K_S = 0.2155;
+    public static double K_S = 0.2022;
     /** Top wheel speed at full power, mm/s. Used to estimate path time. */
     public static double MAX_WHEEL_VELOCITY = 3125;
     /** Feedforward power per mm/s^2 of acceleration. */
-    public static double K_A = 0.000075;
+    public static double K_A = 0.00003197;
     /** Max acceleration of the robot, mm/s^2. Lower it if the robot struggles to accelerate or slips. */
     public static double MAX_ACCELERATION = 4500;
     /**

@@ -24,7 +24,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
@@ -52,8 +51,10 @@ public class ShootAllAction extends KActionSet {
 
     private IntakeRun intakeRun;
     private IntakeReady intakeReady;
+    private boolean intakeNeverReady = false;
 
     private OpenStopperAction openStopper;
+    private WaitAction preFeedWait;
     private WaitAction shootTimeWait;
     private CloseStopperAction closeStopper;
     private IntakeStop intakeStop;
@@ -82,6 +83,8 @@ public class ShootAllAction extends KActionSet {
     // Off = one boolean check per loop, nothing else.
     private boolean sotmShot = false;
     private boolean fireLogged = false;
+    private static final double FEED_LOG_MS = 50;
+    private double lastFeedLogMs = 0;
     private final ElapsedTime sotmShotTimer = new ElapsedTime();
 
     private boolean enableLimelightZeroing = false; // TeleOp's auto-rezero toggle sets this; autos never rezero
@@ -99,8 +102,7 @@ public class ShootAllAction extends KActionSet {
         shooterRun.setTargetRPS(targetRPS);
         shooterRun.setTargetHoodPosition(targetHoodPos);
 
-        // Fixed shooter RPS (pass / data collection): no distance to go by, so the intake runs at IntakeConfig.FEED_RPS.
-        generateBasicAction(shooterRun, stopper, intake, turretAutoAlign, new IntakeRun(intake, IntakeConfig.FEED_RPS));
+        generateBasicAction(shooterRun, stopper, intake, turretAutoAlign);
     }
 
     public ShootAllAction(Turret turret, Stopper stopper, Intake intake, Shooter shooter, ShooterRun shooterRun, TurretAutoAlign turretAutoAlign) {
@@ -113,18 +115,12 @@ public class ShootAllAction extends KActionSet {
 
         shooterRunMode = SHOOT_USING_CURRENT_POINT;
 
-        // Intake RPS from the distance to the shooter's goal (Intake.getIntakeRPSPrediction); FEED_RPS if there is no goal.
-        IntakeRun intakeRun = shooterRun.getTargetPoint() != null
-                ? new IntakeRun(intake, shooterRun.getTargetPoint())
-                : new IntakeRun(intake, IntakeConfig.FEED_RPS);
-        generateBasicAction(shooterRun, stopper, intake, turretAutoAlign, intakeRun);
-
-        KLog.d("Intake Target RPS", () -> String.format("%.2f", this.intakeRun.getTargetRPS()));
+        generateBasicAction(shooterRun, stopper, intake, turretAutoAlign);
     }
 
     /**
      * Picks the Hive Cell this shot aims at (ShooterConfig.TARGET_POINT_1 = Cell A, TARGET_POINT_2 = Cell B).
-     * When the shot starts, the shared ShooterRun (RPS / hood), the TurretAutoAlign and this shot's IntakeRun all
+     * When the shot starts, the shared ShooterRun (RPS / hood) and the TurretAutoAlign both
      * switch to it. After the shot the ShooterRun keeps it, but the turret goes back to the target it had before
      * (usually null = follow SharedData.getTargetPoint(), the Cell on the robot's end), so the camera on it looks at
      * the near Cell again for the next Hive check.
@@ -164,14 +160,14 @@ public class ShootAllAction extends KActionSet {
         return intakeReady;
     }
 
-    /** Started = the feed has begun (shooter, turret and intake all ready). */
+    /** Started = shooter and turret are ready, the pre-feed is over and the stopper is opening. */
     public OpenStopperAction getOpenStopper() {
         return openStopper;
     }
 
-    /** The intake never got in tolerance and the shot went on after IntakeConfig.FEED_GATE_TIMEOUT_MS. */
+    /** The intake never got in tolerance during the feed (or took longer than IntakeConfig.FEED_GATE_TIMEOUT_MS). */
     public boolean intakeTimedOut() {
-        return intakeReady.timedOut();
+        return intakeReady.timedOut() || intakeNeverReady;
     }
 
     /** Cancel / abort: IntakeRun keeps the intake spinning until IntakeStop, so stop it here if IntakeStop never ran. */
@@ -200,7 +196,7 @@ public class ShootAllAction extends KActionSet {
 
 
 
-    private void generateBasicAction(ShooterRun shooterRun, Stopper stopper, Intake intake, TurretAutoAlign turretAutoAlign, IntakeRun intakeRun) {
+    private void generateBasicAction(ShooterRun shooterRun, Stopper stopper, Intake intake, TurretAutoAlign turretAutoAlign) {
 
         shooterReady = new ShooterReady(shooterRun);
         shooterReady.setName("shooterReady");
@@ -211,22 +207,32 @@ public class ShootAllAction extends KActionSet {
         this.addAction(turretReady);
 
 
-        // Spins the intake from the start, against the closed stopper; keeps running through the feed until intakeStop.
-        this.intakeRun = intakeRun;
+        // Same feed at every distance: SHOT_FEED_POWER, open loop (FEED_RPS is only held when that power is 0).
+        intakeRun = new IntakeRun(intake, IntakeConfig.FEED_RPS);
         intakeRun.setName("intakeRun");
+        intakeRun.setPower(IntakeConfig.SHOT_FEED_POWER);
+        intakeRun.setDependentActions(shooterReady, turretReady);
         this.addAction(intakeRun);
 
-        // Added after intakeRun so it sees this loop's RPS check. Done when either side is at intakeRun's target RPS.
-        intakeReady = new IntakeReady(intakeRun);
-        intakeReady.setName("intakeReady");
-        this.addAction(intakeReady);
+        // The intake pushes the balls up against the closed stopper this long, then the stopper opens with it still running.
+        preFeedWait = new WaitAction(IntakeConfig.SHOT_PRE_FEED_MS);
+        preFeedWait.setName("preFeedWait");
+        preFeedWait.setDependentActions(shooterReady, turretReady);
+        this.addAction(preFeedWait);
 
         openStopper = new OpenStopperAction(stopper);
         openStopper.setName("openStopper");
-        openStopper.setDependentActions(shooterReady, turretReady, intakeReady);
+        openStopper.setDependentActions(preFeedWait);
         this.addAction(openStopper);
 
-        // Same dependencies as openStopper so it starts the same loop the stopper starts opening: the feed time.
+        // Only watches whether the feed reached its RPS (intakeTimedOut); nothing waits for it. Added after intakeRun so
+        // it sees this loop's RPS check. afterUpdate ends it with the feed.
+        intakeReady = new IntakeReady(intakeRun);
+        intakeReady.setName("intakeReady");
+        intakeReady.setDependentActions(openStopper);
+        this.addAction(intakeReady);
+
+        // The feed time: starts once the stopper is open, so the pre-feed is on top of it.
         shootTimeWait = new WaitAction(IntakeConfig.shootTimeMS);
         shootTimeWait.setName("shootTimeWait");
         shootTimeWait.setDependentActions(openStopper);
@@ -259,9 +265,6 @@ public class ShootAllAction extends KActionSet {
             if (targetPoint != null) {
                 shooterRun.setTargetPoint(targetPoint);
                 turretAutoAlign.setTargetPoint(targetPoint);
-                if (intakeRun.getIntakeRunMode() == IntakeRunMode.RUN_USING_CURRENT_POINT) {
-                    intakeRun.setTargetPoint(targetPoint); // fixed-RPS shots keep FEED_RPS
-                }
                 KLog.d(TAG, () -> "event=target name=" + getName() + " target=" + targetPoint);
             }
             //Refresh targetRPS
@@ -269,7 +272,8 @@ public class ShootAllAction extends KActionSet {
             shooterRun.update();
             hasStarted = true;
             turretModeBeforeShot = turretAutoAlign.getTurretRunMode();
-            stopper.close(); // IntakeRun spins the intake from the start: an open stopper would feed early
+            stopper.close(); // stays shut until the pre-feed is over
+            intake.stop(); // nothing else runs it until the pre-feed, so end whatever it was doing
             for (IntakeSide side : sidesToRaise) {
                 intake.getModule(side).raise();
             }
@@ -305,7 +309,14 @@ public class ShootAllAction extends KActionSet {
                 (shooterRun.getTargetRPS() - shooter.getRPS())));
         if (openStopper.getHasStarted() && !fireLogged) {
             fireLogged = true;
-            logFire();
+            logFire("SOTM_Fire", "fire");
+        } else if (sotmShot && openStopper.getHasStarted() && !closeStopper.getIsDone()
+                && sotmShotTimer.milliseconds() - lastFeedLogMs >= FEED_LOG_MS) {
+            logFire("SOTM_Feed", "feed"); // the balls leave over the whole feed, not only at its start
+        }
+        if (shootTimeWait.getIsDone() && !intakeReady.getIsDone()) {
+            intakeNeverReady = true;
+            intakeReady.setIsDone(true); // the feed is over: don't hold the shot open for it
         }
         if (openStopper.getIsDone() && !closeStopper.getIsDone()) {
             if (!SOTM.isActive()) {
@@ -318,10 +329,12 @@ public class ShootAllAction extends KActionSet {
     }
 
     /**
-     * One line per shot, when the stopper opens: everything needed to read a miss. leadDeg = SOTM aim minus the
+     * One "fire" line per shot, when the stopper opens, then a "feed" line every FEED_LOG_MS on moving shots: everything needed to read a miss. leadDeg = SOTM aim minus the
      * static aim (sign = which side it led); realDist vs shotDist = how much it shortened/lengthened the shot.
      */
-    private void logFire() {
+    private void logFire(String tag, String event) {
+        if (!KLog.isDebug()) return;
+        lastFeedLogMs = sotmShotTimer.milliseconds();
         SOTM.Solution s = SOTM.usableSolution();
         Position pose = SharedData.getOdometryWheelIMUPosition();
         PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
@@ -329,13 +342,13 @@ public class ShootAllAction extends KActionSet {
         Point pivot = Turret.launcherPoint(pose);
         double staticDeg = Math.toDegrees(Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX()));
         double vx = m != null ? m.vx : Double.NaN, vy = m != null ? m.vy : Double.NaN;
-        // Robot velocity split relative to the goal line: radial (+ = toward goal) and sideways (+ = to the left looking at goal).
+        // Robot velocity split relative to the goal line: radial (+ = toward goal) and sideways (+ = to the right looking at goal: +y is right of +x here).
         double ux = Math.cos(Math.toRadians(staticDeg)), uy = Math.sin(Math.toRadians(staticDeg));
-        KLog.d("SOTM_Fire", String.format(
-                "event=fire sotmShot=%b sotmNow=%b K=%.2f adjustRPS=%b waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
-                        + " vx=%.2f vy=%.2f vTowardGoal=%.2f vLeft=%.2f realDist=%.0f shotDist=%.0f leadMs=%.0f"
+        KLog.d(tag, String.format(
+                "event=" + event + " shot=" + getName() + " sotmShot=%b sotmNow=%b K=%.2f adjustRPS=%b waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
+                        + " vx=%.2f vy=%.2f vTowardGoal=%.2f vRight=%.2f realDist=%.0f shotDist=%.0f leadMs=%.0f"
                         + " staticDeg=%.2f sotmAimDeg=%.2f leadDeg=%.2f turretDeltaDeg=%.2f turretWithinRange=%b"
-                        + " targetRps=%.2f rps=%.2f",
+                        + " targetRps=%.2f rps=%.2f hood=%.3f omegaDegS=%.0f volts=%.2f",
                 sotmShot, s != null, SOTMConfig.K, SOTMConfig.adjustShooterRPS, sotmShotTimer.milliseconds(),
                 pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                 vx, vy, vx * ux + vy * uy, -vx * uy + vy * ux, pivot.distanceTo(target),
@@ -343,7 +356,8 @@ public class ShootAllAction extends KActionSet {
                 staticDeg, s != null ? Math.toDegrees(s.aimHeadingRad) : Double.NaN,
                 s != null ? Math.toDegrees(MathFunctions.angleWrapRad(s.aimHeadingRad - Math.toRadians(staticDeg))) : Double.NaN,
                 turretAutoAlign.getDeltaAngleDeg(), turretAutoAlign.isWithinRange(),
-                shooterRun.getTargetRPS(), shooter.getRPS()));
+                shooterRun.getTargetRPS(), shooter.getRPS(), shooterRun.getTargetHoodPosition(),
+                m != null ? Math.toDegrees(m.omega) * 1000 : Double.NaN, SharedData.getVoltage()));
     }
 
     /** SOTM shot: shooter ready after SHOT_STABILIZE_MS in tolerance; any gate still waiting at SHOT_MAX_WAIT_MS is forced. */
@@ -353,15 +367,22 @@ public class ShootAllAction extends KActionSet {
         }
         double waitedMs = sotmShotTimer.milliseconds();
         if (waitedMs < SOTMConfig.SHOT_MAX_WAIT_MS
-                || (shooterReady.getIsDone() && turretReady.getIsDone() && intakeReady.getIsDone())) {
+                || (shooterReady.getIsDone() && turretReady.getIsDone())) {
             return;
         }
-        KLog.d(TAG, () -> String.format("event=sotmForce waitedMs=%.0f shooterReady=%b turretReady=%b intakeReady=%b rpsErr=%.2f turretDeltaDeg=%.2f",
-                waitedMs, shooterReady.getIsDone(), turretReady.getIsDone(), intakeReady.getIsDone(),
+        // Not a near miss but clearly not ready: keep waiting. The gates' own timeouts still end the wait.
+        if (!closeEnoughToForce(shooterRun.getTargetRPS() - shooter.getRPS(), turret.isMoving())) {
+            return;
+        }
+        KLog.d(TAG, () -> String.format("event=sotmForce waitedMs=%.0f shooterReady=%b turretReady=%b rpsErr=%.2f turretDeltaDeg=%.2f",
+                waitedMs, shooterReady.getIsDone(), turretReady.getIsDone(),
                 shooterRun.getTargetRPS() - shooter.getRPS(), turretAutoAlign.getDeltaAngleDeg()));
         shooterReady.setIsDone(true);
         turretReady.setIsDone(true);
-        intakeReady.setIsDone(true);
+    }
+
+    static boolean closeEnoughToForce(double rpsError, boolean turretSwinging) {
+        return Math.abs(rpsError) <= SOTMConfig.SHOT_FORCE_MAX_RPS_ERROR && !turretSwinging;
     }
 
     /**

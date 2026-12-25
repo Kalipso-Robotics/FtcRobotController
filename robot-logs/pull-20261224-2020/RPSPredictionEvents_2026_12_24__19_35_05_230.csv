@@ -1,0 +1,5 @@
+TimeMs,Event
+1798169705237,"event=config turretOffsetDeg=0.00 tableOffsetOn=false turretToleranceDeg=2.00 kf=0.01343 kp=0.2885 stabilizeMs=120"
+1798169705238,"event=turretConfig degPerServoDeg=1.4881 servoRangeDeg=355.0 zeroPos=0.869 dir=-1 limitsDeg=-0.0..356.8 pivot=Point{x=0.0, y=0.0} startPose=x=787.00 (30.98 in), y=3417.50 (134.55 in), theta=3.1416 (180.0 deg)"
+1798169705239,"event=shotSettings shootTimeMs=1200 feedPower=1.00 shooterStableMs=120 shooterWaitMaxMs=1000"
+1798169707405,"event=done file=RobotLogs/ pull: adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/"

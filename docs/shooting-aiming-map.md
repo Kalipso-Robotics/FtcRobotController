@@ -43,11 +43,11 @@ Traced from code on master @ 6868412f (2026-12-04). Read-only audit, no code cha
                  tol: d>2760 0.75 | d>1785 0.75 | else 0.60   (d = -1 in fixed-RPS mode → 0.60)
 
  SHOT  ShootAllAction (both OpModes)                       actions/shooter/ShootAllAction.java
-   start: setShooterRunMode(mode), stopper close, intake spins against stopper
-   openStopper waits on: ShooterReady AND TurretReady AND IntakeReady
+   start: setShooterRunMode(mode), stopper close, intake stop
+   intake start waits on: ShooterReady AND TurretReady; the stopper opens SHOT_PRE_FEED_MS later
        ShooterReady: done when ready, OR after 1000 ms (SHOOTER_READY_TIMEOUT_MS) → FIRES OFF-SPEED
        TurretReady : done when aligned, OR after 3000 ms → FIRES UNALIGNED
-   stopper open → turret STOP (held) for shootTimeMS → stopper close + intake stop
+   stopper open → intake keeps feeding, turret STOP (held) for shootTimeMS → stopper close + intake stop
    after close: ShooterRun → SHOOT_USING_CURRENT_POINT; turret mode restored
 ```
 
@@ -64,7 +64,7 @@ Traced from code on master @ 6868412f (2026-12-04). Read-only audit, no code cha
 | RPS trim | GP2 dpad up/down ±0.1 → `rpsOffset` (static) | ±0.5 / ±0.1 local trim (not static) |
 | Hood trim | GP2 LB+dpad R/L **±0.02** → `hoodOffset` (static) | ±0.002 / ±0.0005 local trim |
 | RPS ready tolerance | by distance: 0.60 ≤1785, **0.75** >1785 | always **0.60** (distance = -1 in fixed mode) |
-| Intake feed RPS | `IntakeRun(intake, cell)` → LUT intakeRPS column (= FEED_RPS baked at class load) | `IntakeConfig.FEED_RPS` live (LT+Y/X edits it) |
+| Intake feed | `IntakeConfig.SHOT_FEED_POWER`, open loop, same at every distance (not in the LUT) | same, LT+Y/X edits it (`SHOT.FEED_POWER`) |
 | Hood RPS-compensation | yes (±0.005) | yes (±0.005), same ShooterRun |
 | Ready timeouts | fire off-speed after 1 s / unaligned after 3 s | same; ShotLog has `ShooterTimedOut`, **LUTRows / RPSPredictionData do not** |
 | Limelight rezero | off (`USE_LIMELIGHT = false`) | never |
@@ -107,7 +107,7 @@ Aim-point history (`git log -L`):
 | Old aim pair 2189.8 / 1391.9 | Earlier on-field/CAD numbers | Midpoint 1790.9 (≈ 141 in field), not 1803.4 |
 | Cell switch line y = 1803.4, deadband 150 | Derived / TODO-measure | Switches on robot centre y, not line of sight |
 | Turret pivot (5.6, 0) | CAD | |
-| TurretConfig.TUNER_ZERO 0.5 (sets both servos' zeros) | **TODO-measure** | A constant offset error on every aim |
+| TurretConfig.SERVO_1_ZERO 0.9105, SERVO_2_ZERO 0.9105 (turret straight ahead) | Measured 2026-12-24 (by eye) | A constant offset error on every aim. The turret turns 0 to ~357 clockwise from there and wraps at straight ahead |
 | Gear ratio 1.4881 (60:24, 50:84), range 355° | Spec | An error here grows with turret angle |
 | Corner zeros (278, 188) / (3315, 193) | Measured | Define the odometry origin |
 | Hive footprint, deadzones | Nominal (manual), centred on the field | Path planning only |
@@ -141,7 +141,7 @@ Aim-point history (`git log -L`):
    - The collector freezes RPS/hood at the LB press and always uses the 0.60 RPS tolerance.
    - TeleOp tracks live distance during the feed and uses 0.75 beyond 1785 mm, so it fires looser than the 1802/1911/2251 rows were collected at.
 7. **Static trims leak between runs.** `rpsOffset` and `hoodOffset` are never reset anywhere. `TURRET_OFFSET_DEG` isn't reset at TeleOp init. One TeleOp hood press (0.02) is about 40 fine collector steps and persists until the app restarts. The collector's `LUTRows` output subtracts the offsets; the CSV `LutRPS`/`LutHood` columns include them.
-8. **The turret is open-loop.** "Aligned" is a servo travel-time estimate, and TUNER_ZERO is still TODO-measure. Collector columns `TurretWantDeg` and MissLeft/Right separate a constant zero error from a ratio error (which grows with angle).
+8. **The turret is open-loop.** "Aligned" is a servo travel-time estimate, and the two ZEROs were set by eye. Collector columns `TurretWantDeg` and MissLeft/Right separate a constant zero error from a ratio error (which grows with angle).
 9. **Stale comments:**
    - ShooterConfig:17 (400.7)
    - ShooterConfig:61 (abort on timeout)
@@ -152,7 +152,7 @@ Aim-point history (`git log -L`):
 ## 6. Before testing a simulated LUT
 
 - **Distance definition:** 2-D horizontal, turret pivot (robot centre + 5.6 mm forward) → (1479.8, 1803.4 ± 350). No height in it.
-- **Loading the table:** `shooterData` is copied when `Shooter` is constructed, so Dashboard edits apply only at the next OpMode init. `FEED_RPS` is baked into the array at class load.
+- **Loading the table:** `shooterData` is copied when `Shooter` is constructed, so Dashboard edits apply only at the next OpMode init.
 - **Range:** below 998 mm the first row is used (the launch points at (1524, 609 / 2997.8) are 846 mm away, so they get the 998 row). Above 2251 mm the last row is used.
 - **Clear the statics first:** set `rpsOffset = hoodOffset = 0` and `TURRET_OFFSET_DEG = 0` (restart the app or zero them on Dashboard) so the sim table is tested raw.
 - **Judging the result:**

@@ -6,9 +6,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Ac
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 /**
- * Shot gate for the intake, like ShooterReady: done once IntakeRun reports either side within
- * IntakeConfig.FEED_RPS_TOLERANCE of its target RPS. Never blocks forever: with balls against the closed stopper the
- * intake may not reach speed, so after FEED_GATE_TIMEOUT_MS it is done with timedOut() = true (logged).
+ * Watches whether the shot's feed reached its speed: done once IntakeRun reports either side within
+ * IntakeConfig.FEED_RPS_TOLERANCE of its target RPS, or after FEED_GATE_TIMEOUT_MS with timedOut() = true (logged).
+ * ShootAllAction does not wait for it: the intake starts first, and the stopper opens IntakeConfig.SHOT_PRE_FEED_MS later.
  * IntakeRun does the spinning; this only checks it.
  */
 public class IntakeReady extends Action {
@@ -43,8 +43,8 @@ public class IntakeReady extends Action {
 
         if (intakeRun.isWithinRange()) {
             isDone = true;
-            KLog.d(TAG, () -> String.format("event=ready waitMs=%.0f targetRps=%.2f distanceMm=%.0f",
-                    timer.milliseconds(), intakeRun.getTargetRPS(), intakeRun.getDistanceMM()));
+            KLog.d(TAG, () -> String.format("event=ready waitMs=%.0f targetRps=%.2f",
+                    timer.milliseconds(), intakeRun.getTargetRPS()));
         } else if (timer.milliseconds() >= IntakeConfig.FEED_GATE_TIMEOUT_MS) {
             isDone = true;
             timedOut = true;

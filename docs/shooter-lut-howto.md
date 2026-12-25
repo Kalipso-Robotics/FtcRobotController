@@ -3,7 +3,7 @@
 The shooter picks its flywheel speed (RPS) and hood position from the distance to the Hive.
 Shoot-on-the-move (`SOTM`) reads the ball's time of flight from the same table.
 `ShooterInterpolationDataLookup` reads the rows in `ShooterInterpolationConfig.shooterData`.
-Each row is `distanceMM, rps, hood, intakeRPS, tofMS`.
+Each row is `distanceMM, rps, hood, tofMS`. The feed is not in the table: it is always `IntakeConfig.SHOT_FEED_POWER`.
 Its rows are still the old DECODE robot's numbers, carried over, not BIOBUZZ data. Replace all of them with a BIOBUZZ sweep before trusting shot distance.
 
 ## The three OpModes
@@ -31,12 +31,12 @@ All files go to `/sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/Robo
 3. **Get the files:**
    `adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/`
 4. **Copy** `DistanceToTargetMM, CurrentRPS, HoodPosition` of each row into `shooterData` in `ShooterInterpolationConfig`
-   (or paste the ready-made rows from `LUTRows_*.csv`). The 5th value is the time of flight in ms.
+   (or paste the ready-made rows from `LUTRows_*.csv`). The 4th value is the time of flight in ms.
    - Keep them **sorted by distance** (smallest first).
    - Remove near-duplicates: one row per distance; if you have several hits at one spot, keep the middle one.
    - Units: distance in mm, RPS, and the **raw** hood servo value (0.1284-0.3, `MIN_HOOD`..`MAX_HOOD`, with `hoodFlipDirection=true`).
 5. **Measure tof.** Film a shot at each row's distance in slow motion. Count frames from the ball leaving the
-   flywheel to the ball reaching the Cell, then tof = frames / fps * 1000. Put it in the row's 5th value
+   flywheel to the ball reaching the Cell, then tof = frames / fps * 1000. Put it in the row's 4th value
    (the seeded values are a sim fit, marked `TODO-measure tof`).
 6. **Rebuild** and deploy.
 

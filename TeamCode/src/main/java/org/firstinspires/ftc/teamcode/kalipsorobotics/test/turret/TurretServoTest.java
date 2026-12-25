@@ -10,12 +10,12 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
  * Hand-driven check of the turret servo. Pattern source: decode/calibrations/StopperCalibration (KOpMode skeleton).
  * GP2: dpad left/right = -/+5 deg, hold either bumper + dpad = -/+0.5 deg (finding true zero), A = 0, X = +170, Y = -170 (= 190).
  * GP2 left stick pushed toward a cardinal = point there: up 0, right +90, left -90, down 180 (Turret.reachableDegFor:
- * short way unless it crosses a stop, so down lands on +180 from the right side and -180 from the left).
+ * never past TurretConfig.TUNER_MIN / MAX, so left may be reached as 270).
  * Targets past the limit show up as isClamped.
  * Range check: dpad to 90 deg; if the turret doesn't turn a true 90,
  * true TurretConfig.SERVO_RANGE_DEG = current * actual turret deg / requested deg.
  * Finding true zero: INIT holds the zero from TurretConfig; nudge with bumper + dpad until the turret points straight ahead, then
- * copy the number on the screen into TurretConfig.TUNER_ZERO (it covers both servos). Positive deg = turret turns right (clockwise from above).
+ * copy the two zeros on the screen into TurretConfig. Positive deg = turret turns right (clockwise from above).
  */
 @TeleOp(name = "TurretServoTest", group = "Check")
 public class TurretServoTest extends KOpMode {
@@ -57,7 +57,7 @@ public class TurretServoTest extends KOpMode {
             } else if (kGamePad2.isButtonAFirstPressed()) {
                 targetDeg = 0;
             } else if (kGamePad2.isButtonXFirstPressed()) {
-                targetDeg = EXTREME_DEG;
+                targetDeg = Turret.reachableDegFor(targetDeg, EXTREME_DEG);
             } else if (kGamePad2.isButtonYFirstPressed()) {
                 targetDeg = Turret.reachableDegFor(targetDeg, -EXTREME_DEG);
             } else {
@@ -66,16 +66,15 @@ public class TurretServoTest extends KOpMode {
             if (changed) {
                 turret.setAngleDeg(targetDeg);
                 double requested = targetDeg;
-                log.event("target", String.format("requestedDeg=%.1f commandedDeg=%.1f clamped=%s tunerZeroHere=%.4f", requested, turret.getAngleDeg(),
-                        turret.isClamped(), TurretConfig.tunerZeroFor(Turret.servoPosFromTurretDeg(turret.getAngleDeg()))));
+                log.event("target", String.format("requestedDeg=%.1f commandedDeg=%.1f clamped=%s zerosHere: %s", requested, turret.getAngleDeg(),
+                        turret.isClamped(), TurretConfig.zerosAt(turret.getAngleDeg())));
                 targetDeg = turret.getAngleDeg(); // after the clamp, so the next step back moves right away
             }
 
             telemetry.addLine("GP2 dpad L/R: -/+5 deg   hold bumper + dpad: -/+0.5 deg   A: zero");
-            telemetry.addLine("GP2 left stick: up 0, right +90, left -90, down 180 (stays on current side)");
+            telemetry.addLine("GP2 left stick: up 0, right +90, left -90, down 180");
             telemetry.addLine("Not a true 90? SERVO_RANGE_DEG = current * actual / requested");
-            telemetry.addData("Straight ahead now? Set TurretConfig.TUNER_ZERO to", "%.4f",
-                    TurretConfig.tunerZeroFor(Turret.servoPosFromTurretDeg(turret.getAngleDeg())));
+            telemetry.addData("Straight ahead now? Set in TurretConfig", TurretConfig.zerosAt(turret.getAngleDeg()));
             telemetry.addData("servo range", "%.0f deg", TurretConfig.SERVO_RANGE_DEG);
             telemetry.addData("requestedDeg", "%.1f", targetDeg);
             telemetry.addData("commandedDeg", "%.1f", turret.getAngleDeg());

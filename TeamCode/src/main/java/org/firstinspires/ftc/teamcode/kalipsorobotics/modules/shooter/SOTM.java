@@ -63,6 +63,9 @@ public class SOTM {
     private final OpModeUtilities opModeUtilities;
     private volatile long lastSampleNanos = 0;
     private volatile boolean running = false;
+    private static final long LOG_EVERY_MS = 100;
+    private long lastLogNanos = 0;
+    private String lastConfig = "";
 
     public boolean isRunning() {
         return running;
@@ -94,10 +97,26 @@ public class SOTM {
         Point goal = goal(goalIndex);
         Solution s = solve(goal.getX(), goal.getY(), goalIndex, motion);
         SharedData.setSOTMSolution(s);
+        if (s.sampleNanos - lastLogNanos < LOG_EVERY_MS * 1_000_000L) return; // every sample would push older logs out
+        lastLogNanos = s.sampleNanos;
         KLog.d("SOTM", () -> String.format(
-                "goal %d aim %.1fdeg heading %.1fdeg dist %.0f lead %.0fms K %.2f v(%.2f,%.2f)",
+                "event=solve goal=%d aimDeg=%.1f headingDeg=%.1f shotDist=%.0f leadMs=%.0f vx=%.2f vy=%.2f",
                 s.goalIndex, Math.toDegrees(s.aimHeadingRad), Math.toDegrees(s.releaseHeadingRad),
-                s.shotDistanceMM, s.flightTimeMS, SOTMConfig.K, motion.vx, motion.vy));
+                s.shotDistanceMM, s.flightTimeMS, motion.vx, motion.vy));
+        String config = configText();
+        if (!config.equals(lastConfig)) { // at the start and on every Dashboard edit
+            lastConfig = config;
+            KLog.d("SOTM_Config", () -> "event=config " + config);
+        }
+    }
+
+    /** Every setting that changes a moving shot, for the logs. */
+    private static String configText() {
+        return String.format("K=%.3f adjustRPS=%b fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f stabilizeMs=%.0f maxWaitMs=%.0f"
+                        + " forceMaxRpsErr=%.2f turretTolDeg=%.2f turretOffsetDeg=%.1f",
+                SOTMConfig.K, SOTMConfig.adjustShooterRPS, SOTMConfig.MOTION_FIT_WINDOW_MS, SOTMConfig.MAX_ITERATIONS,
+                SOTMConfig.MAX_SOLUTION_AGE_MS, SOTMConfig.SHOT_STABILIZE_MS, SOTMConfig.SHOT_MAX_WAIT_MS,
+                SOTMConfig.SHOT_FORCE_MAX_RPS_ERROR, TurretConfig.TELEOP_TOLERANCE_DEG, TurretConfig.TURRET_OFFSET_DEG);
     }
 
     /** Field position of the goal, in our alliance's own frame (same numbers for both alliances). */

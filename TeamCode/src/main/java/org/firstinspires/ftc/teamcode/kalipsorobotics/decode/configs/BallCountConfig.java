@@ -9,12 +9,14 @@ public class BallCountConfig {
     /** false = never start the counter (BallCountAction then does nothing). */
     public static boolean ENABLED = true;
 
-    /** A end to B end. All four must be on the same hub. */
-    public static final String[] DEVICE_NAMES = { // TODO-measure: names in the robot configuration
-            "beamBreakFrontOuter", "beamBreakFrontInner", "beamBreakBackInner", "beamBreakBackOuter"};
+    /**
+     * Names in the robot configuration, A end to B end (the counter depends on this order). All four on the same hub.
+     * Expansion Hub digital ports: backInnerBeam 0-1, backOuterBeam 2-3, frontInnerBeam 4-5, frontOuterBeam 6-7.
+     */
+    public static final String[] DEVICE_NAMES = {"frontOuterBeam", "frontInnerBeam", "backInnerBeam", "backOuterBeam"};
 
     /** true = Control Hub, false = Expansion Hub. */
-    public static final boolean ON_CONTROL_HUB = true; // TODO-measure
+    public static final boolean ON_CONTROL_HUB = false;
 
     /** true when a blocked beam reads LOW. */
     public static final boolean BLOCKED_IS_LOW = true; // TODO-measure
@@ -38,7 +40,7 @@ public class BallCountConfig {
     // open with an intake turning inward. Any code that moves the Stopper is covered: ShootAllAction, passes, manual.
 
     /** Fed at least this long = everything was fired: the count resets to 0. Must be above the partial-shot windows
-     *  (PARTIAL_SHOOT_MS = 200) and below the full ones (600 and IntakeConfig.shootTimeMS = 1200). */
+     *  (PARTIAL_SHOOT_MS = 200) and below the full ones (600 and IntakeConfig.shootTimeMS = 1400). */
     public static double FULL_SHOT_MS = 500; // TODO-measure
 
     /** Shorter feeds take off one ball per this many ms. 100 = "2 of 4" in PARTIAL_SHOOT_MS = 200. An estimate. */
@@ -58,4 +60,27 @@ public class BallCountConfig {
 
     /** A new OpMode without an explicit start count takes over the last one's count if it is at most this old (auto -> TeleOp). */
     public static long CARRY_OVER_MS = 60_000;
+
+    // ---- BeamBreakBlockCounter: clears up to this long are inside one ball, not a gap between two.
+    // The BeamSysId OpMode fits these five and shows the lines to paste here.
+    /** Longest clear seen inside a ball going in: 40 ms. Too high merges balls that follow each other closely. */
+    public static double BLOCK_MERGE_IN_FRONT_MS = 60; // TODO-measure: touching balls
+    public static double BLOCK_MERGE_IN_BACK_MS = 60; // TODO-measure: touching balls
+    public static double BLOCK_MERGE_OUT_MS = 10; // TODO-measure: only a few balls seen going out
+    /** Which beams count on each side: 1 = outer only, 2 = inner only, 3 = either one. */
+    public static int BLOCK_BEAMS_FRONT = 3; // TODO-measure
+    public static int BLOCK_BEAMS_BACK = 3; // TODO-measure
+
+    // ---- IntakeCurrentBallEstimator: balls = [0] + [1] * front amps + [2] * back amps, by the side the balls came in from.
+    // Least squares on BallCountTest_2026_12_24__19_24_03_863: one run, balls 1-4 per side, both intakes at power 1, stopper closed.
+    public static final double[] CURRENT_FIT_FROM_FRONT = {-1.53, 0.639, 0.404}; // TODO-measure: more runs, other battery levels
+    public static final double[] CURRENT_FIT_FROM_BACK = {-0.97, 0.067, 0.688}; // TODO-measure
+    /** Start-up spike to skip after the intakes start. */
+    public static double CURRENT_IGNORE_MS = 500;
+    /** BeamCurrentBallCounter: how long after a ball the current needs to reach its new level. */
+    public static double CURRENT_AFTER_BALL_MS = 700;
+    /** BeamCurrentBallCounter: how long the current must disagree with the beams before it wins. */
+    public static double CURRENT_OVERRIDE_MS = 400;
+    /** Smoothing per sample (25 ms), 0..1, higher follows faster. */
+    public static double CURRENT_FILTER = 0.15;
 }

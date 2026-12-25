@@ -110,9 +110,9 @@ public class FlywheelTuner extends KOpMode {
     public static double LOWEST_SHARE = 0.3;
     public static double FIT_WARN_PCT = 3;
     public static double FIT_FAIL_PCT = 10;
-    public static int AUTO_KP_VALUES = 12; // kPs the Y search tries
+    public static int AUTO_KP_VALUES = 7; // kPs the Y search tries
     public static int AUTO_KP_REPEATS = 3; // times it tries each
-    public static double AUTO_KP_TO = 1; // highest kP it tries: 1 = the "highest sensible" on the screen, 2 = calculated to be unstable
+    public static double AUTO_KP_TO = 2; // highest kP it tries: 2 = where shaking is calculated to start. It takes the highest one that stays calm, with room above
     public static int MEASURE_PASSES = 2; // step 1 repeats: more is slower and more accurate
     public static double KP_STEP_SHARE = 0.1;
     public static double BY_HAND_TIMEOUT_S = 600;
@@ -276,7 +276,7 @@ public class FlywheelTuner extends KOpMode {
         s.add("     A = new flywheel, measures everything");
         s.add("     Hold both triggers + A = fine tune the constants in ShooterConfig");
         if (ShooterConfig.kV > 0) {
-            s.add(String.format(Locale.US, "     (now kS %.5f, kV %.5f, kP %.5f, kA %.5f)", ShooterConfig.ks, ShooterConfig.kV, ShooterConfig.kp, ShooterConfig.kA));
+            s.add(String.format(Locale.US, "     (now kS %.6f, kV %.6f, kP %.6f, kA %.6f)", ShooterConfig.ks, ShooterConfig.kV, ShooterConfig.kp, ShooterConfig.kA));
         }
         s.add("Press B at any time to stop it");
         return s;

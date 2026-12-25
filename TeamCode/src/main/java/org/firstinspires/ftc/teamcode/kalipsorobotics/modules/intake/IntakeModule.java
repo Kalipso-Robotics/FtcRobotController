@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
@@ -20,6 +21,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
  *
  * Flower interlock: if the Flower is on this side, raise() raises the flower first and leaves the
  * pivot down until the flower is up. The pending raise then finishes on a later raise() or update().
+ *
+ * Down rests on a hard stop, so update() turns the pivot servo off once it is there; the next move powers it again.
  */
 public class IntakeModule {
     public static final String TAG = "Robot_Intake";
@@ -122,11 +125,23 @@ public class IntakeModule {
         return flowerMech.isUp() && flowerMech.getServo().isDone();
     }
 
-    /** Call once per loop: finishes a raise that was waiting for the flower to be up. */
+    /** Call once per loop: finishes a raise that was waiting for the flower to be up, and rests the pivot once down. */
     public void update() {
         if (isRaisePending) {
             raise();
         }
+        // Checks the servo's own target, so a move through getPivot() (FlowerMoveAction) rests too.
+        if (!pivot.isReleased() && isDownPos(pivot.getTargetPosition())
+                && pivot.getMsSinceMoveStart() >= IntakeConfig.PIVOT_MOVE_MS && pivot.isDone()) {
+            pivot.release();
+            if (pivot.isReleased()) {
+                KLog.d(TAG, () -> "side=" + side + " event=pivotRest");
+            }
+        }
+    }
+
+    private boolean isDownPos(double position) {
+        return Math.abs(position - intakeModuleConfig.pivotDownPos) < 1e-6; // stepped values miss DOWN by ~1e-16
     }
 
     /** Open loop. Also ends any closed loop (runRPS), so the next one starts clean. */
@@ -191,7 +206,7 @@ public class IntakeModule {
         if (isLockedUp) {
             return false;
         }
-        boolean toDown = Math.abs(position - intakeModuleConfig.pivotDownPos) < 1e-6; // stepped values miss DOWN by ~1e-16
+        boolean toDown = isDownPos(position);
         if (isCommandedDown && !toDown && flowerMech != null && !isFlowerUp()) {
             KLog.e(TAG, "side=" + side + " event=blocked reason=flowerNotUp pos=" + position);
             return false;

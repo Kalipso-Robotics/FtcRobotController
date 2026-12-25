@@ -17,10 +17,10 @@ public class SOTMTest {
     /** LUT whose tof column is exactly 344 + 0.186*d over 0..5000 mm (linear, so interpolation adds no error). */
     static ShooterInterpolationDataLookup linearTofLut() {
         double[] saved = ShooterInterpolationConfig.shooterData;
-        double[] rows = new double[11 * 5];
+        double[] rows = new double[11 * 4];
         for (int r = 0; r <= 10; r++) {
             double d = 500 * r;
-            System.arraycopy(new double[]{d, 40, 0.5, 10, 344 + 0.186 * d}, 0, rows, r * 5, 5);
+            System.arraycopy(new double[]{d, 40, 0.5, 344 + 0.186 * d}, 0, rows, r * 4, 4);
         }
         ShooterInterpolationConfig.shooterData = rows;
         try {
@@ -87,9 +87,9 @@ public class SOTMTest {
     @Test
     public void realLut_readsTheTofColumn() {
         double[] rows = ShooterInterpolationConfig.shooterData;
-        assertTrue("has rows", rows.length >= 5);
-        for (int i = 0; i + 4 < rows.length; i += 5) {
-            assertEquals("tof at " + rows[i] + " mm", rows[i + 4], savedLut.timeOfFlightMS(rows[i]), 1e-9);
+        assertTrue("has rows", rows.length >= 4);
+        for (int i = 0; i + 3 < rows.length; i += 4) {
+            assertEquals("tof at " + rows[i] + " mm", rows[i + 3], savedLut.timeOfFlightMS(rows[i]), 1e-9);
         }
     }
 

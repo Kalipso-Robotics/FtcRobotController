@@ -1,0 +1,3 @@
+run,test,t_s,power,velocity_mm_s,accel_mm_s2
+# #1 Slow ramp forward: 0 points (11 ms/sample), 0 mm in 6.0 s, peak 0 mm/s, turned 0.0 deg, reached RUN_TIMEOUT_MS. NOT USED: too few usable points (did the robot move? if ms/sample is over 20, raise HALF_WINDOW_MS) | no fit yet (0 points)
+# #2 Slow ramp forward: 0 points (11 ms/sample), 0 mm in 6.0 s, peak 0 mm/s, turned 0.0 deg, reached RUN_TIMEOUT_MS. NOT USED: too few usable points (did the robot move? if ms/sample is over 20, raise HALF_WINDOW_MS) | no fit yet (0 points)

@@ -1,9 +1,11 @@
 """Pick BallCountConfig.CLEAR_FLICKER_MS from real robot runs. Plain Python, nothing to install.
 
-1. LOG_BEAMS = true. For each run: empty robot, start the OpMode, intake / spit out as you like (no shooting), then
-   count by hand how many balls are held. Do 20+ runs, include touching balls and regurgitating.
-2. Save each run:   adb logcat -c   (before)      adb logcat -d -s KLog_BeamBreak_Raw > run1.txt   (after)
-3. python tune_ball_count.py run1.txt=3 run2.txt=0 run3.txt=4 ...
+1. For each run: empty robot, start BallCountTest, intake / spit out as you like (no shooting, no A).
+   Then count the balls by hand, set that number with dpad up / down. Stop. Do 20+ runs, include touching
+   balls and regurgitating. Every run is its own file.
+2. adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs
+3. python tune_ball_count.py RobotLogs/BallCountTest_*.csv
+   Saved logcat (KLog_BeamBreak_Raw) works too. file=3 says 3 balls were really held, instead of the last number set with the dpad.
 """
 import re,sys
 LINE=re.compile(r't=([\d.]+) gap=(-?[\d.]+) m=(\d+) f=(-?\d+) b=(-?\d+)')
@@ -29,10 +31,18 @@ def count(events,flicker):
         n=sum((s['st']+2)//4 for s in S);fix=max(fix,-n);c=n+fix
     return c
 def load(path):
-    return [tuple(float(x) if i<2 else int(x) for i,x in enumerate(m.groups())) for m in map(LINE.search,open(path,errors='replace')) if m]
+    return [tuple(float(x) if i<2 else int(x) for i,x in enumerate(m.groups())) for m in map(LINE.search,open(path,errors='replace') if isinstance(path,str) else path) if m]
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
-    runs=[(load(a.rsplit('=',1)[0]),int(a.rsplit('=',1)[1]),a) for a in sys.argv[1:]]
+    runs=[]
+    for a in sys.argv[1:]:
+        path,_,held=a.partition('=')
+        text=open(path,errors='replace').read();saved=list(re.finditer(r'event=real real=(\d+)',text))
+        if not held and not saved: print('SKIPPED, no real count set with the dpad:',path);continue
+        if 'event=setCount' in text or 'stopper=1' in text: print('SKIPPED, has a shot or a count change:',path);continue
+        # only what happened before the balls were counted
+        runs.append((load(path if held else text[:saved[-1].start()].splitlines()),int(held or saved[-1].group(1)),a))
+    if not runs: sys.exit('No usable runs.')
     for e,_,a in runs:
         if not e: print('WARNING no BeamBreak_Raw lines in',a)
     G=[0,2,4,5,6,7,8,10,12,14,17,20,25,30];ok=[]

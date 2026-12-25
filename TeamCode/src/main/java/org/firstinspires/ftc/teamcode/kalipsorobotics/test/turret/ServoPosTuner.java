@@ -1,46 +1,43 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.turret;
 
-import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 
 /**
- * FTC Dashboard: type turretDeg, set enableTurret to true, and both servos turn the turret there together.
- * 0 = straight ahead (TurretConfig.TUNER_ZERO), + = right, - = left. It moves at full speed, so keep hands clear.
+ * FTC Dashboard: moves both turret servos, or just one. It moves at full speed, so keep hands clear.
+ *   enableServo1 / enableServo2   which servos have power. Tick one or both. Unticked = signal off, it goes loose.
+ *   servo1Pos / servo2Pos         where each one goes, 0 to 1. Starts at the zeros in TurretConfig (straight ahead).
+ *   useTurretDeg + turretDeg      to test angles: the ticked servos follow this angle instead of the two positions.
+ *                                 0 = straight ahead (odometry side), 90 = right, 180 = back, 270 (or -90) = left.
+ *                                 It never goes past TUNER_MIN / TUNER_MAX, like auto-align.
  *
- * To set each servo by itself: set directMode to true, then change servo1Pos OR servo2Pos (0 to 1, -1 = off). Only the
- * servo you changed gets power; the other's signal is turned off first, so they cannot fight through the gear.
- * directBoth = true powers both, once their positions are close to lined up.
- * Positions past the measured ends can hit the hard stop.
+ * This OpMode never changes these boxes: they stay as you left them between runs (a deploy or restart resets them).
+ * So the ticked servos move as soon as you press START.
+ * Nothing is blocked: each servo goes exactly where you type. With both on the gear, positions that do not match fight.
  * Logs: KLog_Test_ServoPosTuner (see TurretServoLog).
  */
-
-// 1 0.82 min 0.07 max
-// 2 0.77 min 0.03 max
 @Config
 @TeleOp(name = "ServoPositionTuner", group = "Check")
 public class ServoPosTuner extends OpMode {
     public static final String TAG = "Test_ServoPosTuner";
-    public static boolean enableTurret = false;
+    public static boolean enableServo1 = false;
+    public static boolean enableServo2 = false;
+    public static double servo1Pos = TurretConfig.SERVO_1_ZERO;
+    public static double servo2Pos = TurretConfig.SERVO_2_ZERO;
+    public static boolean useTurretDeg = false;
     public static double turretDeg = 0;
-    public static boolean directMode = false; // true = servo1Pos / servo2Pos instead of turretDeg
-    public static boolean directBoth = false; // directMode: false = only the servo you change has power, true = both
-    public static double servo1Pos = 0;
-    public static double servo2Pos = 0;
 
     private Servo servo1, servo2;
     private TurretServoLog log;
-    private boolean wasEnabled = false;
-    private double lastServo1Pos = Double.NaN, lastServo2Pos = Double.NaN;
-    private boolean bothSent = false; // both servos were last sent these positions, with power on
-    private static final double MAX_APART_DEG = 10; // further apart than this, never power both
-    static final int NONE = 0, ONLY_1 = 1, ONLY_2 = 2, BOTH = 3;
+    private double aimDeg = 0; // turretDeg as the angle the turret can reach, e.g. -90 as 270
+    private String lastSent = "";
 
     @Override
     public void init() {
@@ -48,105 +45,51 @@ public class ServoPosTuner extends OpMode {
         servo2 = hardwareMap.get(Servo.class, "turret2");
         servo1.setDirection(TurretConfig.SERVO_1_TUNER_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
         servo2.setDirection(TurretConfig.SERVO_2_TUNER_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
-        enableTurret = false; // Dashboard keeps the last run's value: nothing may move until it is turned on again
-        directMode = false;
-        directBoth = false;
         log = new TurretServoLog(TAG, hardwareMap, servo1, servo2);
     }
 
     @Override
     public void loop() {
-        // 0 = the MIN end, 1 = the MAX end. Both servos go the same part of the way, so they never fight.
-        double wantedTravel = TurretConfig.TUNER_ZERO + turretDeg / TurretConfig.TUNER_TRAVEL_DEG;
-        double travel = Range.clip(wantedTravel, 0, 1);
-        if (!directMode) {
-            double target1 = positionAt(travel, TurretConfig.SERVO_1_TUNER_MIN, TurretConfig.SERVO_1_TUNER_MAX);
-            double target2 = positionAt(travel, TurretConfig.SERVO_2_TUNER_MIN, TurretConfig.SERVO_2_TUNER_MAX);
-            if (servo1Pos != target1 || servo2Pos != target2) {
-                servo1Pos = target1;
-                servo2Pos = target2;
-                FtcDashboard.getInstance().updateConfig(); // show them in the boxes, ready for directMode
-            }
-        }
-        double pos1 = servo1Pos, pos2 = servo2Pos; // read once: Dashboard writes them from its own thread
-        boolean powerBoth = !directMode || directBoth;
-        boolean changed1 = pos1 != lastServo1Pos, changed2 = pos2 != lastServo2Pos;
-        // Only matters when both would hold: one that is off (-1) cannot fight.
-        double apartDeg = pos1 < 0 || pos2 < 0 ? 0 : TurretConfig.TUNER_TRAVEL_DEG
-                * (travelAt(pos1, TurretConfig.SERVO_1_TUNER_MIN, TurretConfig.SERVO_1_TUNER_MAX)
-                - travelAt(pos2, TurretConfig.SERVO_2_TUNER_MIN, TurretConfig.SERVO_2_TUNER_MAX));
-        int power = servosToPower(powerBoth, bothSent, changed1, changed2, apartDeg);
-        if (enableTurret && power != NONE) {
-            // Off first, so the two never hold at the same time.
-            if (power == ONLY_1) turnOff(servo2);
-            if (power == ONLY_2) turnOff(servo1);
-            if (power != ONLY_2) send(servo1, pos1);
-            if (power != ONLY_1) send(servo2, pos2);
-            bothSent = power == BOTH;
-            lastServo1Pos = pos1;
-            lastServo2Pos = pos2;
-            log.event("move", String.format("direct=%b power=%s typed1=%.4f typed2=%.4f turretDeg=%.2f clipped=%b tunerZero=%.4f ends1=%.4f..%.4f ends2=%.4f..%.4f",
-                    directMode, power == BOTH ? "both" : power == ONLY_1 ? "only1" : "only2", pos1, pos2, turretDeg,
-                    !directMode && travel != wantedTravel, TurretConfig.TUNER_ZERO, TurretConfig.SERVO_1_TUNER_MIN,
-                    TurretConfig.SERVO_1_TUNER_MAX, TurretConfig.SERVO_2_TUNER_MIN, TurretConfig.SERVO_2_TUNER_MAX));
-        } else if (!directMode && (changed1 || changed2)) { // not enabled: directMode starts from these, so only an edit after that counts
-            lastServo1Pos = pos1;
-            lastServo2Pos = pos2;
-            bothSent = false;
-        }
-        if (enableTurret != wasEnabled) {
-            wasEnabled = enableTurret;
-            log.event("enable", "on=" + enableTurret);
+        // Read each box once: Dashboard writes them from its own thread.
+        boolean on1 = enableServo1, on2 = enableServo2, followDeg = useTurretDeg;
+        double wantedDeg = Turret.unclampedDegFor(aimDeg, turretDeg);
+        aimDeg = Turret.clampTurretDeg(wantedDeg);
+        double pos1 = MathFunctions.clamp(followDeg ? TurretConfig.servo1TunerPos(aimDeg) : servo1Pos, 0, 1);
+        double pos2 = MathFunctions.clamp(followDeg ? TurretConfig.servo2TunerPos(aimDeg) : servo2Pos, 0, 1);
+
+        String toSend = String.format("on1=%b typed1=%.4f on2=%b typed2=%.4f", on1, pos1, on2, pos2);
+        if (!toSend.equals(lastSent)) {
+            // Off first, so an unticked servo never holds against the other.
+            if (!on1) turnOff(servo1);
+            if (!on2) turnOff(servo2);
+            if (on1) send(servo1, pos1);
+            if (on2) send(servo2, pos2);
+            lastSent = toSend;
+            log.event("move", String.format("useTurretDeg=%b turretDeg=%.2f aimDeg=%.2f %s", followDeg, turretDeg, aimDeg, toSend));
         }
 
-        telemetry.addLine(enableTurret ? (!directMode ? "MOVING: follows turretDeg"
-                : directBoth ? "MOVING: BOTH servos, servo1Pos and servo2Pos" : "MOVING: only the servo you change has power") : "NOT MOVING: set enableTurret to true on the Dashboard");
-        if (directMode && directBoth && Math.abs(apartDeg) > MAX_APART_DEG) {
-            telemetry.addData("NOT SENT", "the two positions are %.1f deg apart, they would fight", apartDeg);
+        telemetry.addLine(!on1 && !on2 ? "NOTHING HAS POWER: tick enableServo1 and / or enableServo2" : followDeg ? "Following turretDeg" : "Following servo1Pos / servo2Pos");
+        telemetry.addData("turret1", "%s  %.4f = %.1f deg", on1 ? "ON " : "off", pos1, TurretConfig.servo1Deg(pos1));
+        telemetry.addData("turret2", "%s  %.4f = %.1f deg", on2 ? "ON " : "off", pos2, TurretConfig.servo2Deg(pos2));
+        if (followDeg) {
+            telemetry.addData("turretDeg", "%.2f (reached as %.2f)%s", turretDeg, aimDeg,
+                    Math.abs(wantedDeg - aimDeg) > 0.01 ? "  OUT OF RANGE: stopped at the end" : "");
         }
-        if (directMode && !directBoth && changed1 && changed2) {
-            telemetry.addLine("NOT SENT if both are changed: change one at a time, or set directBoth to true");
+        if ((on1 && isPastEnd(TurretConfig.servo1Deg(pos1)))
+                || (on2 && isPastEnd(TurretConfig.servo2Deg(pos2)))) {
+            telemetry.addLine("Past TUNER_MIN / TUNER_MAX: watch the cable");
         }
-        if (!directMode && travel != wantedTravel) {
-            telemetry.addLine("turretDeg is OUT OF RANGE: stopped at the end of the travel");
-        }
-
-        if (!directMode) {
-            telemetry.addData("turretDeg", turretDeg);
-        }
-        telemetry.addData("turret1 target", pos1 < 0 ? "OFF" : String.format("%.4f", pos1));
-        telemetry.addData("turret2 target", pos2 < 0 ? "OFF" : String.format("%.4f", pos2));
-        // The same number from both servos when they are lined up.
-        double zero1 = travelAt(pos1, TurretConfig.SERVO_1_TUNER_MIN, TurretConfig.SERVO_1_TUNER_MAX);
-        double zero2 = travelAt(pos2, TurretConfig.SERVO_2_TUNER_MIN, TurretConfig.SERVO_2_TUNER_MAX);
-        telemetry.addData("Straight ahead now? Set TUNER_ZERO to", "%s (turret2 says %s). Use the servo that is ON",
-                pos1 < 0 ? "-" : String.format("%.4f", zero1), pos2 < 0 ? "-" : String.format("%.4f", zero2));
-        if ((pos1 >= 0 && (zero1 < -0.001 || zero1 > 1.001)) || (pos2 >= 0 && (zero2 < -0.001 || zero2 > 1.001))) {
-            telemetry.addLine("PAST A MEASURED END: may be pushing on the hard stop");
-        }
+        telemetry.addLine("Straight ahead now? Copy each ON servo's number into TurretConfig: SERVO_1_ZERO, SERVO_2_ZERO");
         log.update(telemetry);
         telemetry.update();
     }
 
-    /** Which servos to send to now. One at a time: only the changed one, and none if both changed (which one is meant?). */
-    static int servosToPower(boolean powerBoth, boolean bothSent, boolean changed1, boolean changed2, double apartDeg) {
-        if (powerBoth) {
-            boolean needed = changed1 || changed2 || !bothSent;
-            return needed && Math.abs(apartDeg) <= MAX_APART_DEG ? BOTH : NONE;
-        }
-        if (changed1 == changed2) {
-            return NONE;
-        }
-        return changed1 ? ONLY_1 : ONLY_2;
+    private static boolean isPastEnd(double deg) {
+        return Math.abs(deg - Turret.clampTurretDeg(deg)) > 0.01;
     }
 
-    /** Below 0 turns the servo off. */
     private static void send(Servo servo, double pos) {
-        if (pos < 0) {
-            turnOff(servo);
-            return;
-        }
-        servo.setPosition(Math.min(pos, 1));
+        servo.setPosition(pos);
         if (servo instanceof PwmControl) {
             ((PwmControl) servo).setPwmEnable();
         }
@@ -157,13 +100,5 @@ public class ServoPosTuner extends OpMode {
         if (servo instanceof PwmControl) {
             ((PwmControl) servo).setPwmDisable();
         }
-    }
-
-    private static double positionAt(double travel, double min, double max) {
-        return min + travel * (max - min);
-    }
-
-    private static double travelAt(double pos, double min, double max) {
-        return (pos - min) / (max - min);
     }
 }

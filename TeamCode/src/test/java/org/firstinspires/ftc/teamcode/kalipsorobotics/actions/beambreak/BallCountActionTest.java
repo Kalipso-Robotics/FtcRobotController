@@ -30,7 +30,10 @@ import org.junit.Test;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -261,5 +264,27 @@ public class BallCountActionTest {
         IntakeToBallCountAction action = IntakeToBallCountAction.intakeUntilFull(intake, 1000);
         action.setIsDone(true);
         assertEquals(0.5, power(), 0);
+    }
+
+    @Test
+    public void rawLog_hasEveryBeamStepOnce_withTheRealPinLevels() throws InterruptedException {
+        List<String> lines = Collections.synchronizedList(new ArrayList<>());
+        BallCountConfig.LOG_BEAMS = true;
+        try {
+            count = new BallCountAction(opModeUtilities, this::reader, 0);
+            count.getReader().setRawLineListener(lines::add);
+            OpModeUtilities.runBallCountExecutorService(executorService, count);
+            Thread.sleep(60);
+            lines.clear(); // the starting state
+            pass(true);
+        } finally {
+            BallCountConfig.LOG_BEAMS = false;
+        }
+        String[] front = {"[X.]", "[XX]", "[.X]", "[..]"};
+        String[] raw = {"LHHH", "LLHH", "HLHH", "HHHH"};
+        assertEquals(lines.toString(), 4, lines.size());
+        for (int i = 0; i < 4; i++) {
+            assertTrue(lines.get(i), lines.get(i).contains("front=" + front[i] + " back=[..]") && lines.get(i).contains("raw=" + raw[i]));
+        }
     }
 }
