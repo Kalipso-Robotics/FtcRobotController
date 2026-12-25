@@ -59,6 +59,7 @@ stage() {
           sed "$rev" "$dest/$kind/$rel" | cmp -s - "$f" || die "prefix swap would not round-trip: $f"
         fi
       done
+      [ -e "$dest/$kind/$item" ] || die "$repo/$root/$item has no files to copy. Nothing was changed."
     done
   done
 }
@@ -113,6 +114,10 @@ copy() {
   dirty=$(git -C "$dst" status --porcelain --ignored --untracked-files=all -- "${paths[@]}" ':(exclude,glob)**/.DS_Store')
   [ -z "$dirty" ] || { echo "$dirty" >&2; die "$dst has uncommitted, untracked or ignored files in the shared paths (above). Commit or stash them first. Nothing was changed."; }
 
+  # git status does not show edits to files marked skip-worktree (S) or assume-unchanged (lower case).
+  dirty=$(git -C "$dst" ls-files -v -- "${paths[@]}" | grep '^[Sa-z]' || true)
+  [ -z "$dirty" ] || { echo "$dirty" >&2; die "git ignores edits to these files in $dst (above). Undo that with git update-index --no-skip-worktree --no-assume-unchanged. Nothing was changed."; }
+
   stage "$1" "$2" "$3" "$tmp" "$4"
   copying=yes
   for kind in main test; do
@@ -127,7 +132,7 @@ copy() {
   done
   copying=""
   echo "Changed in $dst (nothing below means it was already the same):"
-  git -C "$dst" status --short --untracked-files=all -- "${paths[@]}"
+  git -C "$dst" status --short --ignored --untracked-files=all -- "${paths[@]}"
   do_check
 }
 
@@ -147,7 +152,8 @@ cleanup() {
   fi
 }
 
-case "${1:-}" in
+[ $# -eq 1 ] || usage
+case "$1" in
   check) do_check ;;
   to-cubelib)
     need_lib

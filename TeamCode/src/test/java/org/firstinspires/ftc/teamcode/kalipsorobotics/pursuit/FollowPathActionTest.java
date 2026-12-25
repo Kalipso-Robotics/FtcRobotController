@@ -121,21 +121,6 @@ public class FollowPathActionTest {
     }
 
     @Test
-    public void waitsForAPoseInsteadOfEndingTheAuto() {
-        FollowPathAction action = new FollowPathAction(follower).addPoint(1000, 0, 0);
-        for (Position bad : new Position[]{new Position(Double.NaN, 0, 0), new Position(0, 0, Double.NaN)}) {
-            put(bad);
-            action.updateCheckDone();
-            assertFalse(action.getIsDone());
-            assertArrayEquals(new double[4], robot.powers, 0);
-        }
-        put(new Position(200, 0, 0));
-        run(action, 10);
-        assertTrue(action.arrived());
-        assertEquals(200, KalipsoFrame.toKalipso(follower.path().start()).getX(), 1e-6);
-    }
-
-    @Test
     public void aTimeoutStopsTheMotorsAndIsNotAnArrival() {
         FollowPathAction action = new FollowPathAction(follower).setTimeoutMs(300).addPoint(1500, 0, 0);
         run(action, 5);

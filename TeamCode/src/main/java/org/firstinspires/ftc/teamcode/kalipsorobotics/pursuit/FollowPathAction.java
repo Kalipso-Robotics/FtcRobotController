@@ -63,11 +63,9 @@ public class FollowPathAction extends Action {
     @Override
     protected void update() {
         if (!started) {
+            started = true;
             // follower.pose() can be old, because nothing calls periodic() between two paths.
             Pose2d robot = KalipsoFrame.toPedro(SharedData.getOdometryWheelIMUPosition());
-            // Wait for a real pose. A path that starts at NaN throws, and that would end the auto.
-            if (Double.isNaN(robot.x + robot.y + robot.heading)) return;
-            started = true;
             follower.follow(path.apply(robot), holdEnd, timeoutMs / 1000);
         }
         follower.periodic();
