@@ -137,25 +137,33 @@ public final class Follower {
         lastNanos = now;
         loopSeconds = dt;
 
-        measure(dt);
-        if (driving) drive(now, Math.min(dt, MAX_CONTROL_STEP_S));
+        boolean measured = measure(dt);
+        if (driving) drive(now, Math.min(dt, MAX_CONTROL_STEP_S), measured);
         onLoop.accept(this);
     }
 
-    private void measure(double dt) {
+    /** Returns false, and keeps the last good state, when the localizer's reading is not a number. */
+    private boolean measure(double dt) {
         localizer.update();
-        pose = localizer.pose();
         batteryVolts = drivetrain.batteryVolts();
+        Pose2d newPose = localizer.pose();
         ChassisSpeeds newVelocity = localizer.fieldVelocity();
+        double sum = newPose.x + newPose.y + newPose.heading + newVelocity.vx + newVelocity.vy + newVelocity.omega;
+        if (Double.isNaN(sum) || Double.isInfinite(sum)) {
+            velocityIsFresh = false;
+            return false;
+        }
+        pose = newPose;
         if (velocityIsFresh) {
             ChassisSpeeds raw = newVelocity.minus(velocity).times(1 / dt);
             acceleration = acceleration.plus(raw.minus(acceleration).times(dt / (ACCELERATION_FILTER_S + dt)));
         }
         velocity = newVelocity;
         velocityIsFresh = true;
+        return true;
     }
 
-    private void drive(long now, double dt) {
+    private void drive(long now, double dt, boolean measured) {
         controller.update(pose, velocity, dt);
         if (status == Status.FOLLOWING) {
             elapsedSeconds = (now - startNanos) * 1e-9;
@@ -164,6 +172,10 @@ public final class Follower {
         }
         if (status == Status.TIMED_OUT || (status == Status.ARRIVED && !holdEnd)) {
             stop();
+            return;
+        }
+        if (!measured) {
+            setPowers(new double[wheelPowers.length]);
             return;
         }
 

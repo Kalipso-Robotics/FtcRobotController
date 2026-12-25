@@ -153,6 +153,30 @@ public class FollowerTest {
         assertStatus(Status.ARRIVED, false, true, false);
     }
 
+    @Test
+    public void aBadReadingStopsTheMotorsUntilTheNextGoodOne() {
+        follower.follow(LINE);
+        steps(20);
+        double y = robot.y;
+        robot.y = Double.NaN;
+        steps(1);
+        assertArrayEquals(new double[4], follower.wheelPowers(), 0);
+        assertEquals("the last good pose stays", y, follower.pose().y, 0.5);
+        robot.y = y;
+        assertTrue(robot.run(5) > 0);
+        assertStatus(Status.ARRIVED, false, true, false);
+        assertFalse(Double.isNaN(follower.acceleration().speed()));
+    }
+
+    @Test
+    public void aDeadLocalizerTimesOut() {
+        follower.follow(LINE, true, 0.5);
+        robot.y = Double.NaN;
+        steps(30);
+        assertStatus(Status.TIMED_OUT, false, true, false);
+        assertArrayEquals(new double[4], follower.wheelPowers(), 0);
+    }
+
     // State
 
     @Test
