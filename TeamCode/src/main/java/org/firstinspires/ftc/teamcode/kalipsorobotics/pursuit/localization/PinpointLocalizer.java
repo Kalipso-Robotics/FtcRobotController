@@ -30,18 +30,19 @@ public final class PinpointLocalizer extends SensorLocalizer {
     public void update() {
         pinpoint.update();
         switch (pinpoint.getDeviceStatus()) {
-            case FAULT_BAD_READ:
-                return;
             case NOT_READY:
             case CALIBRATING:
                 restart();
-                return;
-            default:
+                break;
+            case READY:
                 // Its velocity is along the axes of its x and y, not the robot's forward and left.
                 track(new Pose2d(pinpoint.getPosX(DistanceUnit.INCH), pinpoint.getPosY(DistanceUnit.INCH),
                                 pinpoint.getHeading(UnnormalizedAngleUnit.RADIANS)),
                         new ChassisSpeeds(pinpoint.getVelX(DistanceUnit.INCH), pinpoint.getVelY(DistanceUnit.INCH),
                                 pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.RADIANS)));
+                break;
+            default:
+                // A failed read, a missing pod or a broken gyro. Skipping the reading lets the velocity go NaN.
         }
     }
 }

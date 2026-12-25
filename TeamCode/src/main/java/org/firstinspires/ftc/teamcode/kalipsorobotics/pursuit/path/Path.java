@@ -21,8 +21,7 @@ public final class Path {
     private static final double SAME_POINT = 0.04;
     private static final double HEADING_BLEND = 12;
     private static final double SAMPLING_ERROR = 0.01;
-    /** Has to be more than SAMPLING_ERROR, so that the curve always moves within one step. */
-    private static final double DIRECTION_STEP = 0.02;
+    private static final double DIRECTION_STEP = 2 * SAMPLING_ERROR;
 
     /** One curve, sampled evenly by distance. A single pose is a turn in place. */
     public static final class Segment {
@@ -181,7 +180,6 @@ public final class Path {
         }
     }
 
-    /** The t that is this far along the curve, given the distance at evenly spaced t. */
     private static double tAt(double[] distance, double target) {
         int found = Arrays.binarySearch(distance, target);
         int after = Math.max(1, found < 0 ? -found - 1 : found);
@@ -190,7 +188,6 @@ public final class Path {
         return (after - 1 + intoStep) / (distance.length - 1);
     }
 
-    /** Distance along the curve at evenly spaced t, with enough steps that it is even between them. */
     private static double[] distances(Curve curve) {
         double[] coarse = distances(curve, 32);
         while (true) {

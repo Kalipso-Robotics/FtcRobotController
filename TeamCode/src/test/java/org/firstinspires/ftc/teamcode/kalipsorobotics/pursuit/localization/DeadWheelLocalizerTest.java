@@ -160,7 +160,6 @@ public class DeadWheelLocalizerTest {
         assertPose(robot.pose, localizer.pose(), 1e-3);
     }
 
-    /** Puts the robot somewhere else on the field without the wheels or the gyro noticing. */
     private void carryTo(Pose2d pose) {
         imuError += robot.pose.heading - pose.heading;
         robot.pose = pose;

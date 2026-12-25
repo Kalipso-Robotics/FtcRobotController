@@ -23,7 +23,6 @@ public class HeadingTest {
         assertEquals(0, Heading.turn(expected, actual), tolerance);
     }
 
-    /** Fails if the heading changes faster than radiansPerInch anywhere, joins included. */
     private static void assertNoStep(Path path, double radiansPerInch) {
         Pose2d last = path.start();
         for (Path.Segment segment : path.segments()) {

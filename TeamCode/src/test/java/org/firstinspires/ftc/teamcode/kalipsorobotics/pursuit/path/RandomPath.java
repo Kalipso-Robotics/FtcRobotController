@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path;
 
 import java.util.Random;
 
-/** Random mixed paths for tests. The curves always move forward, so none has a cusp. */
 public final class RandomPath {
     private RandomPath() {}
 

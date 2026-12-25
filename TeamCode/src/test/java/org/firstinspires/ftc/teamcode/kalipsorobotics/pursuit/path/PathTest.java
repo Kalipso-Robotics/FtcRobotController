@@ -40,7 +40,6 @@ public class PathTest {
         return closest;
     }
 
-    /** Direction the robot leaves a segment's first pose in. */
     private static double leaves(Path path, int segment) {
         List<Pose2d> poses = path.segments().get(segment).poses;
         return poses.get(1).position().minus(poses.get(0).position()).angle();
@@ -69,8 +68,6 @@ public class PathTest {
             }
         }
     }
-
-    // Sampling
 
     @Test
     public void quarterCircleLambdaHasTheRightLengthAndEvenSamples() {
@@ -116,8 +113,6 @@ public class PathTest {
                 .then(t -> v(5, 5 + 40 * Math.max(0, t - 0.37)), Heading.tangent().plus(-Math.PI / 2));
         for (Pose2d pose : poses(path)) assertEquals(0, pose.heading, 1e-6);
     }
-
-    // Joining parts
 
     @Test
     public void segmentIndexCountsCalls() {
@@ -193,8 +188,6 @@ public class PathTest {
         assertPose(new Pose2d(20, 0, 0), ORIGIN.then(Curve.line(v(0, 0.03), v(20, 0)), HOLD).end());
     }
 
-    // splineTo and bezierTo
-
     @Test
     public void splineToKeepsThePathsDirection() {
         Path path = ORIGIN.lineTo(HOLD, v(20, 0)).splineTo(Heading.tangent(), v(35, 15), v(20, 40));
@@ -250,8 +243,6 @@ public class PathTest {
             assertEquals(Math.PI / 2, leaves(path, path.segments().size() - 1), 0.06);
         }
     }
-
-    // waypoints
 
     @Test
     public void cornersAreRoundedAndTheEndIsExact() {
@@ -340,8 +331,6 @@ public class PathTest {
         assertEquals(0, closest(path, 100, 30), 1e-9);
         assertPose(new Pose2d(80, 0, -Math.PI), path.end());
     }
-
-    // Odd input
 
     @Test
     public void anEmptyPathStaysAtItsStart() {

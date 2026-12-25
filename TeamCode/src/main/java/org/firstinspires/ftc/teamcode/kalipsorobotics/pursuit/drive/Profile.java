@@ -90,7 +90,6 @@ final class Profile {
         return Arrays.asList(points);
     }
 
-    /** 1 / turn radius around a pose, positive when the path bends left. Large where it doubles back. */
     private static double curvature(List<Pose2d> poses, int i) {
         if (poses.size() < 3) return 0;
         i = Math.max(1, Math.min(poses.size() - 2, i));

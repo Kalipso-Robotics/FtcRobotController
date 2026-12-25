@@ -28,7 +28,6 @@ final class TeleOpDrive {
     /** The field velocity last asked for on the locked axes, or null to start from the robot's own. */
     private ChassisSpeeds command;
 
-    // Results of the last update, in the robot frame.
     ChassisSpeeds velocity = ChassisSpeeds.ZERO;
     ChassisSpeeds acceleration = ChassisSpeeds.ZERO;
     /** How far the locked axes are off their velocity. The sticks get no correction. */
@@ -49,25 +48,38 @@ final class TeleOpDrive {
         command = null;
     }
 
+    /** Call this when the pose is set to a new heading, because the command is along the field's axes. */
+    void rotate(double angle) {
+        if (command != null) command = command.robotToField(angle);
+    }
+
     void update(Pose2d pose, ChassisSpeeds fieldVelocity, double volts, double dt) {
-        ChassisSpeeds last = command == null ? fieldVelocity : command;
-        double accel = config.maxAccel;
-        double turnAccel = feedforward.maxAccel(TURN, 0);
-        ChassisSpeeds toTargets = new ChassisSpeeds(
-                ramp(last.vx, x == null ? 0 : x - pose.x, config.positionKp, config.maxSpeed, accel, dt),
-                ramp(last.vy, y == null ? 0 : y - pose.y, config.positionKp, config.maxSpeed, accel, dt),
-                ramp(last.omega, heading == null ? 0 : Heading.turn(pose.heading, heading),
-                        config.headingKp, feedforward.maxSpeed(TURN), turnAccel, dt));
-        command = lockedOr(toTargets, fieldVelocity);
-        acceleration = lockedOr(command.minus(last).times(1 / dt), ChassisSpeeds.ZERO).fieldToRobot(pose.heading);
+        ChassisSpeeds last = lockedOr(command == null ? fieldVelocity : command, ChassisSpeeds.ZERO);
+        ChassisSpeeds change = toTargets(pose).minus(last);
+        double share = Math.min(1, config.maxAccel * dt / Math.max(change.speed(), 1e-6));
+        double mostTurn = feedforward.maxAccel(TURN, 0) * dt;
+        change = new ChassisSpeeds(change.vx * share, change.vy * share, MathUtil.clamp(change.omega, -mostTurn, mostTurn));
+        command = lockedOr(last.plus(change), fieldVelocity);
+        acceleration = change.times(1 / dt).fieldToRobot(pose.heading);
         correction = command.minus(fieldVelocity).fieldToRobot(pose.heading);
         ChassisSpeeds locked = lockedOr(command, ChassisSpeeds.ZERO).fieldToRobot(pose.heading);
         ChassisSpeeds free = lockedOr(ChassisSpeeds.ZERO, fromSticks(pose, volts)).fieldToRobot(pose.heading);
-        double share = feedforward.shareLeft(free, locked, acceleration, correction, volts);
-        velocity = locked.plus(free.times(share));
+        velocity = locked.plus(free.times(feedforward.shareLeft(free, locked, acceleration, correction, volts)));
     }
 
-    /** Drives the free axes when there is no reading. The locked ones stand still. */
+    /** The velocity that brings the locked axes to their targets. With x and y both locked it is a straight line. */
+    private ChassisSpeeds toTargets(Pose2d pose) {
+        ChassisSpeeds error = new ChassisSpeeds(x == null ? 0 : x - pose.x, y == null ? 0 : y - pose.y, 0);
+        double distance = error.speed();
+        double speed = Math.min(config.maxSpeed,
+                DriveFeedforward.approachSpeed(distance, config.positionKp, config.maxAccel));
+        double turn = heading == null ? 0 : Heading.turn(pose.heading, heading);
+        double maxTurn = feedforward.maxSpeed(TURN);
+        double omega = DriveFeedforward.approachSpeed(turn, config.headingKp, feedforward.maxAccel(TURN, 0));
+        return error.times(speed / Math.max(distance, 1e-6))
+                .plus(new ChassisSpeeds(0, 0, MathUtil.clamp(omega, -maxTurn, maxTurn)));
+    }
+
     void updateWithoutReading(Pose2d lastPose, double volts) {
         release();
         velocity = lockedOr(ChassisSpeeds.ZERO, fromSticks(lastPose, volts)).fieldToRobot(lastPose.heading);
@@ -75,7 +87,6 @@ final class TeleOpDrive {
         correction = ChassisSpeeds.ZERO;
     }
 
-    /** The field velocity the sticks ask for, with a full stick at the speed of full power. */
     private ChassisSpeeds fromSticks(Pose2d pose, double volts) {
         ChassisSpeeds robot = driverHeading == null ? sticks : sticks.fieldToRobot(pose.heading - driverHeading);
         return new ChassisSpeeds(
@@ -84,17 +95,10 @@ final class TeleOpDrive {
                 robot.omega * feedforward.topSpeed(TURN, volts)).robotToField(pose.heading);
     }
 
-    /** The locked axes of one motion, with the free axes of another. */
     private ChassisSpeeds lockedOr(ChassisSpeeds locked, ChassisSpeeds free) {
         return new ChassisSpeeds(
                 x == null ? free.vx : locked.vx,
                 y == null ? free.vy : locked.vy,
                 heading == null ? free.omega : locked.omega);
-    }
-
-    /** The next speed toward a target, within a top speed and an acceleration. */
-    private static double ramp(double last, double error, double kP, double maxSpeed, double maxAccel, double dt) {
-        double wanted = MathUtil.clamp(DriveFeedforward.approachSpeed(error, kP, maxAccel), -maxSpeed, maxSpeed);
-        return MathUtil.clamp(wanted, last - maxAccel * dt, last + maxAccel * dt);
     }
 }

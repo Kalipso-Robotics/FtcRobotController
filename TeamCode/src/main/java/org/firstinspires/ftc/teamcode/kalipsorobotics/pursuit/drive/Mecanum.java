@@ -14,7 +14,7 @@ import java.util.List;
  * often plugged into the drive motors' ports.
  */
 public final class Mecanum implements Drivetrain {
-    /** Reading the battery takes as long as several motor writes. */
+    /** Every reading costs one more command to the hub, and the voltage changes slowly. */
     private static final long BATTERY_READ_NANOS = 500_000_000L;
 
     private final DcMotor[] motors = new DcMotor[4];

@@ -13,7 +13,6 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Random;
 
-/** Closed-loop tests on a simulated robot. */
 public class FollowPathTest {
     private static final double TOLERANCE = SimRobot.config().positionTolerance;
     private static final double HEADING_TOLERANCE = Math.toRadians(SimRobot.config().headingToleranceDegrees);
@@ -127,8 +126,6 @@ public class FollowPathTest {
         }
     }
 
-    // Limits
-
     private static double fastest(SimRobot robot) {
         double fastest = 0;
         while (robot.follower.isBusy()) {
@@ -153,7 +150,6 @@ public class FollowPathTest {
         assertEquals(20, fastest(joining), 3);
     }
 
-    /** A robot at 60 in/s in the middle of a line, with a low grip limit. */
     private static SimRobot atFullSpeed() {
         FollowerConfig config = SimRobot.config();
         config.maxSpeed = 60;
@@ -193,8 +189,6 @@ public class FollowPathTest {
         while (turningBack.follower.segment() == 0) turningBack.step();
         assertPushesGently(turningBack);
     }
-
-    // Paths that come back close to themselves
 
     @Test
     public void finishesPathsThatTurnBackOnThemselves() {

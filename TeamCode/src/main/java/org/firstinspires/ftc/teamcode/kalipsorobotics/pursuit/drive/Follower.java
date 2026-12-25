@@ -43,7 +43,7 @@ public final class Follower {
     private static final double MIN_LOOP_S = 0.001;
     private static final double MAX_CONTROL_STEP_S = 0.1;
     private static final double ACCELERATION_FILTER_S = 0.1;
-    /** The Control Hub shuts down before the battery drops this low. */
+    /** A lower reading is a failed one, because no battery that low could still drive the robot. */
     private static final double LOWEST_REAL_VOLTS = 6;
 
     private final Localizer localizer;
@@ -62,7 +62,6 @@ public final class Follower {
     private boolean holdEnd;
     private double timeoutSeconds;
     private double length;
-    /** Null until the first periodic() after follow(). */
     private Long startNanos;
     private Long lastNanos;
 
@@ -136,8 +135,6 @@ public final class Follower {
         stopMotors();
     }
 
-    // TeleOp
-
     /**
      * Drives with the sticks, each from -1 to 1. Positive is forward, left and counterclockwise, as
      * the robot sees it, so negate all three gamepad sticks. Full stick is full power.
@@ -168,20 +165,20 @@ public final class Follower {
     /**
      * While the sticks drive, the robot goes to this field x and stays on it, and the sticks only
      * move it along y. It uses the config's gains and limits, and gets its power before the sticks
-     * do. The lock stays until unlockX().
+     * do. The lock stays until unlockX(). A target that is not a number is ignored.
      */
     public void lockX(double x) {
-        teleOp.x = x;
+        if (isFinite(x)) teleOp.x = x;
     }
 
     /** Like {@link #lockX}, for the field's y. */
     public void lockY(double y) {
-        teleOp.y = y;
+        if (isFinite(y)) teleOp.y = y;
     }
 
     /** Like {@link #lockX}, for the heading. The robot turns the short way around. */
     public void lockHeading(double radians) {
-        teleOp.heading = radians;
+        if (isFinite(radians)) teleOp.heading = radians;
     }
 
     public void unlockX() {
@@ -214,7 +211,10 @@ public final class Follower {
         return teleOp.heading != null;
     }
 
-    /** True while every locked axis is within the config's tolerance of its target. */
+    /**
+     * True while every locked axis is within the config's tolerance of its target. The robot may
+     * still be moving through it, so check {@link #speed} too if it has to stand still.
+     */
     public boolean atLocks() {
         return (teleOp.x == null || Math.abs(teleOp.x - pose.x) < config.positionTolerance)
                 && (teleOp.y == null || Math.abs(teleOp.y - pose.y) < config.positionTolerance)
@@ -226,12 +226,14 @@ public final class Follower {
     public void setPose(Pose2d pose) {
         if (!isFinite(pose)) return;
         localizer.setPose(pose);
+        controller.rotate(pose.heading - this.pose.heading);
+        teleOp.rotate(pose.heading - this.pose.heading);
         this.pose = pose;
         acceleration = ChassisSpeeds.ZERO;
         velocityIsFresh = false;
     }
 
-    /** Runs at the end of every periodic(), for example to log or draw the follower's state. */
+    /** Runs at the end of every periodic(), for example to log or draw. A new action replaces the last one. */
     public void onLoop(Consumer<Follower> action) {
         onLoop = Objects.requireNonNull(action, "action");
     }
@@ -310,7 +312,6 @@ public final class Follower {
         move(teleOp.velocity, teleOp.acceleration, teleOp.correction);
     }
 
-    /** Sets the motors for a robot-frame motion, plus a push against the velocity it is off by. */
     private void move(ChassisSpeeds velocity, ChassisSpeeds acceleration, ChassisSpeeds velocityError) {
         targetVelocity = velocity;
         targetAcceleration = acceleration;
@@ -340,8 +341,6 @@ public final class Follower {
         drivetrain.setPowers(powers);
     }
 
-    // Status
-
     public Status status() {
         return status;
     }
@@ -363,8 +362,6 @@ public final class Follower {
     public boolean isHolding() {
         return mode == Mode.PATH && status == Status.ARRIVED;
     }
-
-    // Motion
 
     public Pose2d pose() {
         return pose;
@@ -405,8 +402,6 @@ public final class Follower {
         return acceleration.omega;
     }
 
-    // Target
-
     /** The point of the path the robot is at. */
     public Pose2d closestPose() {
         return controller.closest.pose;
@@ -432,8 +427,6 @@ public final class Follower {
         return targetAcceleration;
     }
 
-    // Error
-
     /** How far the robot is to the left of the path. Negative is to the right. */
     public double crossTrackError() {
         PathPoint closest = controller.closest;
@@ -441,9 +434,10 @@ public final class Follower {
                 .fieldToRobot(closest.direction).vy;
     }
 
-    /** How far the robot still has to turn, counterclockwise positive. */
+    /** How far the robot still has to turn to the path's heading or a locked one, counterclockwise positive. */
     public double headingError() {
-        return Heading.turn(pose.heading, controller.targetHeading);
+        boolean locked = mode == Mode.STICKS && headingLocked();
+        return Heading.turn(pose.heading, locked ? teleOp.heading : controller.targetHeading);
     }
 
     /** Target minus measured velocity, in the robot frame. */
@@ -455,8 +449,6 @@ public final class Follower {
     public double distanceToEnd() {
         return pose.distanceTo(path.end());
     }
-
-    // Progress
 
     /** The path being followed, or the last one. */
     public Path path() {
@@ -492,8 +484,6 @@ public final class Follower {
     public double elapsedSeconds() {
         return elapsedSeconds;
     }
-
-    // Hardware
 
     /** The last powers the follower set, in the order of the drivetrain's kinematics. */
     public double[] wheelPowers() {

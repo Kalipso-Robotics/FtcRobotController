@@ -48,6 +48,11 @@ final class PurePursuitController {
         command = null;
     }
 
+    /** Call this when the pose is set to a new heading, because the command is along the field's axes. */
+    void rotate(double angle) {
+        if (command != null) command = command.robotToField(angle);
+    }
+
     void update(Pose2d pose, ChassisSpeeds fieldVelocity, double dt) {
         List<PathPoint> points = legs.get(leg);
         while (index + 1 < points.size()

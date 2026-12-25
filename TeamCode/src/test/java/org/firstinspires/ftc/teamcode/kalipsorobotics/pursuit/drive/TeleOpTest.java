@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Vector2d;
 
 import org.junit.Test;
 
-/** Driving with the sticks and with locked axes, on a simulated robot. */
 public class TeleOpTest {
     private static final double LEFT = Math.PI / 2;
 
@@ -24,7 +23,6 @@ public class TeleOpTest {
         for (int i = 0; i < count; i++) robot.step();
     }
 
-    /** Which way the robot moves along the field after half a second, as a unit vector and a turn. */
     private void assertMoves(double x, double y, double turn) {
         steps(25);
         ChassisSpeeds velocity = robot.fieldVelocity();
@@ -33,8 +31,6 @@ public class TeleOpTest {
         assertEquals("y", y, velocity.vy / speed, 0.05);
         assertEquals("turn", turn, Math.signum(velocity.omega), 0);
     }
-
-    // Sticks
 
     @Test
     public void robotCentricFollowsTheRobot() {
@@ -95,8 +91,6 @@ public class TeleOpTest {
         steps(1);
         assertArrayEquals(new double[4], follower.wheelPowers(), 0);
     }
-
-    // Locks
 
     @Test
     public void aLockedAxisDrivesToItsTargetWhileTheSticksDriveTheOther() {
@@ -164,6 +158,53 @@ public class TeleOpTest {
     }
 
     @Test
+    public void lockingXAndYTogetherKeepsToTheLimitsOfOnePath() {
+        FollowerConfig config = SimRobot.config();
+        config.maxSpeed = 20;
+        config.maxAccel = 60;
+        SimRobot robot = new SimRobot(config);
+        robot.follower.lockX(60);
+        robot.follower.lockY(60);
+        robot.follower.drive(0, 0, 0);
+        for (int i = 0; i < 300; i++) {
+            robot.step();
+            assertTrue("speed " + robot.follower.speed(), robot.follower.speed() < 21);
+            assertTrue(robot.follower.targetAcceleration().speed() < 60.001);
+        }
+        assertTrue(robot.follower.atLocks());
+    }
+
+    @Test
+    public void correctingTheHeadingWhileALockDrivesDoesNotShoveTheRobot() {
+        follower.lockX(400);
+        follower.drive(0, 0, 0);
+        steps(100);
+        robot.hardestPush = 0;
+        follower.setPose(new Pose2d(robot.x, robot.y, Math.PI));
+        steps(10);
+        assertTrue("maxAccel 170, pushed for " + robot.hardestPush, robot.hardestPush < 340);
+    }
+
+    @Test
+    public void aLockTargetThatIsNotANumberKeepsTheLastOne() {
+        follower.lockHeading(1);
+        follower.lockHeading(Double.NaN);
+        follower.lockX(Double.POSITIVE_INFINITY);
+        follower.drive(0, 0, 0);
+        assertFalse(follower.xLocked());
+        steps(100);
+        assertEquals(1, robot.heading, Math.toRadians(2));
+    }
+
+    @Test
+    public void headingErrorIsToTheLockedHeading() {
+        follower.lockHeading(1);
+        follower.drive(0, 0, 0);
+        steps(1);
+        assertEquals(1, follower.headingError(), 0.01);
+    }
+
+    @Test
     public void unlockingGivesTheAxisBackToTheSticks() {
         follower.lockX(10);
         follower.lockY(0);
@@ -179,8 +220,6 @@ public class TeleOpTest {
         assertArrayEquals(new double[4], follower.wheelPowers(), 0);
         assertEquals(0, robot.x, 0);
     }
-
-    // With paths and bad data
 
     @Test
     public void theLastCallBetweenAPathAndTheSticksWins() {

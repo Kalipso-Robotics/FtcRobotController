@@ -50,10 +50,10 @@ public abstract class SensorLocalizer implements Localizer {
         velocity = sensorVelocity.robotToField(pose.heading - reading.heading);
     }
 
-    /** Call this while the sensor starts or resets. The pose waits for the next reading. */
+    /** Call this while the sensor starts or resets. The pose waits for the next reading, and the velocity is NaN until then. */
     protected final void restart() {
         lastReading = null;
-        velocity = ChassisSpeeds.ZERO;
+        velocity = UNKNOWN;
     }
 
     private ChassisSpeeds follow(Pose2d reading) {
@@ -63,6 +63,8 @@ public abstract class SensorLocalizer implements Localizer {
                     Heading.turn(lastReading.heading, reading.heading))
                     .robotToField(pose.heading - lastReading.heading);
             pose = new Pose2d(pose.x + step.vx, pose.y + step.vy, pose.heading + step.omega);
+        } else {
+            velocity = ChassisSpeeds.ZERO;
         }
         lastReading = reading;
         lastNanos = clock.nanoTime();
@@ -74,7 +76,7 @@ public abstract class SensorLocalizer implements Localizer {
         return pose;
     }
 
-    /** NaN after a tenth of a second without a good reading, which stops the follower's motors. */
+    /** NaN after a tenth of a second without a good reading. */
     @Override
     public final ChassisSpeeds fieldVelocity() {
         return clock.nanoTime() - lastNanos > LOST_NANOS ? UNKNOWN : velocity;

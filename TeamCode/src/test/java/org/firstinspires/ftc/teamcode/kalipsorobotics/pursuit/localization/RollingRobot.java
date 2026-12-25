@@ -7,13 +7,11 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.time.FakeClock;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rolls dead wheels by moving each one's contact point over the field in tiny steps. */
 final class RollingRobot {
     private static final int SUBSTEPS = 200;
 
     final FakeClock clock = new FakeClock();
     Pose2d pose = new Pose2d(0, 0, 0);
-    /** Robot frame. */
     private ChassisSpeeds speeds = ChassisSpeeds.ZERO;
     private final List<Contact> contacts = new ArrayList<>();
 
@@ -45,7 +43,6 @@ final class RollingRobot {
         return () -> contact.rolled;
     }
 
-    /** Drives at a steady robot-frame speed, updating the localizer once per loop. */
     void drive(Localizer localizer, ChassisSpeeds speeds, int loops, double loopMillis) {
         for (int i = 0; i < loops; i++) {
             move(speeds, loopMillis);

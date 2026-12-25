@@ -87,7 +87,6 @@ public class MecanumTest {
             super(null, null);
         }
 
-        /** Returns the calls made to the motor, which fills up as it is used. */
         List<String> addMotor(String name) {
             List<String> calls = new ArrayList<>();
             dcMotor.put(name, record(DcMotor.class, calls, null));

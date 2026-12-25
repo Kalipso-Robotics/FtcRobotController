@@ -47,7 +47,7 @@ public class OctoQuadLocalizerTest {
     public void setPoseTurnsTheBoardsAxesOntoTheField() {
         read(LocalizerStatus.RUNNING, true, 508, 254, 3);
         localizer.setPose(new Pose2d(50, 20, 3 + Math.PI / 2));
-        // The board wraps its heading past half a turn.
+        // As if the board wraps its heading past half a turn.
         read(LocalizerStatus.RUNNING, true, 762, 254, 3.5 - 2 * Math.PI);
         assertPose(50, 30, 3.5 + Math.PI / 2);
     }

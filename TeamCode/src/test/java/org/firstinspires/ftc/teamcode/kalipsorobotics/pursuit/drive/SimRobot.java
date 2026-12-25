@@ -35,7 +35,6 @@ final class SimRobot implements Localizer, Drivetrain {
     /** Robot-frame speed of each axis at the wheel rim: forward, left, turn. */
     final double[] rim = new double[3];
     double batteryReading = 12;
-    /** The most the motors have pushed the robot along the floor, in in/s^2. */
     double hardestPush;
     double[] powers = new double[4];
 

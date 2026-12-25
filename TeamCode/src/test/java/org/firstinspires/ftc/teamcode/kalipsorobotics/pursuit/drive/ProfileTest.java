@@ -129,7 +129,6 @@ public class ProfileTest {
 
     @Test
     public void aCurveThatDoublesBackIsNotTakenAtSpeed() {
-        // Drives past the end and comes back along the same line.
         Path path = ORIGIN.bezierTo(Heading.hold(), new Vector2d(80, 0), new Vector2d(0, 0));
         assertWithinLimits("doubles back", path);
         double slowest = Double.MAX_VALUE;

@@ -17,10 +17,12 @@ import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** Runs the SDK's own driver on made-up I2C bytes. */
 public class PinpointLocalizerTest {
     private static final int READY = 1;
     private static final int CALIBRATING = 2;
+    private static final int NO_X_POD = 4;
+    private static final int NO_Y_POD = 8;
+    private static final int IMU_RUNAWAY = 16;
 
     private byte[] registers = new byte[40];
     private final I2cDeviceSynchSimple i2c = (I2cDeviceSynchSimple) Proxy.newProxyInstance(
@@ -91,10 +93,23 @@ public class PinpointLocalizerTest {
     }
 
     @Test
+    public void aMissingPodOrABrokenGyroIsNotAReading() {
+        for (int fault : new int[]{NO_X_POD, NO_Y_POD, NO_X_POD | NO_Y_POD, IMU_RUNAWAY}) {
+            read(READY, new Pose2d(0, 0, 0), ChassisSpeeds.ZERO);
+            localizer.setPose(new Pose2d(10, 0, 0));
+            clock.advanceMillis(110);
+            read(READY | fault, new Pose2d(5, 0, 1), ChassisSpeeds.ZERO);
+            assertPose(10, 0, 0);
+            assertTrue("fault " + fault, Double.isNaN(localizer.fieldVelocity().vx));
+        }
+    }
+
+    @Test
     public void resettingThePinpointDoesNotMoveTheRobot() {
         read(READY, new Pose2d(10, 0, 1), new ChassisSpeeds(40, 0, 0));
         localizer.setPose(new Pose2d(70, 70, 0));
         read(CALIBRATING, new Pose2d(0, 0, 0), ChassisSpeeds.ZERO);
+        assertTrue("a restart is not a robot at rest", Double.isNaN(localizer.fieldVelocity().vx));
         read(READY, new Pose2d(0, 0, 0), ChassisSpeeds.ZERO);
         assertPose(70, 70, 0);
         read(READY, new Pose2d(0, 5, 0), ChassisSpeeds.ZERO);

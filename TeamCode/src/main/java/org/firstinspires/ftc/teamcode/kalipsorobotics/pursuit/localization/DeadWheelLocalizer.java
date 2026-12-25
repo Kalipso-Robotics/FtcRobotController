@@ -91,7 +91,6 @@ public final class DeadWheelLocalizer extends SensorLocalizer {
         track(tracked);
     }
 
-    /** What the robot did since the last update, in its own frame. */
     private ChassisSpeeds motion(double[] rolled, double imuTurn) {
         double[][] readings = new double[wheels.length + 1][1];
         for (int i = 0; i < wheels.length; i++) readings[i][0] = rolled[i] - lastRolled[i];

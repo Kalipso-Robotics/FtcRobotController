@@ -48,7 +48,7 @@ public final class FeedforwardFit {
     private double sumAccelSquared;
     private int dynamicCount;
 
-    /** Samples slower than minSpeed are dropped, because static friction there is not a clean kS. */
+    /** Samples of a run slower than minSpeed are dropped, because static friction there is not a clean kS. */
     public FeedforwardFit(double minSpeed) {
         this.minSpeed = minSpeed;
     }

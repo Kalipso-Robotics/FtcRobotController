@@ -14,7 +14,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Vector2d;
 
 import org.junit.Test;
 
-/** What a team sees through Follower's public methods, on a simulated robot. */
 public class FollowerTest {
     private static final Pose2d START = new Pose2d(0, 0, 0);
     private static final Path LINE = Path.from(START).lineTo(Heading.hold(), new Vector2d(48, 0));
@@ -48,8 +47,6 @@ public class FollowerTest {
         assertEquals(0, follower.distanceRemaining(), 0);
         return worst;
     }
-
-    // Status
 
     @Test
     public void startsIdleAndLeavesTheMotorsAlone() {
@@ -251,8 +248,6 @@ public class FollowerTest {
         assertTrue(robot.run(5) > 0);
     }
 
-    // Config and battery
-
     @Test
     public void aBadConfigValueIsNamed() {
         FollowerConfig config = SimRobot.config();
@@ -290,8 +285,6 @@ public class FollowerTest {
             assertEquals(12, robot.follower.batteryVolts(), 0);
         }
     }
-
-    // State
 
     @Test
     public void motionMatchesTheRobot() {
@@ -406,8 +399,6 @@ public class FollowerTest {
         assertFalse(follower.path() == null || follower.lookaheadPose() == null);
     }
 
-    // Curved paths
-
     @Test
     public void followsAnSCurveWithTangentHeading() {
         double worst = worstCrossTrackError(Path.from(START).bezierTo(Heading.tangent(),
@@ -424,7 +415,6 @@ public class FollowerTest {
         assertEquals(60, robot.x, 2);
     }
 
-    /** One counterclockwise circle of 20 in radius that starts and ends at the origin. */
     private static Vector2d loop(double t) {
         double angle = 2 * Math.PI * t;
         return new Vector2d(20 * Math.sin(angle), 20 - 20 * Math.cos(angle));
