@@ -20,7 +20,7 @@ public class DrivetrainConfig {
 //  (BackTicks * MM_PER_TICK)/Angle = BACK_DISTANCE_TO_MID_ROBOT_MM
     public static final double BACK_DISTANCE_TO_MID_ROBOT_MM = -91.19632916;
 
-    /** TeleOp only, read at INIT. Autos always use FLOAT (DriveTrain): their path constants were tuned with it. */
+    /** TeleOp only, read at INIT. Autos use FLOAT, because their path constants were tuned with it. Follower autos set it in DriveConstants. */
     public static DcMotor.ZeroPowerBehavior TELEOP_ZERO_POWER_BEHAVIOR = DcMotor.ZeroPowerBehavior.BRAKE;
 
     public static final RevHubOrientationOnRobot.LogoFacingDirection IMU_LOGO_FACING_DIRECTION = RevHubOrientationOnRobot.LogoFacingDirection.LEFT;

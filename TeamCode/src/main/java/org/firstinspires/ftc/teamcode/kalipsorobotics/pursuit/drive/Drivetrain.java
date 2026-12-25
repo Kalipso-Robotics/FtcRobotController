@@ -9,4 +9,7 @@ public interface Drivetrain {
 
     /** About 12. The follower assumes its config's nominalVolts if this is below 6. */
     double batteryVolts();
+
+    /** Called each time the sticks start to drive, for motors that brake in TeleOp and coast in auto. */
+    default void startTeleOp() {}
 }

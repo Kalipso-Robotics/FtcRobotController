@@ -19,6 +19,7 @@ public final class Mecanum implements Drivetrain {
 
     private final DcMotor[] motors = new DcMotor[4];
     private final HardwareMap hardwareMap;
+    private final MecanumConfig config;
     private final Kinematics kinematics;
     private double batteryVolts = 12;
     private Long batteryReadNanos;
@@ -28,6 +29,7 @@ public final class Mecanum implements Drivetrain {
             throw new IllegalArgumentException("Set the wheelbase and track width with MecanumConfig.size()");
         }
         this.hardwareMap = hardwareMap;
+        this.config = config;
         kinematics = new MecanumKinematics(config.wheelbase, config.trackWidth);
 
         List<String> missing = new ArrayList<>();
@@ -42,7 +44,7 @@ public final class Mecanum implements Drivetrain {
         }
         for (int i = 0; i < motors.length; i++) {
             motors[i].setDirection(wanted[i].direction);
-            motors[i].setZeroPowerBehavior(config.zeroPowerBehavior);
+            motors[i].setZeroPowerBehavior(config.stopInAuto);
             motors[i].setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
     }
@@ -55,6 +57,11 @@ public final class Mecanum implements Drivetrain {
     @Override
     public void setPowers(double[] wheels) {
         for (int i = 0; i < motors.length; i++) motors[i].setPower(wheels[i]);
+    }
+
+    @Override
+    public void startTeleOp() {
+        for (DcMotor motor : motors) motor.setZeroPowerBehavior(config.stopInTeleOp);
     }
 
     /** The battery's voltage, read at most twice a second. */

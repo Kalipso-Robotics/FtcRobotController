@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive.PurePursuitConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.FollowerConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.MecanumConfig;
@@ -14,14 +15,15 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.MecanumConfi
  */
 @Config
 public class DriveConstants {
-    /** FLOAT, because the numbers below were tuned with it. */
+    /** FLOAT in auto, because the numbers below were tuned with it. */
     public static MecanumConfig DRIVE = new MecanumConfig()
             .frontLeft("fLeft", Direction.REVERSE)
             .frontRight("fRight", Direction.FORWARD)
             .backLeft("bLeft", Direction.FORWARD)
             .backRight("bRight", Direction.FORWARD)
             .size(PurePursuitConfig.WHEELBASE_LENGTH_MM / 25.4, PurePursuitConfig.TRACK_WIDTH_MM / 25.4)
-            .whenStopped(ZeroPowerBehavior.FLOAT);
+            .stopInAuto(ZeroPowerBehavior.FLOAT)
+            .stopInTeleOp(DrivetrainConfig.TELEOP_ZERO_POWER_BEHAVIOR);
 
     /** kS, kV and kA come from FeedforwardPathFollowCalibration and are never tuned by hand. */
     public static FollowerConfig FOLLOWER = new FollowerConfig(1.76, 0.00434 * 25.4, 0.001 * 25.4);

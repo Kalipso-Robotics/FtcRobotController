@@ -5,12 +5,15 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 import com.qualcomm.robotcore.hardware.HardwareDevice;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.junit.Test;
+
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Path;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -42,6 +45,32 @@ public class MecanumTest {
                     "setMode RUN_WITHOUT_ENCODER",
                     "setPower " + (i + 1) / 10.0), calls.get(i));
         }
+    }
+
+    @Test
+    public void theMotorsStopTheAutoWayUntilTheSticksDriveAndTheTeleOpWayAfter() {
+        List<List<String>> calls = new ArrayList<>();
+        for (String name : new String[]{"fl", "fr", "bl", "br"}) calls.add(hardwareMap.addMotor(name));
+        config.stopInAuto(ZeroPowerBehavior.FLOAT).stopInTeleOp(ZeroPowerBehavior.BRAKE);
+        SimRobot localizer = new SimRobot();
+        Follower follower = new Follower(localizer, new Mecanum(hardwareMap, config), SimRobot.config());
+
+        follower.follow(Path.from(localizer.pose()));
+        follower.stop();
+        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior FLOAT", lastStopSetting(motor));
+
+        follower.drive(0, 0, 0);
+        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior BRAKE", lastStopSetting(motor));
+
+        follower.follow(Path.from(localizer.pose()));
+        follower.stop();
+        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior BRAKE", lastStopSetting(motor));
+    }
+
+    private static String lastStopSetting(List<String> calls) {
+        String last = null;
+        for (String call : calls) if (call.startsWith("setZeroPowerBehavior")) last = call;
+        return last;
     }
 
     @Test

@@ -157,7 +157,10 @@ public final class Follower {
 
     private void drive(ChassisSpeeds sticks, Double driverHeading) {
         if (status == Status.FOLLOWING) status = Status.STOPPED;
-        if (mode != Mode.STICKS) teleOp.release();
+        if (mode != Mode.STICKS) {
+            teleOp.release();
+            drivetrain.startTeleOp();
+        }
         mode = Mode.STICKS;
         teleOp.setSticks(sticks, driverHeading);
     }
