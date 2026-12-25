@@ -56,15 +56,26 @@ final class TeleOpDrive {
     void update(Pose2d pose, ChassisSpeeds fieldVelocity, double volts, double dt) {
         ChassisSpeeds last = lockedOr(command == null ? fieldVelocity : command, ChassisSpeeds.ZERO);
         ChassisSpeeds change = toTargets(pose).minus(last);
-        double share = Math.min(1, config.maxAccel * dt / Math.max(change.speed(), 1e-6));
         double mostTurn = feedforward.maxAccel(TURN, 0) * dt;
-        change = new ChassisSpeeds(change.vx * share, change.vy * share, MathUtil.clamp(change.omega, -mostTurn, mostTurn));
+        change = withinGrip(change, last, config.maxAccel * dt)
+                .plus(new ChassisSpeeds(0, 0, MathUtil.clamp(change.omega, -mostTurn, mostTurn)));
         command = lockedOr(last.plus(change), fieldVelocity);
         acceleration = change.times(1 / dt).fieldToRobot(pose.heading);
         correction = command.minus(fieldVelocity).fieldToRobot(pose.heading);
         ChassisSpeeds locked = lockedOr(command, ChassisSpeeds.ZERO).fieldToRobot(pose.heading);
         ChassisSpeeds free = lockedOr(ChassisSpeeds.ZERO, fromSticks(pose, volts)).fieldToRobot(pose.heading);
         velocity = locked.plus(free.times(feedforward.shareLeft(free, locked, acceleration, correction, volts)));
+    }
+
+    /** Braking comes first, or a lock added while another one brakes would make that one overshoot. */
+    private static ChassisSpeeds withinGrip(ChassisSpeeds change, ChassisSpeeds last, double most) {
+        double speed = Math.max(last.speed(), 1e-6);
+        double along = (change.vx * last.vx + change.vy * last.vy) / speed;
+        double braking = MathUtil.clamp(along, -most, 0);
+        ChassisSpeeds brake = new ChassisSpeeds(last.vx, last.vy, 0).times(braking / speed);
+        ChassisSpeeds rest = new ChassisSpeeds(change.vx - brake.vx, change.vy - brake.vy, 0);
+        double left = Math.sqrt(most * most - braking * braking);
+        return brake.plus(rest.times(Math.min(1, left / Math.max(rest.speed(), 1e-6))));
     }
 
     /** The velocity that brings the locked axes to their targets. With x and y both locked it is a straight line. */

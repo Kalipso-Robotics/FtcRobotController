@@ -175,6 +175,29 @@ public class TeleOpTest {
     }
 
     @Test
+    public void aSecondLockLeavesTheFirstOneRoomToBrake() {
+        for (double left : new double[]{10, 15, 20}) {
+            for (double heading : new double[]{0, Math.PI / 4, LEFT}) {
+                SimRobot robot = new SimRobot();
+                robot.heading = heading;
+                robot.follower.lockX(100);
+                robot.follower.lockHeading(heading);
+                robot.follower.drive(0, 0, 0);
+                while (robot.x < 100 - left) robot.step();
+                robot.follower.lockY(100);
+                double farthest = 0;
+                for (int i = 0; i < 200; i++) {
+                    robot.step();
+                    farthest = Math.max(farthest, robot.x);
+                    assertTrue(robot.follower.targetAcceleration().speed() < 170.001);
+                }
+                assertTrue(left + " in left, heading " + heading + ", went to " + farthest, farthest < 101.5);
+                assertTrue(robot.follower.atLocks());
+            }
+        }
+    }
+
+    @Test
     public void correctingTheHeadingWhileALockDrivesDoesNotShoveTheRobot() {
         follower.lockX(400);
         follower.drive(0, 0, 0);
