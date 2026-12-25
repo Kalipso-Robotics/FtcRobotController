@@ -12,10 +12,12 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.DriveConstants;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.HolonomicDrive;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.Path;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.PathPoint;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.Pose2d;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.FollowerConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Path;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Pose2d;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
@@ -41,9 +43,9 @@ import java.util.Locale;
  *   LB / RB          pick a constant to tune
  *   dpad right/left  that constant x1.1 / x0.9
  *   Y                log every constant's current value
- * Everything in DriveConstants can also be changed on FTC Dashboard. The kPs apply right away.
- * MAX_SPEED, KS, KV and KA apply from the next run, because the path is planned when a run starts.
- * LOOKAHEAD and MAX_ACCEL do some of both.
+ * Everything in DriveConstants.FOLLOWER can also be changed on FTC Dashboard, in inches. This
+ * runner shows and logs mm. The kPs apply right away. MAX_SPEED applies from the next run, because
+ * the path's speeds are planned when a run starts. The others do some of both.
  * Changes are not saved: copy good values into DriveConstants.java.
  *
  * Every loop is logged to the FollowPathCalibration file and graphed on the dashboard. SPEED should
@@ -56,6 +58,7 @@ import java.util.Locale;
 @TeleOp(name = "FollowPathTuningRunner", group = "Tuning")
 public class FollowPathTuningRunner extends KOpMode {
     private static final String TAG = "FollowPathCalibration";
+    private static final double MM_PER_INCH = KalipsoFrame.MM_PER_INCH;
 
     /** Test path length, mm. */
     public static double DISTANCE_MM = 1827;
@@ -89,31 +92,34 @@ public class FollowPathTuningRunner extends KOpMode {
             "KS", "KV", "KA"
     };
 
+    /** In volts, mm, s and rad, as the names say. FOLLOWER holds the same constants in inches. */
     private static double getConstant(int i) {
+        FollowerConfig c = DriveConstants.FOLLOWER;
         switch (i) {
-            case 0: return DriveConstants.VELOCITY_KP;
-            case 1: return DriveConstants.POSITION_KP;
-            case 2: return DriveConstants.HEADING_KP;
-            case 3: return DriveConstants.LOOKAHEAD_MM;
-            case 4: return DriveConstants.MAX_SPEED_MM_S;
-            case 5: return DriveConstants.MAX_ACCEL_MM_S2;
-            case 6: return DriveConstants.KS;
-            case 7: return DriveConstants.KV;
-            default: return DriveConstants.KA;
+            case 0: return c.velocityKp / MM_PER_INCH;
+            case 1: return c.positionKp;
+            case 2: return c.headingKp;
+            case 3: return c.lookahead * MM_PER_INCH;
+            case 4: return c.maxSpeed * MM_PER_INCH;
+            case 5: return c.maxAccel * MM_PER_INCH;
+            case 6: return c.kS;
+            case 7: return c.kV / MM_PER_INCH;
+            default: return c.kA / MM_PER_INCH;
         }
     }
 
     private static void setConstant(int i, double value) {
+        FollowerConfig c = DriveConstants.FOLLOWER;
         switch (i) {
-            case 0: DriveConstants.VELOCITY_KP = value; break;
-            case 1: DriveConstants.POSITION_KP = value; break;
-            case 2: DriveConstants.HEADING_KP = value; break;
-            case 3: DriveConstants.LOOKAHEAD_MM = value; break;
-            case 4: DriveConstants.MAX_SPEED_MM_S = value; break;
-            case 5: DriveConstants.MAX_ACCEL_MM_S2 = value; break;
-            case 6: DriveConstants.KS = value; break;
-            case 7: DriveConstants.KV = value; break;
-            default: DriveConstants.KA = value; break;
+            case 0: c.velocityKp = value * MM_PER_INCH; break;
+            case 1: c.positionKp = value; break;
+            case 2: c.headingKp = value; break;
+            case 3: c.lookahead = value / MM_PER_INCH; break;
+            case 4: c.maxSpeed = value / MM_PER_INCH; break;
+            case 5: c.maxAccel = value / MM_PER_INCH; break;
+            case 6: c.kS = value; break;
+            case 7: c.kV = value * MM_PER_INCH; break;
+            default: c.kA = value * MM_PER_INCH; break;
         }
     }
 
@@ -122,7 +128,7 @@ public class FollowPathTuningRunner extends KOpMode {
     private int pathIndex = 0;
     private int tunableIndex = 0;
     private int runNumber = 0;
-    private Pose2d lastRunStart = null;
+    private Position lastRunStart = null;
     private final Deque<String> recentSummaries = new ArrayDeque<>();
 
     @Override
@@ -170,11 +176,11 @@ public class FollowPathTuningRunner extends KOpMode {
                 handleMenuButtons();
 
                 if (kGamePad1.isButtonAFirstPressed()) {
-                    Pose2d start = pose();
+                    Position start = pose();
                     lastRunStart = start;
                     runPath(PATH_NAMES[pathIndex], fromRobot(start, pathWaypoints(pathIndex, DISTANCE_MM)));
                 } else if (kGamePad1.isButtonBFirstPressed() && lastRunStart != null) {
-                    List<Pose2d> back = new ArrayList<>();
+                    List<Position> back = new ArrayList<>();
                     back.add(pose());
                     back.add(lastRunStart);
                     runPath("Return to start", back);
@@ -193,25 +199,29 @@ public class FollowPathTuningRunner extends KOpMode {
     // ============================ One run ============================
 
     /** The first waypoint is where the robot is now. */
-    private void runPath(String name, List<Pose2d> waypoints) {
+    private void runPath(String name, List<Position> waypoints) {
         runNumber++;
-        Pose2d end = waypoints.get(waypoints.size() - 1);
-        Pose2d beforeEnd = waypoints.get(waypoints.size() - 2);
+        Position end = waypoints.get(waypoints.size() - 1);
+        Position beforeEnd = waypoints.get(waypoints.size() - 2);
 
-        // A fresh drive each run, so it uses KS, KV and KA as they are right now.
-        HolonomicDrive drive = HolonomicDrive.forRobot(driveTrain, hardwareMap);
-        FollowPathAction move = new FollowPathAction(drive).setTimeoutMs(RUN_TIMEOUT_MS);
-        move.setName("tune" + runNumber);
-        for (Pose2d p : waypoints) {
-            move.addPoint(p.x, p.y, Math.toDegrees(p.heading));
+        Path path = path(waypoints);
+        long legs = path.segments().stream().filter(segment -> segment.fromRest).count();
+        double lastLegLength = 0;
+        for (Path.Segment segment : path.segments()) {
+            if (segment.fromRest) {
+                lastLegLength = 0;
+            }
+            for (int i = 1; i < segment.poses.size(); i++) {
+                lastLegLength += segment.poses.get(i - 1).distanceTo(segment.poses.get(i));
+            }
         }
-        // The same plan FollowPathAction makes, kept here to compare the robot against.
-        Progress progress = new Progress(
-                Path.fromWaypoints(waypoints, DriveConstants.feedforward(), DriveConstants.kinematics()));
+        Follower follower = KalipsoFollower.create(hardwareMap);
+        FollowPathAction move = new FollowPathAction(follower).setPath(robot -> path).setTimeoutMs(RUN_TIMEOUT_MS);
+        move.setName("tune" + runNumber);
 
         // Overshoot = how far the robot goes past the end along the final approach direction.
-        double approachX = end.x - beforeEnd.x;
-        double approachY = end.y - beforeEnd.y;
+        double approachX = end.getX() - beforeEnd.getX();
+        double approachY = end.getY() - beforeEnd.getY();
         double approachLen = Math.hypot(approachX, approachY);
         boolean hasApproach = approachLen > 1;
 
@@ -221,8 +231,8 @@ public class FollowPathTuningRunner extends KOpMode {
         boolean aborted = false;
         long startNanos = System.nanoTime();
 
-        KLog.d(TAG, () -> String.format(Locale.US, "run %d %s start %s -> end %s, %d legs, %s",
-                runNumber, name, waypoints.get(0), end, progress.legs.size(), constantsString()));
+        KLog.d(TAG, () -> String.format(Locale.US, "run %d %s start %s -> end %s, %d legs, %s", runNumber, name,
+                KalipsoFollower.describe(waypoints.get(0)), KalipsoFollower.describe(end), legs, constantsString()));
 
         while (opModeIsActive()) {
             opModeUtilities.clearBulkCache();
@@ -231,42 +241,47 @@ public class FollowPathTuningRunner extends KOpMode {
             if (doneMs < 0) {
                 if (kGamePad1.isButtonXFirstPressed()) {
                     aborted = true;
-                    drive.stop();
+                    follower.stop();
                     doneMs = tMs;
                 } else if (move.updateCheckDone()) {
                     doneMs = tMs;
                 }
             } else if (tMs - doneMs > COAST_MS) {
                 break;
+            } else {
+                follower.periodic(); // keeps crossTrackError() up to date while the robot coasts
             }
 
-            Pose2d pose = pose();
+            Position pose = pose();
             PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
             double vx = m == null ? 0 : m.vx * 1000, vy = m == null ? 0 : m.vy * 1000; // mm/s
             double speed = Math.hypot(vx, vy);
             double accelAlong = (m == null || speed < 1) ? 0 : (m.ax * vx + m.ay * vy) / speed * 1e6; // m.ax is mm/ms^2 -> mm/s^2
             double distToEnd = pose.distanceTo(end);
-            PathPoint closest = progress.closest(pose);
-            double planned = doneMs < 0 ? closest.speed : 0;
-            double offPath = pose.distanceTo(closest.pose);
-            double headingErrorDeg = Math.toDegrees(MathFunctions.angleWrapRad(closest.pose.heading - pose.heading));
+            Position closest = KalipsoFrame.toKalipso(follower.closestPose());
+            double planned = doneMs < 0 ? follower.plannedSpeed() * MM_PER_INCH : 0;
+            // The closest pose stays where the run ended, so while coasting only the sideways distance counts.
+            double offPath = doneMs < 0 ? pose.distanceTo(closest) : Math.abs(follower.crossTrackError()) * MM_PER_INCH;
+            double headingErrorDeg = Math.toDegrees(MathFunctions.angleWrapRad(closest.getTheta() - pose.getTheta()));
 
             peakSpeed = Math.max(peakSpeed, speed);
             maxDecel = Math.max(maxDecel, -accelAlong);
             maxOffPath = Math.max(maxOffPath, offPath);
             maxHeadingErrorDeg = Math.max(maxHeadingErrorDeg, Math.abs(headingErrorDeg));
             if (hasApproach) {
-                double past = ((pose.x - end.x) * approachX + (pose.y - end.y) * approachY) / approachLen;
+                double past = ((pose.getX() - end.getX()) * approachX + (pose.getY() - end.getY()) * approachY) / approachLen;
                 maxOvershoot = Math.max(maxOvershoot, past);
             }
-            if (firstWithinToleranceMs < 0 && progress.onLastLeg() && distToEnd < DriveConstants.POSITION_TOLERANCE_MM) {
+            boolean onLastLeg = follower.distanceRemaining() < lastLegLength + 0.01;
+            if (firstWithinToleranceMs < 0 && onLastLeg
+                    && distToEnd < DriveConstants.FOLLOWER.positionTolerance * MM_PER_INCH) {
                 firstWithinToleranceMs = tMs;
             }
 
             if (logFile != null) {
                 StringBuilder line = new StringBuilder(String.format(Locale.US,
                         "%d,%s,%.0f,%.1f,%.1f,%.2f,%.0f,%.0f,%.0f,%.1f,%.2f,%.1f,%.2f",
-                        runNumber, name, tMs, pose.x, pose.y, Math.toDegrees(pose.heading),
+                        runNumber, name, tMs, pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                         speed, planned, accelAlong, offPath, headingErrorDeg, distToEnd, SharedData.getVoltage()));
                 for (int i = 0; i < TUNABLE.length; i++) {
                     line.append(String.format(Locale.US, ",%.7g", getConstant(i)));
@@ -280,16 +295,16 @@ public class FollowPathTuningRunner extends KOpMode {
             addTuningLine();
             telemetry.update();
         }
-        boolean reached = drive.atGoal();
-        drive.stop();
+        boolean reached = move.arrived();
+        follower.stop();
         if (doneMs < 0) { // the OpMode was stopped mid-run
             aborted = true;
             doneMs = (System.nanoTime() - startNanos) / 1e6;
         }
 
-        Pose2d finalPose = pose();
+        Position finalPose = pose();
         double finalError = finalPose.distanceTo(end);
-        double finalHeadingErrorDeg = Math.toDegrees(MathFunctions.angleWrapRad(end.heading - finalPose.heading));
+        double finalHeadingErrorDeg = Math.toDegrees(MathFunctions.angleWrapRad(end.getTheta() - finalPose.getTheta()));
         String outcome = aborted ? " ABORTED" : reached ? "" : " NOT REACHED";
         String settle = firstWithinToleranceMs < 0 || !reached ? "-"
                 : String.format(Locale.US, "%.0f ms", Math.max(0, doneMs - firstWithinToleranceMs));
@@ -297,53 +312,16 @@ public class FollowPathTuningRunner extends KOpMode {
         String summary = String.format(Locale.US,
                 "#%d %s%s: %.0f ms, %d legs, err %.0f mm %.1f deg, overshoot %s, off path %.0f mm, "
                         + "max heading err %.1f deg, peak %.0f mm/s, max decel %.0f mm/s^2, settle %s",
-                runNumber, name, outcome, doneMs, progress.legs.size(), finalError, finalHeadingErrorDeg,
+                runNumber, name, outcome, doneMs, legs, finalError, finalHeadingErrorDeg,
                 hasApproach ? String.format(Locale.US, "%.0f mm", maxOvershoot) : "-",
                 maxOffPath, maxHeadingErrorDeg, peakSpeed, maxDecel, settle);
         KLog.d(TAG, () -> summary + " | " + constantsString());
         if (logFile != null) logFile.writeLine("# " + summary + " | " + constantsString());
         PathRunCsv.append(opModeUtilities, "FollowPath", name, aborted ? "aborted" : reached ? "done" : "not reached",
-                doneMs, finalPose.x, finalPose.y, Math.toDegrees(finalPose.heading),
-                end.x, end.y, Math.toDegrees(end.heading));
+                doneMs, finalPose.getX(), finalPose.getY(), Math.toDegrees(finalPose.getTheta()),
+                end.getX(), end.getY(), Math.toDegrees(end.getTheta()));
         recentSummaries.addFirst(summary);
         while (recentSummaries.size() > 4) recentSummaries.removeLast();
-    }
-
-    /** Finds the planned point the robot is at, moving only forward along the path like PurePursuitController does. */
-    private static final class Progress {
-        final List<List<PathPoint>> legs;
-        private int leg;
-        private int index;
-
-        Progress(Path path) {
-            legs = path.legs();
-        }
-
-        boolean onLastLeg() {
-            return leg == legs.size() - 1;
-        }
-
-        PathPoint closest(Pose2d pose) {
-            Pose2d legEnd = legs.get(leg).get(legs.get(leg).size() - 1).pose;
-            advance(pose);
-            if (!onLastLeg() && index == legs.get(leg).size() - 1
-                    && pose.distanceTo(legEnd) < DriveConstants.POSITION_TOLERANCE_MM
-                    && Math.abs(MathFunctions.angleWrapRad(legEnd.heading - pose.heading))
-                    < Math.toRadians(DriveConstants.HEADING_TOLERANCE_DEG)) {
-                leg++;
-                index = 0;
-                advance(pose);
-            }
-            return legs.get(leg).get(index);
-        }
-
-        private void advance(Pose2d pose) {
-            List<PathPoint> points = legs.get(leg);
-            while (index + 1 < points.size()
-                    && pose.distanceTo(points.get(index + 1).pose) <= pose.distanceTo(points.get(index).pose)) {
-                index++;
-            }
-        }
     }
 
     // ============================ Menu + tuning ============================
@@ -380,7 +358,7 @@ public class FollowPathTuningRunner extends KOpMode {
         addGraphData(0, 0, 0, 0, 0);
         telemetry.addData("Path (dpad up/down)", "%d: %s, %.0f mm", pathIndex, PATH_NAMES[pathIndex], DISTANCE_MM);
         telemetry.addLine("A run   B back to last start   X abort   Y log constants");
-        telemetry.addData("Pose", pose().toString());
+        telemetry.addData("Pose", KalipsoFollower.describe(pose()));
         addTuningLine();
         for (String s : recentSummaries) {
             telemetry.addLine(s);
@@ -401,20 +379,30 @@ public class FollowPathTuningRunner extends KOpMode {
         return sb.toString();
     }
 
-    private static Pose2d pose() {
-        return Pose2d.of(SharedData.getOdometryWheelIMUPosition());
+    private static Position pose() {
+        return SharedData.getOdometryWheelIMUPosition();
+    }
+
+    /** The same path FollowPathAction makes from these points. */
+    private static Path path(List<Position> waypoints) {
+        List<Pose2d> poses = new ArrayList<>();
+        for (Position waypoint : waypoints) {
+            poses.add(KalipsoFrame.toPedro(waypoint));
+        }
+        Pose2d[] next = poses.subList(1, poses.size()).toArray(new Pose2d[0]);
+        return Path.from(poses.get(0)).waypoints(DriveConstants.FOLLOWER.lookahead, next);
     }
 
     /** The start pose, then the {forward, sideways (+Y), heading change deg} offsets from it as field poses. */
-    private static List<Pose2d> fromRobot(Pose2d start, double[][] offsets) {
-        double c = Math.cos(start.heading), s = Math.sin(start.heading);
-        List<Pose2d> out = new ArrayList<>();
+    private static List<Position> fromRobot(Position start, double[][] offsets) {
+        double c = Math.cos(start.getTheta()), s = Math.sin(start.getTheta());
+        List<Position> out = new ArrayList<>();
         out.add(start);
         for (double[] offset : offsets) {
-            out.add(new Pose2d(
-                    start.x + offset[0] * c - offset[1] * s,
-                    start.y + offset[0] * s + offset[1] * c,
-                    MathFunctions.angleWrapRad(start.heading + Math.toRadians(offset[2]))));
+            out.add(new Position(
+                    start.getX() + offset[0] * c - offset[1] * s,
+                    start.getY() + offset[0] * s + offset[1] * c,
+                    MathFunctions.angleWrapRad(start.getTheta() + Math.toRadians(offset[2]))));
         }
         return out;
     }
