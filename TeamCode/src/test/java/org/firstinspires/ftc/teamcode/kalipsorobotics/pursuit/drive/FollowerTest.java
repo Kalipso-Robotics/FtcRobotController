@@ -177,6 +177,22 @@ public class FollowerTest {
         assertArrayEquals(new double[4], follower.wheelPowers(), 0);
     }
 
+    @Test
+    public void aPauseBeforeAPathDoesNotMakeItStartFaster() {
+        steps(1);
+        robot.clock.advanceMillis(2000);
+        follower.follow(LINE);
+        steps(1);
+        double afterPause = follower.targetVelocity().speed();
+
+        SimRobot fresh = new SimRobot();
+        fresh.follower.follow(LINE);
+        fresh.step();
+        assertEquals(fresh.follower.targetVelocity().speed(), afterPause, 1e-9);
+        assertTrue("the first loop already asks for some speed", afterPause > 0);
+        assertTrue("the pause still shows", follower.loopSeconds() > 2);
+    }
+
     // State
 
     @Test
@@ -239,6 +255,7 @@ public class FollowerTest {
         assertEquals(20, follower.distanceDriven(), 0.51);
         assertEquals(28, follower.distanceRemaining(), 0.51);
         assertEquals(20 / 48.0, follower.completion(), 0.02);
+        assertEquals("a straight line is planned at full speed in the middle", 79, follower.plannedSpeed(), 1e-9);
         assertEquals(Math.hypot(28, 3), follower.distanceToEnd(), 1e-9);
     }
 

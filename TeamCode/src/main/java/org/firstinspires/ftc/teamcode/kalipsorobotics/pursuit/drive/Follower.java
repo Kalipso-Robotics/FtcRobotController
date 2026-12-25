@@ -138,7 +138,9 @@ public final class Follower {
         loopSeconds = dt;
 
         boolean measured = measure(dt);
-        if (driving) drive(now, Math.min(dt, MAX_CONTROL_STEP_S), measured);
+        // The time before follow() was not time to speed up in.
+        double maxStep = elapsedSeconds == 0 ? FIRST_LOOP_S : MAX_CONTROL_STEP_S;
+        if (driving) drive(now, Math.min(dt, maxStep), measured);
         onLoop.accept(this);
     }
 
@@ -273,6 +275,11 @@ public final class Follower {
     /** The robot-frame velocity the follower is asking for. */
     public ChassisSpeeds targetVelocity() {
         return driving ? controller.velocity : ChassisSpeeds.ZERO;
+    }
+
+    /** The speed the path plans where the robot is. The robot asks for less while it speeds up. */
+    public double plannedSpeed() {
+        return controller.closest.speed;
     }
 
     /** The robot-frame acceleration the follower is asking for. */
