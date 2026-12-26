@@ -26,7 +26,7 @@ public class MecanumConfig {
     public double wheelbase;
     /** Distance between the left and right wheels, in inches. */
     public double trackWidth;
-    public ZeroPowerBehavior stopInAuto = ZeroPowerBehavior.BRAKE;
+    public ZeroPowerBehavior stopInAuto = ZeroPowerBehavior.FLOAT;
     public ZeroPowerBehavior stopInTeleOp = ZeroPowerBehavior.BRAKE;
 
     /** @param name the motor's name in the robot configuration */
@@ -57,13 +57,13 @@ public class MecanumConfig {
         return this;
     }
 
-    /** Whether the motors brake or coast at zero power, until the sticks first drive. */
+    /** Whether the motors brake or float at zero power, until the sticks first drive. FLOAT by default. */
     public MecanumConfig stopInAuto(ZeroPowerBehavior behavior) {
         stopInAuto = behavior;
         return this;
     }
 
-    /** The same, from the first {@link Follower#drive} until the OpMode ends. */
+    /** The same, from the first {@link Follower#drive} until the OpMode ends. BRAKE by default. */
     public MecanumConfig stopInTeleOp(ZeroPowerBehavior behavior) {
         stopInTeleOp = behavior;
         return this;

@@ -41,30 +41,40 @@ public class MecanumTest {
         for (int i = 0; i < 4; i++) {
             assertEquals(Arrays.asList(
                     "setDirection " + directions[i],
-                    "setZeroPowerBehavior BRAKE",
+                    "setZeroPowerBehavior FLOAT",
                     "setMode RUN_WITHOUT_ENCODER",
                     "setPower " + (i + 1) / 10.0), calls.get(i));
         }
     }
 
     @Test
-    public void theMotorsStopTheAutoWayUntilTheSticksDriveAndTheTeleOpWayAfter() {
+    public void theMotorsFloatInAutoAndBrakeInTeleOpByDefault() {
+        assertStops(ZeroPowerBehavior.FLOAT, ZeroPowerBehavior.BRAKE);
+    }
+
+    @Test
+    public void aTeamCanChooseHowTheMotorsStop() {
+        config.stopInAuto(ZeroPowerBehavior.BRAKE).stopInTeleOp(ZeroPowerBehavior.FLOAT);
+        assertStops(ZeroPowerBehavior.BRAKE, ZeroPowerBehavior.FLOAT);
+    }
+
+    /** The auto way until the sticks first drive, and the TeleOp way from then on. */
+    private void assertStops(ZeroPowerBehavior inAuto, ZeroPowerBehavior inTeleOp) {
         List<List<String>> calls = new ArrayList<>();
         for (String name : new String[]{"fl", "fr", "bl", "br"}) calls.add(hardwareMap.addMotor(name));
-        config.stopInAuto(ZeroPowerBehavior.FLOAT).stopInTeleOp(ZeroPowerBehavior.BRAKE);
         SimRobot localizer = new SimRobot();
         Follower follower = new Follower(localizer, new Mecanum(hardwareMap, config), SimRobot.config());
 
         follower.follow(Path.from(localizer.pose()));
         follower.stop();
-        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior FLOAT", lastStopSetting(motor));
+        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior " + inAuto, lastStopSetting(motor));
 
         follower.drive(0, 0, 0);
-        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior BRAKE", lastStopSetting(motor));
+        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior " + inTeleOp, lastStopSetting(motor));
 
         follower.follow(Path.from(localizer.pose()));
         follower.stop();
-        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior BRAKE", lastStopSetting(motor));
+        for (List<String> motor : calls) assertEquals("setZeroPowerBehavior " + inTeleOp, lastStopSetting(motor));
     }
 
     private static String lastStopSetting(List<String> calls) {
