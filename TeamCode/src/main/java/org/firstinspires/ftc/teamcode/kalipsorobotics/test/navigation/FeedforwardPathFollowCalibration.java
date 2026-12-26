@@ -6,10 +6,11 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FeedforwardFit;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.Localizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.OdometryLocalizer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.Pose2d;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.FeedforwardFit;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.localization.Localizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Pose2d;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
@@ -23,7 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Measures kS, kV and kA for DriveConstants with the four WPILib SysId tests, driving straight:
+ * Measures kS, kV and kA in volts and mm for DriveConstants with the four WPILib SysId tests, driving straight:
  * a slow voltage ramp forward and backward (quasistatic) and a voltage step forward and
  * backward (dynamic). Each is started with A. B stops the robot.
  *
@@ -91,7 +92,7 @@ public class FeedforwardPathFollowCalibration extends KOpMode {
         }
         file.close();
         while (opModeIsActive()) {
-            telemetry.addLine("Done. Copy this into DriveConstants:");
+            telemetry.addLine("Done. DriveConstants.FOLLOWER = new FollowerConfig(KS, KV * 25.4, KA * 25.4) with:");
             telemetry.addLine(result);
             telemetry.addLine("Saved to " + file.getPath());
             telemetry.update();
@@ -117,12 +118,12 @@ public class FeedforwardPathFollowCalibration extends KOpMode {
             double seconds = (System.nanoTime() - startNanos) * 1e-9;
             double volts = quasistatic ? RAMP_VOLTS_PER_S * seconds : STEP_VOLTS;
             Pose2d pose = localizer.pose();
-            if (seconds > MAX_SECONDS || volts > MAX_VOLTS || pose.distanceTo(start) > MAX_DISTANCE_MM) {
+            if (seconds > MAX_SECONDS || volts > MAX_VOLTS || pose.distanceTo(start) * KalipsoFrame.MM_PER_INCH > MAX_DISTANCE_MM) {
                 break;
             }
             // The SDK clips power to 1, so on a low battery the volts recorded are the volts the motors got.
             double power = sign * Math.min(1, volts / SharedData.getVoltage());
-            double forwardSpeed = localizer.fieldVelocity().fieldToRobot(pose.heading).vx;
+            double forwardSpeed = localizer.fieldVelocity().fieldToRobot(pose.heading).vx * KalipsoFrame.MM_PER_INCH;
             samples.add(new double[]{seconds, power * SharedData.getVoltage(), forwardSpeed});
             driveTrain.setPower(power, power, power, power);
         }
@@ -146,10 +147,10 @@ public class FeedforwardPathFollowCalibration extends KOpMode {
 
     private static String report(FeedforwardFit fit, KFileWriter file) {
         FeedforwardFit.Result result = fit.solve();
-        String line = result == null || result.feedforward.kV <= 0
+        String line = result == null || result.kV <= 0
                 ? "No fit. Check that the robot drove straight forward and backward."
                 : String.format(Locale.US, "KS = %.3f; KV = %.5f; KA = %.5f; // R2 %.3f, %d samples",
-                result.feedforward.kS, result.feedforward.kV, result.feedforward.kA, result.rSquared, fit.count());
+                result.kS, result.kV, result.kA, result.rSquared, fit.count());
         file.writeLine(line);
         KLog.d("Auto_Pursuit", line);
         return line;

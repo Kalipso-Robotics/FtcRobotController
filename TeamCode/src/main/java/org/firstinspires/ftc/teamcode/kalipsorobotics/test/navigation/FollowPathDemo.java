@@ -6,7 +6,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.HolonomicDrive;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
@@ -31,13 +32,13 @@ public class FollowPathDemo extends KOpMode {
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         OpModeUtilities.startOdometry(opModeUtilities, executorService, driveTrain, imuModule, new Position(0, 0, 0));
 
-        HolonomicDrive drive = HolonomicDrive.forRobot(driveTrain, hardwareMap);
+        Follower follower = KalipsoFollower.create(hardwareMap);
         FollowPathAction[] paths = {
-                new FollowPathAction(drive)
+                new FollowPathAction(follower)
                         .addPoint(0, 0, 0).addPoint(600, 0, 0).addPoint(600, 600, 0).addPoint(0, 600, 0).addPoint(0, 0, 0),
-                new FollowPathAction(drive)
+                new FollowPathAction(follower)
                         .addPoint(0, 0, 0).addPoint(600, 0, 0).addPoint(600, 600, 45).addPoint(1200, 600, 90),
-                new FollowPathAction(drive)
+                new FollowPathAction(follower)
                         .addPoint(1200, 600, 90).addPoint(0, 0, 0).setHoldEnd(true)};
         String[] names = {"square", "S-curve with turn", "back to start, holding"};
 
@@ -51,13 +52,13 @@ public class FollowPathDemo extends KOpMode {
                     index++;
                 }
             } else {
-                drive.periodic();
+                follower.periodic();
             }
             telemetry.addLine(index < paths.length ? "Path: " + names[index] : "Holding the end. Push the robot.");
             telemetry.addLine("Pose: " + SharedData.getOdometryWheelIMUPosition().toCompactString());
             telemetry.update();
         }
-        drive.stop();
+        follower.stop();
         OpModeUtilities.shutdownExecutorService(executorService);
         cleanupRobot();
     }
