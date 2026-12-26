@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -24,6 +25,19 @@ public class BeamSysIdStepsTest {
         }
         assertEquals(steps.size(), done); // nothing skipped when all goes as asked
         assertEquals(0, held);
+    }
+
+    @Test
+    public void everyStepReadsDifferentFromTheOneBefore() {
+        int held = 0;
+        String before = "";
+        for (BeamSysIdOpMode.Step step : steps) {
+            String text = BeamSysIdOpMode.stepText(step, held);
+            assertNotEquals(before, text);
+            before = text;
+            held = step.isOut ? 0 : held + step.front + step.back;
+        }
+        assertEquals("ADD ball 2 of 4 to the FRONT: hold RT", BeamSysIdOpMode.stepText(steps.get(2), 1));
     }
 
     @Test

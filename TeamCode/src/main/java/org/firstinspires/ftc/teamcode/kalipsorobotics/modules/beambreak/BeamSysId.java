@@ -16,9 +16,9 @@ import java.util.regex.Pattern;
  */
 public class BeamSysId {
 
-    // The merge times tried: 0, 0.5, 1 ... 200 ms
+    // The merge times tried: 0, 0.5, 1 ... 60 ms. Longer ones only won by merging a parked ball's flicker, and would merge real balls too.
     private static final double MERGE_STEP_MS = 0.5;
-    private static final int MERGE_STEPS = 401;
+    private static final int MERGE_STEPS = 121;
     private static final int[] BEAM_CHOICES = {3, 1, 2}; // the first one wins a tie
     /** Kept above the longest clear seen inside a ball when no trial shows how close two balls can get. */
     private static final double OPEN_END_MARGIN_MS = 20;

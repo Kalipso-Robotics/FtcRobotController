@@ -71,16 +71,49 @@ public class BallCountConfig {
     public static int BLOCK_BEAMS_FRONT = 3; // TODO-measure
     public static int BLOCK_BEAMS_BACK = 3; // TODO-measure
 
-    // ---- IntakeCurrentBallEstimator: balls = [0] + [1] * front amps + [2] * back amps, by the side the balls came in from.
-    // Least squares on BallCountTest_2026_12_24__19_24_03_863: one run, balls 1-4 per side, both intakes at power 1, stopper closed.
-    public static final double[] CURRENT_FIT_FROM_FRONT = {-1.53, 0.639, 0.404}; // TODO-measure: more runs, other battery levels
-    public static final double[] CURRENT_FIT_FROM_BACK = {-0.97, 0.067, 0.688}; // TODO-measure
-    /** Start-up spike to skip after the intakes start. */
-    public static double CURRENT_IGNORE_MS = 500;
-    /** BeamCurrentBallCounter: how long after a ball the current needs to reach its new level. */
-    public static double CURRENT_AFTER_BALL_MS = 700;
-    /** BeamCurrentBallCounter: how long the current must disagree with the beams before it wins. */
-    public static double CURRENT_OVERRIDE_MS = 400;
-    /** Smoothing per sample (25 ms), 0..1, higher follows faster. */
-    public static double CURRENT_FILTER = 0.15;
+    /** Full: an outer beam blocked this much longer than clear while intaking. 150 to 450 did equally well (2026-12-25). */
+    public static double PARKED_OUTER_MS = 250;
+    /** At least 3 balls: an inner beam blocked this long. A passing ball: up to 58 ms. */
+    public static double PARKED_INNER_MS = 300;
+    /** Empty: both intakes reversing this long, and all beams clear for the last BLOCK_EMPTY_CLEAR_MS. */
+    public static double BLOCK_EMPTY_REVERSE_MS = 800;
+    public static double BLOCK_EMPTY_CLEAR_MS = 200;
+
+    /** Longer than one ball ever blocks a side (up to 88 ms): two that touch, with CHANCE_LONG_IS_TWO. 90 to 105 did best. */
+    public static double BLOCK_ONE_BALL_MS = 100; // TODO-measure: more touching balls
+    public static double CHANCE_LONG_IS_TWO = 0.55;
+
+    // ---- BeamBreakBlockCounter, how far to trust a beam. Half or double changes nothing on the logs so far.
+    public static double CHANCE_FALSE_BALL = 0.03; // a block that is no new ball
+    public static double CHANCE_TWO_BALLS = 0.03; // a block that is two balls
+    public static double CHANCE_FALSE_OUT = 0.1;
+    /** A ball comes in without any beam seeing it this often. Only counted once the motor speed confirms it. */
+    public static double CHANCE_MISSED_BALL = 0.1;
+
+    // ---- BeamBreakBlockCounter, motor speed at power 1, stopper closed. How many RPS slower than empty the {front, back} motor
+    // turns with 0, 1, 2, 3 balls (4 turn like 3), one pair per way it was seen. Where two counts overlap, the beams decide.
+    // Measured by score_ball_count.py on 2026-12-24 and 25. The 24th had no voltage in the log: estimated from the current.
+    public static final double[][][] SPEED_DROPS = {
+            {{0, 0}},
+            {{2.0, 1.9}, {2.4, 3.8}}, // either side; the 24th
+            {{12.2, 3.8}, {6.7, 4.4}, {99, 8.2}}, // front; front on the 24th; back or one on each side (99 = stalled)
+            {{15.3, 4.9}, {11.3, 5.2}, {99, 12.5}, {12.8, 10.9}}, // front; front on the 24th; back; both sides
+    };
+    /** Empty speed at SPEED_VOLTAGE until it is learned: the empty run of BeamSysId, and slowly whenever the robot is surely empty. */
+    public static double EMPTY_FRONT_RPS = 24.7;
+    public static double EMPTY_BACK_RPS = 25.4;
+    /** The battery voltage EMPTY_*_RPS are for. Its own number: the shooter's DEFAULT_VOLTAGE gets tuned. */
+    public static final double SPEED_VOLTAGE = 12.5;
+    /** Empty speed goes with (volts / SPEED_VOLTAGE) to this power. 1 = in proportion, 0 = no voltage compensation. */
+    public static double SPEED_VOLTAGE_EXPONENT = 1; // TODO-measure: BeamSysId on a full and on a weak battery
+    /** Start-up to skip after the intakes start. */
+    public static double SPEED_IGNORE_MS = 500;
+    /** How long after a ball the speed needs to reach its new level. */
+    public static double SPEED_AFTER_BALL_MS = 250;
+    /** How far a steady speed can be from the table. Higher = trust the speed less and the beams more. */
+    public static double SPEED_SPREAD_RPS = 1.6;
+    /** The most a speed can say against a count: e^-this. The beams can always outvote it with a few balls. */
+    public static double SPEED_MAX_TRUST = 12;
+    /** Also log the motor currents, in the test programs, while no ball is passing: it slows the beam reads. */
+    public static boolean LOG_CURRENT = true;
 }

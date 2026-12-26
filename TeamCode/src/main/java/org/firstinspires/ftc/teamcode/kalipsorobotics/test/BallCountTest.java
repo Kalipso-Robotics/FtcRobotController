@@ -3,14 +3,12 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.BeamCurrentBallCounter;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeLoadSampler;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeCurrentBallEstimator;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.WaitForBallCountAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.stopper.CloseStopperAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.stopper.OpenStopperAction;
@@ -29,13 +27,12 @@ import java.util.Locale;
  * First roll one ball by hand in through each intake. That side's beams must go: outer BLOCKED, both BLOCKED, only inner
  * BLOCKED, both clear. Wrong side or order: fix DEVICE_NAMES. BLOCKED with nothing there: flip BLOCKED_IS_LOW.
  *
- * GP1: RT intake, RB reverse, Y hold = stopper open and feed, dpad up / down = how many balls are REALLY in the robot
+ * GP1: RT intake (stops by itself when the count reaches 4; press again to run it anyway), RB reverse, Y hold = stopper open and feed, dpad up / down = how many balls are REALLY in the robot
  * (saved in the log at once), A = robot is empty, start over from 0.
  *
  * One log is enough: move a ball, let it settle, set the real number, repeat. Every beam change is logged with its raw pin
  * levels (see BeamBreakPairReader.logBeams), in logcat as KLog_BeamBreak_Raw and in a new RobotLogs/BallCountTest_*.csv.
- * While an intake runs, event=motor lines in between give each side's current (mA) and RPS on the same clock. Only one
- * side's current is new on each line; the other repeats.
+ * While an intake runs, event=motor lines in between give each side's RPS on the same clock, and mA with BallCountConfig.LOG_CURRENT.
  * The stopper is closed except while Y is held.
  *
  * The screen walks through SETS: dpad right = next set, dpad left = back. Then pull the file and run
@@ -43,11 +40,6 @@ import java.util.Locale;
  */
 @TeleOp(name = "BallCountTest", group = "Test")
 public class BallCountTest extends KOpMode {
-    /** One side per sample, taking turns. Current is an extra hub command each time, and more of them slow the beam reads. */
-    private static final double MOTOR_SAMPLE_MS = 25;
-    /** An intake motor slower than this at full power is stalled, and heats up quickly. */
-    private static final double STALLED_RPS = 1;
-    private static final double STALL_WARNING_MS = 1000;
     private static final String[] SETS = {
             "4 in the FRONT, one at a time",
             "4 in the BACK, one at a time",
@@ -63,19 +55,12 @@ public class BallCountTest extends KOpMode {
     private Intake intake;
     private Stopper stopper;
     private boolean wasFeeding = false;
+    private int countAtPress = 0; // when RT went down
+    private boolean isFullStop = false;
     private int setIndex = 0;
-    private double notStalledMs = 0;
-    private final BeamCurrentBallCounter combinedCounter = new BeamCurrentBallCounter();
+    private IntakeLoadSampler loadSampler; // null when a sensor is missing
     private KFileWriter logFile;
     private int realCount = 0;
-    private double lastMotorSampleMs = 0;
-    private boolean sampleFront = false;
-    private double frontMA = 0;
-    private double backMA = 0;
-    private final IntakeCurrentBallEstimator currentEstimator = new IntakeCurrentBallEstimator();
-    // Which sides balls came in from since A was pressed: the current formula only holds for one side at a time.
-    private volatile boolean cameInFront = false;
-    private volatile boolean cameInBack = false;
     // The last beam states of each side, oldest first, [outer inner]: a passing ball is too quick to see live. Written by the reading thread.
     private volatile String frontPattern = "";
     private volatile String backPattern = "";
@@ -98,6 +83,7 @@ public class BallCountTest extends KOpMode {
                 BallCountConfig.MS_PER_BALL_SHOT, BallCountConfig.JUST_ENTERED_MS, ballCountAction.isAvailable()));
         if (ballCountAction.isAvailable()) {
             ballCountAction.getReader().setRawLineListener(this::onRawLine);
+            loadSampler = new IntakeLoadSampler(ballCountAction.getReader().getBlockCounter());
         }
     }
 
@@ -123,10 +109,20 @@ public class BallCountTest extends KOpMode {
             } else if (kGamePad1.isRightBumperPressed()) {
                 intake.run(-1);
             } else {
-                intake.run(kGamePad1.isRightTriggerPressed() ? IntakeConfig.intakePower : 0);
+                boolean isIn = kGamePad1.isRightTriggerPressed();
+                if (!isIn) {
+                    countAtPress = getCombinedCount();
+                    isFullStop = false;
+                } else if (!isFullStop && getCombinedCount() == BeamBreakConfig.CAPACITY && countAtPress < BeamBreakConfig.CAPACITY) {
+                    isFullStop = true;
+                    log("event=fullStop t=" + System.nanoTime() / 1e6);
+                }
+                intake.run(isIn && !isFullStop ? IntakeConfig.intakePower : 0);
             }
             intake.update();
-            sampleMotors();
+            if (loadSampler != null && loadSampler.sample(intake, !feeding, System.nanoTime() / 1e6)) {
+                log(loadSampler.toLogLine(intake) + " real=" + realCount + " count=" + ballCountAction.getCount());
+            }
 
             if (kGamePad1.isDpadUpFirstPressed()) {
                 setRealCount(realCount + 1);
@@ -139,11 +135,8 @@ public class BallCountTest extends KOpMode {
                 if (ballCountAction.isAvailable()) {
                     ballCountAction.getReader().getBlockCounter().setCount(0);
                 }
-                combinedCounter.setCount(0, getBlockTotal());
                 log("event=setCount count=" + ballCountAction.getCount());
                 setRealCount(0);
-                cameInFront = false;
-                cameInBack = false;
             }
             if (kGamePad1.isDpadRightFirstPressed()) {
                 setIndex = Math.min(SETS.length - 1, setIndex + 1);
@@ -160,63 +153,12 @@ public class BallCountTest extends KOpMode {
         logFile.close();
     }
 
-    private void sampleMotors() {
-        double nowMs = System.nanoTime() / 1e6;
-        if (nowMs - lastMotorSampleMs < MOTOR_SAMPLE_MS) {
-            return;
-        }
-        lastMotorSampleMs = nowMs;
-        IntakeModule front = intake.getModule(IntakeSide.FRONT);
-        IntakeModule back = intake.getModule(IntakeSide.BACK);
-        sampleFront = !sampleFront;
-        if (sampleFront) {
-            frontMA = front.getCurrentMA();
-        } else {
-            backMA = back.getCurrentMA();
-        }
-        boolean isIntaking = front.getPower() > 0 && back.getPower() > 0;
-        currentEstimator.update(frontMA, backMA, isIntaking, nowMs);
-        combinedCounter.update(getBlockTotal(), isIntaking && !wasFeeding ? currentBalls() : -1, nowMs);
-        if (isIntaking && currentEstimator.isEmpty() && combinedCounter.getCount() == 0) {
-            cameInFront = false; // emptied without A: the next ball may come from the other side
-            cameInBack = false;
-        }
-        if (!isIntaking || (front.getRPS() > STALLED_RPS && back.getRPS() > STALLED_RPS)) {
-            notStalledMs = nowMs;
-        }
-        if (front.getPower() != 0 || back.getPower() != 0) {
-            log(String.format(Locale.US, "event=motor t=%.1f frontMA=%.0f backMA=%.0f frontRPS=%.2f backRPS=%.2f frontPower=%.2f backPower=%.2f real=%d count=%d current=%s blocks=%d combined=%d volts=%.2f",
-                    nowMs, frontMA, backMA, front.getRPS(), back.getRPS(), front.getPower(), back.getPower(), realCount, ballCountAction.getCount(),
-                    currentText(), getBlockCount(), combinedCounter.getCount(), SharedData.getVoltage()));
-        }
-    }
-
-    /** One word, so it can go in the log. */
-    private String currentText() {
-        int balls = currentBalls();
-        if (balls < 0) {
-            return cameInFront && cameInBack ? "mixedSides" : "--";
-        }
-        return balls == IntakeCurrentBallEstimator.MAX_BALLS ? "3+" : String.valueOf(balls);
-    }
-
-    /** From the current: 0 to 3, 3 = 3 or more. -1 = can't tell. */
-    private int currentBalls() {
-        if (currentEstimator.isEmpty()) {
-            return 0;
-        }
-        if (!currentEstimator.isSettled() || (cameInFront && cameInBack)) {
-            return -1;
-        }
-        return currentEstimator.getBalls(cameInBack ? IntakeSide.BACK : IntakeSide.FRONT);
-    }
-
-    private int getBlockCount() {
+    private int getCombinedCount() {
         return ballCountAction.isAvailable() ? ballCountAction.getReader().getBlockCounter().getCount() : 0;
     }
 
-    private int getBlockTotal() {
-        return ballCountAction.isAvailable() ? ballCountAction.getReader().getBlockCounter().getTotal() : 0;
+    private String sureText() {
+        return String.format(Locale.US, "  (%.0f%% sure)", 100 * ballCountAction.getReader().getBlockCounter().getConfidence());
     }
 
     private void logSet() {
@@ -225,14 +167,12 @@ public class BallCountTest extends KOpMode {
 
     private void setRealCount(int count) {
         realCount = count;
-        log(String.format(Locale.US, "event=real real=%d count=%d blocks=%d combined=%d t=%.1f",
-                realCount, ballCountAction.getCount(), getBlockCount(), combinedCounter.getCount(), System.nanoTime() / 1e6));
+        log(String.format(Locale.US, "event=real real=%d count=%d combined=%d t=%.1f",
+                realCount, ballCountAction.getCount(), getCombinedCount(), System.nanoTime() / 1e6));
     }
 
     private void onRawLine(String line) {
         logFile.writeLine(line);
-        cameInFront |= line.contains(" f=1 ") && !line.contains("front=[..]");
-        cameInBack |= line.contains(" b=1 ") && !line.contains("back=[..]");
         frontPattern = addState(frontPattern, line, "front=[");
         backPattern = addState(backPattern, line, "back=[");
     }
@@ -256,16 +196,17 @@ public class BallCountTest extends KOpMode {
 
     private void showCount() {
         BeamBreakData data = SharedData.getBeamBreakData();
-        if (System.nanoTime() / 1e6 - notStalledMs > STALL_WARNING_MS && intake.getModule(IntakeSide.FRONT).getPower() > 0) {
+        if (loadSampler != null && loadSampler.isStalled()) {
             telemetry.addLine("!!! MOTOR STALLED: LET GO OF RT !!!");
+        }
+        if (isFullStop) {
+            telemetry.addLine(">>> FULL: intake stopped. Let go of RT, press again to run it anyway <<<");
         }
         telemetry.addData("Set " + (setIndex + 1) + " of " + SETS.length, SETS[setIndex]);
         telemetry.addLine();
         telemetry.addLine("--- BALLS ---");
         telemetry.addData("Really in (you)", realCount);
-        telemetry.addData("COMBINED", combinedCounter.getCount());
-        telemetry.addData("Beam blocks", ballCountAction.isAvailable() ? getBlockCount() : "--");
-        telemetry.addData("Current", currentText());
+        telemetry.addData("COUNTER (beams + motor speed)", ballCountAction.isAvailable() ? getCombinedCount() + sureText() : "--");
         telemetry.addData("Old counter", data.hasData() ? ballCountAction.getCount() + (ballCountAction.isEstimated() ? " (guess)" : "") : "--");
         telemetry.addLine();
         telemetry.addData("Status", statusText(data));
@@ -281,9 +222,6 @@ public class BallCountTest extends KOpMode {
             telemetry.addData("Back", backPattern);
         }
         telemetry.addData("Stopper", stopper.getStopper().getTargetPosition() == ModuleConfig.STOPPER_SERVO_OPEN_POS ? "OPEN" : "closed");
-        telemetry.addLine("--- INTAKE CURRENT ---");
-        telemetry.addData("Front", "%.0f mA", frontMA);
-        telemetry.addData("Back", "%.0f mA", backMA);
         if (ballCountAction.isAvailable()) {
             BeamBreakPairReader reader = ballCountAction.getReader();
             telemetry.addData("Reads", "every %.1f ms, worst %.0f, failed %d", reader.getReadPeriodMs(), reader.getWorstReadPeriodMs(), reader.getFailedReads());

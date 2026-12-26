@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Shoo
 
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.AutoToBallsPathingAction;
@@ -158,7 +159,8 @@ public class TeleOpRed extends KOpMode {
 
         // ============== LONG RUNNING ACTIONS =================
         startBallCount(intake, stopper); // does nothing until the beam breaks are in the robot configuration
-        octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities);
+        // Keeps the pose from the auto (or the last OpMode). With none, starts where TwoTipSoloAuto does.
+        octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities, new Position(TwoTipSoloAuto.ROBOT_START_POS));
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, null);
 //        odometry.setShouldFallbackToWheelTheta(true);
         if (USE_LIMELIGHT) {

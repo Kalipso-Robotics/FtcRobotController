@@ -116,8 +116,7 @@ public class BeamBreakPairReader {
         double backPower = back.getPower();
         boolean stopperOpen = isStopperOpen();
         int count = tracker.update(frontOuter, frontInner, frontPower, backOuter, backInner, backPower, stopperOpen, nowMs);
-        blockCounter.update(BeamBreakBlockCounter.isBlocked(frontOuter, frontInner, BallCountConfig.BLOCK_BEAMS_FRONT), frontPower,
-                BeamBreakBlockCounter.isBlocked(backOuter, backInner, BallCountConfig.BLOCK_BEAMS_BACK), backPower, nowMs);
+        blockCounter.update(frontOuter, frontInner, frontPower, backOuter, backInner, backPower, nowMs);
         if (BallCountConfig.LOG_BEAMS) {
             int mask = (frontOuter ? 1 : 0) | (frontInner ? 2 : 0) | (backOuter ? 4 : 0) | (backInner ? 8 : 0);
             logBeams(nowMs, mask, (int) Math.signum(frontPower), (int) Math.signum(backPower), stopperOpen, count);
