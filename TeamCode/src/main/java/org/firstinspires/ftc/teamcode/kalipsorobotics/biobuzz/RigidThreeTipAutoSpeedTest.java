@@ -27,7 +27,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.HolonomicDrive;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -62,7 +63,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
 
     KActionSet redRigidThreeTipAuto;
     DriveTrain driveTrain;
-    HolonomicDrive drive; // follows the paths, every goTo shares it
+    Follower follower; // follows the paths, every goTo shares it
     Shooter shooter;
     Intake intake;
     Stopper stopper;
@@ -82,7 +83,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
 
         DriveTrain.setInstanceNull();
         driveTrain = DriveTrain.getInstance(opModeUtilities);
-        drive = HolonomicDrive.forRobot(driveTrain, hardwareMap);
+        follower = KalipsoFollower.create(hardwareMap);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         sleep(1000); // let the IMU settle before odometry starts
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, ROBOT_START_POS);
@@ -118,7 +119,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         ShootAllAction lastShoot = addTrips(delayBeforeStart);
 
         // Not in the action set: the match loop runs it instead of the auto.
-        FollowPathAction goToPark = new FollowPathAction(drive);
+        FollowPathAction goToPark = new FollowPathAction(follower);
         goToPark.setName("goToPark");
         goToPark.setTimeoutMs(5000);
         goToPark.addPoint(309.12, 1271.89, 180);
@@ -186,14 +187,14 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         trip1IntakeFullAction.setDependentActions(trip0Shoot);
         redRigidThreeTipAuto.addAction(trip1IntakeFullAction);
 
-        FollowPathAction trip1GoToGarden = new FollowPathAction(drive);
+        FollowPathAction trip1GoToGarden = new FollowPathAction(follower);
         trip1GoToGarden.setName("trip1GoToGarden");
         trip1GoToGarden.setTimeoutMs(1500);
         trip1GoToGarden.addPoint(240, 3378, 0);
         trip1GoToGarden.setDependentActions(trip0Shoot);
         redRigidThreeTipAuto.addAction(trip1GoToGarden);
 
-        FollowPathAction trip1GoOutOfGarden = new FollowPathAction(drive);
+        FollowPathAction trip1GoOutOfGarden = new FollowPathAction(follower);
         trip1GoOutOfGarden.setName("trip1GoOutOfGarden");
         trip1GoOutOfGarden.setTimeoutMs(1500);
         trip1GoOutOfGarden.addPoint(887, 3417.5, 0);
@@ -205,7 +206,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         trip1StopIntake.setDependentActions(trip1GoOutOfGarden);
         redRigidThreeTipAuto.addAction(trip1StopIntake);
 
-        FollowPathAction trip1GoToShoot = new FollowPathAction(drive);
+        FollowPathAction trip1GoToShoot = new FollowPathAction(follower);
         trip1GoToShoot.setName("trip1GoToShoot");
         trip1GoToShoot.setTimeoutMs(5000);
         trip1GoToShoot.addPoint(573, 2983, 90);
@@ -226,7 +227,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         redRigidThreeTipAuto.addAction(trip1Shoot);
 
         //------------------- TRIP 2: Flower 1 -> Cell B, shot from the Flower -------------------
-        FollowPathAction trip2GoToFlower1 = new FollowPathAction(drive);
+        FollowPathAction trip2GoToFlower1 = new FollowPathAction(follower);
         trip2GoToFlower1.setName("trip2GoToFlower1");
         trip2GoToFlower1.setTimeoutMs(5000);
         trip2GoToFlower1.addPoint(1209.27, 660.39, 90);
@@ -254,7 +255,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         trip3IntakeFullAction.setDependentActions(trip2Shoot);
         redRigidThreeTipAuto.addAction(trip3IntakeFullAction);
 
-        FollowPathAction trip3GoToAllianceBalls = new FollowPathAction(drive);
+        FollowPathAction trip3GoToAllianceBalls = new FollowPathAction(follower);
         trip3GoToAllianceBalls.setName("trip3GoToAllianceBalls");
         trip3GoToAllianceBalls.setTimeoutMs(5000);
         trip3GoToAllianceBalls.addPoint(309, 1272, 180); // TODO-measure: front intake facing the wall
@@ -271,7 +272,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         trip3StopIntake.setDependentActions(trip3WaitForBalls);
         redRigidThreeTipAuto.addAction(trip3StopIntake);
 
-        FollowPathAction trip3GoToShoot = new FollowPathAction(drive);
+        FollowPathAction trip3GoToShoot = new FollowPathAction(follower);
         trip3GoToShoot.setName("trip3GoToShoot");
         trip3GoToShoot.setTimeoutMs(5000);
         trip3GoToShoot.addPoint(787, 3300, 90); // shoots Cell A from here. TODO-measure
@@ -290,7 +291,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         redRigidThreeTipAuto.addAction(trip3Shoot);
 
         //------------------- TRIP 4: Flower 2 -> Cell A -------------------
-        FollowPathAction trip4GoToFlower2 = new FollowPathAction(drive);
+        FollowPathAction trip4GoToFlower2 = new FollowPathAction(follower);
         trip4GoToFlower2.setName("trip4GoToFlower2");
         trip4GoToFlower2.setTimeoutMs(5000);
         trip4GoToFlower2.addPoint(482, 2492, 0);
@@ -301,7 +302,7 @@ public class RigidThreeTipAutoSpeedTest extends KOpMode {
         trip4Flower2Intake.setDependentActions(trip3Shoot);
         redRigidThreeTipAuto.addAction(trip4Flower2Intake);
 
-        FollowPathAction trip4GoToShoot = new FollowPathAction(drive);
+        FollowPathAction trip4GoToShoot = new FollowPathAction(follower);
         trip4GoToShoot.setName("trip4GoToShoot");
         trip4GoToShoot.setTimeoutMs(5000);
         trip4GoToShoot.addPoint(500, 2400, 0);  // straight out of the Flower, then turn

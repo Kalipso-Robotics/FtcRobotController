@@ -36,7 +36,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.HolonomicDrive;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -113,7 +114,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // ===================== ROBOT PARTS =====================
     DriveTrain driveTrain;
-    HolonomicDrive drive;            // follows the paths, every goTo shares it
+    Follower follower;               // follows the paths, every goTo shares it
     Intake intake;
     Shooter shooter;
     Stopper stopper;
@@ -137,7 +138,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
         DriveTrain.setInstanceNull(); // never reuse the last OpMode's drivetrain
         driveTrain = DriveTrain.getInstance(opModeUtilities);
-        drive = HolonomicDrive.forRobot(driveTrain, hardwareMap);
+        follower = KalipsoFollower.create(hardwareMap);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         sleep(1000); // let the IMU settle before odometry starts
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, ROBOT_START_POS);
@@ -432,7 +433,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     /** A path from wherever the robot is when it starts, through the points. */
     private FollowPathAction newGoTo(Position... points) {
-        FollowPathAction goTo = new FollowPathAction(drive).setTimeoutMs(GO_TO_TIMEOUT_MS);
+        FollowPathAction goTo = new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS);
         for (Position point : points) {
             goTo.addPoint(point.getX(), point.getY(), Math.toDegrees(point.getTheta()));
         }
