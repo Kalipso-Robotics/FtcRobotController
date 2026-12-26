@@ -88,15 +88,15 @@ public class BallCountConfig {
     public static double CHANCE_TWO_BALLS = 0.03; // a block that is two balls
     public static double CHANCE_FALSE_OUT = 0.1;
     /** A ball comes in without any beam seeing it this often. Only counted once the motor speed confirms it. */
-    public static double CHANCE_MISSED_BALL = 0.1;
+    public static double CHANCE_MISSED_BALL = 0.03;
 
     // ---- BeamBreakBlockCounter, motor speed at power 1, stopper closed. How many RPS slower than empty the {front, back} motor
     // turns with 0, 1, 2, 3 balls (4 turn like 3), one pair per way it was seen. Where two counts overlap, the beams decide.
-    // Measured by score_ball_count.py on 2026-12-24 and 25. The 24th had no voltage in the log: estimated from the current.
+    // Measured by score_ball_count.py on 2026-12-24 to 26. The 24th had no voltage in the log: estimated from the current.
     public static final double[][][] SPEED_DROPS = {
             {{0, 0}},
             {{2.0, 1.9}, {2.4, 3.8}}, // either side; the 24th
-            {{12.2, 3.8}, {6.7, 4.4}, {99, 8.2}}, // front; front on the 24th; back or one on each side (99 = stalled)
+            {{12.2, 3.8}, {6.7, 4.4}, {99, 8.2}, {4.0, 1.5}, {2.3, 4.0}}, // front; front on the 24th; back or one on each side (99 = stalled); front and back on the 26th
             {{15.3, 4.9}, {11.3, 5.2}, {99, 12.5}, {12.8, 10.9}}, // front; front on the 24th; back; both sides
     };
     /** Empty speed at SPEED_VOLTAGE until it is learned: the empty run of BeamSysId, and slowly whenever the robot is surely empty. */
@@ -112,8 +112,8 @@ public class BallCountConfig {
     public static double SPEED_AFTER_BALL_MS = 250;
     /** How far a steady speed can be from the table. Higher = trust the speed less and the beams more. */
     public static double SPEED_SPREAD_RPS = 1.6;
-    /** The most a speed can say against a count: e^-this. The beams can always outvote it with a few balls. */
-    public static double SPEED_MAX_TRUST = 12;
+    /** The most a speed can say against a count: e^-this. The beams can always outvote it with a few balls. 4 to 8 did equally well, 12 overruled right beams (2026-12-26). */
+    public static double SPEED_MAX_TRUST = 7;
     /** Also log the motor currents, in the test programs, while no ball is passing: it slows the beam reads. */
     public static boolean LOG_CURRENT = true;
 }

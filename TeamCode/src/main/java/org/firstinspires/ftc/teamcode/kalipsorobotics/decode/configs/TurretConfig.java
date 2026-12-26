@@ -40,8 +40,8 @@ public class TurretConfig {
     // [2026-12-24] Checked on the robot: 0.53525 faces AWAY from the odometry side. To use 0.53525 as the zero (short turns
     // both ways, wrapping at the back), re-mesh the turret half a turn first.
     // Both must be the same place on the turret, or the servos fight. SERVO_2_ZERO = NaN turns turret2 off.
-    public static double SERVO_1_ZERO = 0.9105;
-    public static double SERVO_2_ZERO = 0.9105;
+    public static double SERVO_1_ZERO = 0.904;
+    public static double SERVO_2_ZERO = 0.904;
     // MIN / MAX: neither servo goes past these. Only limits: they do not move the zero or change the aiming math.
     public static final double TUNER_MIN = 0.16;
     public static final double TUNER_MAX = 0.9105;
