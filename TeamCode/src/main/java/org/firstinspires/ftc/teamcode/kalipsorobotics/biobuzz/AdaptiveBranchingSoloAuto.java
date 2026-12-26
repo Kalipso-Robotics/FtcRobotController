@@ -76,13 +76,19 @@ import java.util.List;
 public class AdaptiveBranchingSoloAuto extends KOpMode {
     private static final String TAG = "AdaptiveBranchingSoloAuto";
 
+    // ===================== HIVE DETECTION =====================
+    // true  = look at the Hive with the Limelight, and pick each branch by which Cell is up.
+    // false = never look and never wait for it: act as if every shot went in. Always the same route:
+    //         A, B, B, A, A (preload, Garden, Flower 1, teammate's balls, Flower 2).
+    static final boolean USE_HIVE_DETECTION = true;
+
     // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
-    static final Position GARDEN_POS = new Position(240, 3378, 0);
+    static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(180));
     static final Position FLOWER_2_POS = new Position(482, 2392, 0);
     static final double FLOWER_PUSH_IN_MM = 300; // from the Flower spot, straight back into the Flower
 
     // Where we shoot from
-    static final Position GARDEN_SHOOT_POS = new Position(ROBOT_START_POS.getX() + 100, ROBOT_START_POS.getY(), 0);
+    static final Position GARDEN_SHOOT_POS = new Position(ROBOT_START_POS.getX() + 100, ROBOT_START_POS.getY(), Math.toRadians(180));
     static final Position A_SHOOT_POS = new Position(787, 3300, Math.toRadians(90)); // TODO-measure: 300 mm off the back wall
     static final Position B_SHOOT_POS = new Position(1191, 487, Math.toRadians(90));
 
@@ -151,9 +157,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         turretAutoAlign = new TurretAutoAlign(opModeUtilities, turret);
 
         SharedData.resetHiveState(Cell.A); // nothing shot yet, so Cell A is up
-        startAprilTagDetection(turret);    // the Limelight watches which Cell is up
-        limelightCalibration = new AprilTagCalibrationAction(
-                hardwareMap.get(Limelight3A.class, "limelight"), allianceColor, Cell.A); // Cell A is the one we start next to
+        if (USE_HIVE_DETECTION) {
+            startAprilTagDetection(turret);    // the Limelight watches which Cell is up
+            limelightCalibration = new AprilTagCalibrationAction(
+                    hardwareMap.get(Limelight3A.class, "limelight"), allianceColor, Cell.A); // Cell A is the one we start next to
+        }
 
         intake.getFlower().getServo().setPosition(FlowerMech.UP_POS); // fits in the starting box
     }
@@ -184,10 +192,12 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         pickStartDelay.setShowTelemetry(false); // shown below, on the same screen as the rest
         while (opModeInInit()) {
             turretAutoAlign.updateCheckDone();
-            limelightCalibration.updateCheckDone();
+            if (USE_HIVE_DETECTION) limelightCalibration.updateCheckDone();
             pickStartDelay.updateCheckDone();
 
-            telemetry.addData("Limelight calibration", limelightCalibration.getStatus()); // wait for DONE
+            telemetry.addData("Limelight calibration", USE_HIVE_DETECTION
+                    ? limelightCalibration.getStatus() // wait for DONE
+                    : "OFF, always takes the hit route");
             telemetry.addData("Start delay (DPAD L/R, LB+RB = ok)", pickStartDelay.getTimeMS() + " ms"
                     + (pickStartDelay.getIsDone() ? " CONFIRMED" : ""));
             addGoalStateTelemetry();
@@ -195,7 +205,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
             telemetry.update();
         }
         startDelay.setWaitTimeMS(pickStartDelay.getTimeMS());
-        stopCalibrationIfUnfinished();
+        if (USE_HIVE_DETECTION) stopCalibrationIfUnfinished();
 
         ElapsedTime matchTimer = new ElapsedTime();
         boolean parking = false;
@@ -357,8 +367,18 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     /**
      * Looks at lookCell, then runs ifUp if that Cell is up, or ifDown if the other one is.
      * lookCell is the Cell on the robot's side of the field: the camera can only check that one.
+     *
+     * With USE_HIVE_DETECTION off it does not look: it always runs ifDown. On the route where every shot goes in,
+     * lookCell is the Cell we just filled, so "down" means it tipped.
      */
     private void addDecision(String name, Action after, Cell lookCell, Action ifUp, Action ifDown) {
+        if (!USE_HIVE_DETECTION) {
+            DecideBranchAction alwaysHit = add(new DecideBranchAction(() -> false, ifUp, ifDown), name, after);
+            ifUp.setDependentActions(alwaysHit);
+            ifDown.setDependentActions(alwaysHit);
+            return;
+        }
+
         CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookCell, CHECK_HIVE_TIMEOUT_MS), name + "_check", after);
         DecideBranchAction decide = add(new DecideBranchAction(
                 () -> checkHive.getActionResult().get() == lookCell, ifUp, ifDown), name, checkHive);
@@ -377,6 +397,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action goToGardenShoot = add(newGoTo(GARDEN_SHOOT_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGardenShoot", goToGarden);
 
         Action stopIntake = add(new IntakeStop(intakeGarden), "stopIntakeGarden", goToGardenShoot);
+        if (!USE_HIVE_DETECTION) return stopIntake; // nothing to look at, so no need to wait for the tip
         return add(new WaitAction(GARDEN_TIP_WAIT_MS), "waitForGardenTip", stopIntake);
     }
 
