@@ -12,6 +12,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import org.opencv.core.Mat;
 
 import java.util.ArrayList;
@@ -224,6 +225,8 @@ public class KAprilTagProcessor implements VisionProcessor, AprilTagCamera {
         int poseFailures = 0;
         List<TagObservation> observations = new ArrayList<>(detections.size());
         for (AprilTagDetection detection : detections) {
+            // SDK 12 reports tags that belong to a cluster (the BIOBUZZ Cells) only as one cluster, which has no tag ID.
+            if (!(detection instanceof AprilTagSingleDetection)) continue;
             if (detection.rawPose == null || detection.rawPose.R == null) {
                 poseFailures++;
                 continue;
@@ -231,7 +234,7 @@ public class KAprilTagProcessor implements VisionProcessor, AprilTagCamera {
             // Output units are set to MM on the builder, so rawPose is already in mm and
             // already in the OpenCV camera/tag frames fromOpenCvPose() documents.
             observations.add(TagObservation.fromOpenCvPose(
-                    detection.id,
+                    ((AprilTagSingleDetection) detection).id,
                     detection.rawPose.x,
                     detection.rawPose.y,
                     detection.rawPose.z,
