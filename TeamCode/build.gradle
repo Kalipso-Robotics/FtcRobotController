@@ -15,11 +15,15 @@ buildscript {
     repositories {
         mavenCentral()
         maven { url = "https://repo.dairy.foundation/releases" }
+        maven { url = 'https://darrenchan99.github.io/kdash-maven' }
     }
     dependencies {
+        classpath 'org.ksuite:kdash:0.1.0'
         if (findProperty('hotloader') != 'kload') classpath "dev.frozenmilk:Load:0.2.4"
     }
 }
+
+apply plugin: 'org.ksuite.dash'
 
 // Which hot loader the app gets: hotloader=sloth or kload in gradle.properties. Run TeamCode once after changing it.
 def useKLoad = findProperty('hotloader') == 'kload'
