@@ -35,15 +35,15 @@ public class TurretConfig {
     // follows Dashboard edits of the zeros right away; Turret only uses the numbers in this file.
     public static final boolean SERVO_1_TUNER_REVERSED = false;
     public static final boolean SERVO_2_TUNER_REVERSED = false;
-    // MIN / MAX: the two ends, the same for both servos. Neither servo goes past them. Worked out 2026-12-26: the travel
-    // found by hand (0.23 to 0.915 = 0.685), centered on the zero. New zero: MIN = zero - 0.3425, MAX = zero + 0.3425.
-    public static final double TUNER_MIN = 0.2475;
-    public static final double TUNER_MAX = 0.9325;
-    // ZERO: both servos with the turret pointing straight ahead (0 deg = the robot's heading = the odometry side), found
-    // by eye. Lower numbers turn it clockwise: 0.42 = 90 (right), 0.76 = -90 (left), both ends = the back.
+    // MIN / MAX: the two ends, the same for both servos. Neither servo goes past them. Found by hand on turret1
+    // 2026-12-26.
+    public static final double TUNER_MIN = 0.26;
+    public static final double TUNER_MAX = 0.93;
+    // ZERO: both servos with the turret pointing straight ahead (0 deg = the robot's heading = the odometry side): halfway
+    // between MIN and MAX. Lower numbers turn it clockwise: 0.42 = 90 (right), 0.77 = -90 (left), both ends = near the back.
     // Both must be the same place on the turret, or the servos fight. SERVO_2_ZERO = NaN turns turret2 off.
-    public static double SERVO_1_ZERO = 0.59;
-    public static double SERVO_2_ZERO = 0.59;
+    public static double SERVO_1_ZERO = 0.595;
+    public static double SERVO_2_ZERO = 0.595;
     // Tuner position per turret degree.
     private static final double TUNER_POS_PER_DEG = 1 / (SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG);
 
@@ -58,7 +58,7 @@ public class TurretConfig {
     public static final int SERVO_2_DIRECTION = SERVO_2_TUNER_REVERSED ? 1 : -1;
     private static final int TUNER_DIRECTION = -1; // the same, in ServoPosTuner's numbers
 
-    // Reachable turret angles, worked out from TUNER_MIN / MAX: about -181 to 181. A target crossing straight behind
+    // Reachable turret angles, worked out from TUNER_MIN / MAX: about -177 to 177. A target crossing straight behind
     // the robot swings the turret all the way round.
     public static final double MIN_TURRET_DEG = USE_SERVO_2
             ? Math.max(servo1Deg(TUNER_MAX), servo2Deg(TUNER_MAX)) : servo1Deg(TUNER_MAX); // furthest left

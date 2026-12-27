@@ -69,8 +69,8 @@ public class TurretTest {
     public void reachableDegFor_turnsBothWaysAndWrapsAtTheBack() {
         assertEquals(TurretConfig.SERVO_1_ZERO, TurretConfig.SERVO_2_ZERO, 1e-9);
         assertEquals(TurretConfig.SERVO_1_ZERO, (TurretConfig.TUNER_MIN + TurretConfig.TUNER_MAX) / 2, 1e-9);
-        assertEquals(-180.93, TurretConfig.MIN_TURRET_DEG, 0.01);
-        assertEquals(180.93, TurretConfig.MAX_TURRET_DEG, 0.01);
+        assertEquals(-176.97, TurretConfig.MIN_TURRET_DEG, 0.01);
+        assertEquals(176.97, TurretConfig.MAX_TURRET_DEG, 0.01);
         assertEquals(90, Turret.reachableDegFor(0, 90), 1e-9);
         assertEquals(-90, Turret.reachableDegFor(0, -90), 1e-9);
         assertEquals(-170, Turret.reachableDegFor(170, -170), 1e-9); // all the way round, not past the end

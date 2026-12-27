@@ -86,7 +86,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // true  = look at the Hive with the Limelight, and pick each branch by which Cell is up.
     // false = never look and never wait for it: act as if every shot went in. Always the same route:
     //         A, B, B, A, A (preload, Garden, Flower 1, teammate's balls, Flower 2).
-    static final boolean USE_HIVE_DETECTION = false;
+    static final boolean USE_HIVE_DETECTION = true;
 
     // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
     static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(180));
@@ -98,12 +98,23 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // Where we shoot from
     static final Position GARDEN_SHOOT_POS = new Position(ROBOT_START_POS.getX() + 100, ROBOT_START_POS.getY(), Math.toRadians(180));
     static final Position A_SHOOT_POS = new Position(787, 3300, Math.toRadians(90)); // TODO-measure: 300 mm off the back wall
+    // From Flower 2: the robot already faces 180 there. Turning to 90 takes the aim past straight behind the robot, and the
+    // turret would swing all the way round just before the shot.
+    static final Position A_SHOOT_FROM_FLOWER_2_POS = new Position(A_SHOOT_POS.getX(), A_SHOOT_POS.getY(), Math.toRadians(180));
     static final Position B_SHOOT_POS = new Position(1191, 487, Math.toRadians(90));
+    // From Flower 2: already facing Flower 1, the next stop
+    static final Position B_SHOOT_FROM_FLOWER_2_POS = new Position(B_SHOOT_POS.getX(), B_SHOOT_POS.getY(), Math.toRadians(-90));
 
-    // Points on the way, so the robot does not hit anything
+    // Points on the way, so the robot does not hit anything.
+    // Their headings also keep the aim from crossing straight behind the robot, where the turret swings all the way round.
     static final Position BEFORE_FLOWER_1 = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 100, FLOWER_INTAKE_POSITION_1.getTheta());
+    // From B_SHOOT_POS (facing 90), turn to Flower 1 through 0 deg, not through 180. This far from the Flower, so there is room to turn.
+    static final Position TURN_TO_FLOWER_1_FROM_B = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 140, Math.toRadians(20));
     static final Position BEFORE_FLOWER_2 = new Position(482, 2492, Math.toRadians(180));
-    static final Position BEFORE_FLOWER_2_FROM_B = new Position(609, 1072, Math.toRadians(180));
+    // From B to Flower 2, turning through 0 and -90 deg
+    static final Position LEAVE_B_TO_FLOWER_2 = new Position(609, 1072, 0);
+    static final Position BEFORE_FLOWER_2_FROM_B = new Position(540, 2000, Math.toRadians(-110));
+    static final Position A_TO_ALLIANCE_BALLS = new Position(560, 2300, Math.toRadians(150)); // from A_SHOOT_FROM_FLOWER_2_POS
     static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(90)); // goes around the Hive leg
     static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, Math.toRadians(180)); // straight out of Flower 2, then turn
 
@@ -288,8 +299,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action shot2 = add(newShot(Cell.B), "shot2_B");
         Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_1_POS);
         Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
-        FollowPathAction goToBalls = newCurveTo(Heading.linearTo(Math.toRadians(-180)),
-                ALLIANCE_BALLS_POS, new Position(1133.6, 1327.8, 0));
+        FollowPathAction goToBalls = newGoToBallsFromFlower1();
         Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
 
         addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
@@ -302,7 +312,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot3AtA() {
         Action goToA = add(newGoToAFromFlower2(), "goToShot3_A");
         Action shot3 = add(newShot(Cell.A), "shot3_A", goToA);
-        FollowPathAction goToBalls = newGoTo(ALLIANCE_BALLS_POS);
+        FollowPathAction goToBalls = newGoTo(A_TO_ALLIANCE_BALLS, ALLIANCE_BALLS_POS);
         Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
 
         addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
@@ -317,7 +327,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action shot3 = add(newShot(Cell.B), "shot3_B", goToB);
         Action flower1 = addFlowerPickup("flower1", shot3, BEFORE_FLOWER_1, FLOWER_1_POS);
         Action shot4 = add(newShot(Cell.B), "shot4_B", flower1);
-        FollowPathAction goToBalls = newGoTo(ALLIANCE_BALLS_POS);
+        FollowPathAction goToBalls = newGoToBallsFromFlower1();
         Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
 
         addDecisionDuringPickup("decideShot5", goToBalls, allianceBalls, Cell.B,
@@ -342,7 +352,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot4AtBFirstLoad() {
         Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
-        Action flower1 = addFlowerPickup("flower1", shot4, BEFORE_FLOWER_1, FLOWER_1_POS);
+        Action flower1 = addFlowerPickup("flower1", shot4, TURN_TO_FLOWER_1_FROM_B, FLOWER_1_POS);
 
         addLastShot(Cell.B, flower1); // already in range at Flower 1
         return goToB;
@@ -352,7 +362,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot4AtB() {
         Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
-        Action flower2 = addFlowerPickup("flower2", shot4, BEFORE_FLOWER_2_FROM_B, FLOWER_2_POS);
+        Action flower2 = addFlowerPickup("flower2", shot4, LEAVE_B_TO_FLOWER_2, BEFORE_FLOWER_2_FROM_B, FLOWER_2_POS);
 
         addDecision("decideShot5", flower2, Cell.A,
                 addShot5(Cell.A, newGoToAFromFlower2()),
@@ -520,18 +530,29 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     }
 
     protected KActionSet newGoToBFromGarden() {
-        Heading backward = Heading.tangent().plus(Math.PI); // drives backward along the curve
-        if (USE_HIVE_DETECTION) return newGoToShoot(newCurveTo(backward, B_SHOOT_POS, new Position(215.7, 1803.4, 0)));
+        // Drives forward, so it reaches B facing Flower 1. Backward, the turret swung all the way round on the way.
+        if (USE_HIVE_DETECTION) return newGoToShoot(newCurveTo(Heading.tangent(), B_SHOOT_POS, new Position(215.7, 1803.4, 0)));
         // Right from the Garden: straight back off the wall first, then around Flower 2 and the Hive leg.
-        return newGoToShoot(newCurveTo(backward, B_SHOOT_POS, new Position(750, 3378, 0), new Position(500, 1800, 0)));
+        return newGoToShoot(newCurveTo(turnTo(-90, 3), B_SHOOT_POS, new Position(750, 3378, 0), new Position(500, 1800, 0)));
     }
 
     private KActionSet newGoToAFromFlower2() {
-        return newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_POS);
+        return newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_FROM_FLOWER_2_POS);
     }
 
     private KActionSet newGoToBFromFlower2() {
-        return newGoToShoot(FLOWER_2_BACK_OUT, new Position(437, 2060, Math.toRadians(110)), B_SHOOT_POS);
+        return newGoToShoot(FLOWER_2_BACK_OUT, new Position(437, 2060, Math.toRadians(-90)), B_SHOOT_FROM_FLOWER_2_POS);
+    }
+
+    /** Done turning halfway: the aim crosses straight behind the robot once, early. Turning all the way along crossed it up to three times. */
+    private FollowPathAction newGoToBallsFromFlower1() {
+        return newCurveTo(turnTo(180, 2), ALLIANCE_BALLS_POS, new Position(1133.6, 1327.8, 0));
+    }
+
+    /** Turns the short way to our heading, done after 1/speedUp of the path. Path headings are the other way round from ours. */
+    private static Heading turnTo(double headingDeg, double speedUp) {
+        return (progress, start, onPath) ->
+                Heading.linearTo(Math.toRadians(-headingDeg)).at(Math.min(1, progress * speedUp), start, onPath);
     }
 
     /** Straight forward into the Flower. */
