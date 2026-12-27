@@ -37,7 +37,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Heading;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Path;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -71,6 +74,8 @@ import java.util.List;
  *
  * The "park zone" balls above are the teammate's preload, waiting in the park zone.
  * Parks after shot 5, or with FORCE_PARK_MS_LEFT left, whichever comes first.
+ *
+ * ThreeTipSoloAuto is this auto with a different start (it overrides addShot1), so tuning a point here tunes both.
  */
 @Autonomous(name = "AdaptiveBranchingSoloAuto", group = "Auto")
 public class AdaptiveBranchingSoloAuto extends KOpMode {
@@ -84,7 +89,9 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
     static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(180));
-    static final Position FLOWER_2_POS = new Position(482, 2392, 0);
+    // 50 mm farther from the Flower than TwoTipSoloAuto's spot, so the push in has more room
+    static final Position FLOWER_1_POS = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 50, FLOWER_INTAKE_POSITION_1.getTheta());
+    static final Position FLOWER_2_POS = new Position(532, 2392, 0);
     static final double FLOWER_PUSH_IN_MM = 300; // from the Flower spot, straight back into the Flower
 
     // Where we shoot from
@@ -94,7 +101,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // Points on the way, so the robot does not hit anything
     static final Position BEFORE_FLOWER_1 = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 100, FLOWER_INTAKE_POSITION_1.getTheta());
-    static final Position BEFORE_FLOWER_2 = new Position(FLOWER_2_POS.getX(), FLOWER_2_POS.getY() + 100, 0);
+    static final Position BEFORE_FLOWER_2 = new Position(482, 2492, 0);
     static final Position BEFORE_FLOWER_2_FROM_B = new Position(609, 1072, 0);
     static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(90)); // goes around the Hive leg
     static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, 0);               // straight out of Flower 2, then turn
@@ -110,7 +117,8 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double GARDEN_TIMEOUT_MS = 1500;
     static final double GO_TO_TIMEOUT_MS = 5000;       // give up if blocked, so the robot never keeps pushing
     static final double GARDEN_TIP_WAIT_MS = 500;      // the Garden trip is short: give the Hive time to start tipping
-    static final double CHECK_HIVE_TIMEOUT_MS = 2000;
+    static final double CHECK_HIVE_TIMEOUT_MS = 1000;
+    static final double CHECK_AT_BALLS_DELAY_MS = 250; // at the teammate's balls: let the robot stop rolling before it looks
     static final double FLOWER_PUSH_IN_TIMEOUT_MS = 1000;
     static final double FLOWER_LOWER_WAIT_MS = 1000;   // lower the arm once the robot is close to the Flower
     static final double FLOWER_INTAKE_MS = 800;
@@ -171,7 +179,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         initializeRobot();
 
         auto = new KActionSet();
-        auto.setName("adaptiveBranchingSoloAuto");
+        auto.setName(getClass().getSimpleName());
 
         WaitAction startDelay = add(new WaitAction(0), "startDelay"); // the driver picks the real time below
 
@@ -242,10 +250,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // Each method runs from one decision to the next, and returns its first action so the decision can start or skip it.
 
     /** 0 tips. Preload at Cell A, then the Garden. */
-    private void addShot1(Action after) {
+    protected void addShot1(Action after) {
         ShootAllAction shot1 = add(newShot(Cell.A), "shot1_A", after);
         shot1.setShooterReadyTimeoutMs(FIRST_SHOT_READY_MS);
         Action garden = addGardenPickup(shot1);
+        if (USE_HIVE_DETECTION) garden = add(new WaitAction(GARDEN_TIP_WAIT_MS), "waitForGardenTip", garden);
 
         addDecision("decideShot2", garden, Cell.A,
                 addShot2AtA(),  // still up: missed
@@ -253,8 +262,8 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     }
 
     /** 0 tips. Garden balls at Cell A, then Flower 2. */
-    private Action addShot2AtA() {
-        Action shot2 = add(newShot(Cell.A), "shot2_A"); // already at the Garden shooting spot
+    protected Action addShot2AtA() {
+        Action shot2 = add(newShot(Cell.A), "shot2_A"); // from where the robot is
         Action flower2 = addFlowerPickup("flower2", shot2, BEFORE_FLOWER_2, FLOWER_2_POS);
 
         addDecision("decideShot3", flower2, Cell.A,
@@ -265,28 +274,34 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     /** 1 tip. Garden balls at Cell B (its first load), Flower 1, shoot again, then the teammate's balls. */
     private Action addShot2AtB() {
-        Action goToB = add(newGoToShoot(
-                new Position(573, 2983, Math.toRadians(90)),
-                new Position(720, 1177, Math.toRadians(90)),
-                B_SHOOT_POS), "goToShot2_B");
-        Action shot2 = add(newShot(Cell.B), "shot2_B", goToB);
-        Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
-        Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
-        Action allianceBalls = addAllianceBallsPickup(shot3);
+        Action goToB = add(newGoToBFromGarden(), "goToShot2_B");
+        addShot2AtBFromHere().setDependentActions(goToB);
+        return goToB;
+    }
 
-        addDecision("decideShot4", allianceBalls, Cell.B,
+    /** Same as addShot2AtB, but the robot is already at B_SHOOT_POS. */
+    protected Action addShot2AtBFromHere() {
+        Action shot2 = add(newShot(Cell.B), "shot2_B");
+        Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_1_POS);
+        Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
+        FollowPathAction goToBalls = newCurveTo(Heading.linearTo(Math.toRadians(-180)),
+                new Position(1133.6, 1327.8, 0), ALLIANCE_BALLS_POS);
+        Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
+
+        addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
                 addShot4AtB(),              // still up: missed at least one
                 addShot4AtAAfterTwoTips()); // tipped: 2 tips
-        return goToB;
+        return shot2;
     }
 
     /** 0 tips. Flower 2 balls at Cell A, then the teammate's balls. */
     private Action addShot3AtA() {
         Action goToA = add(newGoToAFromFlower2(), "goToShot3_A");
         Action shot3 = add(newShot(Cell.A), "shot3_A", goToA);
-        Action allianceBalls = addAllianceBallsPickup(shot3);
+        FollowPathAction goToBalls = newGoTo(ALLIANCE_BALLS_POS);
+        Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
 
-        addDecision("decideShot4", allianceBalls, Cell.B,
+        addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
                 addShot4AtBFirstLoad(), // tipped: 1 tip
                 addShot4AtA());         // A still up: missed
         return goToA;
@@ -296,11 +311,12 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot3AtB() {
         Action goToB = add(newGoToBFromFlower2(), "goToShot3_B");
         Action shot3 = add(newShot(Cell.B), "shot3_B", goToB);
-        Action flower1 = addFlowerPickup("flower1", shot3, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+        Action flower1 = addFlowerPickup("flower1", shot3, BEFORE_FLOWER_1, FLOWER_1_POS);
         Action shot4 = add(newShot(Cell.B), "shot4_B", flower1);
-        Action allianceBalls = addAllianceBallsPickup(shot4);
+        FollowPathAction goToBalls = newGoTo(ALLIANCE_BALLS_POS);
+        Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
 
-        addDecision("decideShot5", allianceBalls, Cell.B,
+        addDecisionDuringPickup("decideShot5", goToBalls, allianceBalls, Cell.B,
                 addShot5(Cell.B, newGoToShoot(B_SHOOT_POS)),
                 addShot5(Cell.A, newGoToShoot(A_SHOOT_POS)));
         return goToB;
@@ -310,7 +326,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot4AtA() {
         Action goToA = add(newGoToShoot(A_SHOOT_POS), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
-        Action flower1 = addFlowerPickup("flower1", shot4, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+        Action flower1 = addFlowerPickup("flower1", shot4, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_1_POS);
 
         addDecision("decideShot5", flower1, Cell.B,
                 addLastShot(Cell.B), // already in range at Flower 1
@@ -322,7 +338,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot4AtBFirstLoad() {
         Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
-        Action flower1 = addFlowerPickup("flower1", shot4, BEFORE_FLOWER_1, FLOWER_INTAKE_POSITION_1);
+        Action flower1 = addFlowerPickup("flower1", shot4, BEFORE_FLOWER_1, FLOWER_1_POS);
 
         addLastShot(Cell.B, flower1); // already in range at Flower 1
         return goToB;
@@ -372,6 +388,15 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
      * lookCell is the Cell we just filled, so "down" means it tipped.
      */
     private void addDecision(String name, Action after, Cell lookCell, Action ifUp, Action ifDown) {
+        addDecision(name, after, 0, after, lookCell, ifUp, ifDown);
+    }
+
+    /** Same, but looks while the balls are still coming in: from when the robot is at the balls. Decides once the pickup is done too. */
+    private void addDecisionDuringPickup(String name, Action atBalls, Action pickup, Cell lookCell, Action ifUp, Action ifDown) {
+        addDecision(name, atBalls, CHECK_AT_BALLS_DELAY_MS, pickup, lookCell, ifUp, ifDown);
+    }
+
+    private void addDecision(String name, Action lookAfter, double lookDelayMs, Action after, Cell lookCell, Action ifUp, Action ifDown) {
         if (!USE_HIVE_DETECTION) {
             DecideBranchAction alwaysHit = add(new DecideBranchAction(() -> false, ifUp, ifDown), name, after);
             ifUp.setDependentActions(alwaysHit);
@@ -379,9 +404,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
             return;
         }
 
-        CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookCell, CHECK_HIVE_TIMEOUT_MS), name + "_check", after);
+        CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookCell, CHECK_HIVE_TIMEOUT_MS).setDelayMS(lookDelayMs),
+                name + "_check", lookAfter);
         DecideBranchAction decide = add(new DecideBranchAction(
-                () -> checkHive.getActionResult().get() == lookCell, ifUp, ifDown), name, checkHive);
+                () -> checkHive.getActionResult().get() == lookCell, ifUp, ifDown), name, checkHive, after);
         ifUp.setDependentActions(decide);
         ifDown.setDependentActions(decide);
     }
@@ -390,15 +416,13 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // Each one returns its last action: when that is done, the balls are in and the intake is off.
 
     /** Into the Garden and back out to GARDEN_SHOOT_POS, with the intake on. */
-    private Action addGardenPickup(Action after) {
+    protected Action addGardenPickup(Action after) {
         IntakeFullAction intakeGarden = add(newIntakeBothSides(), "intakeGarden", after);
 
         Action goToGarden = add(newGoTo(GARDEN_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGarden", after);
         Action goToGardenShoot = add(newGoTo(GARDEN_SHOOT_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGardenShoot", goToGarden);
 
-        Action stopIntake = add(new IntakeStop(intakeGarden), "stopIntakeGarden", goToGardenShoot);
-        if (!USE_HIVE_DETECTION) return stopIntake; // nothing to look at, so no need to wait for the tip
-        return add(new WaitAction(GARDEN_TIP_WAIT_MS), "waitForGardenTip", stopIntake);
+        return add(new IntakeStop(intakeGarden), "stopIntakeGarden", goToGardenShoot);
     }
 
     /**
@@ -423,10 +447,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     }
 
     /** The teammate's preload: drive to it with the intake on, and stay there until the balls are in. */
-    private Action addAllianceBallsPickup(Action after) {
+    private Action addAllianceBallsPickup(Action after, FollowPathAction pathToBalls) {
         add(new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower", after);
         IntakeFullAction intakeAllianceBalls = add(newIntakeBothSides(), "intakeAllianceBalls", after);
-        Action goToAllianceBalls = add(newGoTo(ALLIANCE_BALLS_POS), "goToAllianceBalls", after);
+        Action goToAllianceBalls = add(pathToBalls, "goToAllianceBalls", after);
         Action waitForBalls = add(new WaitAction(ALLIANCE_BALLS_INTAKE_MS), "waitForAllianceBalls", goToAllianceBalls);
         return add(new IntakeStop(intakeAllianceBalls), "stopIntakeAllianceBalls", waitForBalls);
     }
@@ -434,7 +458,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ===================== BUILDING BLOCKS =====================
 
     /** Names the action, makes it wait for 'after' (nothing = a decision sets that later), and adds it to the auto. */
-    private <T extends Action> T add(T action, String name, Action... after) {
+    protected <T extends Action> T add(T action, String name, Action... after) {
         return addTo(auto, action, name, after);
     }
 
@@ -446,7 +470,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return action;
     }
 
-    private ShootAllAction newShot(Cell cell) {
+    protected ShootAllAction newShot(Cell cell) {
         ShootAllAction shot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         shot.setTargetPoint(ShooterConfig.targetPoint(cell));
         return shot;
@@ -461,12 +485,27 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return goTo;
     }
 
+    /** A Bezier curve from wherever the robot is when it starts to the end, pulled toward a point it does not touch. */
+    private FollowPathAction newCurveTo(Heading heading, Position pullToward, Position end) {
+        return new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS).setPath(robot -> Path.from(robot)
+                .bezierTo(heading, KalipsoFrame.toPedro(pullToward).position(), KalipsoFrame.toPedro(end).position()));
+    }
+
     /** A path to a shooting spot that also lifts the Flower arm on the way. */
-    private KActionSet newGoToShoot(Position... points) {
+    protected KActionSet newGoToShoot(Position... points) {
+        return newGoToShoot(newGoTo(points));
+    }
+
+    private KActionSet newGoToShoot(FollowPathAction path) {
         KActionSet goToShoot = new KActionSet();
-        addTo(goToShoot, newGoTo(points), "goTo");
+        addTo(goToShoot, path, "goTo");
         addTo(goToShoot, new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower");
         return goToShoot;
+    }
+
+    protected KActionSet newGoToBFromGarden() {
+        return newGoToShoot(newCurveTo(Heading.tangent().plus(Math.PI), // drives backward along the curve
+                new Position(215.7, 1803.4, 0), B_SHOOT_POS));
     }
 
     private KActionSet newGoToAFromFlower2() {
