@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -17,12 +17,12 @@ public class HoodRapidIntervalTest extends LinearOpMode {
         waitForStart();
         while (opModeIsActive()) {
             if (goingUp) {
-                for (double i = ShooterInterpolationConfig.MIN_HOOD; i < ShooterInterpolationConfig.MAX_HOOD; i += 0.05) {
+                for (double i = ShooterConfig.MIN_HOOD; i < ShooterConfig.MAX_HOOD; i += 0.05) {
                     hood.setPosition(i);
                 }
                 goingUp = false;
             } else {
-                for (double i = ShooterInterpolationConfig.MAX_HOOD; i > ShooterInterpolationConfig.MIN_HOOD; i -= 0.05) {
+                for (double i = ShooterConfig.MAX_HOOD; i > ShooterConfig.MIN_HOOD; i -= 0.05) {
                     hood.setPosition(i);
                 }
                 goingUp = true;

@@ -59,10 +59,9 @@ public class ShooterConfig {
     public static double BANG_POWER_FAR = 1; // TODO-measure
     public static double BANG_POWER_NEAR = 0.7; // TODO-measure
     public static boolean hoodFlipDirection = true;
-    // Hood mechanical hard limits (raw servo pos). Every hood command is clamped to these in KServo.
-    // Measure with HoodServoToZero (A = down, Y = up). 0..1 = no limit until measured.
-    public static final double HOOD_DOWN_POS = 0.14; // TODO-measure
-    public static final double HOOD_UP_POS = 0.264; // TODO-measure
+    // The only hood limits (raw servo pos): the table, the OpModes and the servo itself (KServo) all clamp to these.
+    public final static double MIN_HOOD = 0.23; // TODO-measure //0.72 old hood
+    public final static double MAX_HOOD = 0.34; // TODO-measure // 0.3 old hood 37.38mm space by caliper from bottom
     /** Flywheel motor direction; Shooter and MotorPowerRPSDataCollector both use it. */
     public static DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO-measure
 
@@ -74,11 +73,11 @@ public class ShooterConfig {
 
     // Weak pass shot, GP1 Y. Placeholders below the shortest distance-table shot.
     public static double PASS_RPS = 25; // TODO-measure
-    public static double PASS_HOOD = 0.2; // TODO-measure
+    public static double PASS_HOOD = 0.2832; // TODO-measure
 
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
     // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kV after.
-    public static double VOLTAGE_COMP_EXPONENT = 1; // TODO-measure
+    public static double VOLTAGE_COMP_EXPONENT = 1.1; // TODO-measure
 
     /** Log every flywheel loop to RobotLogs/ShooterLog_<date>.csv and report each ball dip (modules/shooter/ShooterLog). */
     public static boolean SHOT_LOG = false;

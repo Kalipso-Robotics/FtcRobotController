@@ -19,6 +19,7 @@ public class Stopper {
             Servo stopper = opModeUtilities.getHardwareMap().servo.get("stopper");
             this.stopper = new KServo(stopper);
             this.stopper.setTargetPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
+            this.stopper.hold(); // left closed by the last OpMode = the close above is never sent
             KLog.d(TAG, "event=init stopper=closed");
         } catch (Exception e) {
             KLog.e(TAG, "event=initFailed error=" + e.getMessage());
@@ -31,6 +32,7 @@ public class Stopper {
         this.opModeUtilities = null;
         this.stopper = stopper;
         stopper.setTargetPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
+        stopper.hold();
     }
 
     public KServo getStopper() {return stopper;}

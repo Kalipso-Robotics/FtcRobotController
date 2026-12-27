@@ -34,16 +34,18 @@ public class ShootAllActionTest {
     private final Servo stopperServo = FlowerMechInterlockTest.fakeServo();
     private final DcMotor front = FlowerMechInterlockTest.fakeMotor(), back = FlowerMechInterlockTest.fakeMotor();
     private boolean ready = false; // shooter and turret
+    private Intake intake;
+    private TurretAutoAlign aim;
 
-    /** The intake starts first, the stopper opens SHOT_PRE_FEED_MS later with it still running, and both end after the shoot time. */
+    /** The stopper opens with the intake off, the intake starts once it is open, and both end after the shoot time. */
     @Test
-    public void intakeRunsBeforeTheStopperOpens() throws Exception {
+    public void intakeStartsOnceTheStopperIsOpen() throws Exception {
         runShot(false);
     }
 
-    /** Same order while driving, and the turret keeps following the SOTM aim through the pre-feed and the feed. */
+    /** Same order while driving, and the turret keeps following the SOTM aim through the feed. */
     @Test
-    public void movingShotKeepsAimingThroughThePreFeed() throws Exception {
+    public void movingShotKeepsAimingThroughTheFeed() throws Exception {
         boolean aimBefore = SOTMConfig.aimTurret;
         SOTMConfig.aimTurret = true;
         try {
@@ -58,24 +60,45 @@ public class ShootAllActionTest {
         SharedData.setSOTMSolution(new SOTM.Solution(0, 0, 0, 1500, 600, System.nanoTime()));
     }
 
-    private void runShot(boolean moving) throws Exception {
-        if (moving) publishSotmSolution();
+    /** Stop pressed mid-feed: the intake stops and the stopper goes back closed. */
+    @Test
+    public void cancelledShotClosesTheStopper() throws Exception {
+        ShootAllAction shot = newShot();
+        ready = true;
+        long deadline = System.currentTimeMillis() + 3000;
+        while (front.getPower() == 0 && System.currentTimeMillis() < deadline) {
+            shot.updateCheckDone();
+            Thread.sleep(2);
+        }
+        assertEquals("feeding", ModuleConfig.STOPPER_SERVO_OPEN_POS, stopperServo.getPosition(), 1e-9);
+        shot.setIsDone(true);
+        assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 1e-9);
+        assertEquals(0, front.getPower(), 0);
+    }
+
+    private ShootAllAction newShot() throws Exception {
         IntakeModule sideFront = new IntakeModule(FRONT, front, instantServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_FRONT);
         IntakeModule sideBack = new IntakeModule(BACK, back, instantServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_BACK);
-        Intake intake = new Intake(sideFront, sideBack, new FlowerMech(instantServo(FlowerMechInterlockTest.fakeServo()), sideFront));
-        // ~100 ms from closed to open, so "opening" is long enough to see
-        Stopper stopper = new Stopper(new KServo(stopperServo, 510, 255, 0, false));
+        intake = new Intake(sideFront, sideBack, new FlowerMech(instantServo(FlowerMechInterlockTest.fakeServo()), sideFront));
+        // The real servo speed: KServo estimates ~160 ms, the intake must not wait for that
+        Stopper stopper = new Stopper(new KServo(stopperServo));
         Shooter shooter = shooterWithoutHardware();
         ShooterRun shooterRun = new ShooterRun(null, shooter, 40, 0.2) {
             @Override public void update() { }
             @Override public boolean isWithinRange() { return ready; }
         };
-        TurretAutoAlign aim = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
+        aim = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
             @Override protected void update() { }
             @Override public boolean isWithinRange() { return ready; }
         };
         ShootAllAction shot = new ShootAllAction(null, stopper, intake, shooter, shooterRun, aim, 40, 0.2);
         shot.setShootTimeMs(SHOOT_MS);
+        return shot;
+    }
+
+    private void runShot(boolean moving) throws Exception {
+        if (moving) publishSotmSolution();
+        ShootAllAction shot = newShot();
 
         intake.run(1); // the driver was still intaking
         for (int i = 0; i < 5; i++) {
@@ -109,9 +132,8 @@ public class ShootAllActionTest {
         long endMs = System.currentTimeMillis();
         assertTrue("shot ended", shot.getIsDone());
         assertEquals("turret holds only for a standing feed", !moving, turretWasHeld);
-        double preFeedMs = openingMs - fedMs;
-        assertTrue("fed " + fedMs + " opening " + openingMs, fedMs > 0 && openingMs > 0
-                && preFeedMs >= IntakeConfig.SHOT_PRE_FEED_MS - 20 && preFeedMs < IntakeConfig.SHOT_PRE_FEED_MS + 200);
+        assertTrue("fed " + fedMs + " opening " + openingMs, openingMs > 0
+                && fedMs - openingMs >= IntakeConfig.STOPPER_OPEN_MS - 20 && fedMs - openingMs < IntakeConfig.STOPPER_OPEN_MS + 40);
         assertTrue("open for " + (endMs - openedMs), endMs - openedMs >= SHOOT_MS - 20 && endMs - openedMs < SHOOT_MS + 500);
         assertEquals(0, front.getPower(), 0);
         assertEquals(0, back.getPower(), 0);

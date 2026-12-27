@@ -47,7 +47,7 @@ public class MotorPowerRPSDataCollectorTest {
         ShooterConfig.VOLTAGE_COMP_EXPONENT = 0.6;
         double kf = MotorPowerRPSDataCollector.computeKf(0.55, 11.8, 41);
         assertEquals(0.55, kf * 41 * KMotor.voltageScale(11.8), 1e-9);
-        assertEquals(1.0357, KMotor.voltageScale(11.787), 1e-3);
+        assertEquals(1.0108, KMotor.voltageScale(11.787), 1e-4); // (12 / 11.787) ^ 0.6
         assertEquals(1, KMotor.voltageScale(ShooterInterpolationConfig.DEFAULT_VOLTAGE), 1e-12);
         assertEquals(1, KMotor.voltageScale(0), 0); // no voltage read yet
     }

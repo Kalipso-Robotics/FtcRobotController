@@ -61,8 +61,8 @@ public class Shooter {
 
         shooterMotor = new KMotor(motor, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kV, ShooterConfig.ks);
         Servo hood = opModeUtilities.getHardwareMap().servo.get("hood");
-        this.hood = new KServo(hood, KServo.AXON_MAX_SPEED_DEG_PER_SEC, 255, ShooterInterpolationConfig.MIN_HOOD, hoodFlipDirection)
-                .setLimits(ShooterConfig.HOOD_DOWN_POS, ShooterConfig.HOOD_UP_POS);
+        this.hood = new KServo(hood, KServo.AXON_MAX_SPEED_DEG_PER_SEC, 255, ShooterConfig.MIN_HOOD, hoodFlipDirection)
+                .setLimits(ShooterConfig.MIN_HOOD, ShooterConfig.MAX_HOOD);
 
         this.targetRPS = 0;
 

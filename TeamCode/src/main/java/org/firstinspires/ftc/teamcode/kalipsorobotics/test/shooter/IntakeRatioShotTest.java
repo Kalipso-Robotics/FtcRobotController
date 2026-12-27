@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -188,7 +189,7 @@ public class IntakeRatioShotTest extends KOpMode {
             if (!lt && dpadLeft) {
                 hoodPosition -= HOOD_STEP;
             }
-            hoodPosition = MathFunctions.clamp(hoodPosition, ShooterInterpolationConfig.MIN_HOOD, ShooterInterpolationConfig.MAX_HOOD);
+            hoodPosition = MathFunctions.clamp(hoodPosition, ShooterConfig.MIN_HOOD, ShooterConfig.MAX_HOOD);
             if (!shooterOn) {
                 shooter.getHood().setPosition(hoodPosition); // when on, ShooterRun drives the hood
             }

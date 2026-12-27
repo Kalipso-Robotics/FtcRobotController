@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.pusher.Pus
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.stopper.CloseStopperAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.stopper.OpenStopperAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretSetAngle;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
@@ -111,13 +111,13 @@ public class ActionTest extends KOpMode {
     }
 
     private void secondLayer() {
-        double mid = (ShooterInterpolationConfig.MIN_HOOD + ShooterInterpolationConfig.MAX_HOOD) / 2;
+        double mid = (ShooterConfig.MIN_HOOD + ShooterConfig.MAX_HOOD) / 2;
         if (kGamePad1.isDpadDownFirstPressed()) {
-            startShooter(new HoodSetAction(shooter, ShooterInterpolationConfig.MIN_HOOD), "hoodMin");
+            startShooter(new HoodSetAction(shooter, ShooterConfig.MIN_HOOD), "hoodMin");
         } else if (kGamePad1.isDpadLeftFirstPressed() || kGamePad1.isDpadRightFirstPressed()) {
             startShooter(new HoodSetAction(shooter, mid), "hoodMid");
         } else if (kGamePad1.isDpadUpFirstPressed()) {
-            startShooter(new HoodSetAction(shooter, ShooterInterpolationConfig.MAX_HOOD), "hoodMax");
+            startShooter(new HoodSetAction(shooter, ShooterConfig.MAX_HOOD), "hoodMax");
         } else if (kGamePad1.isButtonXFirstPressed()) {
             startMove(new TurretSetAngle(turret, -90), "turretMinus90");
         } else if (kGamePad1.isButtonYFirstPressed()) {

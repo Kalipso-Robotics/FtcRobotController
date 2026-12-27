@@ -10,7 +10,7 @@ public class ModuleConfig {
 
 
     //========STOPPER========
-    public static final double STOPPER_SERVO_CLOSED_POS = 0.43; // TODO-measure
+    public static final double STOPPER_SERVO_CLOSED_POS = 0.46; // TODO-measure
     public static final double STOPPER_SERVO_OPEN_POS = 0.63; // TODO-measure
 
     //========INTAKE========

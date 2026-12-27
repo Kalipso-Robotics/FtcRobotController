@@ -15,9 +15,7 @@ public class ShooterInterpolationConfig {
     public static double rpsOffset = 0;
     public static double hoodOffset = 0;
     public static final double HOOD_INIT_OFFSET = 0;
-    // LUT hood range. The mechanical hard limits are ShooterConfig.HOOD_DOWN_POS / HOOD_UP_POS.
-    public final static double MIN_HOOD = 0.23; // TODO-measure //0.72 old hood
-    public final static double MAX_HOOD = 0.34; // TODO-measure // 0.3 old hood 37.38mm space by caliper from bottom
+    // Hood limits: ShooterConfig.MIN_HOOD / MAX_HOOD. Every hood value in shooterData must be inside them.
     public static double FAR_SHOOT_RPS = 66.5; // TODO-measure
     // One motor now spins 6 flywheels + 4 weights: the ceiling is about 1/kf (~87 RPS loaded), and the
     // PIDF needs headroom to recover between balls ando under NECTAR voltage sag. Shooter clamps every target to this.
@@ -45,7 +43,7 @@ public class ShooterInterpolationConfig {
 
     public static  double DEFAULT_VOLTAGE = 12;
 
-    static double compensatedMaxHood = MAX_HOOD - maxHoodCompensate; //0.31754;
+    static double compensatedMaxHood = ShooterConfig.MAX_HOOD - maxHoodCompensate; //0.31754;
     public static final int BETWEEN_FAR_NEAR_TIP = 3240; // TODO-measure
     // Rows of: distanceMM, rps, hoodPosition, tofMS (sorted by distance). Empty until measured on the BIOBUZZ robot;
     // ShooterInterpolationDataLookup returns DEFAULT_RPS / MIN_HOOD while it is empty.
@@ -60,14 +58,14 @@ public class ShooterInterpolationConfig {
     // onto these rows. Video check 2026-12-19 agrees within ~30 ms except 851 mm (+76): 0.649/0.608/0.621/0.569/0.590 s
     // at 851/1040/1243/1436/1629 mm.
     public static double[] shooterData = {
-            826, 50.2 + adjustShooterRPS, 0.2460 + adjustHoodPos, 400,
-            1100, 50.5 + adjustShooterRPS, 0.2172 + adjustHoodPos, 670, // TODO measure
-            1303, 51.0 + adjustShooterRPS, 0.2000 + adjustHoodPos, 570,
-            1465, 51.5 + adjustShooterRPS, 0.183 + adjustHoodPos, 530,
-            1572, 54.0 + adjustShooterRPS, 0.167 + adjustHoodPos, 530,
-            1772, 56.2 + adjustShooterRPS, 0.146 + adjustHoodPos, 700,
-            2269, 59.18 + adjustShooterRPS, 0.146 + adjustHoodPos, 770,
-
+            // hood rescaled 2026-12-26 from the old 0.14..0.264 hood range to MIN_HOOD..MAX_HOOD, not shot yet
+            826, 50.2 + adjustShooterRPS, 0.3240 + adjustHoodPos, 400,
+            1100, 50.5 + adjustShooterRPS, 0.2985 + adjustHoodPos, 670, // TODO measure
+            1303, 51.0 + adjustShooterRPS, 0.2832 + adjustHoodPos, 570,
+            1465, 53.5 + adjustShooterRPS, 0.2721 + adjustHoodPos, 530, // TWO TIP STARTING SPOT (INNIT)
+            1572, 54.0 + adjustShooterRPS, 0.2540 + adjustHoodPos, 530,
+            1772, 56.2 + adjustShooterRPS, 0.2353 + adjustHoodPos, 700,
+            2269, 59.18 + adjustShooterRPS, 0.2353 + adjustHoodPos, 770,
     };
 //    // NEW SHOOTER, NOT MEASURED: Kalipsim V2 simulation, a starting point only.
 //    // Hood degrees: 0 = up (steepest), 19.5 = fully lowered. Columns match shooterData (tof in ms, no feed latency).

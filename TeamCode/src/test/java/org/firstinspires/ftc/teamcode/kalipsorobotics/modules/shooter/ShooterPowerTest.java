@@ -2,20 +2,42 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import static org.junit.Assert.assertEquals;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
+import org.junit.After;
 import org.junit.Test;
 
 public class ShooterPowerTest {
     private static final long MS = 1_000_000L;
+    private final double savedExponent = ShooterConfig.VOLTAGE_COMP_EXPONENT;
+
+    @After
+    public void restoreExponent() {
+        ShooterConfig.VOLTAGE_COMP_EXPONENT = savedExponent;
+    }
+
+    /** Worked by hand at 1.1: 10 V needs 1.2221x the power, 13.8 V needs 0.8575x. 12 V is always unchanged. */
+    @Test
+    public void exponentSetsHowStronglyTheBatteryIsCorrected() {
+        ShooterConfig.VOLTAGE_COMP_EXPONENT = 1.1;
+        assertEquals(0.6110, KMotor.shapePower(0.5, 10), 1e-4);
+        assertEquals(0.4287, KMotor.shapePower(0.5, 13.8), 1e-4);
+        assertEquals(0.5, KMotor.shapePower(0.5, 12), 1e-12);
+        assertEquals("still full power at the limit", 1, KMotor.shapePower(0.95, 10), 0);
+        ShooterConfig.VOLTAGE_COMP_EXPONENT = 0;
+        assertEquals("0 = off", 0.5, KMotor.shapePower(0.5, 10), 0);
+    }
 
     @Test
     public void fullPowerReachesTheMotorAbove12Volts() {
+        ShooterConfig.VOLTAGE_COMP_EXPONENT = 1;
         assertEquals(1, KMotor.shapePower(1.5, 13.8), 1e-12);
         assertEquals(0.5 * 12 / 13.8, KMotor.shapePower(0.5, 13.8), 1e-12);
     }
 
     @Test
     public void sameAsTheOldRuleAtOrBelow12Volts() {
+        ShooterConfig.VOLTAGE_COMP_EXPONENT = 1; // the old rule was a plain 12 / volts
         for (double volts : new double[]{10, 11, 12}) {
             for (double raw = 0; raw <= 2; raw += 0.05) {
                 double old = Math.min(1, Math.min(raw, 1) * 12 / volts);

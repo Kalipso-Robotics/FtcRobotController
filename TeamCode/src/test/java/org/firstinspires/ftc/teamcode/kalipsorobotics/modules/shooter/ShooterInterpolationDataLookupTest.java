@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import static org.junit.Assert.assertEquals;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.junit.After;
 import org.junit.Before;
@@ -14,10 +15,11 @@ import org.junit.Test;
  */
 public class ShooterInterpolationDataLookupTest {
     private static final double TOL = 1e-9;
-    // Hood values inside [MIN_HOOD, MAX_HOOD] so clampHood does not change them.
-    private static final double HOOD_A = 0.15;
-    private static final double HOOD_B = 0.20;
-    private static final double HOOD_C = 0.25;
+    // Taken from the limits, so retuning MIN_HOOD / MAX_HOOD keeps them inside and clampHood does not change them.
+    private static final double HOOD_RANGE = ShooterConfig.MAX_HOOD - ShooterConfig.MIN_HOOD;
+    private static final double HOOD_A = ShooterConfig.MIN_HOOD + 0.2 * HOOD_RANGE;
+    private static final double HOOD_B = ShooterConfig.MIN_HOOD + 0.5 * HOOD_RANGE;
+    private static final double HOOD_C = ShooterConfig.MIN_HOOD + 0.9 * HOOD_RANGE;
 
     private double[] savedData;
     private double savedRpsOffset;
@@ -54,7 +56,7 @@ public class ShooterInterpolationDataLookupTest {
         ShooterInterpolationDataLookup lookup = lookupFor();
         assertEquals(0, lookup.getDataPointCount());
         for (double d : new double[]{0, 1500, 10000}) {
-            assertParams(ShooterInterpolationConfig.DEFAULT_RPS, ShooterInterpolationConfig.MIN_HOOD, lookup.predict(d));
+            assertParams(ShooterInterpolationConfig.DEFAULT_RPS, ShooterConfig.MIN_HOOD, lookup.predict(d));
         }
     }
 
@@ -64,7 +66,7 @@ public class ShooterInterpolationDataLookupTest {
         ShooterInterpolationConfig.hoodOffset = 0.01;
         ShooterInterpolationDataLookup lookup = lookupFor();
         assertParams(ShooterInterpolationConfig.DEFAULT_RPS + 2,
-                ShooterInterpolationConfig.MIN_HOOD + ShooterInterpolationConfig.HOOD_INIT_OFFSET + 0.01, lookup.predict(1500));
+                ShooterConfig.MIN_HOOD + ShooterInterpolationConfig.HOOD_INIT_OFFSET + 0.01, lookup.predict(1500));
     }
 
     @Test
@@ -109,6 +111,13 @@ public class ShooterInterpolationDataLookupTest {
         assertParams(40, HOOD_A, lookup.predict(100));
     }
 
+    @Test
+    public void rowsOutsideTheHoodLimits_stopAtTheLimits() {
+        ShooterInterpolationDataLookup lookup = lookupFor(1000, 40, ShooterConfig.MIN_HOOD - 0.05, 400, 2000, 50, ShooterConfig.MAX_HOOD + 0.05, 500);
+        assertParams(40, ShooterConfig.MIN_HOOD, lookup.predict(1000));
+        assertParams(50, ShooterConfig.MAX_HOOD, lookup.predict(2000));
+    }
+
     /** The real tuned table: whole rows, sorted by distance, hood inside the LUT range, RPS under the clamp. */
     @Test
     public void realTable_isWellFormed() {
@@ -117,8 +126,8 @@ public class ShooterInterpolationDataLookupTest {
         for (int i = 0; i < rows.length; i += 4) {
             if (i > 0) org.junit.Assert.assertTrue("sorted at row " + i / 4, rows[i] > rows[i - 4]);
             org.junit.Assert.assertTrue("rps row " + i / 4, rows[i + 1] > 0 && rows[i + 1] <= ShooterInterpolationConfig.MAX_RPS);
-            org.junit.Assert.assertTrue("hood row " + i / 4, rows[i + 2] >= ShooterInterpolationConfig.MIN_HOOD
-                    && rows[i + 2] <= ShooterInterpolationConfig.MAX_HOOD);
+            org.junit.Assert.assertTrue("row " + rows[i] + " mm: hood " + rows[i + 2] + " is outside MIN_HOOD.." + "MAX_HOOD, so the robot shoots it at the limit", rows[i + 2] >= ShooterConfig.MIN_HOOD
+                    && rows[i + 2] <= ShooterConfig.MAX_HOOD);
             org.junit.Assert.assertTrue("tof row " + i / 4, rows[i + 3] > 0 && rows[i + 3] < 2000);
         }
         ShooterInterpolationDataLookup lookup = lookupFor(rows);

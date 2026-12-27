@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 /**
  * Watches whether the shot's feed reached its speed: done once IntakeRun reports either side within
  * IntakeConfig.FEED_RPS_TOLERANCE of its target RPS, or after FEED_GATE_TIMEOUT_MS with timedOut() = true (logged).
- * ShootAllAction does not wait for it: the intake starts first, and the stopper opens IntakeConfig.SHOT_PRE_FEED_MS later.
+ * ShootAllAction does not wait for it: the stopper opens first, and the intake starts once it is open.
  * IntakeRun does the spinning; this only checks it.
  */
 public class IntakeReady extends Action {

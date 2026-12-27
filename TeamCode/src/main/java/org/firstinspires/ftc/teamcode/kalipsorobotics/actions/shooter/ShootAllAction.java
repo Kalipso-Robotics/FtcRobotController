@@ -54,7 +54,6 @@ public class ShootAllAction extends KActionSet {
     private boolean intakeNeverReady = false;
 
     private OpenStopperAction openStopper;
-    private WaitAction preFeedWait;
     private WaitAction shootTimeWait;
     private CloseStopperAction closeStopper;
     private IntakeStop intakeStop;
@@ -160,7 +159,7 @@ public class ShootAllAction extends KActionSet {
         return intakeReady;
     }
 
-    /** Started = shooter and turret are ready, the pre-feed is over and the stopper is opening. */
+    /** Started = shooter and turret are ready and the stopper is opening; the intake starts once it is open. */
     public OpenStopperAction getOpenStopper() {
         return openStopper;
     }
@@ -170,11 +169,14 @@ public class ShootAllAction extends KActionSet {
         return intakeReady.timedOut() || intakeNeverReady;
     }
 
-    /** Cancel / abort: IntakeRun keeps the intake spinning until IntakeStop, so stop it here if IntakeStop never ran. */
+    /** Cancel / abort: IntakeRun keeps the intake spinning until IntakeStop, so stop it here if IntakeStop never ran. Same for the stopper: never left open. */
     @Override
     public void setIsDone(boolean isDone) {
         if (isDone && !this.isDone && !intakeStop.getIsDone()) {
             intakeRun.stop();
+        }
+        if (isDone && !this.isDone && !closeStopper.getIsDone()) {
+            stopper.close();
         }
         if (isDone && !this.isDone) {
             restoreTurretMode();
@@ -206,24 +208,18 @@ public class ShootAllAction extends KActionSet {
         turretReady.setName("turretReady");
         this.addAction(turretReady);
 
+        openStopper = new OpenStopperAction(stopper);
+        openStopper.setName("openStopper");
+        openStopper.setDependentActions(shooterReady, turretReady);
+        this.addAction(openStopper);
 
+        // The intake stays off (stopped in beforeUpdate) until the stopper is open, then feeds.
         // Same feed at every distance: SHOT_FEED_POWER, open loop (FEED_RPS is only held when that power is 0).
         intakeRun = new IntakeRun(intake, IntakeConfig.FEED_RPS);
         intakeRun.setName("intakeRun");
         intakeRun.setPower(IntakeConfig.SHOT_FEED_POWER);
-        intakeRun.setDependentActions(shooterReady, turretReady);
+        intakeRun.setDependentActions(openStopper);
         this.addAction(intakeRun);
-
-        // The intake pushes the balls up against the closed stopper this long, then the stopper opens with it still running.
-        preFeedWait = new WaitAction(IntakeConfig.SHOT_PRE_FEED_MS);
-        preFeedWait.setName("preFeedWait");
-        preFeedWait.setDependentActions(shooterReady, turretReady);
-        this.addAction(preFeedWait);
-
-        openStopper = new OpenStopperAction(stopper);
-        openStopper.setName("openStopper");
-        openStopper.setDependentActions(preFeedWait);
-        this.addAction(openStopper);
 
         // Only watches whether the feed reached its RPS (intakeTimedOut); nothing waits for it. Added after intakeRun so
         // it sees this loop's RPS check. afterUpdate ends it with the feed.
@@ -232,7 +228,7 @@ public class ShootAllAction extends KActionSet {
         intakeReady.setDependentActions(openStopper);
         this.addAction(intakeReady);
 
-        // The feed time: starts once the stopper is open, so the pre-feed is on top of it.
+        // The feed time: starts with the intake, once the stopper is open.
         shootTimeWait = new WaitAction(IntakeConfig.shootTimeMS);
         shootTimeWait.setName("shootTimeWait");
         shootTimeWait.setDependentActions(openStopper);
@@ -272,8 +268,8 @@ public class ShootAllAction extends KActionSet {
             shooterRun.update();
             hasStarted = true;
             turretModeBeforeShot = turretAutoAlign.getTurretRunMode();
-            stopper.close(); // stays shut until the pre-feed is over
-            intake.stop(); // nothing else runs it until the pre-feed, so end whatever it was doing
+            stopper.close(); // stays shut until shooter and turret are ready
+            intake.stop(); // off until the stopper is open, so end whatever it was doing
             for (IntakeSide side : sidesToRaise) {
                 intake.getModule(side).raise();
             }

@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -14,7 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 
 /**
- * Finds the hood hard limits ShooterConfig.HOOD_DOWN_POS / HOOD_UP_POS (all the way down / up).
+ * Finds the hood hard limits ShooterConfig.MIN_HOOD / MAX_HOOD (all the way down / up).
  * Raw position goes UP as the hood goes UP. ShooterConfig.hoodFlipDirection makes that true.
  *
  * GP1: dpad up = hood up, dpad down = hood down (hold RB for fine steps).
@@ -33,7 +32,7 @@ public class HoodServoToZero extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         OpModeUtilities opModeUtilities = new OpModeUtilities(hardwareMap, this, telemetry);
         KServo hood = new Shooter(opModeUtilities).getHood();
-        double pos = ShooterInterpolationConfig.MIN_HOOD;
+        double pos = ShooterConfig.MIN_HOOD;
         double lowest = Double.NaN;
         double highest = Double.NaN;
 
@@ -71,11 +70,11 @@ public class HoodServoToZero extends LinearOpMode {
             telemetry.addLine("A = mark LOWEST, Y = mark HIGHEST (~90 deg up)");
             telemetry.addLine("dpad up moves hood DOWN? flip ShooterConfig.hoodFlipDirection");
             telemetry.addData("hood pos", "%.4f", pos);
-            telemetry.addData("now", "HOOD_DOWN_POS %.4f, HOOD_UP_POS %.4f", ShooterConfig.HOOD_DOWN_POS, ShooterConfig.HOOD_UP_POS);
+            telemetry.addData("now", "MIN_HOOD %.4f, MAX_HOOD %.4f", ShooterConfig.MIN_HOOD, ShooterConfig.MAX_HOOD);
             telemetry.addLine(Double.isNaN(lowest) ? "lowest: press A at the bottom"
-                    : String.format("HOOD_DOWN_POS = %.4f; // ShooterConfig", lowest));
+                    : String.format("MIN_HOOD = %.4f; // ShooterConfig", lowest));
             telemetry.addLine(Double.isNaN(highest) ? "highest: press Y at ~90 deg up"
-                    : String.format("HOOD_UP_POS = %.4f; // ShooterConfig", highest));
+                    : String.format("MAX_HOOD = %.4f; // ShooterConfig", highest));
             if (!Double.isNaN(lowest) && !Double.isNaN(highest) && highest <= lowest) {
                 telemetry.addLine("!! highest <= lowest: flip hoodFlipDirection and re-mark");
             }

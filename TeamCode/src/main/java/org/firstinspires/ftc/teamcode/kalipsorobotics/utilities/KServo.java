@@ -89,6 +89,17 @@ public class KServo {
         }
     }
 
+    /**
+     * Turns the servo signal on at the position last commanded. Every servo is off when an OpMode starts, and a move to
+     * where it already reads is never sent, so without this a servo left at its start position stays limp.
+     */
+    public void hold() {
+        if (servo instanceof PwmControl) {
+            ((PwmControl) servo).setPwmEnable();
+            isReleased = false;
+        }
+    }
+
     public boolean isReleased() {
         return isReleased;
     }

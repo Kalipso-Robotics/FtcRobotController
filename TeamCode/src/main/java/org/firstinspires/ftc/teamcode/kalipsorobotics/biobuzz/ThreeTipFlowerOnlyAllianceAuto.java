@@ -59,9 +59,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
  *
  * EVERY SHOT (ShootAllAction, same as TwoTipSoloAuto)
  *   - On start: aims the shared ShooterRun and TurretAutoAlign at setTargetPoint, closes the stopper, and
- *     starts IntakeRun (spins against the closed stopper).
- *   - Gate: ShooterReady (RPS in range) + TurretReady (aligned, 3 s timeout) + IntakeReady (intake at RPS).
- *   - Feed: stopper open for the feed window (setShootTimeMs), then stopper close + IntakeStop.
+ *     stops the intake.
+ *   - Gate: ShooterReady (RPS in range) + TurretReady (aligned, 3 s timeout).
+ *   - Feed: stopper opens, then the intake runs for the feed window (setShootTimeMs), then stopper close + IntakeStop.
  *   - After: the turret goes back to its pre-shot target; the flywheel keeps spinning.
  *   - Every flower IntakeFullAction is stopped (IntakeStop) before the next shot starts, so it never
  *     competes with the shot's IntakeRun.

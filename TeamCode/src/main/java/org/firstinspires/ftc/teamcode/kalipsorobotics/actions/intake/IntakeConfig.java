@@ -31,7 +31,7 @@ public class IntakeConfig {
     // Shoot feed sequence (PushBall): side A and side B feed at the same time, each after its own delay.
     public static double SHOOT_FEED_POWER = 0.9; // TODO-measure: retune FEED_A_MS / FEED_B_MS whenever this changes
     public static double PRE_FEED_MS = 150; // TODO-measure: both sides spin this long against the closed stopper before it opens (they keep spinning while it opens)
-    public static double STOPPER_OPEN_MS = 100; // TODO-measure: stopper's real open time; FEED_A_MS / FEED_B_MS start after it (KServo's own estimate is ~54ms, Axon speed)
+    public static double STOPPER_OPEN_MS = 100; // TODO-measure: stopper's real open time. ShootAllAction starts the intake this long after the stopper starts opening; PushBall waits it on top of KServo's own estimate (~160 ms)
     public static double FEED_A_MS = 1000; // TODO-measure
     public static double FEED_B_MS = 1000; // TODO-measure
     public static double FEED_A_DELAY_MS = 0; // TODO-measure
@@ -50,8 +50,6 @@ public class IntakeConfig {
     // TransferReady gives up after this long (with balls against the closed stopper the transfer may never reach
     // FEED_RPS) and lets the shot go on, flagged timedOut(). Logged as Shooting_TransferReady event=timeout.
     public static double FEED_GATE_TIMEOUT_MS = 1500; // TODO-measure
-    // ShootAllAction: how long the intake pushes the balls against the closed stopper before it opens.
-    public static double SHOT_PRE_FEED_MS = 200; // TODO-measure
     // ShootAllAction: how long the stopper stays open (IntakeRun feeding) before it closes and the intake stops.
     public static double shootTimeMS = 1400; // TODO-measure: ms 500
     // ShootAllAction's feed power, both sides, open loop: 1 = full power. 0 = hold FEED_RPS instead. The same at every distance (not in the shot table).

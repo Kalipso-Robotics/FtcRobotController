@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -181,7 +181,7 @@ public class BasicTeleop extends KOpMode {
                 stopper.getStopper().setTargetPosition(pos); // keeps the KServo target (shown on screen) in sync
                 break;
             case "hood":
-                pos = MathFunctions.clamp(pos, ShooterInterpolationConfig.MIN_HOOD, ShooterInterpolationConfig.MAX_HOOD);
+                pos = MathFunctions.clamp(pos, ShooterConfig.MIN_HOOD, ShooterConfig.MAX_HOOD);
                 shooter.getHood().setTargetPosition(pos);
                 break;
             default: // turret: no direct servo access, go through its angle (Turret clamps to the reachable range)
