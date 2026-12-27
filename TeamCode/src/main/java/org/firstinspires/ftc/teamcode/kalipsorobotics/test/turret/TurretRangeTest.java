@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.turret;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
@@ -63,12 +62,9 @@ public class TurretRangeTest extends KOpMode {
     private TurretServoLog log;
     private Servo servo2; // null = turret2 is off in TurretConfig
 
-    // Same as Turret: REV hubs default to 600-2400 us, which would only reach 90% of the Axon's range.
     private Servo findServo(String name) {
         Servo found = opModeUtilities.getHardwareMap().servo.get(name);
-        if (found instanceof PwmControl) {
-            ((PwmControl) found).setPwmRange(new PwmControl.PwmRange(500, 2500));
-        }
+        Turret.setPwmRange(found);
         return found;
     }
 

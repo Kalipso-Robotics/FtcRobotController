@@ -23,6 +23,7 @@ public class FollowPathAction extends Action {
     private Function<Pose2d, Path> path = this::throughWaypoints;
     private boolean holdEnd;
     private double timeoutMs = DriveConstants.FOLLOWER.timeoutSeconds * 1000;
+    private double speedScale = 1;
     private boolean started;
     private boolean arrived;
 
@@ -55,6 +56,12 @@ public class FollowPathAction extends Action {
         return this;
     }
 
+    /** Limits this path's speed: 0.5 = half of the usual top speed. Other paths keep theirs. */
+    public FollowPathAction setSpeedScale(double speedScale) {
+        this.speedScale = speedScale;
+        return this;
+    }
+
     /** True once the robot has reached the end pose. After a timeout the action is done, but this stays false. */
     public boolean arrived() {
         return arrived;
@@ -62,6 +69,20 @@ public class FollowPathAction extends Action {
 
     @Override
     protected void update() {
+        // Every path shares these limits, so they are only lower while this path is being updated.
+        double usualFraction = DriveConstants.FOLLOWER.speedFraction;
+        double usualMaxSpeed = DriveConstants.FOLLOWER.maxSpeed;
+        DriveConstants.FOLLOWER.speedFraction = usualFraction * speedScale;
+        DriveConstants.FOLLOWER.maxSpeed = usualMaxSpeed * speedScale;
+        try {
+            followPath();
+        } finally {
+            DriveConstants.FOLLOWER.speedFraction = usualFraction;
+            DriveConstants.FOLLOWER.maxSpeed = usualMaxSpeed;
+        }
+    }
+
+    private void followPath() {
         if (!started) {
             started = true;
             // follower.pose() can be old, because nothing calls periodic() between two paths.

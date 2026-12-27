@@ -256,6 +256,7 @@ public class IntakeActionsTest {
 
     @Test
     public void driveDirectionIntakeAction_setDone_stopsAndRaisesBoth() {
+        runToDone(new KServoAutoAction(flowerMech.getServo(), FlowerMech.UP_POS)); // the Flower's side only raises with the arm up
         runToDone(new IntakeModuleLower(sideA));
         runToDone(new IntakeModuleLower(sideB));
         intake.run(1);

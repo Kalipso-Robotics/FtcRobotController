@@ -103,7 +103,7 @@ public class IntakeModule {
         }
         // No "already up" early return: from the init position the side is not commanded down, but still has to go to pivotUpPos.
         // KServo skips a target it is already at, so calling this every loop is fine.
-        if (isCommandedDown && flowerMech != null && !isFlowerUp() && side == IntakeSide.BACK) {
+        if (isCommandedDown && flowerMech != null && !isFlowerUp()) {
             if (!isRaisePending) {
                 isRaisePending = true;
                 KLog.e(TAG, "side=" + side + " event=raiseDeferred reason=flowerNotUp");

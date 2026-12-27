@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -319,8 +320,8 @@ public class ServoZeroPositionTuner extends KOpMode {
      * different place in the tuner than in the real code. A new servo with a special setup needs a line here too.
      */
     private void matchRobotSetup(String name, Servo servo) {
-        if ((name.equals("turret1") || name.equals("turret2")) && servo instanceof PwmControl) {
-            ((PwmControl) servo).setPwmRange(new PwmControl.PwmRange(500, 2500)); // same as Turret
+        if (name.equals("turret1") || name.equals("turret2")) {
+            Turret.setPwmRange(servo);
         }
         if (name.equals("hood") && ShooterConfig.hoodFlipDirection) {
             servo.setDirection(Servo.Direction.REVERSE); // same as Shooter

@@ -108,8 +108,8 @@ public class TwoTipSoloAuto extends KOpMode {
     // it was corrected to (787, 3417.5), so the robot still drives to the same real spots.
     static final private double START_SHIFT_X_MM = 787 - 777.88;
     static final private double START_SHIFT_Y_MM = 3417.5 - 3245.61;
-    static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_Y_MM - 75, Math.toRadians(90));
-    final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_Y_MM, Math.toRadians(90));
+    static public final Position FLOWER_INTAKE_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_Y_MM - 75, Math.toRadians(-90));
+    final static public Position FLOWER_EXIT_POSITION_1 = new Position(FieldConfig.FLOWER_1_POINT.getX() + START_SHIFT_X_MM, FieldConfig.FLOWER_1_POINT.getY() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_Y_MM, Math.toRadians(-90));
     static public final Position FLOWER_INTAKE_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_INTAKE_OFFSET_MM + START_SHIFT_X_MM, FieldConfig.FLOWER_2_POINT.getY() - 200 + START_SHIFT_Y_MM, Math.toRadians(0));
     public final static Position FLOWER_EXIT_POSITION_2 = new Position(FieldConfig.FLOWER_2_POINT.getX() + FLOWER_EXIT_OFFSET_MM + START_SHIFT_X_MM, FieldConfig.FLOWER_2_POINT.getY() - 200 + START_SHIFT_Y_MM, Math.toRadians(0));
 

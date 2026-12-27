@@ -20,8 +20,8 @@ public class ModuleConfig {
     public static final double INTAKE_TICKS_PER_REV = 103.8;
 
     //========FLOWER========
-    // Which intake side carries the flower arm. Changing sides is this one line.
-    public static final IntakeSide FLOWER_SIDE = IntakeSide.BACK; // back (non-odometry side)
+    // Which intake side carries the flower arm. Changing sides: this line, plus every auto's Flower angles and push direction.
+    public static final IntakeSide FLOWER_SIDE = IntakeSide.FRONT; // front (odometry side), moved from the back 2026-12-26
 
 
     //========BASIC TELEOP (test/BasicTeleop, manual control)========

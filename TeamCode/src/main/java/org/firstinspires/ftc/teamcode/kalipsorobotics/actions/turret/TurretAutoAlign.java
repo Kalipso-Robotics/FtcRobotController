@@ -124,7 +124,7 @@ public class TurretAutoAlign extends Action {
         if (usedSotm) {
             targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, offsetDeg);
         }
-        // The aim is wrapped to +-180, but the turret's travel is not centered on 0 (see TurretConfig.MIN/MAX_TURRET_DEG):
+        // The aim is wrapped to +-180, but the turret's travel may not be centered on 0 (see TurretConfig.MIN/MAX_TURRET_DEG):
         // 100 deg left may only be reachable as 260. In the dead zone this stays past the end, so the turret is not aligned.
         targetAngleRad = Math.toRadians(Turret.unclampedDegFor(turret.getAngleDeg(), Math.toDegrees(targetAngleRad)));
         logAimTrace(target, pose, usedSotm);

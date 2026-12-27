@@ -23,7 +23,9 @@ public class IntakeConfig {
     public static IntakeModuleConfig SIDE_BACK = new IntakeModuleConfig("intakeBack", "intakePivot2",
             DcMotorSimple.Direction.FORWARD, PIVOT_DOWN_POS_SIDE_BACK, PIVOT_UP_POS_SIDE_BACK, 0.57, 0.11183, 0.101175); // TODO-measure: kF, kP
 
+    // Where the Flower's intake side goes while the arm is down.
     public static double INTAKE_FLOWER_LIFT_SIDE_BACK = 0.03;
+    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = 0.55; // TODO-measure: same as down for now, so the intake does not lift
     public static double intakeBallTimeMS = 5250; // TODO-measure
     public static double intakePower = 1; // TODO-measure: picking balls up
     public static double intakeFromRampTime = 2300; // TODO-measure

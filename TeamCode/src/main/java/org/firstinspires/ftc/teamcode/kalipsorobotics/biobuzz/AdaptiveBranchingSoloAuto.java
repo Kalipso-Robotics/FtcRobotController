@@ -41,6 +41,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Heading;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Path;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Vector2d;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -73,7 +74,7 @@ import java.util.List;
  *                    '- tipped     -> shot 4: A, Flower 2         -> shot 5: A
  *
  * The "park zone" balls above are the teammate's preload, waiting in the park zone.
- * Parks after shot 5, or with FORCE_PARK_MS_LEFT left, whichever comes first.
+ * Parks after shot 5. With FORCE_PARK on, also when only FORCE_PARK_MS_LEFT is left, whichever comes first.
  *
  * ThreeTipSoloAuto is this auto with a different start (it overrides addShot1), so tuning a point here tunes both.
  */
@@ -85,14 +86,14 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // true  = look at the Hive with the Limelight, and pick each branch by which Cell is up.
     // false = never look and never wait for it: act as if every shot went in. Always the same route:
     //         A, B, B, A, A (preload, Garden, Flower 1, teammate's balls, Flower 2).
-    static final boolean USE_HIVE_DETECTION = true;
+    static final boolean USE_HIVE_DETECTION = false;
 
     // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
     static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(180));
     // 50 mm farther from the Flower than TwoTipSoloAuto's spot, so the push in has more room
     static final Position FLOWER_1_POS = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 50, FLOWER_INTAKE_POSITION_1.getTheta());
-    static final Position FLOWER_2_POS = new Position(532, 2392, 0);
-    static final double FLOWER_PUSH_IN_MM = 300; // from the Flower spot, straight back into the Flower
+    static final Position FLOWER_2_POS = new Position(532, 2392, Math.toRadians(180)); // the Flower arm is on the front, so face the Flower
+    static final double FLOWER_PUSH_IN_MM = 300; // from the Flower spot, straight forward into the Flower
 
     // Where we shoot from
     static final Position GARDEN_SHOOT_POS = new Position(ROBOT_START_POS.getX() + 100, ROBOT_START_POS.getY(), Math.toRadians(180));
@@ -101,20 +102,23 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // Points on the way, so the robot does not hit anything
     static final Position BEFORE_FLOWER_1 = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 100, FLOWER_INTAKE_POSITION_1.getTheta());
-    static final Position BEFORE_FLOWER_2 = new Position(482, 2492, 0);
-    static final Position BEFORE_FLOWER_2_FROM_B = new Position(609, 1072, 0);
+    static final Position BEFORE_FLOWER_2 = new Position(482, 2492, Math.toRadians(180));
+    static final Position BEFORE_FLOWER_2_FROM_B = new Position(609, 1072, Math.toRadians(180));
     static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(90)); // goes around the Hive leg
-    static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, 0);               // straight out of Flower 2, then turn
+    static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, Math.toRadians(180)); // straight out of Flower 2, then turn
 
     // Where we intake the teammate's preload, front intake facing the wall. Starts as the park point: tune it here.
     // The manual puts the balls against the wall at the middle of the park zone, about y = 900.
     static final Position ALLIANCE_BALLS_POS = new Position(309, 1272, Math.toRadians(180)); // TODO-measure
 
     // ===================== TIMING (ms) =====================
+    static final boolean FORCE_PARK = false;           // false = proof of concept: finish every shot, even past 30 s. Turn on for matches!
     static final double AUTO_LENGTH_MS = 30000;
     static final double FORCE_PARK_MS_LEFT = 2000;     // TODO-check: enough time to park from anywhere?
-    static final double FIRST_SHOT_READY_MS = 3500;    // the shooter starts from a stop, so it gets longer
+    static final double FIRST_SHOT_READY_MS = 4000;    // the shooter starts from a stop, so it gets longer
     static final double GARDEN_TIMEOUT_MS = 1500;
+    static final double GARDEN_SPEED_SCALE = 0.5;      // into the Garden at half speed
+    static final double GARDEN_INTAKE_AFTER_MS = 800;  // keep the intake on this long while driving away from the Garden
     static final double GO_TO_TIMEOUT_MS = 5000;       // give up if blocked, so the robot never keeps pushing
     static final double GARDEN_TIP_WAIT_MS = 500;      // the Garden trip is short: give the Hive time to start tipping
     static final double CHECK_HIVE_TIMEOUT_MS = 1000;
@@ -223,7 +227,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
             intake.update();
             turretAutoAlign.updateCheckDone(); // the turret only moves while this is updated
 
-            boolean almostOutOfTime = matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
+            boolean almostOutOfTime = FORCE_PARK && matchTimer.milliseconds() >= AUTO_LENGTH_MS - FORCE_PARK_MS_LEFT;
             boolean allShotsDone = lastShots.stream().anyMatch(Action::getIsDone); // only one branch ever runs
             if (!parking && (almostOutOfTime || allShotsDone)) {
                 parking = true;
@@ -285,7 +289,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_1_POS);
         Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
         FollowPathAction goToBalls = newCurveTo(Heading.linearTo(Math.toRadians(-180)),
-                new Position(1133.6, 1327.8, 0), ALLIANCE_BALLS_POS);
+                ALLIANCE_BALLS_POS, new Position(1133.6, 1327.8, 0));
         Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
 
         addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
@@ -415,11 +419,20 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ===================== PICKUPS =====================
     // Each one returns its last action: when that is done, the balls are in and the intake is off.
 
-    /** Into the Garden and back out to GARDEN_SHOOT_POS, with the intake on. */
+    /**
+     * Into the Garden with the intake on. With USE_HIVE_DETECTION it then backs out to GARDEN_SHOOT_POS to look at Cell A.
+     * Without it the next drive starts right away, and the intake stops on the way.
+     */
     protected Action addGardenPickup(Action after) {
         IntakeFullAction intakeGarden = add(newIntakeBothSides(), "intakeGarden", after);
 
-        Action goToGarden = add(newGoTo(GARDEN_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGarden", after);
+        Action goToGarden = add(newGoTo(GARDEN_POS).setTimeoutMs(GARDEN_TIMEOUT_MS).setSpeedScale(GARDEN_SPEED_SCALE),
+                "goToGarden", after);
+        if (!USE_HIVE_DETECTION) {
+            Action keepIntaking = add(new WaitAction(GARDEN_INTAKE_AFTER_MS), "keepIntakingGarden", goToGarden);
+            add(new IntakeStop(intakeGarden), "stopIntakeGarden", keepIntaking);
+            return goToGarden;
+        }
         Action goToGardenShoot = add(newGoTo(GARDEN_SHOOT_POS).setTimeoutMs(GARDEN_TIMEOUT_MS), "goToGardenShoot", goToGarden);
 
         return add(new IntakeStop(intakeGarden), "stopIntakeGarden", goToGardenShoot);
@@ -485,10 +498,13 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return goTo;
     }
 
-    /** A Bezier curve from wherever the robot is when it starts to the end, pulled toward a point it does not touch. */
-    private FollowPathAction newCurveTo(Heading heading, Position pullToward, Position end) {
+    /** A Bezier curve from wherever the robot is when it starts to the end, pulled toward one or two points it does not touch. */
+    private FollowPathAction newCurveTo(Heading heading, Position end, Position... pullToward) {
+        List<Vector2d> points = new ArrayList<>();
+        for (Position point : pullToward) points.add(KalipsoFrame.toPedro(point).position());
+        points.add(KalipsoFrame.toPedro(end).position());
         return new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS).setPath(robot -> Path.from(robot)
-                .bezierTo(heading, KalipsoFrame.toPedro(pullToward).position(), KalipsoFrame.toPedro(end).position()));
+                .bezierTo(heading, points.toArray(new Vector2d[0])));
     }
 
     /** A path to a shooting spot that also lifts the Flower arm on the way. */
@@ -504,8 +520,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     }
 
     protected KActionSet newGoToBFromGarden() {
-        return newGoToShoot(newCurveTo(Heading.tangent().plus(Math.PI), // drives backward along the curve
-                new Position(215.7, 1803.4, 0), B_SHOOT_POS));
+        Heading backward = Heading.tangent().plus(Math.PI); // drives backward along the curve
+        if (USE_HIVE_DETECTION) return newGoToShoot(newCurveTo(backward, B_SHOOT_POS, new Position(215.7, 1803.4, 0)));
+        // Right from the Garden: straight back off the wall first, then around Flower 2 and the Hive leg.
+        return newGoToShoot(newCurveTo(backward, B_SHOOT_POS, new Position(750, 3378, 0), new Position(500, 1800, 0)));
     }
 
     private KActionSet newGoToAFromFlower2() {
@@ -516,9 +534,9 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return newGoToShoot(FLOWER_2_BACK_OUT, new Position(437, 2060, Math.toRadians(110)), B_SHOOT_POS);
     }
 
-    /** Straight back into the Flower. */
+    /** Straight forward into the Flower. */
     private MoveStraightPIDAction newFlowerPushIn() {
-        MoveStraightPIDAction pushIn = new MoveStraightPIDAction(driveTrain, -FLOWER_PUSH_IN_MM);
+        MoveStraightPIDAction pushIn = new MoveStraightPIDAction(driveTrain, FLOWER_PUSH_IN_MM);
         pushIn.setTimeoutMS(FLOWER_PUSH_IN_TIMEOUT_MS);
         pushIn.setFinishOnPass(true); // going too deep is fine: driving back would pull the robot out
         return pushIn;

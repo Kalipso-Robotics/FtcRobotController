@@ -45,6 +45,8 @@ public class ServoPosTuner extends OpMode {
         servo2 = hardwareMap.get(Servo.class, "turret2");
         servo1.setDirection(TurretConfig.SERVO_1_TUNER_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
         servo2.setDirection(TurretConfig.SERVO_2_TUNER_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
+        Turret.setPwmRange(servo1);
+        Turret.setPwmRange(servo2);
         log = new TurretServoLog(TAG, hardwareMap, servo1, servo2);
     }
 

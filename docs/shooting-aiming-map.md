@@ -107,7 +107,7 @@ Aim-point history (`git log -L`):
 | Old aim pair 2189.8 / 1391.9 | Earlier on-field/CAD numbers | Midpoint 1790.9 (≈ 141 in field), not 1803.4 |
 | Cell switch line y = 1803.4, deadband 150 | Derived / TODO-measure | Switches on robot centre y, not line of sight |
 | Turret pivot (5.6, 0) | CAD | |
-| TurretConfig.SERVO_1_ZERO 0.9105, SERVO_2_ZERO 0.9105 (turret straight ahead) | Measured 2026-12-24 (by eye) | A constant offset error on every aim. The turret turns 0 to ~357 clockwise from there and wraps at straight ahead |
+| TurretConfig.SERVO_1_ZERO, SERVO_2_ZERO 0.59 (turret straight ahead) | Found by eye 2026-12-26 (500-2500 us); ends 0.2475 and 0.9325 worked out from it | A constant offset error on every aim. The turret turns about 181 each way and wraps at the back |
 | Gear ratio 1.4881 (60:24, 50:84), range 355° | Spec | An error here grows with turret angle |
 | Corner zeros (278, 188) / (3315, 193) | Measured | Define the odometry origin |
 | Hive footprint, deadzones | Nominal (manual), centred on the field | Path planning only |

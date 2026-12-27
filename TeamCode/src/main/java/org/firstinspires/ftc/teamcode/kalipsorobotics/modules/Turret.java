@@ -73,12 +73,20 @@ public class Turret {
 
     private static KServo findServo(OpModeUtilities opModeUtilities, String name, double zeroPos) {
         Servo servo = opModeUtilities.getHardwareMap().servo.get(name);
-        // REV hubs default to 600-2400 us, which only reaches 90% of the Axon's range and breaks SERVO_RANGE_DEG.
+        setPwmRange(servo);
+        return new KServo(servo, KServo.AXON_MAX_SPEED_DEG_PER_SEC, // TODO-measure: servo model not chosen yet
+                TurretConfig.SERVO_RANGE_DEG, zeroPos, false);
+    }
+
+    /**
+     * The one PWM range for turret1 and turret2. Every OpMode that moves them must call this first: the hub keeps the last
+     * range until the robot restarts, so without it the same number can mean two different places.
+     * REV hubs default to 600-2400 us, which only reaches 90% of the Axon's range and breaks SERVO_RANGE_DEG.
+     */
+    public static void setPwmRange(Servo servo) {
         if (servo instanceof PwmControl) {
             ((PwmControl) servo).setPwmRange(new PwmControl.PwmRange(500, 2500));
         }
-        return new KServo(servo, KServo.AXON_MAX_SPEED_DEG_PER_SEC, // TODO-measure: servo model not chosen yet
-                TurretConfig.SERVO_RANGE_DEG, zeroPos, false);
     }
 
     public OpModeUtilities getOpModeUtilities() {
