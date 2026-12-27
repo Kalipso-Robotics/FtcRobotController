@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab" content="LAB_TOKEN">
+<title>K Load test page</title>
+<style>
+:root { color-scheme: dark; --bg: #191919; --panel: #202020; --line: #333; --text: #ececec; --soft: #a8a8a8; --main: #c7b8ff; --bad: #ff8f7d; --wait: #f0b75e; --good: #7fd6a4; --out: cubic-bezier(.23, 1, .32, 1); }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) minmax(150px, 30%) / minmax(0, 1.25fr) minmax(330px, 1fr); }
+header { grid-column: 1 / -1; padding: 12px 20px; display: flex; gap: 6px 18px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+h1 { font-size: 17px; font-weight: 650; } h2 { font-size: 15px; font-weight: 600; }
+header p, .soft { color: var(--soft); }
+.code, .robot { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; min-height: 0; }
+.robot { border-left: 1px solid var(--line); overflow: auto; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button, select { font: inherit; color: var(--text); background: #2c2c2c; border: 1px solid #3d3d3d; border-radius: 8px; padding: 7px 13px; min-height: 38px; transition: transform .16s var(--out), background-color .15s ease; }
+button { cursor: pointer; } button:active { transform: scale(.97); } button:disabled { opacity: .45; cursor: default; transform: none; }
+@media (hover: hover) { button:not(:disabled):hover, select:hover { background: #363636; } #send:not(:disabled):hover { background: #d6cbff; } }
+#send { background: var(--main); border-color: var(--main); color: #1c1830; font-weight: 650; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+textarea { flex: 1; min-height: 140px; width: 100%; resize: none; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font: 13.5px/1.55 ui-monospace, Menlo, Consolas, monospace; tab-size: 4; white-space: pre; overflow: auto; }
+#said { min-height: 1.5em; overflow-wrap: anywhere; } .done { color: var(--good); } .bad { color: var(--bad); } .wait { color: var(--wait); }
+#screen { background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+#version { font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; }
+#shown { display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; margin-top: 12px; font: 13.5px/1.6 ui-monospace, Menlo, Consolas, monospace; min-height: 4.8em; overflow-wrap: anywhere; align-content: start; }
+#shown dt { color: var(--soft); }
+#log { grid-column: 1 / -1; border-top: 1px solid var(--line); overflow: auto; padding: 10px 20px; font: 12.5px/1.65 ui-monospace, Menlo, Consolas, monospace; }
+#log div { display: grid; grid-template-columns: 68px 112px 1fr; overflow-wrap: anywhere; } #log span:nth-child(-n+2) { color: #8f8f8f; }
+#log .you span:last-child { color: #fff; } #log .loud span:last-child { color: var(--wait); }
+#gone { grid-column: 1 / -1; color: var(--bad); }
+@media (max-width: 820px) { body { height: auto; display: block; } .robot { border-left: 0; } textarea { height: 300px; flex: none; } #log { height: 320px; } #log div { grid-template-columns: 62px 84px 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active { transform: none; } }
+</style>
+<header><h1>K Load test page</h1><p>The robot here is pretend and nothing reaches a real hub. The send command and the part that decides which code runs are the real ones.</p></header>
+<section class="code" aria-label="Your code">
+  <div class="row"><label for="pick">Code to try</label><select id="pick"></select></div>
+  <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Java code"></textarea>
+  <div class="row"><button id="send">Send code</button><button id="install">Full install</button><span class="soft" id="hint">Ctrl or ⌘ + Enter sends</span></div>
+  <p id="said" role="status"></p>
+</section>
+<section class="robot" aria-label="Pretend robot">
+  <div id="screen"><p class="soft">Running now</p><p id="version">Starting</p><p id="phase" class="soft"></p><dl id="shown"></dl></div>
+  <div class="row"><select id="op" aria-label="OpMode"></select><button id="go">Start</button></div>
+  <h2>Break something</h2>
+  <div class="row"><button id="power">Pull the power</button><button id="wifi">Cut the Wi-Fi</button></div>
+  <p class="soft">Press one while code is being sent. The robot should keep code that works.</p>
+</section>
+<div id="log" tabindex="0" aria-label="Log"></div>
+<script src="page.js"></script>
+</html>

@@ -1,0 +1,47 @@
+# Every check that needs no robot, on the three systems teams use.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash # Git Bash on Windows
+        working-directory: my project # A space, because some laptops have one in the path.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: my project
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu # Temurin's download answered 403 on the macOS runner.
+          java-version: '17'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      # K Load's Gradle check needs Android platform 30 and Gradle 8. The runners come with neither one for sure.
+      - name: Gradle 8.13 and Android 30
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  gradle.zip" | if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi
+          jar xf gradle.zip && chmod +x gradle-8.13/bin/gradle
+          echo "GRADLE_HOME=$PWD/gradle-8.13" >> "$GITHUB_ENV"
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; [ -f "$manager" ] || manager="$manager.bat"
+          "$manager" "platforms;android-30" "build-tools;34.0.0"
+      - run: ./check.sh
+        timeout-minutes: 20

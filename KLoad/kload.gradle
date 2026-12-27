@@ -1,0 +1,238 @@
+// Add to the bottom of TeamCode/build.gradle:   apply from: '../KLoad/kload.gradle'
+// Do one normal install. After that "gradlew kload" compiles the team's code, sends it, and waits until the robot says it runs.
+// Every run leaves a log in kload-logs/ next to gradlew. "gradlew kloadStatus" says which files are not on the robot yet.
+// "gradlew kloadFreshLogs" fetches the team's logs of the running code, and no older ones.
+// "gradlew kloadLog" only fetches the robot's log.
+// Works on the debug build. Optional settings in gradle.properties or with -P:
+//   kload.hot=org.firstinspires.ftc.teamcode   the package that is hot loaded
+//   kload.serial=...  kload.key=...  kload.wait=90
+def home = buildscript.sourceFile.parentFile
+def gen = layout.buildDirectory.dir('generated/kload')
+def hot = findProperty('kload.hot') ?: 'org.firstinspires.ftc.teamcode'
+def sep = File.pathSeparator
+
+android.sourceSets.main.java.srcDirs += ["${home}/core/src/main/java", "${home}/android/src/main/java"]
+android.sourceSets.debug.assets.srcDirs += [gen.get().asFile]
+
+// The log starts here and not in the tool, so a compile error or a Ctrl-C while compiling is in it too.
+def runLog = null
+def started = [:]
+def note = { text ->
+    if (!runLog) return
+    def me = System.getProperty('user.name')
+    def home2 = System.getProperty('user.home')
+    text = "$text".replace(home2, '~').replace(home2.replace('\\', '/'), '~').replaceAll("(?i)(?<![\\p{L}\\d])\\Q${me}\\E(?![\\p{L}\\d])", '<me>')
+    def clock = new Date().format('HH:mm:ss.SSS')
+    try { runLog.append(text.readLines().collect { "$clock  $it\n" }.join(''), 'UTF-8') } catch (IOException e) { /* The tool says it. */ }
+}
+gradle.taskGraph.whenReady { graph ->
+    if (!graph.allTasks.any { it.project == project && it.name in ['kload', 'kloadStatus', 'kloadFreshLogs', 'kloadLog'] }) return
+    def folder = new File(rootDir, 'kload-logs')
+    def file = new File(folder, "${new Date().format('yyyy-MM-dd_HH-mm-ss-SSS')}.log")
+    try {
+        folder.mkdirs()
+        def ignore = new File(folder, '.gitignore')
+        if (!ignore.exists()) ignore.text = '*\n'
+        def old = folder.listFiles().findAll { it.name.endsWith('.log') }.sort { it.name }
+        if (old.size() >= 50) old.take(old.size() - 49)*.delete()
+        file.text = ''
+        runLog = file
+    } catch (Exception e) {
+        logger.warn("K Load: no log for this run, because ${folder} can't be written")
+        return
+    }
+    def sdk = configurations.debugRuntimeClasspath.incoming.resolutionResult.allComponents.collect { it.moduleVersion }
+            .find { it?.group == 'org.firstinspires.ftc' && it.name == 'RobotCore' }
+    note("Gradle ${gradle.gradleVersion}, Java ${System.getProperty('java.version')}, FTC SDK ${sdk?.version ?: 'unknown'}, hot package ${hot}")
+    gradle.taskGraph.beforeTask { started[it.path] = System.currentTimeMillis() }
+    gradle.taskGraph.afterTask { t ->
+        def ms = System.currentTimeMillis() - (started[t.path] ?: System.currentTimeMillis())
+        if (t.state.failure || (t.state.didWork && ms >= 50)) note("gradle ${t.path}  ${ms} ms${t.state.failure ? '  FAILED' : ''}")
+    }
+    gradle.buildFinished { r ->
+        def why = []
+        for (def e = r.failure; e && why.size() < 6; e = e.cause) if (e.message && !why.contains(e.message)) why << e.message
+        note(why ? 'GRADLE STOPPED ' + why.join('\n  because ') : 'GRADLE DONE')
+        def push = graph.allTasks.find { it.project == project && it.name == 'kload' }
+        if (r.failure && push && !push.state.executed) {
+            def rule = '-' * 60
+            println "\n$rule\nKLOAD: NOT SENT\n$rule\nWhy     The build stopped before anything was sent. See the first error\nRobot   Not changed\nNext    Fix the error and push again\n$rule"
+        }
+        println "Log     ${file}"
+    }
+}
+
+def ending = { int code ->
+    if (code == 0) return
+    def last = runLog ? runLog.readLines('UTF-8').findAll { it.contains('  RESULT ') }.join('') : ''
+    throw new GradleException('K Load: ' + (last ? last.replaceFirst(/^.*?  RESULT (exit \d+\. )?/, '') : 'it did not work. The reason is above'))
+}
+
+def tool = tasks.register('kloadTool', JavaCompile) {
+    source "${home}/core/src/main/java", "${home}/cli/src/main/java"
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('kload/tool')
+    options.compilerArgs += ['--release', '11', '-Xlint:-options']
+}
+
+android.applicationVariants.all { v ->
+    if (v.name != 'debug') return
+    def compile = v.javaCompileProvider
+    def classes = files(compile.map { it.destinationDirectory })
+    // Kotlin classes land in their own folder.
+    tasks.matching { it.name == 'compileDebugKotlin' }.all { classes.from(it.destinationDirectory) }
+
+    // Everything the robot keeps from the full install.
+    // Libraries and modules such as FtcRobotController bring more than classes.
+    def libs = files(['android-classes-jar', 'android-java-res', 'android-assets', 'android-res', 'android-jni', 'android-manifest'].collect { type ->
+        v.runtimeConfiguration.incoming.artifactView {
+            attributes { attribute(Attribute.of('artifactType', String), type) }
+        }.files
+    })
+    def build = layout.buildDirectory.get().asFile.toPath()
+    def written = { dirs -> dirs.findAll { it.exists() && !it.toPath().startsWith(build) } }
+    def fixed = files(libs,
+            { written(android.sourceSets.main.assets.srcDirs + android.sourceSets.main.resources.srcDirs + android.sourceSets.debug.resources.srcDirs
+                    + android.sourceSets.main.res.srcDirs + android.sourceSets.main.jniLibs.srcDirs
+                    + android.sourceSets.debug.assets.srcDirs + android.sourceSets.debug.res.srcDirs) },
+            { [android.sourceSets.main.manifest.srcFile].findAll { it.exists() } })
+    // Runs in every debug build, so the first install already trusts this laptop. Never stops a build.
+    def keyList = { written(android.sourceSets.main.assets.srcDirs).collect { new File(it, 'kload.keys') }.find { it.exists() } }
+    def setup = tasks.register('kloadSetup', JavaExec) {
+        group = 'K Load'
+        description = "Makes this laptop's key and adds the public half to kload.keys. Builds do this by themselves."
+        onlyIf('a build server is not a laptop') { !System.getenv('CI') }
+        classpath = files(tool)
+        mainClass = 'com.kalipso.kload.cli.Main'
+        ignoreExitValue = true
+        doFirst {
+            args = ['setup', '--list', (keyList() ?: file('src/main/assets/kload.keys')).path]
+            if (findProperty('kload.laptop')) args '--name', findProperty('kload.laptop')
+            if (findProperty('kload.key')) args '--key', findProperty('kload.key')
+        }
+    }
+    // Which source files this code is made of. Written before compiling: a file saved in between then shows up as
+    // changed, never as sent.
+    def sourceList = layout.buildDirectory.file('kload/sources.txt').get().asFile
+    def sourcesTask = tasks.register('kloadSources') {
+        outputs.upToDateWhen { false }
+        doLast {
+            def ours = home.toPath()
+            def dirs = (android.sourceSets.main.java.srcDirs + android.sourceSets.debug.java.srcDirs + [file('src/main/kotlin'), file('src/debug/kotlin')])
+                    .findAll { it.exists() && !it.toPath().startsWith(ours) }
+            def lines = new TreeSet()
+            dirs.each { dir -> fileTree(dir).matching { include '**/*.java', '**/*.kt' }.each { f ->
+                // Git may give Windows laptops other line ends. That is not a change.
+                def text = f.getText('UTF-8').replace('\r\n', '\n').getBytes('UTF-8')
+                def hash = java.security.MessageDigest.getInstance('SHA-256').digest(text).encodeHex().toString()
+                lines << "$hash ${projectDir.toPath().relativize(f.toPath()).toString().replace('\\', '/')}\n"
+            } }
+            sourceList.parentFile.mkdirs()
+            sourceList.setText("sources 1\n${lines.join('')}end\n", 'UTF-8')
+        }
+    }
+    compile.configure { mustRunAfter sourcesTask }
+    tasks.matching { it.name == 'compileDebugKotlin' }.configureEach { mustRunAfter sourcesTask }
+    def common = { ['--hot', hot, '--classes', classes.files.join(sep), '--fixed', fixed.files.join(sep)] }
+
+    def libsTask = tasks.register('kloadLibs', JavaExec) {
+        dependsOn sourcesTask, compile, classes, fixed, setup
+        inputs.files(classes, fixed, sourceList)
+        inputs.files { keyList() ?: [] }
+        inputs.property('hot', hot)
+        outputs.dir(gen)
+        classpath = files(tool)
+        mainClass = 'com.kalipso.kload.cli.Main'
+        doFirst {
+            def sloth = v.runtimeConfiguration.incoming.resolutionResult.allComponents.find { it.moduleVersion?.group == 'dev.frozenmilk.sinister' }
+            if (sloth) throw new GradleException("K Load and Sloth both swap team code, so only one can be installed. Remove ${sloth.moduleVersion} and slothboard. See the K Load README.")
+            def keys = keyList()
+            if (!keys) logger.warn('K Load will be off on the robot: there is no kload.keys in the assets folder. Run: gradlew kloadSetup')
+            def f = new File(temporaryDir, 'args')
+            // UTF-8 by name, because Windows would use its own and break on folders like José.
+            f.setText((common() + ['--out', "${gen.get().asFile}/kload.libs", '--sources', sourceList.path] + (keys ? ['--keys', keys] : [])).join('\n'), 'UTF-8')
+            args = ['libs', "@$f"]
+        }
+    }
+    v.mergeAssetsProvider.configure { dependsOn libsTask }
+
+    tasks.register('kload', JavaExec) {
+        group = 'K Load'
+        description = 'Hot loads the team code and waits for the robot to confirm it.'
+        // The tool's own words in the build's error, because "java finished with exit value 1" helps nobody.
+        ignoreExitValue = true
+        doLast { ending(executionResult.get().exitValue) }
+        dependsOn sourcesTask, compile, classes, fixed, setup // Built first, so the check never reads old libraries.
+        classpath = files(tool)
+        mainClass = 'com.kalipso.kload.cli.Main'
+        doFirst {
+            def f = new File(temporaryDir, 'args')
+            // The same D8 that Android's plugin uses for a normal install, so both make the same code.
+            def d8 = new File(android.class.classLoader.loadClass('com.android.tools.r8.D8').protectionDomain.codeSource.location.toURI())
+            def a = common() + ['--d8', d8.path,
+                                '--android', android.bootClasspath.join(sep),
+                                '--classpath', compile.get().classpath.files.join(sep),
+                                '--cache', layout.buildDirectory.dir('kload/dex').get().asFile.path,
+                                '--sources', sourceList.path,
+                                '--adb', findProperty('kload.adb') ?: android.adbExecutable]
+            if (runLog) a += ['--log', runLog.path]
+            ['serial', 'key', 'wait'].each { if (findProperty("kload.$it")) a += ["--$it", findProperty("kload.$it")] }
+            f.setText(a.join('\n'), 'UTF-8')
+            args = ['deploy', "@$f"]
+        }
+    }
+
+    tasks.register('kloadStatus', JavaExec) {
+        group = 'K Load'
+        description = 'Says which source files on this laptop are not in the code the robot runs. Sends nothing.'
+        // The tool's own words in the build's error, because "java finished with exit value 1" helps nobody.
+        ignoreExitValue = true
+        doLast { ending(executionResult.get().exitValue) }
+        dependsOn sourcesTask, compile, classes, fixed
+        classpath = files(tool)
+        mainClass = 'com.kalipso.kload.cli.Main'
+        doFirst {
+            def f = new File(temporaryDir, 'args')
+            def a = common() + ['--sources', sourceList.path, '--adb', findProperty('kload.adb') ?: android.adbExecutable]
+            if (runLog) a += ['--log', runLog.path]
+            if (findProperty('kload.serial')) a += ['--serial', findProperty('kload.serial')]
+            f.setText(a.join('\n'), 'UTF-8')
+            args = ['status', "@$f"]
+        }
+    }
+
+    tasks.register('kloadFreshLogs', JavaExec) {
+        group = 'K Load'
+        description = 'Fetches only the logs that the running code wrote. Fails if that is not the code on this laptop.'
+        // The tool's own words in the build's error, because "java finished with exit value 1" helps nobody.
+        ignoreExitValue = true
+        doLast { ending(executionResult.get().exitValue) }
+        dependsOn sourcesTask, compile, classes, fixed
+        classpath = files(tool)
+        mainClass = 'com.kalipso.kload.cli.Main'
+        doFirst {
+            def f = new File(temporaryDir, 'args')
+            def a = common() + ['--sources', sourceList.path, '--into', new File(rootDir, 'kload-logs').path, '--adb', findProperty('kload.adb') ?: android.adbExecutable]
+            if (runLog) a += ['--log', runLog.path]
+            if (findProperty('kload.serial')) a += ['--serial', findProperty('kload.serial')]
+            f.setText(a.join('\n'), 'UTF-8')
+            args = ['freshlogs', "@$f"]
+        }
+    }
+}
+
+tasks.register('kloadLog', JavaExec) {
+    group = 'K Load'
+    description = "Fetches the robot's K Load log without sending code."
+    // The tool's own words in the build's error, because "java finished with exit value 1" helps nobody.
+    ignoreExitValue = true
+    doLast { ending(executionResult.get().exitValue) }
+    classpath = files(tool)
+    mainClass = 'com.kalipso.kload.cli.Main'
+    doFirst {
+        def a = ['log', '--adb', findProperty('kload.adb') ?: android.adbExecutable.path]
+        if (runLog) a += ['--log', runLog.path]
+        if (findProperty('kload.serial')) a += ['--serial', findProperty('kload.serial')]
+        args = a
+    }
+}

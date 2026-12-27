@@ -1,0 +1,17 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+@TeleOp(name = "Flywheel")
+public class Flywheel extends OpMode {
+    static double target = 40;
+
+    @Override public void init() {}
+
+    @Override public void loop() {
+        telemetry.addData("message", "hello from the full install");
+        telemetry.addData("target", target);
+        telemetry.addData("seconds", Math.round(getRuntime()));
+    }
+}

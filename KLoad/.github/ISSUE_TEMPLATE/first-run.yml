@@ -1,0 +1,14 @@
+name: I tried it on a real robot
+description: The most useful report there is, also if everything worked.
+title: 'First run: '
+body:
+  - type: markdown
+    attributes: { value: "Put the robot on blocks, with a person beside it. Write down what you saw, step by step." }
+  - type: input
+    id: robot
+    attributes: { label: Hub and FTC SDK, placeholder: 'Control Hub, OS 1.1.6, SDK 11.0' }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Which steps worked and which didn't }
+    validations: { required: true }

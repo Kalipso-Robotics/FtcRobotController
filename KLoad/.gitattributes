@@ -1,0 +1,2 @@
+# The same bytes on every system. A Windows checkout would otherwise break the shell scripts.
+* text=auto eol=lf

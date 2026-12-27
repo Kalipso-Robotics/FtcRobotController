@@ -1,0 +1,17 @@
+name: Something is wrong
+description: It broke, or it did something you didn't expect.
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: What did you do, what did you see, and what did you expect? A screenshot helps. }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes: { label: Where did it happen, options: [A real Control Hub, The pretend robot, While building the app] }
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes: { label: Versions, placeholder: 'FTC SDK 11.0, Windows 11, Chrome' }
+  - type: textarea
+    id: log
+    attributes: { label: Log, description: 'Read it before you paste it. Logs can hold Wi-Fi names, class names and parts of your code.', render: text }
