@@ -179,6 +179,7 @@ public class ShootAllAction extends KActionSet {
             stopper.close();
         }
         if (isDone && !this.isDone) {
+            shooter.setFeedBoost(0);
             restoreTurretMode();
         }
         super.setIsDone(isDone);
@@ -303,6 +304,7 @@ public class ShootAllAction extends KActionSet {
                 (turretAutoAlign.getDeltaAngleDeg()),
                 (turretAutoAlign.isWithinRange()),
                 (shooterRun.getTargetRPS() - shooter.getRPS())));
+        shooter.setFeedBoost(openStopper.getHasStarted() && !closeStopper.getIsDone() ? ShooterConfig.FEED_BOOST_RPS : 0);
         if (openStopper.getHasStarted() && !fireLogged) {
             fireLogged = true;
             logFire("SOTM_Fire", "fire");
@@ -356,29 +358,28 @@ public class ShootAllAction extends KActionSet {
                 m != null ? Math.toDegrees(m.omega) * 1000 : Double.NaN, SharedData.getVoltage()));
     }
 
-    /** SOTM shot: shooter ready after SHOT_STABILIZE_MS in tolerance; any gate still waiting at SHOT_MAX_WAIT_MS is forced. */
+    /** SOTM shot: never waits for the turret (it keeps tracking). Shooter ready after SHOT_STABILIZE_MS in tolerance, or forced at SHOT_MAX_WAIT_MS. */
     private void updateSotmShotGates() {
+        turretReady.setIsDone(true);
         if (!shooterReady.getIsDone() && shooterRun.getInRangeMs() >= SOTMConfig.SHOT_STABILIZE_MS) {
             shooterReady.setIsDone(true);
         }
         double waitedMs = sotmShotTimer.milliseconds();
-        if (waitedMs < SOTMConfig.SHOT_MAX_WAIT_MS
-                || (shooterReady.getIsDone() && turretReady.getIsDone())) {
+        if (waitedMs < SOTMConfig.SHOT_MAX_WAIT_MS || shooterReady.getIsDone()) {
             return;
         }
-        // Not a near miss but clearly not ready: keep waiting. The gates' own timeouts still end the wait.
-        if (!closeEnoughToForce(shooterRun.getTargetRPS() - shooter.getRPS(), turret.isMoving())) {
+        // Not a near miss but clearly not ready: keep waiting. The gate's own timeout still ends the wait.
+        if (!closeEnoughToForce(shooterRun.getTargetRPS() - shooter.getRPS())) {
             return;
         }
-        KLog.d(TAG, () -> String.format("event=sotmForce waitedMs=%.0f shooterReady=%b turretReady=%b rpsErr=%.2f turretDeltaDeg=%.2f",
-                waitedMs, shooterReady.getIsDone(), turretReady.getIsDone(),
+        KLog.d(TAG, () -> String.format("event=sotmForce waitedMs=%.0f rpsErr=%.2f turretDeltaDeg=%.2f",
+                waitedMs,
                 shooterRun.getTargetRPS() - shooter.getRPS(), turretAutoAlign.getDeltaAngleDeg()));
         shooterReady.setIsDone(true);
-        turretReady.setIsDone(true);
     }
 
-    static boolean closeEnoughToForce(double rpsError, boolean turretSwinging) {
-        return Math.abs(rpsError) <= SOTMConfig.SHOT_FORCE_MAX_RPS_ERROR && !turretSwinging;
+    static boolean closeEnoughToForce(double rpsError) {
+        return Math.abs(rpsError) <= SOTMConfig.SHOT_FORCE_MAX_RPS_ERROR;
     }
 
     /**

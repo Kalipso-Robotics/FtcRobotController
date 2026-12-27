@@ -32,7 +32,7 @@ turns them on only for itself. Only TeleOp uses it, never the autos.
 | Value | Default | Raise it when | Lower it when |
 |---|---|---|---|
 | `MOTION_FIT_WINDOW_MS` | 60 | the turret jitters while driving | the aim is late when you speed up or brake |
-| `SHOT_MAX_WAIT_MS` | 250 | shots fire before the shooter or turret settles | LB feels slow |
+| `SHOT_MAX_WAIT_MS` | 250 | shots fire before the shooter settles (the turret is never waited for) | LB feels slow |
 | `SHOT_STABILIZE_MS` | 40 | RPS is still bouncing when it fires | LB feels slow |
 | `SHOT_FORCE_MAX_RPS_ERROR` | 3 | shots wait too long after the 250 ms | the first ball falls short |
 | `MAX_SOLUTION_AGE_MS` | 50 | the screen says NO SOLUTION while driving | never |

@@ -50,8 +50,9 @@
  *  OTHER
  *    LT + Y / LT + X          shot feed motor power +/- STEPS.FEED_POWER (SHOT.FEED_POWER, 1 = full; never an RPS;
  *                             copy into IntakeConfig.SHOT_FEED_POWER by hand)
- *    shoot time + waits,      Dashboard: SHOT (SHOOTER_KP, VOLTAGE_EXPONENT, ...; copy good ones into ShooterConfig by hand;
+ *    shoot time + waits,      Dashboard: SHOT (SHOOTER_KP, VOLTAGE_EXPONENT, DEFAULT_VOLTAGE, ...; copy good ones into ShooterConfig by hand;
  *    shooter kP, volt. exp.   back to the robot's own values at Stop)
+ *    shoot on the move        Dashboard: SOTM_ON (off by default; tune the lead with SOTMConfig.K). Distance = the led distance while on
  *    LT + L-stick click       flower down / up (hold RT first);  GP2 left stick: flower like TeleOp
  *
  *  OUTPUT (adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/)
@@ -85,6 +86,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
@@ -102,11 +104,13 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.IShooterPredictor;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterInterpolationDataLookup;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
@@ -118,7 +122,7 @@ import java.util.Locale;
 /**
  * Shot-table rows: the flywheel runs through ShooterRun in SHOOT_USING_TARGET_RPS_HOOD at the set target RPS and hood
  * (the same loop TeleOp uses: goToRPS = kF * target + kP * error, voltage compensated, plus bang-bang and hood
- * compensation), so ShooterConfig.kV and SHOT.SHOOTER_KP / SHOT.VOLTAGE_EXPONENT are live. Dashboard edits apply next loop.
+ * compensation), so ShooterConfig.kV and SHOT.SHOOTER_KP / VOLTAGE_EXPONENT / DEFAULT_VOLTAGE are live. Dashboard edits apply next loop.
  * Output: RobotLogs/RPSPredictionData_*.csv with CurrentRPS,CurrentPower,CurrentVoltage,HoodPosition,DistanceToTargetMM,
  * TargetX,TargetY (the Hive Cell center), TurretOffsetDeg (your trim), AimX,AimY (the spot the turret actually aimed at:
  * the Cell center swung around the pivot by TurretOffsetDeg + TableOffsetDeg), BearingDeg (pivot vs the Cell's outward centerline, + = robot at higher x),
@@ -142,7 +146,7 @@ import java.util.Locale;
  * offset from the pivot-to-center line, + = driver's right), TurretWantDeg / TurretDeltaDeg / TurretClamped /
  * TurretAligned / TurretMoving (TurretAutoAlign at release), VelX/VelY/VelTheta (SharedData odometry+IMU velocity, its
  * units), HiveUpCell (last camera sighting, "unknown" without one), TableOffsetDeg (TurretAimingOffsetConfig's part of the aim, turret
- * degrees, 0 when disabled), Kf / Kp / VoltageExp (ShooterConfig at release). Marks: BallsLoaded, Made, MissLeft/Right/High/Short.
+ * degrees, 0 when disabled), Kf / Kp / VoltageExp (ShooterConfig at release), SotmK (SOTMConfig.K, 0 = shot without SOTM). Marks: BallsLoaded, Made, MissLeft/Right/High/Short.
  *
  *
  * LUT tune mode (right stick click toggles, starts ON): target RPS and hood follow the live table
@@ -169,6 +173,8 @@ public class RPSPredictionDataCollector extends KOpMode {
     public static double TURRET_OFFSET_DEG = 0;
     public static boolean TURRET_MOVES = true; // true = auto-aims at the Hive; false = turret holds still and counts as aligned
     public static double TURRET_TOLERANCE_DEG = 2;
+    /** Shoot on the move: turret and table distance lead by the robot's speed. Replaces SOTMConfig.aimTurret / adjustShooterRPS while this runs. */
+    public static boolean SOTM_ON = false;
     // Typed target: used at the distance you are standing at, live, in either mode. 0 = off (table / manual).
     // The normal RPS / hood buttons step it while it is set; L-stick click or R-stick click clears both back to 0.
     public static double TYPED_RPS = 0;
@@ -183,7 +189,8 @@ public class RPSPredictionDataCollector extends KOpMode {
     public static Setup SETUP = new Setup();
     public static Shot SHOT = new Shot();
     // ShooterConfig's values when SHOT last copied them: a tuner that changed them since then wins over the old SHOT values
-    private static double lastConfigKp = ShooterConfig.kp, lastConfigVoltageExponent = ShooterConfig.VOLTAGE_COMP_EXPONENT;
+    private static double lastConfigKp = ShooterConfig.kp, lastConfigVoltageExponent = ShooterConfig.VOLTAGE_COMP_EXPONENT,
+            lastConfigDefaultVoltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
 
     /** What one button press changes. One collapsible group on Dashboard. */
     public static class Steps {
@@ -211,7 +218,8 @@ public class RPSPredictionDataCollector extends KOpMode {
         public double SHOOTER_STABLE_MS = ShooterConfig.timeToStabilize; // flywheel must hold its RPS this long first
         public double SHOOTER_WAIT_MAX_MS = ShooterConfig.SHOOTER_READY_TIMEOUT_MS; // shoots anyway if it isn't ready by then
         public double SHOOTER_KP = ShooterConfig.kp; // flywheel power per RPS of error
-        public double VOLTAGE_EXPONENT = ShooterConfig.VOLTAGE_COMP_EXPONENT; // power *= (12 V / battery) ^ this; 0 = off
+        public double VOLTAGE_EXPONENT = ShooterConfig.VOLTAGE_COMP_EXPONENT; // power *= (DEFAULT_VOLTAGE / battery) ^ this; 0 = off
+        public double DEFAULT_VOLTAGE = ShooterInterpolationConfig.DEFAULT_VOLTAGE; // the battery voltage kS, kV and kP are for; higher = more power. Kept in 8..16
 
         private void apply() {
             IntakeConfig.shootTimeMS = Math.max(0, SHOOT_TIME_MS);
@@ -221,13 +229,15 @@ public class RPSPredictionDataCollector extends KOpMode {
             ShooterConfig.SHOOTER_READY_TIMEOUT_MS = SHOOTER_WAIT_MAX_MS;
             ShooterConfig.kp = SHOOTER_KP;
             ShooterConfig.VOLTAGE_COMP_EXPONENT = VOLTAGE_EXPONENT;
+            DEFAULT_VOLTAGE = MathFunctions.clamp(DEFAULT_VOLTAGE, 8, 16); // 0 would turn the flywheel off
+            ShooterInterpolationConfig.DEFAULT_VOLTAGE = DEFAULT_VOLTAGE;
         }
 
         @Override
         public String toString() {
-            return String.format(Locale.US, "shootTimeMs=%.0f feedPower=%.2f shooterStableMs=%.0f shooterWaitMaxMs=%.0f kp=%.6f voltageExp=%.3f",
+            return String.format(Locale.US, "shootTimeMs=%.0f feedPower=%.2f shooterStableMs=%.0f shooterWaitMaxMs=%.0f kp=%.6f voltageExp=%.3f defaultVoltage=%.2f",
                     SHOOT_TIME_MS, FEED_POWER, SHOOTER_STABLE_MS, SHOOTER_WAIT_MAX_MS,
-                    SHOOTER_KP, VOLTAGE_EXPONENT);
+                    SHOOTER_KP, VOLTAGE_EXPONENT, DEFAULT_VOLTAGE);
         }
     }
 
@@ -245,7 +255,7 @@ public class RPSPredictionDataCollector extends KOpMode {
     private static final double FLOWER_STICK_DEADBAND = 0.05; // same as TeleOp
     private static final long TURRET_LOG_MS = 250;
     private static final long SHOOTER_LOG_MS = 100; // faster than the turret: shows the RPS dip during a feed
-    private static final long CONFIG_PUSH_MS = 200; // how often the loop refreshes the Dashboard boxes; each push sends every @Config value
+    private static final long CONFIG_PUSH_MS = 1000; // how often the loop refreshes the Dashboard boxes; each push sends every @Config value
     static final int SCREEN_WIDTH = 44; // monospace columns, same as CompareOdometryTest
     // static: the choice survives a restart of the OpMode
     private static boolean showControls = true; // GP2 X toggles
@@ -257,7 +267,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             + "LutMode,LutRPS,LutHood,RpsTrim,HoodTrim,RobotX,RobotY,HeadingDeg,TurretDeg,"
             + "Cell,PivotX,PivotY,AimDistMM,FieldAngleToCenterDeg,FieldAngleToAimDeg,AimAngleOffsetDeg,LateralAimMm,"
             + "TurretWantDeg,TurretDeltaDeg,TurretClamped,TurretAligned,TurretMoving,VelX,VelY,VelTheta,HiveUpCell,"
-            + "TableOffsetDeg,Kf,Kp,VoltageExp,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort";
+            + "TableOffsetDeg,Kf,Kp,VoltageExp,SotmK,BallsLoaded,Made,MissLeft,MissRight,MissHigh,MissShort";
 
     private KFileWriter eventWriter;
     private TelemetryPacket packet; // this loop's Dashboard packet
@@ -356,6 +366,12 @@ public class RPSPredictionDataCollector extends KOpMode {
         if (ShooterConfig.VOLTAGE_COMP_EXPONENT != lastConfigVoltageExponent) {
             SHOT.VOLTAGE_EXPONENT = lastConfigVoltageExponent = ShooterConfig.VOLTAGE_COMP_EXPONENT;
         }
+        if (ShooterInterpolationConfig.DEFAULT_VOLTAGE != lastConfigDefaultVoltage) {
+            SHOT.DEFAULT_VOLTAGE = lastConfigDefaultVoltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
+        }
+        boolean sotmAimAtStart = SOTMConfig.aimTurret, sotmRpsAtStart = SOTMConfig.adjustShooterRPS; // put back at Stop
+        SOTMConfig.aimTurret = SOTMConfig.adjustShooterRPS = false; // until the loop switches it on
+        SOTM sotm = new SOTM(opModeUtilities);
         Shot configAtStart = new Shot(); // the robot's own values, put back at Stop
         double feedPowerAtStart = IntakeConfig.SHOT_FEED_POWER; // apply() clamps, so this one is put back as it was
         SHOT.apply();
@@ -439,6 +455,11 @@ public class RPSPredictionDataCollector extends KOpMode {
         while (opModeIsActive()) {
             opModeUtilities.clearBulkCache();
             hiveTarget = SharedData.getTargetPoint();
+            SharedData.setSOTMActiveGoal(hiveTarget == ShooterConfig.TARGET_POINT_1 ? 0 : 1);
+            SOTMConfig.aimTurret = SOTMConfig.adjustShooterRPS = SOTM_ON;
+            if (SOTMConfig.aimTurret && !sotm.isRunning()) { // same as TeleOp: the thread ends itself when switched off
+                OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
+            }
             double distanceMM = ShooterRun.getDistanceToTargetFromCurrentPos(hiveTarget); // turret pivot to Cell, same call that reads the table
             turretAutoAlignTeleOp.setTargetPoint(hiveTarget); // the Cell center: TurretAutoAlign aims at it + trim
             boolean ltHeld = gamepad1.left_trigger > TRIGGER_THRESHOLD;
@@ -685,6 +706,11 @@ public class RPSPredictionDataCollector extends KOpMode {
             // Record the row the moment the stopper starts opening: shooter and turret were ready.
             if (shooting && pendingShot == null && shot.getOpenStopper().getHasStarted()) {
                 shotHood = shooter.getHoodPosition(); // what the servo was really sent, not what was asked for
+                if (SOTM.isActive()) { // the target kept following the robot since LB
+                    shotTargetRPS = targetRPS;
+                    shotLutRPS = lut.shooterRPS;
+                    shotLutHood = lut.hoodPosition;
+                }
                 Position shotPose = SharedData.getOdometryWheelIMUPosition();
                 double tableOffsetDeg = TurretAutoAlign.bearingTurretOffsetDeg(hiveTarget, shotPose.toPoint());
                 Point aim = TurretAutoAlign.offsetTargetPoint(hiveTarget, shotPose, TurretConfig.TURRET_OFFSET_DEG + tableOffsetDeg);
@@ -701,8 +727,8 @@ public class RPSPredictionDataCollector extends KOpMode {
                         shotHood - ShooterInterpolationConfig.hoodOffset - ShooterInterpolationConfig.HOOD_INIT_OFFSET,
                         tofLut.timeOfFlightMS(distanceMM));
                 pendingAimCols = aimColumns(hiveTarget, aim, shotPose, turretAutoAlignTeleOp, turret)
-                        + String.format(",%.2f,%.5f,%.4f,%.3f", tableOffsetDeg, ShooterConfig.kV, ShooterConfig.kp,
-                                ShooterConfig.VOLTAGE_COMP_EXPONENT);
+                        + String.format(",%.2f,%.5f,%.4f,%.3f,%.2f", tableOffsetDeg, ShooterConfig.kV, ShooterConfig.kp,
+                                ShooterConfig.VOLTAGE_COMP_EXPONENT, SOTM.isActive() ? SOTMConfig.K : 0);
                 String s = pendingShot + " lut=" + pendingLutCols + " aim=" + pendingAimCols;
                 logEvent("event=shotRecorded row=" + s);
             }
@@ -800,16 +826,35 @@ public class RPSPredictionDataCollector extends KOpMode {
                 if (rpsLoop.getShooterRunMode() != ShooterRunMode.SHOOT_USING_TARGET_RPS_HOOD) {
                     rpsLoop.setShooterRunMode(ShooterRunMode.SHOOT_USING_TARGET_RPS_HOOD);
                 }
+            } else if (SOTM.isActive()) { // a moving shot: RPS and hood follow the changing distance until it ends
+                rpsLoop.setTargetRPS(targetRPS);
+                rpsLoop.setTargetHoodPosition(hoodPosition);
             }
 
             // FtcDashboard graph: plain numbers only (text can't be plotted). targetRPS = what the flywheel is chasing now:
-            // 0 when off, locked at the LB value during a shot.
+            // 0 when off, locked at the LB value during a shot (not with SOTM_ON).
             packet = new TelemetryPacket();
             graph("currentRPS", shooter.getRPS());
             graph("targetRPS", rpsLoop.getTargetRPS());
             graph("nextTargetRPS", targetRPS); // your setting: moves with the buttons / TYPED_RPS even while off or shooting
             graph("tableRPS", lut.shooterRPS);
             graph("power", shooter.getShooterMotor().getPower());
+            // Where the motor power comes from: powerFromKsKv + kpGot = power. kpAsked can be far above 1; kpGot is the part that
+            // fits under full power. voltageAdded is how much of that power is there only because of voltage compensation.
+            double kpAsked = 0, kpGot = 0, powerFromKsKv = 0, voltageAdded = 0;
+            if (shooterOn) {
+                double scale = KMotor.voltageScale(SharedData.getVoltage());
+                kpAsked = pidf.getProportionalTerm() * scale;
+                powerFromKsKv = Math.min(1, pidf.getFeedforwardTerm() * scale);
+                kpGot = shooter.getShooterMotor().getLastPower() - powerFromKsKv; // plus kA while the target moves
+                double uncompensated = pidf.getFeedforwardTerm() + pidf.getProportionalTerm() + pidf.getIntegralTerm() + pidf.getDerivativeTerm();
+                voltageAdded = KMotor.shapePower(uncompensated, SharedData.getVoltage()) - MathFunctions.clamp(uncompensated, 0, 1);
+            }
+            graph("errorRPS", shooterOn ? rpsLoop.getTargetRPS() - shooter.getRPS() : 0);
+            graph("powerFromKsKv", powerFromKsKv);
+            graph("kpAsked", kpAsked);
+            graph("kpGot", kpGot);
+            graph("voltageAdded", voltageAdded);
             graph("voltage", SharedData.getVoltage());
             graph("hood", shooter.getHoodPosition());
             graph("distanceMM", distanceMM);
@@ -817,20 +862,20 @@ public class RPSPredictionDataCollector extends KOpMode {
             graph("feedPower", SHOT.FEED_POWER);
             graph("feedFrontRPS", intake.getModule(IntakeSide.FRONT).getRPS());
             graph("feedBackRPS", intake.getModule(IntakeSide.BACK).getRPS());
-            if (nowMs - lastConfigPushMs >= CONFIG_PUSH_MS) { // button changes show in the boxes; a box you are typing in is left alone
+            if (!shooting && nowMs - lastConfigPushMs >= CONFIG_PUSH_MS) { // slow (~90 ms), so never mid-shot; button changes show in the boxes; a box you are typing in is left alone
                 lastConfigPushMs = nowMs;
                 dashboard.updateConfig();
             }
 
             if (nowMs - lastShooterLogMs >= SHOOTER_LOG_MS) {
                 lastShooterLogMs = nowMs;
-                logEvent(String.format("event=shooter rps=%.2f targetRps=%.2f on=%b power=%.3f voltage=%.2f hood=%.4f distanceMm=%.0f shooterInRange=%b aligned=%b shooting=%b rpsA=%.2f rpsB=%.2f balls=%d lutMode=%b lutRps=%.2f lutHood=%.4f rpsTrim=%.2f hoodTrim=%.4f feedPower=%.2f powerA=%.2f powerB=%.2f kf=%.5f kp=%.4f voltageExp=%.3f",
+                logEvent(String.format("event=shooter rps=%.2f targetRps=%.2f on=%b power=%.3f voltage=%.2f hood=%.4f distanceMm=%.0f shooterInRange=%b aligned=%b shooting=%b rpsA=%.2f rpsB=%.2f balls=%d lutMode=%b lutRps=%.2f lutHood=%.4f rpsTrim=%.2f hoodTrim=%.4f feedPower=%.2f powerA=%.2f powerB=%.2f kf=%.5f kp=%.4f voltageExp=%.3f ffPower=%.3f kpAsked=%.3f kpGot=%.3f voltageAdded=%.3f defaultVoltage=%.2f",
                         shooter.getRPS(), targetRPS, shooterOn, shooter.getShooterMotor().getPower(), SharedData.getVoltage(), shooter.getHoodPosition(), distanceMM,
                         rpsLoop.isWithinRange(), turretAutoAlignTeleOp.isWithinRange(), shooting,
                         intake.getModule(IntakeSide.FRONT).getRPS(), intake.getModule(IntakeSide.BACK).getRPS(), intake.getBallCount(),
                         lutMode, lut.shooterRPS, lut.hoodPosition, rpsTrim, hoodTrim, SHOT.FEED_POWER,
                         intake.getModule(IntakeSide.FRONT).getPower(), intake.getModule(IntakeSide.BACK).getPower(), ShooterConfig.kV, ShooterConfig.kp,
-                        ShooterConfig.VOLTAGE_COMP_EXPONENT));
+                        ShooterConfig.VOLTAGE_COMP_EXPONENT, powerFromKsKv, kpAsked, kpGot, voltageAdded, ShooterInterpolationConfig.DEFAULT_VOLTAGE));
             }
 
             if (!trimTurret && buttonY) {
@@ -866,9 +911,12 @@ public class RPSPredictionDataCollector extends KOpMode {
                     : turretAutoAlignTeleOp.isWithinRange() ? "OK" : "moving";
             boolean hasShot = lastShot != null;
             data("Shot", "%s", shotState);
-            data("Mode", "%-6s  shooter %s", lutMode ? "LUT" : "MANUAL", shooterOn ? "ON" : "OFF");
+            data("Mode", "%-6s  shooter %-3s  %s", lutMode ? "LUT" : "MANUAL", shooterOn ? "ON" : "OFF",
+                    !SOTM_ON ? "" : SOTM.isActive() ? "SOTM" : "SOTM wait"); // wait = no fresh odometry solution
             data("RPS", "%s / %s  %-3s  %s", fixed("%5.1f", shooter.getRPS()), fixed("%5.2f", targetRPS),
                     rpsLoop.isWithinRange() ? "OK" : "out", typedRps > 0 ? "TYPED" : "");
+            data("Power", "%s = kS+kV %s, kP %s", fixed("%4.2f", shooter.getShooterMotor().getPower()), fixed("%4.2f", powerFromKsKv), fixed("%+5.2f", kpGot));
+            data("Battery", "%s V  comp added %s", fixed("%5.2f", SharedData.getVoltage()), fixed("%+5.2f", voltageAdded));
             double sentHood = shooter.getHoodPosition(); // read back from the servo, after every limit
             data("Hood", "%s  %-3s  %s", fixed("%6.4f", sentHood), sentHood >= ShooterConfig.MAX_HOOD - 1e-6 ? "MAX"
                     : sentHood <= ShooterConfig.MIN_HOOD + 1e-6 ? "MIN" : "", typedHood > 0 ? "TYPED" : "");
@@ -908,6 +956,8 @@ public class RPSPredictionDataCollector extends KOpMode {
 
         TurretConfig.TURRET_OFFSET_DEG = 0; // static: don't leak the trim (or the shot settings) into TeleOp
         configAtStart.apply();
+        SOTMConfig.aimTurret = sotmAimAtStart;
+        SOTMConfig.adjustShooterRPS = sotmRpsAtStart;
         IntakeConfig.SHOT_FEED_POWER = feedPowerAtStart;
         dashboard.updateConfig(); // show the restored values
         if (isPending(shot)) {

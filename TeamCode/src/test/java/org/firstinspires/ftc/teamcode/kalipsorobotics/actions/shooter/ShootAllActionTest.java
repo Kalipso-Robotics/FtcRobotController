@@ -34,6 +34,7 @@ public class ShootAllActionTest {
     private final Servo stopperServo = FlowerMechInterlockTest.fakeServo();
     private final DcMotor front = FlowerMechInterlockTest.fakeMotor(), back = FlowerMechInterlockTest.fakeMotor();
     private boolean ready = false; // shooter and turret
+    private boolean turretNeverReady = false;
     private Intake intake;
     private TurretAutoAlign aim;
 
@@ -48,6 +49,7 @@ public class ShootAllActionTest {
     public void movingShotKeepsAimingThroughTheFeed() throws Exception {
         boolean aimBefore = SOTMConfig.aimTurret;
         SOTMConfig.aimTurret = true;
+        turretNeverReady = true; // the lead angle keeps changing: a moving shot must not wait for it
         try {
             runShot(true);
         } finally {
@@ -89,7 +91,7 @@ public class ShootAllActionTest {
         };
         aim = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
             @Override protected void update() { }
-            @Override public boolean isWithinRange() { return ready; }
+            @Override public boolean isWithinRange() { return ready && !turretNeverReady; }
         };
         ShootAllAction shot = new ShootAllAction(null, stopper, intake, shooter, shooterRun, aim, 40, 0.2);
         shot.setShootTimeMs(SHOOT_MS);
@@ -140,12 +142,11 @@ public class ShootAllActionTest {
         assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 1e-9);
     }
 
-    /** The shoot-on-the-move cutoff never fires into a flywheel that is still spinning up, or with the turret mid-swing. */
+    /** The shoot-on-the-move cutoff never fires into a flywheel that is still spinning up, whatever the turret does. */
     @Test
-    public void sotmForceWaitsForSpinUpAndTurretSwing() {
-        assertTrue(ShootAllAction.closeEnoughToForce(1.5, false));
-        assertFalse(ShootAllAction.closeEnoughToForce(50, false));
-        assertFalse(ShootAllAction.closeEnoughToForce(0, true));
+    public void sotmForceWaitsForSpinUp() {
+        assertTrue(ShootAllAction.closeEnoughToForce(1.5));
+        assertFalse(ShootAllAction.closeEnoughToForce(50));
     }
 
     private static KServo instantServo(Servo servo) {

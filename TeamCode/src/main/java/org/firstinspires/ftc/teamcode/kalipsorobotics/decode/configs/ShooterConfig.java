@@ -45,12 +45,17 @@ public class ShooterConfig {
      */
     public static double ks = 0.196855;
 
-    public static double kp = 0.288487; //TODO tune until going from depot to near is fast enough
+    public static double kp = 1; // 2026-12-26: simulated on the measured wheel. 1 and up wobbles and settles low, and a ball dip recovers no faster. Was 0.288487
 
     /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */
     public static double kA = 0.026551;
     /** Target changes faster than this (RPS per second) are jumps, such as switching goals: kA ignores them. */
     public static double KA_MAX_RATE = 40; // TODO-measure
+    /**
+     * RPS added to the target from when the stopper starts opening until it closes, so the motor is already at full power when
+     * the first ball arrives. 0 = off. It makes every ball a little faster: check the distance table after changing it.
+     */
+    public static double FEED_BOOST_RPS = 0; // TODO-measure, try 2
     public static boolean shouldBangBangCompensate = false;
 
     public static double accelBoostDeltaRPSThreshold = 3; // TODO-measure
@@ -61,7 +66,7 @@ public class ShooterConfig {
     public static boolean hoodFlipDirection = true;
     // The only hood limits (raw servo pos): the table, the OpModes and the servo itself (KServo) all clamp to these.
     public final static double MIN_HOOD = 0.23; // TODO-measure //0.72 old hood
-    public final static double MAX_HOOD = 0.34; // TODO-measure // 0.3 old hood 37.38mm space by caliper from bottom
+    public final static double MAX_HOOD = 0.5; // 0.34 is hardstop max but you can try higher
     /** Flywheel motor direction; Shooter and MotorPowerRPSDataCollector both use it. */
     public static DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO-measure
 
@@ -76,7 +81,8 @@ public class ShooterConfig {
     public static double PASS_HOOD = 0.2832; // TODO-measure
 
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
-    // Measure: ShooterDataCollector kF samples at one power on two batteries, ln(RPS1/RPS2) / ln(V1/V2). Re-measure kV after.
+    // Measure: the power that holds one RPS on a full and a weaker battery (FlywheelTuner shows it): ln(P2/P1) / ln(V1/V2).
+    // Not ln(RPS1/RPS2): with ks above 0 that reads about 25% too high. Then rerun FlywheelTuner. Does nothing at full power.
     public static double VOLTAGE_COMP_EXPONENT = 1.1; // TODO-measure
 
     /** Log every flywheel loop to RobotLogs/ShooterLog_<date>.csv and report each ball dip (modules/shooter/ShooterLog). */

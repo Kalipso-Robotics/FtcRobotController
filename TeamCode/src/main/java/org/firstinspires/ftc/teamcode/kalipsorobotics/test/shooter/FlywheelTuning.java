@@ -53,6 +53,15 @@ public class FlywheelTuning {
         /** The person is happy with these. */
         boolean accepted();
 
+        /** Balls and intake load the wheel from now on, or not. Only for the steps that need it: it heats the intakes and drains the battery. */
+        default void load(boolean on) {
+        }
+
+        /** null = fine, else what is wrong with the balls and intake loading the wheel. */
+        default String loadProblem() {
+            return null;
+        }
+
         /** B, or the OpMode is stopping. */
         boolean cancelled();
 
@@ -459,6 +468,8 @@ public class FlywheelTuning {
         public double currentRms = Double.NaN, newRms = Double.NaN;
         /** Fine tuning: how far the current kS and kV are from this run's measurement, percent of power; NaN = not checked. */
         public double currentMissPct = Double.NaN;
+        /** Average motor power and battery voltage while the new constants held main RPS; NaN = not reached. */
+        public double holdPower = Double.NaN, holdVolts = Double.NaN;
 
         public boolean cutoffSuggested() {
             return model != null && spinUpGapMs > SPIN_UP_GAP_MS + 1000 * SPIN_UP_GAP_DELAYS * model.delayS;
@@ -575,6 +586,7 @@ public class FlywheelTuning {
             best = byHand(new Constants(model.ks, model.kV, 0, model.kA), false);
         }
 
+        rig.load(false); // kA is the wheel's inertia, which balls behind the stopper do not change
         begin(3, "Driving (fitting kA)");
         best = chooseKa(best);
         track(best);
@@ -582,6 +594,7 @@ public class FlywheelTuning {
         begin(4, "Timing starts from a full stop");
         spinUp(best);
 
+        rig.load(true);
         begin(5, "Comparing the new constants with the current ones");
         result.proposed = handStart = best;
         compare(best);
@@ -643,6 +656,8 @@ public class FlywheelTuning {
     /** Called at the start of every loop of every step, before any power command. */
     private void guard() {
         if (rig.cancelled()) fail("cancelled");
+        String load = rig.loadProblem();
+        if (load != null) fail("intakeJam", load);
         long now = rig.nowNs();
         int counts = rig.counts();
         double hub = rig.hubRps();
@@ -807,11 +822,14 @@ public class FlywheelTuning {
         double cap = settings.topRps();
         // Friction drops as a cold wheel warms up (2026-12-23: 0.49 power for 14 RPS cold, 0.45 a minute later). Mixing the
         // two misses both, so the first ramp and the hold after it are not fitted: they warm it up and find the top power.
+        rig.load(false);
         doing = f("Warming up the wheel (never above %.0f RPS)", cap);
         Trial warm = ramp("warmUp", 0, cap);
         double peak = warm.effectivePower(warm.size() - 1);
         doing = "Warming up until the speed stops changing (up to 1 minute)";
         warmUntilSteady(settings.stepShare * peak);
+
+        rig.load(true); // from here on the wheel is measured as in a shot
 
         // Steady speed trails a rising ramp, so a share of its last power ends at or under the speed it reached.
         double minSpeed = Math.max(5, 0.2 * speedAtEnd(warm));
@@ -1267,6 +1285,11 @@ public class FlywheelTuning {
         }
     }
 
+    /** A person is setting constants right now. */
+    boolean isByHand() {
+        return byHand != null;
+    }
+
     /** The motor has been measured, so constants can be tuned by hand. */
     public boolean canTuneByHand() {
         return finished && result.model != null;
@@ -1284,6 +1307,7 @@ public class FlywheelTuning {
         detail = "";
         try {
             countdown();
+            rig.load(true);
             begin(6, "TUNE BY HAND: watch the graphs on Dashboard");
             Constants c = byHand(start, true);
             s.add("TUNED BY HAND: copy these 4 lines into ShooterConfig");
@@ -1567,6 +1591,11 @@ public class FlywheelTuning {
             Trial t = trial(who + "At" + (int) Math.round(rps), c, new Profile(rps).hold(1.2));
             t.oscillating = t.swings(0, t.end() + 1, false);
             logTrial("COMPARE", t);
+            if (who.equals("new") && rps == settings.mainRps) {
+                result.holdPower = t.power.stream().mapToDouble(p -> p).average().orElse(Double.NaN);
+                result.holdVolts = t.volts.stream().mapToDouble(v -> v).average().orElse(Double.NaN);
+                rig.log(f("event=exponentPoint rps=%.2f power=%.4f volts=%.3f", rps, result.holdPower, result.holdVolts));
+            }
             double error = (t.counts.get(t.size() - 1) - t.counts.get(0)) / settings.countsPerRev / t.end() - rps;
             if (problem == null && t.oscillating) {
                 problem = new String[]{"oscillating", f("RPS kept swinging at %.0f RPS", rps)};
@@ -1644,6 +1673,7 @@ public class FlywheelTuning {
         s.add(f("Spin-up: 0 to %.0f RPS in %.2f s (this motor's limit is %.2f s)", settings.mainRps, result.spinUpMs / 1000,
                 result.spinUpLimitMs / 1000));
         if (result.cutoffSuggested()) s.add("Spin-up is slower than it should be: a learned cutoff may be worth adding");
+        s.add(f("For the voltage exponent: held %.1f RPS with power %.4f at %.2f V", settings.mainRps, result.holdPower, result.holdVolts));
         s.add(trackLine("Target rising", result.trackUpRpsPerS, result.trackUpLimitedBy));
         s.add(trackLine("Target falling", result.trackDownRpsPerS, result.trackDownLimitedBy));
         if (settings.measurePasses > 1) {
@@ -1672,6 +1702,7 @@ public class FlywheelTuning {
             case "settings": return "Settings need fixing on Dashboard, under FlywheelTuner:";
             case "lowBattery": return "Battery too low. Put in a charged battery and run again.";
             case "overspeed": return "The wheel went over SAFE_MAX_RPS. Check SAFE_MAX_RPS and the encoder.";
+            case "intakeJam": return "The intake stalled against the balls, so it was turned off.";
             case "encoderStuck": return "Motor had power but the encoder did not move. Check the encoder cable and that the wheel turns freely.";
             case "encoderReversed": return "The encoder counted backwards. Flip ShooterConfig.SHOOTER_MOTOR_DIRECTION or check the wiring.";
             case "tooWeak": return "The motor is too weak or the wheel too stiff. Check for rubbing and the battery.";

@@ -1,0 +1,855 @@
+event=config names=[frontOuterBeam, frontInnerBeam, backInnerBeam, backOuterBeam] blockedIsLow=true readPeriodMs=4 available=true mergeInFront=60.0 mergeInBack=60.0 mergeOut=10.0 oneBallMs=100 parkedOuterMs=250 parkedInnerMs=300
+t=370703.8 gap=5.9 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=926.6 raw=HHHH stopper=0 fail=0 blocks=0
+t=374230.5 gap=6.2 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=3526.7 raw=HHHH stopper=0 fail=0 blocks=0
+event=motor t=374225.0 frontMA=0 backMA=0 frontRPS=-0.00 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+t=374238.5 gap=7.9 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=7.9 raw=HHHH stopper=0 fail=0 blocks=0
+event=motor t=374252.4 frontMA=0 backMA=0 frontRPS=1.73 backRPS=1.16 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+event=motor t=374277.7 frontMA=0 backMA=0 frontRPS=6.55 backRPS=5.39 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+event=motor t=374306.1 frontMA=0 backMA=0 frontRPS=8.67 backRPS=6.36 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+event=motor t=374332.1 frontMA=0 backMA=0 frontRPS=12.14 backRPS=8.86 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+t=374357.7 gap=16.7 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=119.2 raw=HHHH stopper=0 fail=0 blocks=0
+t=374676.5 gap=9.4 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=318.8 raw=HHHH stopper=0 fail=0 blocks=0
+t=374682.4 gap=5.9 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=5.9 raw=HHHH stopper=0 fail=0 blocks=0
+event=motor t=374671.0 frontMA=0 backMA=0 frontRPS=0.19 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+event=motor t=374697.2 frontMA=0 backMA=0 frontRPS=2.31 backRPS=1.54 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.73 real=0
+event=motor t=374724.1 frontMA=0 backMA=0 frontRPS=5.97 backRPS=4.43 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=9.87 real=0
+event=motor t=374750.8 frontMA=0 backMA=0 frontRPS=9.25 backRPS=7.13 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=9.87 real=0
+event=motor t=374776.3 frontMA=0 backMA=0 frontRPS=11.37 backRPS=9.25 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=9.87 real=0
+t=374805.1 gap=11.2 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=122.7 raw=HHHH stopper=0 fail=0 blocks=0
+t=374811.5 gap=6.4 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=6.4 raw=HHHH stopper=0 fail=0 blocks=0
+t=377239.9 gap=5.0 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=2428.4 raw=HHHH stopper=0 fail=0 blocks=0
+event=motor t=377231.6 frontMA=0 backMA=0 frontRPS=-0.00 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+t=377247.6 gap=7.7 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=7.7 raw=HHHH stopper=0 fail=0 blocks=0
+event=motor t=377257.2 frontMA=0 backMA=0 frontRPS=1.93 backRPS=1.16 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377284.5 frontMA=0 backMA=0 frontRPS=5.39 backRPS=3.85 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377311.3 frontMA=0 backMA=0 frontRPS=8.86 backRPS=6.55 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377337.5 frontMA=0 backMA=0 frontRPS=11.37 backRPS=8.67 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377367.1 frontMA=0 backMA=0 frontRPS=14.07 backRPS=10.60 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377393.9 frontMA=0 backMA=0 frontRPS=15.61 backRPS=11.95 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377420.2 frontMA=0 backMA=0 frontRPS=16.57 backRPS=12.72 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377449.5 frontMA=0 backMA=0 frontRPS=17.92 backRPS=13.29 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377478.3 frontMA=0 backMA=0 frontRPS=18.69 backRPS=13.87 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377506.5 frontMA=0 backMA=0 frontRPS=19.08 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377533.6 frontMA=0 backMA=0 frontRPS=19.46 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377559.0 frontMA=0 backMA=0 frontRPS=19.85 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377586.5 frontMA=0 backMA=0 frontRPS=20.04 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377611.6 frontMA=0 backMA=0 frontRPS=20.23 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377639.8 frontMA=0 backMA=0 frontRPS=20.42 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377665.9 frontMA=0 backMA=0 frontRPS=20.42 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377695.1 frontMA=0 backMA=0 frontRPS=20.62 backRPS=16.38 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377721.7 frontMA=0 backMA=0 frontRPS=20.62 backRPS=16.38 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.75 real=0
+event=motor t=377750.5 frontMA=0 backMA=0 frontRPS=20.62 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.97 volts=11.03 real=0
+event=motor t=377777.6 frontMA=0 backMA=0 frontRPS=20.81 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.96 volts=11.03 real=0
+event=motor t=377804.6 frontMA=0 backMA=0 frontRPS=21.00 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.96 volts=11.03 real=0
+event=motor t=377831.4 frontMA=0 backMA=0 frontRPS=20.81 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.96 volts=11.03 real=0
+event=motor t=377859.7 frontMA=0 backMA=0 frontRPS=20.81 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.96 volts=11.03 real=0
+event=motor t=377886.2 frontMA=0 backMA=0 frontRPS=20.81 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.96 volts=11.03 real=0
+event=motor t=377911.9 frontMA=0 backMA=0 frontRPS=20.81 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.95 volts=11.03 real=0
+event=motor t=377937.0 frontMA=0 backMA=0 frontRPS=21.00 backRPS=17.15 frontPower=1.00 backPower=1.00 combined=1 sure=0.95 volts=11.03 real=0
+event=motor t=377964.9 frontMA=0 backMA=0 frontRPS=21.00 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.95 volts=11.03 real=0
+event=motor t=377991.3 frontMA=0 backMA=0 frontRPS=21.00 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.95 volts=11.03 real=0
+event=motor t=378019.2 frontMA=0 backMA=0 frontRPS=21.00 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=11.03 real=0
+event=motor t=378046.9 frontMA=1279 backMA=0 frontRPS=21.00 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=11.03 real=0
+event=motor t=378075.6 frontMA=1279 backMA=2569 frontRPS=21.00 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=11.03 real=0
+event=motor t=378103.8 frontMA=1217 backMA=2569 frontRPS=21.00 backRPS=17.15 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.03 real=0
+event=motor t=378129.7 frontMA=1217 backMA=2566 frontRPS=21.00 backRPS=17.15 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.03 real=0
+event=motor t=378154.9 frontMA=1217 backMA=2566 frontRPS=21.19 backRPS=17.15 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.03 real=0
+event=motor t=378180.7 frontMA=1217 backMA=2540 frontRPS=21.00 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=11.03 real=0
+event=motor t=378208.4 frontMA=1213 backMA=2540 frontRPS=21.00 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.91 volts=11.03 real=0
+event=motor t=378234.9 frontMA=1213 backMA=2434 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.91 volts=11.06 real=0
+event=motor t=378265.5 frontMA=1283 backMA=2434 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.06 real=0
+event=motor t=378292.5 frontMA=1283 backMA=2460 frontRPS=21.19 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.06 real=0
+event=motor t=378320.4 frontMA=1279 backMA=2460 frontRPS=21.19 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.06 real=0
+event=motor t=378347.5 frontMA=1279 backMA=2416 frontRPS=21.19 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.88 volts=11.06 real=0
+event=motor t=378373.3 frontMA=1293 backMA=2416 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.06 real=0
+event=motor t=378400.8 frontMA=1293 backMA=2445 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.06 real=0
+event=motor t=378426.0 frontMA=1272 backMA=2445 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.06 real=0
+event=motor t=378452.9 frontMA=1272 backMA=2372 frontRPS=21.19 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.06 real=0
+event=motor t=378480.1 frontMA=1275 backMA=2372 frontRPS=21.19 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.06 real=0
+event=motor t=378506.5 frontMA=1275 backMA=2478 frontRPS=21.19 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.06 real=0
+event=motor t=378534.0 frontMA=1268 backMA=2478 frontRPS=21.00 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.06 real=0
+event=motor t=378559.3 frontMA=1268 backMA=2478 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.06 real=0
+event=motor t=378586.6 frontMA=1275 backMA=2478 frontRPS=21.19 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.06 real=0
+event=motor t=378615.3 frontMA=1275 backMA=2376 frontRPS=21.19 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.84 volts=11.06 real=0
+event=motor t=378641.1 frontMA=1261 backMA=2376 frontRPS=21.00 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.83 volts=11.06 real=0
+event=motor t=378668.5 frontMA=1261 backMA=2358 frontRPS=21.00 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.83 volts=11.06 real=0
+event=motor t=378696.2 frontMA=1370 backMA=2358 frontRPS=21.00 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.83 volts=11.06 real=0
+event=motor t=378721.9 frontMA=1370 backMA=2438 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.84 volts=11.06 real=0
+event=motor t=378758.4 frontMA=1366 backMA=2438 frontRPS=20.81 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.11 real=0
+event=motor t=378786.1 frontMA=1366 backMA=2365 frontRPS=21.00 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.11 real=0
+event=motor t=378811.9 frontMA=1377 backMA=2365 frontRPS=21.19 backRPS=18.11 frontPower=1.00 backPower=1.00 combined=1 sure=0.83 volts=11.11 real=0
+event=motor t=378840.1 frontMA=1377 backMA=2434 frontRPS=20.81 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.85 volts=11.11 real=0
+event=motor t=378868.2 frontMA=1326 backMA=2434 frontRPS=20.81 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.11 real=0
+event=motor t=378893.9 frontMA=1326 backMA=2376 frontRPS=21.00 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.11 real=0
+event=motor t=378919.3 frontMA=1304 backMA=2376 frontRPS=21.00 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.11 real=0
+event=motor t=378948.5 frontMA=1304 backMA=2376 frontRPS=21.00 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.11 real=0
+event=motor t=378974.2 frontMA=1308 backMA=2376 frontRPS=21.19 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.86 volts=11.11 real=0
+event=motor t=379002.1 frontMA=1308 backMA=2405 frontRPS=20.81 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.11 real=0
+event=motor t=379029.0 frontMA=1370 backMA=2405 frontRPS=20.81 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.11 real=0
+event=motor t=379064.2 frontMA=1370 backMA=2438 frontRPS=20.81 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.11 real=0
+event=motor t=379092.4 frontMA=1403 backMA=2438 frontRPS=21.00 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.87 volts=11.11 real=0
+event=motor t=379119.0 frontMA=1403 backMA=2493 frontRPS=21.00 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.88 volts=11.11 real=0
+event=motor t=379146.1 frontMA=1370 backMA=2493 frontRPS=20.81 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.11 real=0
+event=motor t=379171.7 frontMA=1370 backMA=2361 frontRPS=20.81 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.88 volts=11.11 real=0
+event=motor t=379198.6 frontMA=1399 backMA=2361 frontRPS=20.81 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.88 volts=11.11 real=0
+event=motor t=379225.1 frontMA=1399 backMA=2369 frontRPS=20.62 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.11 real=0
+event=motor t=379261.8 frontMA=1370 backMA=2369 frontRPS=20.62 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379287.2 frontMA=1370 backMA=2474 frontRPS=20.81 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379316.8 frontMA=1425 backMA=2474 frontRPS=20.81 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379343.1 frontMA=1425 backMA=2358 frontRPS=20.62 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379369.9 frontMA=1458 backMA=2358 frontRPS=20.62 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379396.2 frontMA=1458 backMA=2332 frontRPS=20.62 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379421.6 frontMA=1461 backMA=2332 frontRPS=20.62 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379449.3 frontMA=1461 backMA=2525 frontRPS=20.62 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379476.9 frontMA=1443 backMA=2525 frontRPS=20.81 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379505.1 frontMA=1443 backMA=2376 frontRPS=20.62 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+event=motor t=379532.4 frontMA=1472 backMA=2376 frontRPS=20.62 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.89 volts=11.09 real=0
+t=379552.7 gap=8.9 m=0 f=0 b=1 c=0 front=[..] back=[..] prevMs=2305.0 raw=HHHH stopper=0 fail=0 blocks=1
+t=379558.6 gap=6.0 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=6.0 raw=HHHH stopper=0 fail=0 blocks=1
+event=trial kind=in front=0 back=0 out=0 accepted=1 step=0
+event=fit trials=1 ms=46
+event=calibrateEmpty done=true
+event=count real=0 counted=1 step=0 sure=0.89 enough=true readMs=8.3 worstMs=33 failed=0
+t=381812.7 gap=5.0 m=0 f=0 b=0 c=0 front=[..] back=[..] prevMs=2254.1 raw=HHHH stopper=0 fail=0 blocks=0
+t=390482.3 gap=4.9 m=0 f=1 b=0 c=0 front=[..] back=[..] prevMs=8669.6 raw=HHHH stopper=0 fail=0 blocks=0
+t=390488.2 gap=5.9 m=0 f=1 b=1 c=0 front=[..] back=[..] prevMs=5.9 raw=HHHH stopper=0 fail=0 blocks=0
+event=motor t=390466.3 frontMA=1472 backMA=2376 frontRPS=0.96 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390494.0 frontMA=1472 backMA=2376 frontRPS=2.12 backRPS=0.58 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390522.1 frontMA=1472 backMA=2376 frontRPS=5.78 backRPS=3.47 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390547.4 frontMA=1472 backMA=2376 frontRPS=7.90 backRPS=5.97 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390575.4 frontMA=1472 backMA=2376 frontRPS=11.75 backRPS=9.06 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390601.3 frontMA=1472 backMA=2376 frontRPS=13.29 backRPS=10.60 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390630.4 frontMA=1472 backMA=2376 frontRPS=15.80 backRPS=12.91 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390656.1 frontMA=1472 backMA=2376 frontRPS=16.76 backRPS=13.68 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390681.9 frontMA=1472 backMA=2376 frontRPS=17.92 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390710.0 frontMA=1472 backMA=2376 frontRPS=18.50 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390735.9 frontMA=1472 backMA=2376 frontRPS=18.88 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390762.3 frontMA=1472 backMA=2376 frontRPS=19.27 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.84 real=0
+event=motor t=390789.1 frontMA=1472 backMA=2376 frontRPS=19.65 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390814.2 frontMA=1472 backMA=2376 frontRPS=19.85 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390840.2 frontMA=1472 backMA=2376 frontRPS=20.04 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390868.0 frontMA=1472 backMA=2376 frontRPS=20.23 backRPS=17.53 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390893.6 frontMA=1472 backMA=2376 frontRPS=20.42 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390918.9 frontMA=1472 backMA=2376 frontRPS=20.42 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390946.5 frontMA=1472 backMA=2376 frontRPS=20.42 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=0 sure=1.00 volts=11.05 real=0
+event=motor t=390985.4 frontMA=1472 backMA=2376 frontRPS=20.23 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=0 sure=0.97 volts=11.05 real=0
+event=motor t=391013.1 frontMA=1472 backMA=2376 frontRPS=19.08 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=0 sure=0.96 volts=11.05 real=0
+event=motor t=391040.4 frontMA=1472 backMA=2376 frontRPS=18.50 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=0 sure=0.96 volts=11.05 real=0
+t=391049.5 gap=13.0 m=1 f=1 b=1 c=0 front=[X.] back=[..] prevMs=561.3 raw=LHHH stopper=0 fail=0 blocks=1
+t=391058.5 gap=9.0 m=3 f=1 b=1 c=1 front=[XX] back=[..] prevMs=9.0 raw=LLHH stopper=0 fail=0 blocks=1
+event=motor t=391066.4 frontMA=1472 backMA=2376 frontRPS=18.69 backRPS=17.92 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+t=391073.3 gap=14.8 m=0 f=1 b=1 c=1 front=[..] back=[..] prevMs=14.8 raw=HHHH stopper=0 fail=0 blocks=1
+event=motor t=391095.9 frontMA=1472 backMA=2376 frontRPS=18.30 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391121.1 frontMA=1472 backMA=2376 frontRPS=18.11 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391148.7 frontMA=1472 backMA=2376 frontRPS=17.92 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391175.6 frontMA=1472 backMA=2376 frontRPS=17.15 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391201.0 frontMA=1472 backMA=2376 frontRPS=16.96 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391230.9 frontMA=1472 backMA=2376 frontRPS=16.76 backRPS=17.73 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391257.6 frontMA=1472 backMA=2376 frontRPS=15.99 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=11.05 real=0
+event=motor t=391282.6 frontMA=1472 backMA=2376 frontRPS=15.99 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.90 volts=10.89 real=0
+event=motor t=391307.7 frontMA=1472 backMA=2376 frontRPS=15.99 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.98 volts=10.89 real=0
+event=motor t=391333.9 frontMA=1472 backMA=2376 frontRPS=15.61 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.98 volts=10.89 real=0
+event=motor t=391360.7 frontMA=1472 backMA=2376 frontRPS=15.41 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.98 volts=10.89 real=0
+event=motor t=391387.7 frontMA=1472 backMA=2376 frontRPS=15.03 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.98 volts=10.89 real=0
+event=motor t=391415.0 frontMA=1472 backMA=2376 frontRPS=15.41 backRPS=17.34 frontPower=1.00 backPower=1.00 combined=1 sure=0.97 volts=10.89 real=0
+event=motor t=391440.4 frontMA=1472 backMA=2376 frontRPS=15.22 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.97 volts=10.89 real=0
+event=motor t=391467.7 frontMA=1472 backMA=2376 frontRPS=15.22 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.97 volts=10.89 real=0
+event=motor t=391493.4 frontMA=1472 backMA=2376 frontRPS=14.64 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.96 volts=10.89 real=0
+event=motor t=391518.7 frontMA=1472 backMA=2376 frontRPS=14.45 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.95 volts=10.89 real=0
+event=motor t=391546.4 frontMA=1472 backMA=2376 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.95 volts=10.89 real=0
+event=motor t=391572.8 frontMA=1472 backMA=2376 frontRPS=14.84 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.89 real=0
+event=motor t=391601.2 frontMA=1472 backMA=2376 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.89 real=0
+event=motor t=391631.1 frontMA=1472 backMA=2376 frontRPS=14.84 backRPS=16.38 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.89 real=0
+event=motor t=391658.5 frontMA=1472 backMA=2646 frontRPS=15.03 backRPS=16.38 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.89 real=0
+event=motor t=391685.7 frontMA=3112 backMA=2646 frontRPS=15.41 backRPS=16.38 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.89 real=0
+event=motor t=391714.0 frontMA=3112 backMA=2485 frontRPS=15.41 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.89 real=0
+event=motor t=391741.2 frontMA=3225 backMA=2485 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.89 real=0
+event=motor t=391768.0 frontMA=3225 backMA=2431 frontRPS=14.64 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.89 real=0
+event=motor t=391795.4 frontMA=3076 backMA=2431 frontRPS=15.22 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=391821.9 frontMA=3076 backMA=2478 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=391850.7 frontMA=3152 backMA=2478 frontRPS=14.84 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=391878.1 frontMA=3152 backMA=2438 frontRPS=15.22 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=391903.5 frontMA=3280 backMA=2438 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=391928.6 frontMA=3280 backMA=2547 frontRPS=14.64 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=391954.7 frontMA=3258 backMA=2547 frontRPS=14.84 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=391982.7 frontMA=3258 backMA=2595 frontRPS=15.22 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=392019.7 frontMA=3193 backMA=2595 frontRPS=15.22 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=392044.9 frontMA=3193 backMA=2518 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=392070.9 frontMA=3134 backMA=2518 frontRPS=15.41 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.82 real=0
+event=motor t=392098.2 frontMA=3134 backMA=2485 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.82 real=0
+event=motor t=392126.3 frontMA=3145 backMA=2485 frontRPS=14.64 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=392151.6 frontMA=3145 backMA=2562 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.82 real=0
+event=motor t=392177.3 frontMA=3364 backMA=2562 frontRPS=14.64 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=392204.4 frontMA=3364 backMA=2515 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=392232.6 frontMA=3244 backMA=2515 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=392260.7 frontMA=3244 backMA=2522 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.82 real=0
+event=motor t=392286.6 frontMA=3287 backMA=2522 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392314.6 frontMA=3287 backMA=2482 frontRPS=14.84 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392342.0 frontMA=3094 backMA=2482 frontRPS=15.22 backRPS=16.38 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392371.3 frontMA=3094 backMA=2412 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392396.3 frontMA=3028 backMA=2412 frontRPS=14.84 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392424.9 frontMA=3028 backMA=2412 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392451.7 frontMA=3225 backMA=2412 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392477.1 frontMA=3225 backMA=2460 frontRPS=14.64 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392503.0 frontMA=3254 backMA=2460 frontRPS=14.45 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392530.7 frontMA=3254 backMA=2500 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392558.9 frontMA=3316 backMA=2500 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392586.6 frontMA=3316 backMA=2511 frontRPS=14.45 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392614.6 frontMA=3145 backMA=2511 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392641.3 frontMA=3145 backMA=2573 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392666.5 frontMA=3050 backMA=2573 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392694.5 frontMA=3050 backMA=2504 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392722.7 frontMA=3422 backMA=2504 frontRPS=14.64 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392748.8 frontMA=3422 backMA=2533 frontRPS=14.64 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.76 real=0
+event=motor t=392775.9 frontMA=3247 backMA=2533 frontRPS=14.64 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.76 real=0
+event=motor t=392803.1 frontMA=3247 backMA=2533 frontRPS=15.03 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+event=motor t=392830.1 frontMA=3324 backMA=2533 frontRPS=15.03 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+event=motor t=392855.5 frontMA=3324 backMA=2493 frontRPS=14.64 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+event=motor t=392881.1 frontMA=3225 backMA=2493 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+event=motor t=392910.7 frontMA=3225 backMA=2456 frontRPS=14.64 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.81 real=0
+event=motor t=392937.4 frontMA=3003 backMA=2456 frontRPS=14.84 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.92 volts=10.81 real=0
+event=motor t=392962.5 frontMA=3003 backMA=2380 frontRPS=15.41 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+event=motor t=392988.6 frontMA=3156 backMA=2380 frontRPS=15.22 backRPS=16.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.81 real=0
+event=motor t=393042.8 frontMA=3156 backMA=2460 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.94 volts=10.81 real=0
+event=motor t=393068.3 frontMA=3160 backMA=2460 frontRPS=14.64 backRPS=16.57 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+event=motor t=393095.6 frontMA=3160 backMA=2427 frontRPS=14.84 backRPS=16.76 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=10.81 real=0
+t=393101.1 gap=9.3 m=0 f=0 b=0 c=1 front=[..] back=[..] prevMs=2027.9 raw=HHHH stopper=0 fail=0 blocks=1
+event=trial kind=in front=1 back=0 out=0 accepted=1 step=1
+event=fit trials=2 ms=20
+event=count real=1 counted=1 step=1 sure=0.93 enough=true readMs=8.2 worstMs=35 failed=0
+t=394856.5 gap=5.1 m=0 f=0 b=0 c=1 front=[..] back=[..] prevMs=1755.3 raw=HHHH stopper=0 fail=0 blocks=1
+t=396319.8 gap=4.9 m=0 f=1 b=0 c=1 front=[..] back=[..] prevMs=1463.4 raw=HHHH stopper=0 fail=0 blocks=1
+t=396325.9 gap=6.1 m=0 f=1 b=1 c=1 front=[..] back=[..] prevMs=6.1 raw=HHHH stopper=0 fail=0 blocks=1
+event=motor t=396309.9 frontMA=3160 backMA=2427 frontRPS=0.96 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396336.8 frontMA=3160 backMA=2427 frontRPS=1.93 backRPS=0.96 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396362.9 frontMA=3160 backMA=2427 frontRPS=5.39 backRPS=3.66 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396388.8 frontMA=3160 backMA=2427 frontRPS=6.94 backRPS=5.78 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396417.0 frontMA=3160 backMA=2427 frontRPS=10.02 backRPS=8.86 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396446.8 frontMA=3160 backMA=2427 frontRPS=11.95 backRPS=11.18 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396473.3 frontMA=3160 backMA=2427 frontRPS=12.72 backRPS=12.33 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396501.3 frontMA=3160 backMA=2427 frontRPS=13.10 backRPS=12.91 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396528.2 frontMA=3160 backMA=2427 frontRPS=13.68 backRPS=13.87 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396556.0 frontMA=3160 backMA=2427 frontRPS=14.07 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396582.3 frontMA=3160 backMA=2427 frontRPS=14.26 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396607.3 frontMA=3160 backMA=2427 frontRPS=13.49 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396632.6 frontMA=3160 backMA=2427 frontRPS=12.14 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396660.7 frontMA=3160 backMA=2427 frontRPS=11.95 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396688.1 frontMA=3160 backMA=2427 frontRPS=12.33 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396714.5 frontMA=3160 backMA=2427 frontRPS=11.56 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+event=motor t=396742.4 frontMA=3160 backMA=2427 frontRPS=12.14 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=1 sure=0.93 volts=11.79 real=1
+t=396760.5 gap=11.7 m=3 f=1 b=1 c=2 front=[XX] back=[..] prevMs=434.6 raw=LLHH stopper=0 fail=0 blocks=2
+event=motor t=396767.7 frontMA=3160 backMA=2427 frontRPS=12.33 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=11.79 real=1
+t=396773.2 gap=12.7 m=2 f=1 b=1 c=2 front=[.X] back=[..] prevMs=12.7 raw=HLHH stopper=0 fail=0 blocks=2
+t=396785.7 gap=12.5 m=0 f=1 b=1 c=2 front=[..] back=[..] prevMs=12.5 raw=HHHH stopper=0 fail=0 blocks=2
+event=motor t=396793.2 frontMA=3160 backMA=2427 frontRPS=11.18 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=11.79 real=1
+t=396811.3 gap=12.5 m=2 f=1 b=1 c=2 front=[.X] back=[..] prevMs=25.6 raw=HLHH stopper=0 fail=0 blocks=2
+t=396825.8 gap=5.0 m=0 f=1 b=1 c=2 front=[..] back=[..] prevMs=14.5 raw=HHHH stopper=0 fail=0 blocks=2
+event=motor t=396831.7 frontMA=3160 backMA=2427 frontRPS=11.95 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=396857.4 frontMA=3160 backMA=2427 frontRPS=11.95 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=396885.1 frontMA=3160 backMA=2427 frontRPS=11.18 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=396911.9 frontMA=3160 backMA=2427 frontRPS=11.18 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=396939.5 frontMA=3160 backMA=2427 frontRPS=11.18 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=396971.3 frontMA=3160 backMA=2427 frontRPS=11.18 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=396999.8 frontMA=3160 backMA=2427 frontRPS=10.98 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.87 volts=10.60 real=1
+event=motor t=397028.5 frontMA=3160 backMA=2427 frontRPS=11.18 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.96 volts=10.60 real=1
+event=motor t=397055.4 frontMA=3160 backMA=2427 frontRPS=10.98 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=2 sure=0.96 volts=10.60 real=1
+event=motor t=397082.9 frontMA=3160 backMA=2427 frontRPS=10.40 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=2 sure=0.96 volts=10.60 real=1
+event=motor t=397109.5 frontMA=3160 backMA=2427 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.95 volts=10.60 real=1
+event=motor t=397136.6 frontMA=3160 backMA=2427 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.60 real=1
+event=motor t=397163.5 frontMA=3160 backMA=2427 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.60 real=1
+event=motor t=397190.5 frontMA=3160 backMA=2427 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.60 real=1
+event=motor t=397218.5 frontMA=3160 backMA=2427 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.60 real=1
+event=motor t=397246.8 frontMA=3160 backMA=2427 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.60 real=1
+event=motor t=397272.8 frontMA=3160 backMA=2427 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.60 real=1
+event=motor t=397299.2 frontMA=3160 backMA=2427 frontRPS=10.40 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.60 real=1
+event=motor t=397327.9 frontMA=3160 backMA=2427 frontRPS=10.60 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397355.9 frontMA=3160 backMA=2427 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397385.2 frontMA=4589 backMA=2427 frontRPS=10.98 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.53 real=1
+event=motor t=397413.5 frontMA=4589 backMA=2810 frontRPS=10.79 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.53 real=1
+event=motor t=397441.7 frontMA=4472 backMA=2810 frontRPS=10.98 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397471.2 frontMA=4472 backMA=2631 frontRPS=10.98 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.53 real=1
+event=motor t=397498.1 frontMA=4676 backMA=2631 frontRPS=10.98 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.53 real=1
+event=motor t=397525.4 frontMA=4676 backMA=2504 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.53 real=1
+event=motor t=397553.8 frontMA=4545 backMA=2504 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397581.0 frontMA=4545 backMA=2540 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.53 real=1
+event=motor t=397608.2 frontMA=4767 backMA=2540 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.53 real=1
+event=motor t=397637.6 frontMA=4767 backMA=2500 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397663.7 frontMA=4691 backMA=2500 frontRPS=10.40 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.53 real=1
+event=motor t=397690.9 frontMA=4691 backMA=2478 frontRPS=10.79 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397717.6 frontMA=4632 backMA=2478 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397745.3 frontMA=4632 backMA=2569 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397771.2 frontMA=4596 backMA=2569 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397797.5 frontMA=4596 backMA=2715 frontRPS=10.79 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.53 real=1
+event=motor t=397832.5 frontMA=4523 backMA=2715 frontRPS=10.98 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.51 real=1
+event=motor t=397858.3 frontMA=4523 backMA=2737 frontRPS=11.18 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.51 real=1
+event=motor t=397885.2 frontMA=4439 backMA=2737 frontRPS=10.79 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.51 real=1
+event=motor t=397911.5 frontMA=4439 backMA=2555 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.51 real=1
+event=motor t=397938.4 frontMA=4534 backMA=2555 frontRPS=10.60 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.51 real=1
+event=motor t=397966.6 frontMA=4534 backMA=2445 frontRPS=10.79 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.51 real=1
+event=motor t=397991.9 frontMA=4592 backMA=2445 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.51 real=1
+event=motor t=398019.2 frontMA=4592 backMA=2544 frontRPS=10.21 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.51 real=1
+event=motor t=398047.1 frontMA=4665 backMA=2544 frontRPS=10.60 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.51 real=1
+event=motor t=398075.3 frontMA=4665 backMA=2482 frontRPS=10.60 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.51 real=1
+event=motor t=398104.0 frontMA=4691 backMA=2482 frontRPS=10.40 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.51 real=1
+event=motor t=398130.0 frontMA=4691 backMA=2511 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.51 real=1
+event=motor t=398156.1 frontMA=4614 backMA=2511 frontRPS=10.40 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.51 real=1
+event=motor t=398186.2 frontMA=4614 backMA=2624 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.51 real=1
+event=motor t=398211.4 frontMA=4603 backMA=2624 frontRPS=10.21 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.51 real=1
+event=motor t=398238.2 frontMA=4603 backMA=2708 frontRPS=10.60 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.51 real=1
+event=motor t=398265.4 frontMA=4618 backMA=2708 frontRPS=10.40 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.51 real=1
+event=motor t=398292.5 frontMA=4618 backMA=2726 frontRPS=10.60 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.51 real=1
+event=motor t=398317.9 frontMA=4439 backMA=2726 frontRPS=10.79 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398354.1 frontMA=4439 backMA=2726 frontRPS=10.60 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398382.6 frontMA=4647 backMA=2726 frontRPS=10.79 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398409.4 frontMA=4647 backMA=2507 frontRPS=10.79 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.46 real=1
+event=motor t=398437.7 frontMA=4519 backMA=2507 frontRPS=10.60 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.46 real=1
+event=motor t=398464.8 frontMA=4519 backMA=2584 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.46 real=1
+event=motor t=398493.6 frontMA=4680 backMA=2584 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.46 real=1
+event=motor t=398519.1 frontMA=4680 backMA=2598 frontRPS=10.60 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.46 real=1
+event=motor t=398545.9 frontMA=4687 backMA=2598 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398575.8 frontMA=4687 backMA=2540 frontRPS=10.21 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398602.4 frontMA=4640 backMA=2540 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.46 real=1
+event=motor t=398631.4 frontMA=4640 backMA=2555 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.91 volts=10.46 real=1
+event=motor t=398657.0 frontMA=4851 backMA=2555 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398684.5 frontMA=4851 backMA=2558 frontRPS=10.02 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398712.9 frontMA=4425 backMA=2558 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398738.0 frontMA=4425 backMA=2573 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398764.4 frontMA=4483 backMA=2573 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398794.0 frontMA=4483 backMA=2690 frontRPS=10.60 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.92 volts=10.46 real=1
+event=motor t=398822.2 frontMA=4516 backMA=2690 frontRPS=10.79 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=398847.3 frontMA=4516 backMA=2595 frontRPS=10.79 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=398872.7 frontMA=4629 backMA=2595 frontRPS=10.79 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=398899.8 frontMA=4629 backMA=2529 frontRPS=10.40 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=398925.8 frontMA=4691 backMA=2529 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=398953.9 frontMA=4691 backMA=2631 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=398979.9 frontMA=4574 backMA=2631 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=399005.3 frontMA=4574 backMA=2584 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=399031.0 frontMA=4614 backMA=2584 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399058.0 frontMA=4614 backMA=2431 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399084.0 frontMA=4581 backMA=2431 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399113.6 frontMA=4581 backMA=2464 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399141.6 frontMA=4640 backMA=2464 frontRPS=10.40 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399170.1 frontMA=4640 backMA=2591 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399197.3 frontMA=4702 backMA=2591 frontRPS=10.60 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399224.2 frontMA=4702 backMA=2697 frontRPS=10.40 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399251.9 frontMA=4530 backMA=2697 frontRPS=10.40 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399279.4 frontMA=4530 backMA=2762 frontRPS=10.60 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.40 real=1
+event=motor t=399307.3 frontMA=4417 backMA=2762 frontRPS=10.98 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.40 real=1
+event=motor t=399342.2 frontMA=4417 backMA=2485 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.94 volts=10.47 real=1
+event=motor t=399368.1 frontMA=4596 backMA=2485 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.47 real=1
+event=motor t=399395.9 frontMA=4596 backMA=2617 frontRPS=10.60 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.47 real=1
+event=motor t=399425.2 frontMA=4545 backMA=2617 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=10.47 real=1
+t=399441.1 gap=6.2 m=0 f=0 b=1 c=2 front=[..] back=[..] prevMs=2615.3 raw=HHHH stopper=0 fail=0 blocks=2
+t=399453.0 gap=11.9 m=0 f=0 b=0 c=2 front=[..] back=[..] prevMs=11.9 raw=HHHH stopper=0 fail=0 blocks=2
+event=trial kind=in front=1 back=0 out=0 accepted=1 step=2
+event=fit trials=3 ms=12
+event=count real=2 counted=2 step=2 sure=0.93 enough=true readMs=7.9 worstMs=35 failed=0
+t=438210.9 gap=4.9 m=0 f=0 b=0 c=2 front=[..] back=[..] prevMs=38757.9 raw=HHHH stopper=0 fail=0 blocks=2
+t=438919.8 gap=13.3 m=0 f=1 b=0 c=2 front=[..] back=[..] prevMs=708.9 raw=HHHH stopper=0 fail=0 blocks=2
+event=motor t=438910.7 frontMA=4545 backMA=2617 frontRPS=0.19 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=11.78 real=2
+t=438928.1 gap=8.3 m=0 f=1 b=1 c=2 front=[..] back=[..] prevMs=8.3 raw=HHHH stopper=0 fail=0 blocks=2
+event=motor t=438935.8 frontMA=4545 backMA=2617 frontRPS=1.16 backRPS=0.77 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=11.78 real=2
+event=motor t=438966.0 frontMA=4545 backMA=2617 frontRPS=4.05 backRPS=3.47 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=438993.1 frontMA=4545 backMA=2617 frontRPS=6.94 backRPS=6.36 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439021.7 frontMA=4545 backMA=2617 frontRPS=9.06 backRPS=9.63 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439050.1 frontMA=4545 backMA=2617 frontRPS=10.02 backRPS=10.98 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439077.8 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=12.72 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439104.7 frontMA=4545 backMA=2617 frontRPS=10.60 backRPS=13.68 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439131.4 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439158.6 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439187.0 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439215.2 frontMA=4545 backMA=2617 frontRPS=10.60 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439241.8 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439270.6 frontMA=4545 backMA=2617 frontRPS=10.60 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439297.2 frontMA=4545 backMA=2617 frontRPS=10.60 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439324.2 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439351.0 frontMA=4545 backMA=2617 frontRPS=10.79 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439378.4 frontMA=4545 backMA=2617 frontRPS=10.60 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439405.2 frontMA=4545 backMA=2617 frontRPS=9.63 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.93 volts=9.93 real=2
+event=motor t=439431.4 frontMA=4545 backMA=2617 frontRPS=8.86 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.96 volts=9.93 real=2
+event=motor t=439458.1 frontMA=4545 backMA=2617 frontRPS=8.86 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=2 sure=0.96 volts=9.93 real=2
+event=motor t=439483.6 frontMA=4545 backMA=2617 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.95 volts=10.44 real=2
+event=motor t=439510.4 frontMA=4545 backMA=2617 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=2 sure=0.95 volts=10.44 real=2
+t=439519.4 gap=13.0 m=1 f=1 b=1 c=2 front=[X.] back=[..] prevMs=591.2 raw=LHHH stopper=0 fail=0 blocks=3
+t=439537.5 gap=12.2 m=3 f=1 b=1 c=3 front=[XX] back=[..] prevMs=18.1 raw=LLHH stopper=0 fail=0 blocks=3
+event=motor t=439537.7 frontMA=4545 backMA=2617 frontRPS=9.44 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=3 sure=0.89 volts=10.44 real=2
+t=439546.9 gap=9.4 m=1 f=1 b=1 c=2 front=[X.] back=[..] prevMs=9.4 raw=LHHH stopper=0 fail=0 blocks=3
+event=motor t=439563.8 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=3 sure=0.89 volts=10.44 real=2
+t=439569.5 gap=13.1 m=3 f=1 b=1 c=3 front=[XX] back=[..] prevMs=22.6 raw=LLHH stopper=0 fail=0 blocks=3
+event=motor t=439592.9 frontMA=4545 backMA=2617 frontRPS=9.63 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=3 sure=0.89 volts=10.44 real=2
+t=439598.7 gap=6.1 m=1 f=1 b=1 c=2 front=[X.] back=[..] prevMs=29.3 raw=LHHH stopper=0 fail=0 blocks=3
+t=439611.7 gap=13.0 m=2 f=1 b=1 c=3 front=[.X] back=[..] prevMs=13.0 raw=HLHH stopper=0 fail=0 blocks=3
+event=motor t=439621.6 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=3 sure=0.89 volts=10.44 real=2
+t=439631.1 gap=13.5 m=0 f=1 b=1 c=3 front=[..] back=[..] prevMs=19.4 raw=HHHH stopper=0 fail=0 blocks=3
+event=motor t=439648.0 frontMA=4545 backMA=2617 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=3 sure=0.89 volts=10.44 real=2
+t=439657.1 gap=13.2 m=1 f=1 b=1 c=3 front=[X.] back=[..] prevMs=26.0 raw=LHHH stopper=0 fail=0 blocks=4
+t=439666.4 gap=9.3 m=0 f=1 b=1 c=3 front=[..] back=[..] prevMs=9.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=439674.3 frontMA=4545 backMA=2617 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439681.0 gap=14.6 m=3 f=1 b=1 c=4 front=[XX] back=[..] prevMs=14.6 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=439700.7 frontMA=4545 backMA=2617 frontRPS=10.21 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439710.7 gap=10.4 m=2 f=1 b=1 c=4 front=[.X] back=[..] prevMs=29.6 raw=HLHH stopper=0 fail=0 blocks=4
+t=439717.2 gap=6.5 m=0 f=1 b=1 c=4 front=[..] back=[..] prevMs=6.5 raw=HHHH stopper=0 fail=0 blocks=4
+t=439727.2 gap=10.0 m=3 f=1 b=1 c=5 front=[XX] back=[..] prevMs=10.0 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=439728.1 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+event=motor t=439756.1 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439765.4 gap=9.7 m=1 f=1 b=1 c=4 front=[X.] back=[..] prevMs=38.2 raw=LHHH stopper=0 fail=0 blocks=4
+t=439775.5 gap=10.1 m=2 f=1 b=1 c=5 front=[.X] back=[..] prevMs=10.1 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=439781.7 frontMA=4545 backMA=2617 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+event=motor t=439811.0 frontMA=4545 backMA=2617 frontRPS=9.63 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439792.5 gap=6.1 m=1 f=1 b=1 c=5 front=[X.] back=[..] prevMs=17.0 raw=LHHH stopper=0 fail=0 blocks=4
+t=439826.7 gap=34.2 m=2 f=1 b=1 c=6 front=[.X] back=[..] prevMs=34.2 raw=HLHH stopper=0 fail=0 blocks=4
+t=439837.0 gap=10.3 m=3 f=1 b=1 c=6 front=[XX] back=[..] prevMs=10.3 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=439837.3 frontMA=4545 backMA=2617 frontRPS=9.44 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439847.2 gap=10.2 m=2 f=1 b=1 c=6 front=[.X] back=[..] prevMs=10.2 raw=HLHH stopper=0 fail=0 blocks=4
+t=439866.2 gap=8.9 m=0 f=1 b=1 c=6 front=[..] back=[..] prevMs=19.0 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=439866.5 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439888.9 gap=12.4 m=2 f=1 b=1 c=6 front=[.X] back=[..] prevMs=22.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=439892.9 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.44 real=2
+t=439907.6 gap=8.8 m=0 f=1 b=1 c=6 front=[..] back=[..] prevMs=18.7 raw=HHHH stopper=0 fail=0 blocks=4
+t=439927.4 gap=9.5 m=3 f=1 b=1 c=7 front=[XX] back=[..] prevMs=19.8 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=439918.2 frontMA=4545 backMA=2617 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.55 volts=10.44 real=2
+t=439942.2 gap=8.8 m=1 f=1 b=1 c=6 front=[X.] back=[..] prevMs=14.8 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=439947.6 frontMA=4545 backMA=2617 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.55 volts=10.44 real=2
+t=439954.1 gap=11.8 m=0 f=1 b=1 c=6 front=[..] back=[..] prevMs=11.8 raw=HHHH stopper=0 fail=0 blocks=4
+t=439964.3 gap=10.2 m=2 f=1 b=1 c=6 front=[.X] back=[..] prevMs=10.2 raw=HLHH stopper=0 fail=0 blocks=4
+t=439974.1 gap=9.8 m=0 f=1 b=1 c=6 front=[..] back=[..] prevMs=9.8 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=439974.4 frontMA=4545 backMA=2617 frontRPS=10.02 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=4 sure=0.55 volts=10.51 real=2
+t=439980.4 gap=6.3 m=1 f=1 b=1 c=6 front=[X.] back=[..] prevMs=6.3 raw=LHHH stopper=0 fail=0 blocks=4
+t=439986.3 gap=5.9 m=3 f=1 b=1 c=7 front=[XX] back=[..] prevMs=5.9 raw=LLHH stopper=0 fail=0 blocks=4
+t=439992.5 gap=6.2 m=2 f=1 b=1 c=7 front=[.X] back=[..] prevMs=6.2 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440000.1 frontMA=4545 backMA=2617 frontRPS=10.02 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=4 sure=0.55 volts=10.51 real=2
+t=440020.8 gap=8.9 m=3 f=1 b=1 c=7 front=[XX] back=[..] prevMs=28.3 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440025.2 frontMA=4545 backMA=2617 frontRPS=9.63 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.55 volts=10.51 real=2
+event=motor t=440053.9 frontMA=4545 backMA=2617 frontRPS=9.63 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.55 volts=10.51 real=2
+event=motor t=440079.1 frontMA=4545 backMA=2617 frontRPS=10.21 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440107.1 frontMA=4545 backMA=2617 frontRPS=10.60 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440117.1 gap=10.3 m=2 f=1 b=1 c=7 front=[.X] back=[..] prevMs=96.3 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440136.5 frontMA=4545 backMA=2617 frontRPS=10.02 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440145.8 gap=9.6 m=1 f=1 b=1 c=7 front=[X.] back=[..] prevMs=28.7 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=440165.1 frontMA=4545 backMA=2617 frontRPS=10.02 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440174.6 gap=9.8 m=2 f=1 b=1 c=8 front=[.X] back=[..] prevMs=28.8 raw=HLHH stopper=0 fail=0 blocks=4
+t=440182.5 gap=8.0 m=0 f=1 b=1 c=8 front=[..] back=[..] prevMs=8.0 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=440193.8 frontMA=4545 backMA=2617 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440203.8 gap=10.6 m=2 f=1 b=1 c=8 front=[.X] back=[..] prevMs=21.3 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440219.6 frontMA=4545 backMA=2617 frontRPS=9.83 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440225.5 gap=10.2 m=3 f=1 b=1 c=8 front=[XX] back=[..] prevMs=21.7 raw=LLHH stopper=0 fail=0 blocks=4
+t=440235.5 gap=9.9 m=1 f=1 b=1 c=7 front=[X.] back=[..] prevMs=9.9 raw=LHHH stopper=0 fail=0 blocks=4
+t=440245.6 gap=10.2 m=3 f=1 b=1 c=8 front=[XX] back=[..] prevMs=10.2 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440245.9 frontMA=4545 backMA=2617 frontRPS=9.63 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440255.5 gap=9.8 m=2 f=1 b=1 c=8 front=[.X] back=[..] prevMs=9.8 raw=HLHH stopper=0 fail=0 blocks=4
+t=440265.6 gap=10.1 m=3 f=1 b=1 c=8 front=[XX] back=[..] prevMs=10.1 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440271.4 frontMA=4545 backMA=2500 frontRPS=10.40 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440296.5 frontMA=4928 backMA=2500 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440302.9 gap=10.4 m=0 f=1 b=1 c=8 front=[..] back=[..] prevMs=37.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=440323.2 frontMA=4928 backMA=2412 frontRPS=9.25 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440337.0 gap=34.1 m=3 f=1 b=1 c=9 front=[XX] back=[..] prevMs=34.1 raw=LLHH stopper=0 fail=0 blocks=4
+t=440350.7 gap=13.7 m=2 f=1 b=1 c=9 front=[.X] back=[..] prevMs=13.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440351.0 frontMA=5015 backMA=2412 frontRPS=9.06 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440370.7 gap=9.0 m=1 f=1 b=1 c=9 front=[X.] back=[..] prevMs=20.1 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=440378.9 frontMA=5015 backMA=2485 frontRPS=9.63 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440390.9 gap=5.2 m=3 f=1 b=1 c=10 front=[XX] back=[..] prevMs=20.2 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440405.7 frontMA=4869 backMA=2485 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440445.6 frontMA=4869 backMA=2522 frontRPS=9.44 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440461.8 gap=6.6 m=1 f=1 b=1 c=9 front=[X.] back=[..] prevMs=70.9 raw=LHHH stopper=0 fail=0 blocks=4
+t=440473.5 gap=11.7 m=2 f=1 b=1 c=10 front=[.X] back=[..] prevMs=11.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440475.6 frontMA=4789 backMA=2522 frontRPS=9.83 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440501.8 gap=10.4 m=1 f=1 b=1 c=10 front=[X.] back=[..] prevMs=28.2 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=440502.1 frontMA=4789 backMA=2598 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440536.8 gap=10.2 m=3 f=1 b=1 c=11 front=[XX] back=[..] prevMs=35.1 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440530.8 frontMA=4800 backMA=2598 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440556.5 gap=8.4 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=19.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440556.9 frontMA=4800 backMA=2679 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440583.8 frontMA=4621 backMA=2679 frontRPS=10.60 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440594.2 gap=4.9 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=37.7 raw=LHHH stopper=0 fail=0 blocks=4
+t=440616.9 gap=9.7 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=22.6 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=440611.1 frontMA=4621 backMA=2427 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440641.8 gap=9.7 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=25.0 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440636.2 frontMA=4975 backMA=2427 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440656.2 gap=8.4 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=14.3 raw=LHHH stopper=0 fail=0 blocks=4
+t=440667.3 gap=11.1 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=11.1 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=440661.5 frontMA=4975 backMA=2420 frontRPS=9.63 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440673.1 gap=5.8 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=5.8 raw=HLHH stopper=0 fail=0 blocks=4
+t=440684.0 gap=10.8 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=10.8 raw=LLHH stopper=0 fail=0 blocks=4
+t=440694.3 gap=10.3 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=10.3 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440688.2 frontMA=4928 backMA=2420 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440715.0 frontMA=4928 backMA=2467 frontRPS=9.63 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440739.3 gap=12.3 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=45.1 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440743.2 frontMA=5121 backMA=2467 frontRPS=9.25 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440769.7 frontMA=5121 backMA=2387 frontRPS=9.25 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+t=440786.2 gap=5.4 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=46.9 raw=LHHH stopper=0 fail=0 blocks=4
+t=440802.8 gap=9.7 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=16.6 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=440797.1 frontMA=4873 backMA=2387 frontRPS=9.63 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440825.9 frontMA=4873 backMA=2431 frontRPS=10.02 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=4 sure=0.56 volts=10.51 real=2
+event=motor t=440854.3 frontMA=4745 backMA=2431 frontRPS=9.83 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.97 volts=10.51 real=2
+t=440889.6 gap=9.0 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=86.8 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=440880.9 frontMA=4745 backMA=2536 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.51 real=2
+t=440913.9 gap=6.2 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=24.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=440906.2 frontMA=4687 backMA=2536 frontRPS=10.40 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.51 real=2
+t=440938.7 gap=5.6 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=24.8 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=440933.6 frontMA=4687 backMA=2635 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.51 real=2
+t=440950.9 gap=4.9 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=12.2 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=440960.1 frontMA=4610 backMA=2635 frontRPS=9.83 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.51 real=2
+t=440971.5 gap=5.3 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=20.6 raw=LLHH stopper=0 fail=0 blocks=4
+t=440991.8 gap=9.6 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=20.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=440986.2 frontMA=4610 backMA=2598 frontRPS=10.60 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441014.7 frontMA=4610 backMA=2598 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441030.2 gap=6.6 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=38.4 raw=LLHH stopper=0 fail=0 blocks=4
+t=441048.9 gap=9.3 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=18.8 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=441039.9 frontMA=4610 backMA=2372 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441073.5 gap=9.9 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=24.6 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=441067.5 frontMA=4676 backMA=2372 frontRPS=9.83 backRPS=16.18 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441079.5 gap=6.0 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=6.0 raw=LLHH stopper=0 fail=0 blocks=4
+t=441085.4 gap=6.0 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=6.0 raw=HLHH stopper=0 fail=0 blocks=4
+t=441101.1 gap=9.7 m=0 f=1 b=1 c=13 front=[..] back=[..] prevMs=15.7 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=441095.4 frontMA=4676 backMA=2423 frontRPS=10.02 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441107.0 gap=6.0 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=6.0 raw=LLHH stopper=0 fail=0 blocks=4
+t=441126.4 gap=9.9 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=19.4 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=441120.8 frontMA=4709 backMA=2423 frontRPS=10.21 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441146.7 frontMA=4709 backMA=2478 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441174.9 gap=8.8 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=48.5 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=441175.3 frontMA=4651 backMA=2478 frontRPS=9.83 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441203.8 frontMA=4651 backMA=2405 frontRPS=10.02 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441232.3 frontMA=5026 backMA=2405 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441248.0 gap=5.1 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=73.1 raw=LHHH stopper=0 fail=0 blocks=4
+t=441257.7 gap=9.6 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=9.6 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=441258.0 frontMA=5026 backMA=2500 frontRPS=9.44 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441285.4 frontMA=4753 backMA=2500 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441311.0 frontMA=4753 backMA=2562 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441314.6 gap=8.7 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=57.0 raw=LHHH stopper=0 fail=0 blocks=4
+t=441343.3 gap=28.6 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=28.6 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=441337.4 frontMA=4869 backMA=2562 frontRPS=9.83 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441371.1 gap=9.7 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=27.9 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=441365.4 frontMA=4869 backMA=2536 frontRPS=9.83 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441377.0 gap=5.9 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=5.9 raw=HLHH stopper=0 fail=0 blocks=4
+t=441399.9 gap=13.3 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=22.9 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=441390.9 frontMA=4669 backMA=2536 frontRPS=10.02 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441419.7 frontMA=4669 backMA=2496 frontRPS=10.21 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+t=441434.2 gap=5.1 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=34.3 raw=LHHH stopper=0 fail=0 blocks=4
+t=441466.2 gap=14.9 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=32.0 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=441451.6 frontMA=4596 backMA=2496 frontRPS=10.02 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=2
+event=motor t=441484.8 frontMA=4596 backMA=2351 frontRPS=10.21 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441519.4 gap=10.8 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=53.2 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=441513.1 frontMA=4829 backMA=2351 frontRPS=9.83 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441527.6 gap=8.2 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=8.2 raw=HLHH stopper=0 fail=0 blocks=4
+t=441553.6 gap=10.9 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=26.0 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=441542.9 frontMA=4829 backMA=2434 frontRPS=9.63 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441567.9 gap=8.8 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=14.2 raw=LHHH stopper=0 fail=0 blocks=4
+t=441577.0 gap=9.1 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=9.1 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=441568.1 frontMA=4825 backMA=2434 frontRPS=9.44 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+event=motor t=441594.7 frontMA=4825 backMA=2442 frontRPS=9.83 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+event=motor t=441622.3 frontMA=4986 backMA=2442 frontRPS=9.63 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441642.1 gap=4.9 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=65.1 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=441652.0 frontMA=4986 backMA=2442 frontRPS=9.06 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441666.0 gap=8.4 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=23.9 raw=LLHH stopper=0 fail=0 blocks=4
+t=441671.7 gap=5.7 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=5.7 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=441677.7 frontMA=4986 backMA=2442 frontRPS=9.44 backRPS=15.99 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+event=motor t=441706.0 frontMA=4986 backMA=2442 frontRPS=9.83 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441717.0 gap=11.3 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=45.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=441734.4 frontMA=4986 backMA=2442 frontRPS=10.02 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.48 real=2
+t=441746.0 gap=11.9 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=29.0 raw=HLHH stopper=0 fail=0 blocks=4
+t=441752.3 gap=6.3 m=2 f=0 b=1 c=11 front=[.X] back=[..] prevMs=6.3 raw=HLHH stopper=0 fail=0 blocks=4
+t=441758.2 gap=5.9 m=2 f=0 b=0 c=11 front=[.X] back=[..] prevMs=5.9 raw=HLHH stopper=0 fail=0 blocks=4
+t=441783.0 gap=12.3 m=0 f=0 b=0 c=11 front=[..] back=[..] prevMs=24.8 raw=HHHH stopper=0 fail=0 blocks=4
+t=441820.2 gap=12.3 m=2 f=0 b=0 c=11 front=[.X] back=[..] prevMs=37.2 raw=HLHH stopper=0 fail=0 blocks=4
+t=441849.5 gap=29.3 m=0 f=0 b=0 c=11 front=[..] back=[..] prevMs=29.3 raw=HHHH stopper=0 fail=0 blocks=4
+t=441874.9 gap=12.3 m=2 f=0 b=0 c=11 front=[.X] back=[..] prevMs=25.4 raw=HLHH stopper=0 fail=0 blocks=4
+t=441921.2 gap=12.1 m=0 f=0 b=0 c=11 front=[..] back=[..] prevMs=46.3 raw=HHHH stopper=0 fail=0 blocks=4
+t=442912.9 gap=5.2 m=0 f=1 b=0 c=11 front=[..] back=[..] prevMs=991.6 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=442908.0 frontMA=4986 backMA=2442 frontRPS=-0.00 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.68 real=2
+t=442919.7 gap=6.8 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=6.8 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=442933.3 frontMA=4986 backMA=2442 frontRPS=1.73 backRPS=1.54 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.68 real=2
+t=442952.8 gap=9.1 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=33.1 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=442962.8 frontMA=4986 backMA=2442 frontRPS=4.43 backRPS=4.43 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.68 real=2
+t=442972.1 gap=9.5 m=3 f=1 b=1 c=11 front=[XX] back=[..] prevMs=19.2 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=442989.1 frontMA=4986 backMA=2442 frontRPS=6.17 backRPS=6.74 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.96 real=2
+t=442998.3 gap=9.5 m=1 f=1 b=1 c=10 front=[X.] back=[..] prevMs=26.2 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=443016.9 frontMA=4986 backMA=2442 frontRPS=7.32 backRPS=8.67 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.96 real=2
+t=443039.8 gap=8.6 m=0 f=1 b=1 c=10 front=[..] back=[..] prevMs=41.5 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=443044.2 frontMA=4986 backMA=2442 frontRPS=8.09 backRPS=10.79 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.96 real=2
+event=motor t=443071.0 frontMA=4986 backMA=2442 frontRPS=8.86 backRPS=12.14 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.96 real=2
+t=443085.7 gap=8.6 m=3 f=1 b=1 c=11 front=[XX] back=[..] prevMs=45.8 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=443099.0 frontMA=4986 backMA=2442 frontRPS=9.44 backRPS=12.72 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.96 real=2
+t=443119.0 gap=5.6 m=3 f=0 b=1 c=11 front=[XX] back=[..] prevMs=33.3 raw=LLHH stopper=0 fail=0 blocks=4
+t=443124.8 gap=5.8 m=1 f=0 b=0 c=10 front=[X.] back=[..] prevMs=5.8 raw=LHHH stopper=0 fail=0 blocks=4
+t=443145.4 gap=9.6 m=3 f=0 b=0 c=11 front=[XX] back=[..] prevMs=20.6 raw=LLHH stopper=0 fail=0 blocks=4
+t=443173.4 gap=9.0 m=1 f=0 b=0 c=10 front=[X.] back=[..] prevMs=28.0 raw=LHHH stopper=0 fail=0 blocks=4
+t=443192.5 gap=9.1 m=0 f=0 b=0 c=10 front=[..] back=[..] prevMs=19.1 raw=HHHH stopper=0 fail=0 blocks=4
+t=443292.6 gap=8.7 m=2 f=0 b=0 c=10 front=[.X] back=[..] prevMs=100.2 raw=HLHH stopper=0 fail=0 blocks=4
+event=trial kind=in front=1 back=0 out=0 accepted=1 step=3
+event=fit trials=4 ms=24
+event=count real=3 counted=4 step=3 sure=0.99 enough=true readMs=8.3 worstMs=36 failed=0
+t=444406.6 gap=4.9 m=2 f=0 b=0 c=10 front=[.X] back=[..] prevMs=1114.0 raw=HLHH stopper=0 fail=0 blocks=4
+t=445681.3 gap=5.1 m=2 f=1 b=0 c=10 front=[.X] back=[..] prevMs=1274.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=445670.9 frontMA=4986 backMA=2442 frontRPS=0.77 backRPS=-0.00 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445688.8 gap=7.5 m=2 f=1 b=1 c=10 front=[.X] back=[..] prevMs=7.5 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=445696.6 frontMA=4986 backMA=2442 frontRPS=1.93 backRPS=0.58 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445712.7 gap=9.9 m=0 f=1 b=1 c=10 front=[..] back=[..] prevMs=23.9 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=445724.5 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=3.28 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445733.7 gap=9.6 m=3 f=1 b=1 c=11 front=[XX] back=[..] prevMs=21.0 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=445755.0 frontMA=4986 backMA=2442 frontRPS=6.94 backRPS=6.36 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445775.0 gap=9.6 m=1 f=1 b=1 c=10 front=[X.] back=[..] prevMs=41.3 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=445780.7 frontMA=4986 backMA=2442 frontRPS=8.09 backRPS=8.86 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445787.4 gap=12.4 m=0 f=1 b=1 c=10 front=[..] back=[..] prevMs=12.4 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=445806.1 frontMA=4986 backMA=2442 frontRPS=9.25 backRPS=10.98 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445811.7 gap=9.4 m=2 f=1 b=1 c=10 front=[.X] back=[..] prevMs=24.3 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=445831.1 frontMA=4986 backMA=2442 frontRPS=9.25 backRPS=12.33 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445839.8 gap=8.9 m=3 f=1 b=1 c=10 front=[XX] back=[..] prevMs=28.1 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=445857.4 frontMA=4986 backMA=2442 frontRPS=9.06 backRPS=13.29 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445866.2 gap=9.0 m=1 f=1 b=1 c=9 front=[X.] back=[..] prevMs=26.4 raw=LHHH stopper=0 fail=0 blocks=4
+t=445883.0 gap=16.8 m=3 f=1 b=1 c=10 front=[XX] back=[..] prevMs=16.8 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=445883.3 frontMA=4986 backMA=2442 frontRPS=9.63 backRPS=14.07 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445910.3 gap=16.2 m=2 f=1 b=1 c=10 front=[.X] back=[..] prevMs=27.3 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=445910.6 frontMA=4986 backMA=2442 frontRPS=10.02 backRPS=14.26 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445926.3 gap=5.1 m=0 f=1 b=1 c=10 front=[..] back=[..] prevMs=15.9 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=445935.8 frontMA=4986 backMA=2442 frontRPS=9.83 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+event=motor t=445963.8 frontMA=4986 backMA=2442 frontRPS=10.02 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445969.5 gap=9.9 m=2 f=1 b=1 c=10 front=[.X] back=[..] prevMs=43.3 raw=HLHH stopper=0 fail=0 blocks=4
+t=445979.0 gap=9.4 m=3 f=1 b=1 c=10 front=[XX] back=[..] prevMs=9.4 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=445989.0 frontMA=4986 backMA=2442 frontRPS=10.21 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=11.70 real=3
+t=445995.0 gap=6.5 m=1 f=1 b=1 c=9 front=[X.] back=[..] prevMs=16.1 raw=LHHH stopper=0 fail=0 blocks=4
+t=446011.7 gap=9.7 m=0 f=1 b=1 c=9 front=[..] back=[..] prevMs=16.7 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446014.3 frontMA=4986 backMA=2442 frontRPS=10.02 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=3
+t=446040.7 gap=4.9 m=2 f=1 b=1 c=9 front=[.X] back=[..] prevMs=29.0 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446040.9 frontMA=4986 backMA=2442 frontRPS=10.40 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=3
+t=446049.8 gap=9.1 m=3 f=1 b=1 c=9 front=[XX] back=[..] prevMs=9.1 raw=LLHH stopper=0 fail=0 blocks=4
+t=446059.5 gap=9.7 m=2 f=1 b=1 c=9 front=[.X] back=[..] prevMs=9.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446066.8 frontMA=4986 backMA=2442 frontRPS=10.21 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=3
+t=446081.2 gap=8.5 m=1 f=1 b=1 c=9 front=[X.] back=[..] prevMs=21.7 raw=LHHH stopper=0 fail=0 blocks=4
+t=446096.0 gap=8.4 m=3 f=1 b=1 c=10 front=[XX] back=[..] prevMs=14.9 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=446092.5 frontMA=4986 backMA=2442 frontRPS=9.83 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=3
+t=446101.9 gap=5.8 m=0 f=1 b=1 c=10 front=[..] back=[..] prevMs=5.8 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446118.6 frontMA=4986 backMA=2442 frontRPS=9.44 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=3
+t=446125.5 gap=10.9 m=1 f=1 b=1 c=10 front=[X.] back=[..] prevMs=23.7 raw=LHHH stopper=0 fail=0 blocks=4
+t=446131.7 gap=6.2 m=3 f=1 b=1 c=11 front=[XX] back=[..] prevMs=6.2 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=446149.8 frontMA=4986 backMA=2442 frontRPS=8.67 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.46 real=3
+t=446172.7 gap=8.6 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=41.0 raw=HLHH stopper=0 fail=0 blocks=4
+t=446179.3 gap=6.6 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=6.6 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446179.7 frontMA=4986 backMA=2442 frontRPS=8.86 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446206.3 frontMA=4986 backMA=2442 frontRPS=9.06 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446232.5 frontMA=4986 backMA=2442 frontRPS=8.09 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446259.8 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446287.4 frontMA=4986 backMA=2442 frontRPS=6.55 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446312.4 frontMA=4986 backMA=2442 frontRPS=7.32 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446340.8 frontMA=4986 backMA=2442 frontRPS=6.94 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446369.0 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446394.8 frontMA=4986 backMA=2442 frontRPS=6.17 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446420.6 frontMA=4986 backMA=2442 frontRPS=5.01 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+t=446430.1 gap=9.7 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=250.7 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446447.1 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+t=446455.8 gap=8.9 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=25.7 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446475.6 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+event=motor t=446501.6 frontMA=4986 backMA=2442 frontRPS=6.55 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.46 real=3
+t=446525.7 gap=5.0 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=69.9 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446526.9 frontMA=4986 backMA=2442 frontRPS=5.78 backRPS=15.80 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446532.7 gap=7.0 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=7.0 raw=HHHH stopper=0 fail=0 blocks=4
+t=446542.2 gap=9.5 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=9.5 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446553.4 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446562.3 gap=9.2 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=20.1 raw=HHHH stopper=0 fail=0 blocks=4
+t=446571.5 gap=9.2 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=9.2 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446582.6 frontMA=4986 backMA=2442 frontRPS=7.13 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446609.3 frontMA=4986 backMA=2442 frontRPS=7.71 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446637.6 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446671.7 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446680.8 gap=9.4 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=109.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446701.2 frontMA=4986 backMA=2442 frontRPS=6.94 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446727.0 frontMA=4986 backMA=2442 frontRPS=6.17 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446733.8 gap=14.5 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=53.0 raw=HLHH stopper=0 fail=0 blocks=4
+t=446743.1 gap=9.3 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=9.3 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446753.1 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446752.7 gap=9.6 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=9.6 raw=HLHH stopper=0 fail=0 blocks=4
+t=446764.8 gap=12.1 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=12.1 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=446781.8 frontMA=4986 backMA=2442 frontRPS=6.17 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446809.9 frontMA=4986 backMA=2442 frontRPS=6.36 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446838.1 frontMA=4986 backMA=2442 frontRPS=5.78 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446863.9 gap=8.5 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=99.0 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446864.2 frontMA=4986 backMA=2442 frontRPS=5.78 backRPS=14.26 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=446870.4 gap=6.5 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=6.5 raw=HHHH stopper=0 fail=0 blocks=4
+t=446875.9 gap=5.5 m=2 f=1 b=1 c=11 front=[.X] back=[..] prevMs=5.5 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=446893.0 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=13.68 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446918.6 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=13.68 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446945.3 frontMA=4986 backMA=2442 frontRPS=5.78 backRPS=13.87 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446971.2 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=13.68 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+event=motor t=446996.8 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=13.68 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.23 real=3
+t=447005.7 gap=5.3 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=129.8 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=447024.6 frontMA=4986 backMA=2442 frontRPS=6.36 backRPS=14.07 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447051.5 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447081.2 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447107.9 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447133.4 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447163.5 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447196.2 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447205.1 gap=9.2 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=199.4 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=447223.1 frontMA=4986 backMA=2442 frontRPS=4.05 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447232.1 gap=9.3 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=27.0 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=447251.2 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447279.2 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447306.7 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447320.9 gap=8.5 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=88.8 raw=LHHH stopper=0 fail=0 blocks=4
+t=447326.5 gap=5.6 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=5.6 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=447332.6 frontMA=4986 backMA=2442 frontRPS=3.66 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447350.9 gap=11.8 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=24.4 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=447358.3 frontMA=4986 backMA=2442 frontRPS=4.24 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+event=motor t=447384.8 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447404.0 gap=19.9 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=53.1 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=447410.1 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447427.7 gap=18.2 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=23.7 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=447437.1 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.18 real=3
+t=447458.4 gap=12.4 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=30.7 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=447462.2 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.18 real=3
+t=447471.0 gap=12.6 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=12.6 raw=LHHH stopper=0 fail=0 blocks=4
+t=447483.6 gap=12.6 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=12.6 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=447487.4 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.18 real=3
+event=motor t=447520.0 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.10 real=3
+event=motor t=447548.8 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.10 real=3
+event=motor t=447574.5 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.10 real=3
+event=motor t=447602.9 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447622.6 gap=8.9 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=139.0 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=447628.2 frontMA=4986 backMA=2442 frontRPS=4.43 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+event=motor t=447655.6 frontMA=4986 backMA=2442 frontRPS=3.66 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447661.6 gap=10.1 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=39.0 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=447680.6 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447714.8 gap=5.0 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=53.2 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=447715.1 frontMA=4986 backMA=2442 frontRPS=2.70 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+event=motor t=447741.1 frontMA=4986 backMA=2442 frontRPS=2.70 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447758.9 gap=8.7 m=0 f=1 b=1 c=11 front=[..] back=[..] prevMs=44.1 raw=HHHH stopper=0 fail=0 blocks=4
+t=447764.8 gap=5.9 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=5.9 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=447769.3 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447780.9 gap=5.7 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=16.0 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=447796.1 frontMA=4986 backMA=2442 frontRPS=4.62 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+event=motor t=447824.3 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+event=motor t=447851.6 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+event=motor t=447879.0 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.10 real=3
+event=motor t=447905.3 frontMA=4986 backMA=2442 frontRPS=5.01 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.10 real=3
+t=447903.4 gap=14.9 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=122.6 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=447932.2 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447947.0 gap=5.1 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=43.5 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=447957.5 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=447976.4 gap=9.2 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=29.4 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=447988.2 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.10 real=3
+t=448007.5 gap=9.6 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=31.1 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=448019.1 frontMA=4986 backMA=2442 frontRPS=4.05 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448044.3 frontMA=4986 backMA=2442 frontRPS=3.85 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+t=448065.1 gap=9.5 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=57.6 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=448071.7 frontMA=4986 backMA=2442 frontRPS=3.66 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448099.5 frontMA=4986 backMA=2442 frontRPS=3.47 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448125.1 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448150.5 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448178.2 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448206.4 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448231.5 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448259.1 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+t=448286.1 gap=8.8 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=221.0 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=448286.9 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448312.8 frontMA=4986 backMA=2442 frontRPS=2.31 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448338.8 frontMA=4986 backMA=2442 frontRPS=2.31 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448367.2 frontMA=4986 backMA=2442 frontRPS=2.31 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448392.7 frontMA=4986 backMA=2442 frontRPS=2.12 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448418.5 frontMA=4986 backMA=2442 frontRPS=2.12 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448445.9 frontMA=4986 backMA=2442 frontRPS=2.12 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448471.4 frontMA=4986 backMA=2442 frontRPS=2.50 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448498.7 frontMA=4986 backMA=2442 frontRPS=3.47 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.12 real=3
+event=motor t=448526.0 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448554.7 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448581.8 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448608.4 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+t=448625.6 gap=8.5 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=339.5 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=448634.7 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+t=448660.0 gap=8.3 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=34.4 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=448660.2 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448686.2 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448717.0 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448742.2 frontMA=4986 backMA=2442 frontRPS=3.66 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448768.9 frontMA=4986 backMA=2442 frontRPS=4.05 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448797.9 frontMA=4986 backMA=2442 frontRPS=4.43 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448825.9 frontMA=4986 backMA=2442 frontRPS=4.43 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448852.1 frontMA=4986 backMA=2442 frontRPS=3.85 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448877.4 frontMA=4986 backMA=2442 frontRPS=3.47 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448903.5 frontMA=4986 backMA=2442 frontRPS=3.47 backRPS=15.61 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448930.7 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448958.8 frontMA=4986 backMA=2442 frontRPS=3.47 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=448986.6 frontMA=4986 backMA=2442 frontRPS=3.47 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+t=449004.6 gap=12.2 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=344.6 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=449013.0 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.01 real=3
+event=motor t=449039.6 frontMA=4986 backMA=2442 frontRPS=2.89 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+t=449063.1 gap=8.6 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=58.5 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=449067.2 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449092.8 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449121.0 frontMA=4986 backMA=2442 frontRPS=3.66 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+t=449129.9 gap=9.1 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=66.7 raw=HLHH stopper=0 fail=0 blocks=4
+t=449139.6 gap=9.7 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=9.7 raw=HHHH stopper=0 fail=0 blocks=4
+t=449148.9 gap=9.4 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=9.4 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=449149.2 frontMA=4986 backMA=2442 frontRPS=4.43 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+t=449167.3 gap=8.8 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=18.4 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=449176.9 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449205.1 frontMA=4986 backMA=2442 frontRPS=6.36 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+t=449223.6 gap=9.6 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=56.3 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=449233.2 frontMA=4986 backMA=2442 frontRPS=7.13 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449260.1 frontMA=4986 backMA=2442 frontRPS=6.55 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+t=449272.2 gap=12.4 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=48.5 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=449287.3 frontMA=4986 backMA=2442 frontRPS=6.36 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449312.6 frontMA=4986 backMA=2442 frontRPS=5.01 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449337.6 frontMA=4986 backMA=2442 frontRPS=4.05 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449365.2 frontMA=4986 backMA=2442 frontRPS=4.82 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=9.99 real=3
+event=motor t=449392.3 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=14.26 frontPower=1.00 backPower=1.00 combined=4 sure=0.97 volts=9.99 real=3
+t=449410.3 gap=8.8 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=138.1 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=449420.4 frontMA=4986 backMA=2442 frontRPS=6.36 backRPS=14.26 frontPower=1.00 backPower=1.00 combined=4 sure=0.97 volts=9.99 real=3
+event=motor t=449448.0 frontMA=4986 backMA=2442 frontRPS=6.36 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.97 volts=9.99 real=3
+t=449453.8 gap=33.7 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=43.6 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=449478.3 frontMA=4986 backMA=2442 frontRPS=6.55 backRPS=14.26 frontPower=1.00 backPower=1.00 combined=4 sure=0.97 volts=9.99 real=3
+event=motor t=449507.2 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=14.45 frontPower=1.00 backPower=1.00 combined=4 sure=0.97 volts=9.99 real=3
+event=motor t=449532.9 frontMA=4986 backMA=2442 frontRPS=6.74 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.16 real=3
+event=motor t=449558.9 frontMA=4986 backMA=2442 frontRPS=6.17 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.16 real=3
+event=motor t=449586.4 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.16 real=3
+event=motor t=449612.9 frontMA=4986 backMA=2442 frontRPS=4.62 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.16 real=3
+event=motor t=449638.3 frontMA=4986 backMA=2442 frontRPS=4.24 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.16 real=3
+event=motor t=449667.0 frontMA=4986 backMA=2442 frontRPS=4.05 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.16 real=3
+event=motor t=449700.3 frontMA=4986 backMA=2442 frontRPS=2.70 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+t=449719.9 gap=5.7 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=266.1 raw=LHHH stopper=0 fail=0 blocks=4
+t=449730.1 gap=10.2 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=10.2 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=449730.5 frontMA=4986 backMA=2442 frontRPS=2.31 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+event=motor t=449760.2 frontMA=4986 backMA=2442 frontRPS=2.89 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+event=motor t=449786.9 frontMA=4986 backMA=2442 frontRPS=3.66 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.16 real=3
+t=449795.9 gap=13.8 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=65.8 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=449815.1 frontMA=4986 backMA=2442 frontRPS=4.05 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.16 real=3
+t=449821.8 gap=14.5 m=2 f=1 b=1 c=13 front=[.X] back=[..] prevMs=25.9 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=449841.0 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.16 real=3
+t=449849.5 gap=9.0 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=27.6 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=449869.4 frontMA=4986 backMA=2442 frontRPS=6.17 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.16 real=3
+event=motor t=449894.5 frontMA=4986 backMA=2442 frontRPS=6.94 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.16 real=3
+event=motor t=449920.6 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+event=motor t=449948.0 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+event=motor t=449975.2 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+event=motor t=450000.3 frontMA=4986 backMA=2442 frontRPS=4.24 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.16 real=3
+t=450032.0 gap=6.0 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=182.6 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=450028.6 frontMA=4986 backMA=2442 frontRPS=5.39 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=1.00 volts=10.20 real=3
+event=motor t=450056.3 frontMA=4986 backMA=2442 frontRPS=5.97 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.20 real=3
+t=450061.8 gap=10.0 m=3 f=1 b=1 c=13 front=[XX] back=[..] prevMs=29.7 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=450081.5 frontMA=4986 backMA=2442 frontRPS=5.59 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.98 volts=10.20 real=3
+t=450090.3 gap=9.1 m=1 f=1 b=1 c=12 front=[X.] back=[..] prevMs=28.5 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=450110.6 frontMA=4986 backMA=2442 frontRPS=4.24 backRPS=15.41 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+event=motor t=450136.2 frontMA=4986 backMA=2442 frontRPS=3.28 backRPS=15.22 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+event=motor t=450162.1 frontMA=4986 backMA=2442 frontRPS=2.31 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+t=450181.1 gap=5.1 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=90.8 raw=HHHH stopper=0 fail=0 blocks=4
+event=motor t=450190.7 frontMA=4986 backMA=2442 frontRPS=2.70 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+event=motor t=450218.8 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+t=450238.0 gap=10.0 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=56.9 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=450247.9 frontMA=4986 backMA=2442 frontRPS=2.70 backRPS=15.03 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+event=motor t=450276.0 frontMA=4986 backMA=2442 frontRPS=2.31 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+t=450297.8 gap=9.3 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=59.8 raw=LLHH stopper=0 fail=0 blocks=4
+event=motor t=450304.3 frontMA=4986 backMA=2442 frontRPS=3.08 backRPS=14.84 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+t=450310.2 gap=6.3 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=12.5 raw=LHHH stopper=0 fail=0 blocks=4
+t=450317.0 gap=6.7 m=3 f=1 b=1 c=12 front=[XX] back=[..] prevMs=6.7 raw=LLHH stopper=0 fail=0 blocks=4
+t=450331.6 gap=8.9 m=1 f=1 b=1 c=11 front=[X.] back=[..] prevMs=14.7 raw=LHHH stopper=0 fail=0 blocks=4
+event=motor t=450332.0 frontMA=4986 backMA=2442 frontRPS=3.85 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+t=450359.5 gap=9.3 m=2 f=1 b=1 c=12 front=[.X] back=[..] prevMs=27.9 raw=HLHH stopper=0 fail=0 blocks=4
+event=motor t=450359.8 frontMA=4986 backMA=2442 frontRPS=5.20 backRPS=14.64 frontPower=1.00 backPower=1.00 combined=4 sure=0.99 volts=10.20 real=3
+t=450382.5 gap=5.1 m=0 f=1 b=1 c=12 front=[..] back=[..] prevMs=22.9 raw=HHHH stopper=0 fail=0 blocks=4
+t=450394.1 gap=11.6 m=0 f=0 b=0 c=12 front=[..] back=[..] prevMs=11.6 raw=HHHH stopper=0 fail=0 blocks=4
+t=450403.5 gap=9.5 m=2 f=0 b=0 c=12 front=[.X] back=[..] prevMs=9.5 raw=HLHH stopper=0 fail=0 blocks=4
+t=450425.7 gap=9.1 m=3 f=0 b=0 c=12 front=[XX] back=[..] prevMs=22.2 raw=LLHH stopper=0 fail=0 blocks=4
+event=result counter 2/3  fit FRONT 2/3  BACK 0/0  OUT 0/0
+event=result public static double BLOCK_MERGE_IN_FRONT_MS = 60.0;
+event=result public static double BLOCK_MERGE_IN_BACK_MS = 60.0;
+event=result public static double BLOCK_MERGE_OUT_MS = 10.0;
+event=result public static int BLOCK_BEAMS_FRONT = 3;
+event=result public static int BLOCK_BEAMS_BACK = 3;

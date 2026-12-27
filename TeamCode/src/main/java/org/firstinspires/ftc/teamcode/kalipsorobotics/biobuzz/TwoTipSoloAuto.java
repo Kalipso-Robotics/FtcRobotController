@@ -40,7 +40,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallVision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction.Cell;
 
@@ -84,7 +83,6 @@ public class TwoTipSoloAuto extends KOpMode {
     Turret turret = null;
     FlowerMech flowerMech = null;
     TurretAutoAlign turretAutoAlign = null;
-    BallVision ballVision = null;
     ShooterRun shooterRun = null; // shared by every shot; built at the start of runOpMode
 // 127.78 in in the Y + half the robot 13.25in, 22.75in in the X + half the robot
     final double waitForShooterRunMS = 0.0;
@@ -93,8 +91,6 @@ public class TwoTipSoloAuto extends KOpMode {
     final double flower2IntakeMS = 800;            // nt2, t3
     // true = flower trips lower and run only the flower-side intake; the other side stays up
     static final boolean FLOWER_SIDE_ONLY = true;
-    final double visionPickupTimeoutMS = 6000;     // TODO-measure: trip 4 gives up picking up after this, to leave time to shoot and park
-    final BallVision.Detector ballDetector = BallVision.Detector.TFLITE; // or COLOR_BLOB (tune its HSV first)
     public static final Position ROBOT_START_POS = new Position(787, 3417.5, Math.toRadians(180)); // init heading 180 deg; theta is RADIANS
 
     final static Position PARK_POSITION = new Position(309.12, 1271.89, Math.toRadians(180)); // theta is RADIANS
@@ -146,12 +142,9 @@ public class TwoTipSoloAuto extends KOpMode {
         SharedData.resetHiveState(Cell.A);
         if (USE_LIMELIGHT) startAprilTagDetection(turret);
         // No BeamBreakCountAction: the beam breaks are not on the robot yet (V2), and building it needs their sensors in the
-        // hardware map. Trip 4 knows the intake is full from the intake motor current instead (VisionPickupAction).
+        // hardware map.
 
         flowerMech.getServo().setPosition(FlowerMech.UP_POS);
-        // Camera for trip 4: every ball it sees goes into SharedData.getBallInformation() (field mm).
-        SharedData.resetBallInformation();
-        ballVision = BallVision.start(hardwareMap, ballDetector, false);
     }
 
     @Override
@@ -325,7 +318,6 @@ public class TwoTipSoloAuto extends KOpMode {
             telemetry.update();
         }
         shooter.stop();
-        ballVision.close();
         cleanupRobot();
     }
 

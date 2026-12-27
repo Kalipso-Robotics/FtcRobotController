@@ -1171,4 +1171,55 @@ public class FlywheelTuningTest {
         assertEquals("settings", fineTune(rig, UNSET).reason);
         assertEquals("never powered", 0, rig.maxPower, 0);
     }
+
+    // ---- Tuning with balls ----
+
+    /** The robot's wheel of 2026-12-25 at FlywheelTuner's RPS, on a battery the intakes pull down. */
+    private static SimRig loadedWheel() {
+        return new SimRig(1 / 0.013431, 0.026551 / 0.013431, 0.196855, 12.8, 0.4, 1) {
+            private boolean loaded = false;
+            @Override public void load(boolean on) { loaded = on; }
+            @Override double trueVolts() { return super.trueVolts() - (loaded && motorPower > 0 ? 0.6 : 0); }
+            @Override void step() {
+                if (loaded && motorPower > 0) loadedMs++;
+                super.step();
+            }
+        };
+    }
+
+    private static long loadedMs;
+
+    private static FlywheelTuning.Settings loadedSettings() {
+        FlywheelTuning.Settings s = new FlywheelTuning.Settings();
+        s.mainRps = 44;
+        s.maxTuneRps = 50;
+        s.safeMaxRps = 58;
+        s.tableSlopeRpsPerM = 8.3;
+        s.autoKpTo = 3;
+        s.autoKpValues = 5;
+        return s;
+    }
+
+    @Test
+    public void findsTheConstantsNearShootingSpeedOnALoadedBattery() {
+        SimRig rig = loadedWheel();
+        loadedMs = 0;
+        rig.search = true;
+        Result r = new FlywheelTuning(loadedSettings(), UNSET, rig).run();
+        System.out.println("loaded: " + rig.event("final") + "\n" + rig.event("autoKp") + "\n" + rig.event("kA") + "\n" + rig.event("exponentPoint") + "\nseconds " + rig.ms / 1000 + ", loaded " + loadedMs / 1000 + " volts " + rig.volts());
+        assertEquals(r.reason, "PASS", r.outcome);
+        double needed = 0.196855 + 0.013431 * 60;
+        assertEquals("power at 60 RPS, the fastest shot", needed, r.proposed.ks + r.proposed.kV * 60, 0.02 * needed);
+        assertEquals("power held at main RPS", 0.196855 + 0.013431 * 44, r.holdPower * r.holdVolts / 12, 0.015);
+    }
+
+    @Test
+    public void aJammedIntakeEndsTheRunWithTheMotorOff() {
+        SimRig rig = new SimRig(70, 1.0, 0.005, 12.8, 0.4, 1) {
+            @Override public String loadProblem() { return ms > 8000 ? "stalled" : null; }
+        };
+        Result r = run(rig, UNSET);
+        assertEquals("intakeJam", r.reason);
+        assertEquals("stop", rig.commands.get(rig.commands.size() - 1));
+    }
 }

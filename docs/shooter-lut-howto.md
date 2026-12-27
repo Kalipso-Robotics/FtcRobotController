@@ -25,8 +25,9 @@ All files go to `/sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/Robo
    - Step 3, shots: GP2 RT loads, GP1 LB runs the real `ShooterReady` + `PushBall`. Watch error % at the feed, drop % and recovery; trim kP.
    - Copy kP and kF into `ShooterConfig`: they are lost when the app restarts.
    - (`MotorPowerRPSDataCollector` does both automatically, no balls: A = kF sequence, then B = kP sequence, X = cancel. Copy the two values into `ShooterConfig`.)
-   **Voltage comp** (`ShooterConfig.VOLTAGE_COMP_EXPONENT`, 0 = off, 1 = full): take step 1 samples at one power on two batteries
-   at least 0.7 V apart (robot still, intake off). Exponent = ln(RPS1 / RPS2) / ln(V1 / V2). Then redo kF.
+   **Voltage comp** (`ShooterConfig.VOLTAGE_COMP_EXPONENT`, 0 = off, 1 = full): hold the same RPS on two batteries
+   at least 0.7 V apart, below full power, and note the motor power P and voltage V (`FlywheelTuner` shows both at the end).
+   Exponent = ln(P2 / P1) / ln(V1 / V2). Set it, then rerun `FlywheelTuner` for kS, kV and kP.
 2. **Rows.** Run `RPSPredictionDataCollector` at several distances, near to far (controls are on its screen). Save hits only (Y).
 3. **Get the files:**
    `adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/`

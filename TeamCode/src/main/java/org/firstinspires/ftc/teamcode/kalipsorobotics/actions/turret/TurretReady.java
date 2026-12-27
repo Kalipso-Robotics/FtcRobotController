@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
  * Done once the turret is aligned. Leaves TurretAutoAlign running (stop() now switches it to STOP mode,
- * and callers keep aiming through the shot). No SOTM shortcut: a moving shot still waits for the lead angle.
+ * and callers keep aiming through the shot). ShootAllAction skips it for SOTM shots.
  */
 public class TurretReady extends Action {
     public static final String TAG = "Shooting_TurretReady";

@@ -50,6 +50,7 @@ public class Shooter {
     private double lastClampedRequest = Double.NaN;
     private final TargetRate targetRate = new TargetRate();
     private double kaOverride = Double.NaN;
+    private double feedBoostRPS = 0;
 
     public Shooter(OpModeUtilities opModeUtilities) {
 
@@ -166,7 +167,7 @@ public class Shooter {
         SharedData.refreshVoltage(opModeUtilities.getHardwareMap()); // autos never call KOpMode.updateActions
         double rate = targetRate.update(System.nanoTime(), this.targetRPS);
         double gain = Double.isNaN(kaOverride) ? ShooterConfig.kA : kaOverride;
-        currentRPS = shooterMotor.goToRPS(this.targetRPS, gain * rate);
+        currentRPS = shooterMotor.goToRPS(boostedTarget(this.targetRPS, feedBoostRPS), gain * rate);
         shotLog.record(this.targetRPS, currentRPS, shooterMotor.getLastRawPower(), shooterMotor.getLastPower(), SharedData.getVoltage());
         if (KLog.isDebug()) {
             KLog.d(TAG, () -> "event=goToRps targetRps=" + this.targetRPS + " currentRps=" + currentRPS);
@@ -254,6 +255,16 @@ public class Shooter {
         this.targetRPS = clampRPS(targetRPS);
         shooterMotor.setTargetRPS(this.targetRPS);
 
+    }
+
+    /** Extra RPS while balls feed (ShooterConfig.FEED_BOOST_RPS). ShootAllAction sets it, and puts it back to 0. */
+    public void setFeedBoost(double rps) {
+        feedBoostRPS = rps;
+    }
+
+    /** A stopped flywheel stays stopped, and MAX_RPS still holds. */
+    static double boostedTarget(double targetRPS, double boostRPS) {
+        return targetRPS <= 0 ? targetRPS : MathFunctions.clamp(targetRPS + boostRPS, 0, ShooterInterpolationConfig.MAX_RPS);
     }
 
     /** This Shooter's kA instead of ShooterConfig.kA, so FlywheelTuner can try values without changing the shared config. */

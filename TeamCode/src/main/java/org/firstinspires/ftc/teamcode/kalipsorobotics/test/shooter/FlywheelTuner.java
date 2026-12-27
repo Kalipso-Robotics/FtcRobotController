@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter.FlywheelTuning.Constants;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
@@ -37,15 +38,18 @@ import java.util.Map;
 
 /**
  * Measures the flywheel's kS, kV and kA by itself, the way PurePursuit's are measured (FlywheelTuning has the method).
- * kP is set in the middle of the run: by hand, or press Y to search for it automatically. No balls.
+ * kP is set in the middle of the run: by hand, or press Y to search for it automatically.
+ * WITH_BALLS (X switches it): the stopper stays closed and both intakes push the balls against it while kS, kV and kP are
+ * measured and in the final comparison, so they fit the battery sag and rubbing of a real shot. Without it: no balls, intake off.
  *
- * 1. Guard the wheel, no balls loaded, charged battery. Check that the wheel is rated for SAFE_MAX_RPS.
+ * 1. Guard the wheel, load the balls (none if WITH_BALLS is off), charged battery. Check that the wheel is rated for SAFE_MAX_RPS.
  * 2. Press A. The wheel spins BY ITSELF after a countdown. B (or Stop) stops it.
  *    For a flywheel that is already tuned, hold BOTH TRIGGERS and press A: it checks the constants in ShooterConfig, searches
  *    kP closely around theirs and refits kA, with no step 3.
  * 3. When it says YOUR TURN, press Y to find kP automatically, or set it yourself: dpad up/down = KP_STEP, right/left =
  *    KP_FINE_STEP. After the search you can still change kP, or search again. The target jumps, then slides like in driving.
  *    Press A when you are happy with it. The rest runs by itself.
+ *    Right trigger turns the intake on or off, here and in step 5, with or without WITH_BALLS.
  * 4. PASS shows four lines to copy into ShooterConfig. KEEP CURRENT and FAILED change nothing.
  * 5. Optional: Y tunes by hand for as long as you like, starting from the measured constants. A accepts, B stops.
  *    The sticks drive, as in TeleOp, and the target RPS follows the distance to the Hive through the shooter's distance table.
@@ -63,16 +67,25 @@ import java.util.Map;
 public class FlywheelTuner extends KOpMode {
     private static final String TAG = "FlywheelTuner";
 
+    /** Tune with balls loaded, the intake running and the stopper closed. */
+    public static boolean WITH_BALLS = true;
+    /** Power of both intakes while the wheel is powered. A shot feeds with IntakeConfig.SHOT_FEED_POWER. */
+    public static double INTAKE_POWER = 1;
+    /** An intake slower than this for INTAKE_JAM_S ends the run: a stalled motor burns out. Free speed is about 27. */
+    public static double INTAKE_JAM_RPS = 2; // TODO-measure
+    public static double INTAKE_JAM_S = 2;
+
     // Motor RPS.
     /** Never go above this: the run stops itself. No test can find it. Keep it at or under what the wheel and hub are rated for. */
     public static double SAFE_MAX_RPS = 58; // TODO-measure: check the wheel's rating
-    // 0 = found on the real motor, starting slow. Type a number only when real shots have shown which RPS you use.
+    // 0 = found on the real motor, starting slow. Automatic stops at USABLE_POWER, about 45 RPS here, and the shot table
+    // starts at 49: so main and highest are typed in. Higher leaves too little spare power to measure kP and kA.
     /** Lowest RPS you shoot at. */
     public static double MIN_RPS = 0;
     /** The RPS your autos spin up to. */
-    public static double MAIN_RPS = 0;
+    public static double MAIN_RPS = 44;
     /** Highest RPS you shoot at. */
-    public static double MAX_TUNE_RPS = 0;
+    public static double MAX_TUNE_RPS = 50;
 
     // By hand. Filled in when a by-hand step starts, then live. During the run only HAND_KP counts; after it (Y) all four do.
     public static double HAND_KS = 0;
@@ -110,9 +123,9 @@ public class FlywheelTuner extends KOpMode {
     public static double LOWEST_SHARE = 0.3;
     public static double FIT_WARN_PCT = 3;
     public static double FIT_FAIL_PCT = 10;
-    public static int AUTO_KP_VALUES = 7; // kPs the Y search tries
+    public static int AUTO_KP_VALUES = 5; // kPs the Y search tries. More is finer, but heats the loaded intakes for longer
     public static int AUTO_KP_REPEATS = 3; // times it tries each
-    public static double AUTO_KP_TO = 2; // highest kP it tries: 2 = where shaking is calculated to start. It takes the highest one that stays calm, with room above
+    public static double AUTO_KP_TO = 3; // highest kP it tries: 2 = where shaking is calculated to start, 3 = the most allowed. It takes the highest one that stays calm, with room above
     public static int MEASURE_PASSES = 2; // step 1 repeats: more is slower and more accurate
     public static double KP_STEP_SHARE = 0.1;
     public static double BY_HAND_TIMEOUT_S = 600;
@@ -121,6 +134,7 @@ public class FlywheelTuner extends KOpMode {
 
     private FlywheelTuning tuning; // the latest run, for tuning by hand after it
     private KFileWriter file;
+    private Intake intake; // null = not found: only tuning without balls works
 
     // Driving, only while tuning by hand after a run
     private DriveTrain driveTrain;
@@ -136,14 +150,21 @@ public class FlywheelTuner extends KOpMode {
         Shooter shooter = new Shooter(opModeUtilities);
         Stopper stopper = new Stopper(opModeUtilities);
         try {
+            intake = new Intake(opModeUtilities);
+        } catch (RuntimeException e) {
+            KLog.e(TAG, "event=noIntake", e);
+        }
+        try {
             while (opModeInInit()) {
+                switchBalls();
                 show(readyScreen());
                 sleep(SCREEN_MS);
             }
             stopper.setPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
             List<String> result = null;
             while (opModeIsActive()) {
-                if (kGamePad1.isButtonAFirstPressed()) {
+                switchBalls();
+                if (kGamePad1.isButtonAFirstPressed() && (intake != null || !WITH_BALLS)) {
                     result = tune(shooter, kGamePad1.isLeftTriggerPressed() && kGamePad1.isRightTriggerPressed());
                     kGamePad1.isButtonYFirstPressed();
                     kGamePad1.isButtonAFirstPressed(); // a press during the run must not start another one
@@ -167,9 +188,16 @@ public class FlywheelTuner extends KOpMode {
             }
         } finally {
             shooter.stop();
+            if (intake != null) intake.stop();
             if (file != null) file.close();
             cleanupRobot();
         }
+    }
+
+    private void switchBalls() {
+        if (!kGamePad1.isButtonXFirstPressed()) return;
+        WITH_BALLS = !WITH_BALLS;
+        FtcDashboard.getInstance().updateConfig();
     }
 
     /** One run: for a new flywheel, or fine tuning the constants in ShooterConfig. Returns the result screen. */
@@ -183,6 +211,8 @@ public class FlywheelTuner extends KOpMode {
         FlywheelTuning.Settings settings = settings();
         settings.fineTune = fineTune;
         tuning = new FlywheelTuning(settings, current, new RobotRig(shooter));
+        file.writeLine(String.format(Locale.US, "# event=load withBalls=%b intakePower=%.2f voltageExponent=%.3f",
+                WITH_BALLS, INTAKE_POWER, ShooterConfig.VOLTAGE_COMP_EXPONENT));
         tuning.run(); // always ends with the motor off
         List<String> screen = tuning.screen();
         addFooter(screen);
@@ -270,7 +300,11 @@ public class FlywheelTuner extends KOpMode {
         s.add(String.format(Locale.US, "RPS: lowest %s, main %s, highest %s", orAutomatic(MIN_RPS), orAutomatic(MAIN_RPS), orAutomatic(MAX_TUNE_RPS)));
         s.add(String.format(Locale.US, "Aims for %.0f RPS at most. Stops itself above %.0f: is the wheel rated for that?",
                 settings().topRps(), SAFE_MAX_RPS));
-        s.add("1. Take out all balls");
+        if (WITH_BALLS && intake == null) {
+            s.add("INTAKE NOT FOUND: A does nothing. Check the config, or press X to tune without balls");
+        }
+        s.add(WITH_BALLS ? "1. LOAD THE BALLS. The intakes run and the stopper stays closed (X = without balls)"
+                : "1. Take out all balls (X = with balls and the intake running)");
         s.add("2. Keep hands, hair and sleeves away from the wheel");
         s.add((opModeIsActive() ? "3. " : "3. Press START, then ") + "choose. The wheel spins BY ITSELF:");
         s.add("     A = new flywheel, measures everything");
@@ -320,6 +354,13 @@ public class FlywheelTuner extends KOpMode {
         private long loopNs = System.nanoTime();
         private long screenMs = 0;
         private List<String> lines = new ArrayList<>();
+        private final boolean withBalls = WITH_BALLS; // a run does not change halfway
+        private boolean loaded = false;
+        private boolean feeding = false;
+        private boolean byHandLoop = false; // this loop is a by-hand one: the driver decides about the intake
+        private boolean handFeed = false;
+        private long feedOkNs;
+        private String jam = null;
 
         RobotRig(Shooter shooter) {
             this.shooter = shooter;
@@ -334,6 +375,36 @@ public class FlywheelTuner extends KOpMode {
                 volts = sensor.getVoltage(); // the same sensor SharedData.refreshVoltage uses
                 return;
             }
+        }
+
+        @Override
+        public void load(boolean on) {
+            loaded = on;
+            jam = null; // tuning by hand after a jammed run may try again
+        }
+
+        /** The intake pushes only while the wheel is powered, so it rests whenever the wheel does. */
+        private void feed(boolean on) {
+            on &= intake != null && (byHandLoop ? handFeed : withBalls && loaded);
+            if (on == feeding) return;
+            feeding = on;
+            feedOkNs = System.nanoTime();
+            if (on) intake.run(INTAKE_POWER);
+            else intake.stop();
+        }
+
+        private void checkJam() {
+            if (!feeding || Math.min(intake.getRPSSideA(), intake.getRPSSideB()) >= INTAKE_JAM_RPS) {
+                feedOkNs = System.nanoTime();
+            } else if (System.nanoTime() - feedOkNs > INTAKE_JAM_S * 1e9) {
+                jam = String.format(Locale.US, "Front intake %.1f RPS, back %.1f. Use fewer balls or a lower INTAKE_POWER",
+                        intake.getRPSSideA(), intake.getRPSSideB());
+            }
+        }
+
+        @Override
+        public String loadProblem() {
+            return jam;
         }
 
         @Override
@@ -363,12 +434,16 @@ public class FlywheelTuner extends KOpMode {
             HAND_KP = start.kp;
             HAND_KA = start.kA;
             FtcDashboard.getInstance().updateConfig(); // or Dashboard keeps showing the old numbers
+            handFeed = withBalls;
+            kGamePad1.isRightTriggerFirstPressed();
             kGamePad1.isButtonAFirstPressed(); // a press from before this step does not count
             kGamePad1.isButtonYFirstPressed();
         }
 
         @Override
         public Constants byHand() {
+            byHandLoop = true;
+            if (kGamePad1.isRightTriggerFirstPressed()) handFeed = !handFeed;
             int big = (kGamePad1.isDpadUpFirstPressed() ? 1 : 0) - (kGamePad1.isDpadDownFirstPressed() ? 1 : 0);
             int fine = (kGamePad1.isDpadRightFirstPressed() ? 1 : 0) - (kGamePad1.isDpadLeftFirstPressed() ? 1 : 0);
             if (big != 0 || fine != 0) {
@@ -400,6 +475,8 @@ public class FlywheelTuner extends KOpMode {
 
         @Override
         public void drive(double targetRps, Constants constants) {
+            feed(true);
+            byHandLoop = false; // byHand() sets it again every by-hand loop
             motor.getPIDFController().setKs(constants.ks); // this controller only, not ShooterConfig
             motor.getPIDFController().setKf(constants.kV);
             motor.getPIDFController().setKp(constants.kp);
@@ -410,6 +487,7 @@ public class FlywheelTuner extends KOpMode {
 
         @Override
         public void openLoop(double power12V) {
+            feed(true);
             power = KMotor.shapePower(power12V, volts);
             shooter.setPower(power);
         }
@@ -418,6 +496,7 @@ public class FlywheelTuner extends KOpMode {
         public void stop() {
             power = 0;
             shooter.stop();
+            feed(false);
         }
 
         @Override
@@ -429,7 +508,9 @@ public class FlywheelTuner extends KOpMode {
         public void endLoop() {
             if (System.currentTimeMillis() - screenMs >= SCREEN_MS) {
                 screenMs = System.currentTimeMillis();
+                checkJam();
                 lines = tuning.screen();
+                if (tuning.isByHand()) lines.add("Right trigger: intake on/off (now " + (feeding ? "ON" : "OFF") + "). The stopper stays closed");
                 if (handTuning) {
                     lines.add("");
                     if (driveAction == null) {

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.junit.After;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.junit.Test;
 
 public class ShooterPowerTest {
@@ -95,5 +96,12 @@ public class ShooterPowerTest {
         assertEquals(0, r.update(120 * MS, 31), 0);
         rateOf(r, t -> 30, 20, 100);
         assertEquals(0, r.update(1100 * MS, 45), 0); // 1 s without a call: not a 15 RPS/s ramp
+    }
+
+    @Test
+    public void feedBoost_neverStartsAStoppedWheel_orPassesMaxRps() {
+        org.junit.Assert.assertEquals(0, Shooter.boostedTarget(0, 2), 0);
+        org.junit.Assert.assertEquals(56, Shooter.boostedTarget(54, 2), 1e-9);
+        org.junit.Assert.assertEquals(ShooterInterpolationConfig.MAX_RPS, Shooter.boostedTarget(ShooterInterpolationConfig.MAX_RPS - 1, 2), 1e-9);
     }
 }

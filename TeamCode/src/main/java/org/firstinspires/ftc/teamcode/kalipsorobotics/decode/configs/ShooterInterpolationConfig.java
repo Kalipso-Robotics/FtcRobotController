@@ -59,13 +59,13 @@ public class ShooterInterpolationConfig {
     // at 851/1040/1243/1436/1629 mm.
     public static double[] shooterData = {
             // hood rescaled 2026-12-26 from the old 0.14..0.264 hood range to MIN_HOOD..MAX_HOOD, not shot yet
-            826, 50.2 + adjustShooterRPS, 0.3240 + adjustHoodPos, 400,
-            1100, 50.5 + adjustShooterRPS, 0.2985 + adjustHoodPos, 670, // TODO measure
-            1303, 51.0 + adjustShooterRPS, 0.2832 + adjustHoodPos, 570,
-            1465, 53.5 + adjustShooterRPS, 0.2721 + adjustHoodPos, 530, // TWO TIP STARTING SPOT (INNIT)
-            1572, 54.0 + adjustShooterRPS, 0.2540 + adjustHoodPos, 530,
-            1772, 56.2 + adjustShooterRPS, 0.2353 + adjustHoodPos, 700,
-            2269, 59.18 + adjustShooterRPS, 0.2353 + adjustHoodPos, 770,
+            847, 49.3 + adjustShooterRPS, 0.3380 + adjustHoodPos, 400, // CLOSEST
+            1116, 50.0 + adjustShooterRPS, 0.2973 + adjustHoodPos, 500,
+            1305, 51.0 + adjustShooterRPS, 0.2832 + adjustHoodPos, 550,
+            1465, 53.5 + adjustShooterRPS, 0.2721 + adjustHoodPos, 550, // TWO TIP STARTING SPOT (INNIT)
+            1554, 53.4 + adjustShooterRPS, 0.2571 + adjustHoodPos, 600,
+            1760, 55.6 + adjustShooterRPS, 0.2370 + adjustHoodPos, 700, // closer corner spot
+            2293, 59.1 + adjustShooterRPS, 0.2353 + adjustHoodPos, 770,
     };
 //    // NEW SHOOTER, NOT MEASURED: Kalipsim V2 simulation, a starting point only.
 //    // Hood degrees: 0 = up (steepest), 19.5 = fully lowered. Columns match shooterData (tof in ms, no feed latency).

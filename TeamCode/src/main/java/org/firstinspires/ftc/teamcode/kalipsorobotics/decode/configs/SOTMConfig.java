@@ -26,9 +26,9 @@ public class SOTMConfig {
 
     /** Shooter counts as ready once RPS has been in tolerance this long (instead of ShooterConfig.timeToStabilize). */
     public static double SHOT_STABILIZE_MS = 40;
-    /** From LB: any gate still not ready by now is forced done and the shot fires. 0 = fire immediately. */
+    /** From LB: if RPS is still not ready by now, the shot fires anyway. The turret is never waited for. */
     public static double SHOT_MAX_WAIT_MS = 250;
-    /** ...but never while RPS is further off than this (flywheel still spinning up) or the turret is still swinging. */
+    /** ...but never while RPS is further off than this (flywheel still spinning up). */
     public static double SHOT_FORCE_MAX_RPS_ERROR = 3; // TODO-measure
 
     // ---- Measured (physical constants, not Dashboard-tuned) ----

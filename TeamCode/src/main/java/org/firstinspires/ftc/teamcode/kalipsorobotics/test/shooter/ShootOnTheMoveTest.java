@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.TeleOpRed;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -115,6 +116,9 @@ public class ShootOnTheMoveTest extends TeleOpRed {
         if (rows.length % 4 != 0) return "BROKEN: every row needs 4 numbers";
         for (int i = 0; i < rows.length; i += 4) {
             if (i > 0 && rows[i] <= rows[i - 4]) return "BROKEN: not sorted at row " + (i / 4 + 1);
+            if (MathFunctions.clamp(rows[i + 2], ShooterConfig.MIN_HOOD, ShooterConfig.MAX_HOOD) != rows[i + 2]) {
+                return String.format(Locale.US, "BROKEN: hood at %.0f mm is %.4f", rows[i], rows[i + 2]);
+            }
             if (MathFunctions.clamp(rows[i + 3], 200, 1500) != rows[i + 3]) {
                 return String.format(Locale.US, "CHECK time of flight at %.0f mm: %.0f ms", rows[i], rows[i + 3]);
             }
