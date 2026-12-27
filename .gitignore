@@ -88,3 +88,6 @@ graphify-out/
 .specify/
 .claude/skills/speckit-*/
 specs/
+
+# hot loader, next to TeamCode
+/KLoad

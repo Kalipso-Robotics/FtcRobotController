@@ -17,14 +17,18 @@ buildscript {
         maven { url = "https://repo.dairy.foundation/releases" }
     }
     dependencies {
-        classpath "dev.frozenmilk:Load:0.2.4"
+        if (findProperty('hotloader') != 'kload') classpath "dev.frozenmilk:Load:0.2.4"
     }
 }
+
+// Which hot loader the app gets: hotloader=sloth or kload in gradle.properties. Run TeamCode once after changing it.
+def useKLoad = findProperty('hotloader') == 'kload'
+if (!useKLoad && findProperty('hotloader') != 'sloth') throw new GradleException("gradle.properties needs hotloader=sloth or hotloader=kload")
 
 // Include common definitions from above.
 apply from: '../build.common.gradle'
 apply from: '../build.dependencies.gradle'
-apply plugin: 'dev.frozenmilk.sinister.sloth.load'
+if (!useKLoad) apply plugin: 'dev.frozenmilk.sinister.sloth.load'
 
 android {
 
@@ -93,8 +97,12 @@ dependencies {
     implementation 'org.openftc:easyopencv:1.5.2'
     implementation 'com.google.ai.edge.litert:litert-support-api:1.0.1'
     implementation 'com.google.ai.edge.litert:litert:1.0.1'
-    implementation("dev.frozenmilk.sinister:Sloth:0.2.4")
-    implementation("com.acmerobotics.slothboard:dashboard:0.2.4+0.5.1")
+    if (useKLoad) {
+        implementation("com.acmerobotics.dashboard:dashboard:0.5.1")
+    } else {
+        implementation("dev.frozenmilk.sinister:Sloth:0.2.4")
+        implementation("com.acmerobotics.slothboard:dashboard:0.2.4+0.5.1")
+    }
 
 
 }
@@ -114,4 +122,11 @@ afterEvaluate {
             file("$buildDir/sim-classpath.txt").text = unitTest.get().classpath.asPath
         }
     }
+}
+
+if (useKLoad) {
+    // KLoad/ is a clone of (or a link to) https://github.com/DarrenChan99/KLoad
+    apply from: '../KLoad/kload.gradle'
+    // The TeamCode run button asks for this Sloth task first. KLoad never reads Sloth's files, so there is nothing to remove.
+    tasks.register('removeSlothRemote')
 }

@@ -45,6 +45,8 @@ Prompts are in `agent-prompts.md`. Keep the whole run to about 10 agents or fewe
 Read `docs/robot/hardware-faults.md` and `docs/robot/expected-behavior.md` if they exist, and merge them into `fault-checklist.md`.
 
 ## Evidence gate (`debug`: always first, before any hypothesis)
+First follow "Robot logs" in CLAUDE.md.
+
 Send the Haiku **gate runner**. Print its result as the first report line:
 `adb | build | log buffer | opmode | log`
 - `build: stale` → stop. Ask Darren to redeploy or confirm before going further.
