@@ -65,8 +65,8 @@ public class ShooterConfig {
     public static double BANG_POWER_NEAR = 0.7; // TODO-measure
     public static boolean hoodFlipDirection = true;
     // The only hood limits (raw servo pos): the table, the OpModes and the servo itself (KServo) all clamp to these.
-    public final static double MIN_HOOD = 0.23; // TODO-measure //0.72 old hood
-    public final static double MAX_HOOD = 0.5; // 0.34 is hardstop max but you can try higher
+    public final static double MIN_HOOD = 0.28; // TODO-measure //0.72 old hood
+    public final static double MAX_HOOD = 0.6; // slot ends at 0.4
     /** Flywheel motor direction; Shooter and MotorPowerRPSDataCollector both use it. */
     public static DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO-measure
 

@@ -42,8 +42,8 @@ public class TurretConfig {
     // ZERO: both servos with the turret pointing straight ahead (0 deg = the robot's heading = the odometry side): halfway
     // between MIN and MAX. Lower numbers turn it clockwise: 0.42 = 90 (right), 0.77 = -90 (left), both ends = near the back.
     // Both must be the same place on the turret, or the servos fight. SERVO_2_ZERO = NaN turns turret2 off.
-    public static double SERVO_1_ZERO = 0.595;
-    public static double SERVO_2_ZERO = 0.595;
+    public static double SERVO_1_ZERO = 0.58;
+    public static double SERVO_2_ZERO = 0.57;
     // Tuner position per turret degree.
     private static final double TUNER_POS_PER_DEG = 1 / (SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG);
 

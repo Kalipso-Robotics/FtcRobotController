@@ -1,5 +1,7 @@
 # Proposed shooter LUT
 
+**Hood values here are from when MIN_HOOD was 0.23.** It became 0.28 on 2026-12-27: add 0.05 to each before using it.
+
 Updated 2026-12-26 from the runs up to 18:28. The same lines are `// proposed:` comments in `ShooterInterpolationConfig.shooterData`.
 Refresh the numbers: `python3 docs/lut/lut_evidence.py --pull` (robot connected).
 
