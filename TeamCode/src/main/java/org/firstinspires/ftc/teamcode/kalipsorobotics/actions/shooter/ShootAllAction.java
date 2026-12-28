@@ -164,6 +164,11 @@ public class ShootAllAction extends KActionSet {
         return openStopper;
     }
 
+    /** Done = the feed is over and the stopper starts to close. The shot itself is done once the stopper is closed. */
+    public WaitAction getFeedTime() {
+        return shootTimeWait;
+    }
+
     /** The intake never got in tolerance during the feed (or took longer than IntakeConfig.FEED_GATE_TIMEOUT_MS). */
     public boolean intakeTimedOut() {
         return intakeReady.timedOut() || intakeNeverReady;

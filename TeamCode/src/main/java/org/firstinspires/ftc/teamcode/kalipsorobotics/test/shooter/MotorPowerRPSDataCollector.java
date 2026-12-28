@@ -743,7 +743,7 @@ public class MotorPowerRPSDataCollector extends LinearOpMode {
      * Initialize both shooter motors with proper configuration
      */
     private KMotor initializeShooter() {
-        DcMotor motor1 = hardwareMap.dcMotor.get("shooter"); // its encoder is the one used for RPS
+        DcMotor motor1 = hardwareMap.dcMotor.get("shooter1"); // its encoder is the one used for RPS
         DcMotor motor2 = hardwareMap.dcMotor.get("shooter2");
         motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
         motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);

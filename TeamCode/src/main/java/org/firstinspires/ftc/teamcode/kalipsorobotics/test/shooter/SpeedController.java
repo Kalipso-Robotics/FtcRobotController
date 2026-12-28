@@ -39,7 +39,7 @@ public class SpeedController extends KOpMode {
 
 
         // ---- Motors (names are the hardware config names) ----
-        DcMotor motor1 = hardwareMap.dcMotor.get("shooter"); // its encoder is the one used for RPS
+        DcMotor motor1 = hardwareMap.dcMotor.get("shooter1"); // its encoder is the one used for RPS
         DcMotor motor2 = hardwareMap.dcMotor.get("shooter2");
         motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
         motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);

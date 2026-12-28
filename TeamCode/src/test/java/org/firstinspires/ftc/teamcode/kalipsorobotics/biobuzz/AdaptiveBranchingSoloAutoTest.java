@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
@@ -15,6 +16,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
@@ -37,6 +39,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
@@ -248,7 +253,7 @@ public class AdaptiveBranchingSoloAutoTest {
         }
         String both = "[FRONT, BACK]", back = "[BACK]";
         java.util.Collections.sort(found);
-        assertEquals(Arrays.asList("shot1_A[]", "shot2_A" + both, "shot2_B" + back, "shot3_A" + both, "shot3_B" + back, "shot3_B" + back,
+        assertEquals(Arrays.asList("shot1_A" + both, "shot2_A" + both, "shot2_B" + back, "shot3_A" + both, "shot3_B" + back, "shot3_B" + back,
                 "shot4_A" + both, "shot4_A" + both, "shot4_B" + back, "shot4_B" + back, "shot4_B" + both), found.subList(0, 11));
         for (String shot5 : found.subList(11, found.size())) assertTrue(shot5, shot5.matches("shot5_[AB]\\[FRONT, BACK]"));
     }
@@ -343,12 +348,311 @@ public class AdaptiveBranchingSoloAutoTest {
                 Action action = (Action) o;
                 boolean ready = !action.getIsDone() && !action.getIsDisabled() && action.dependentActionsDone();
                 if (!ready || action instanceof DecideBranchAction) continue;
+                if (action.getName().startsWith("feedOver")) {
+                    action.updateCheckDone(); // done with its shot
+                    continue;
+                }
                 markDone(action);
                 if (action.getName().matches("shot.*|flower[12]|goTo.*|push.*")) order.add(action.getName());
             }
         }
         assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1", "shot3_B", "flower2", "goToShot4_A",
                 "shot4_A", "goToAllianceBalls", "pushAllianceRobot", "goToShot5_A", "shot5_A"), order);
+    }
+
+    /** After every shot the shooter already gets ready for the next one, with the speed for the spot it will shoot from. */
+    @Test
+    public void shooterGetsReadyForTheNextShotAsSoonAsAShotEnds() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+        SharedData.setOdometryWheelIMUPosition(new Position(210, 3378, 0)); // far from every shot: must not matter
+        List<String> readyFor = new ArrayList<>();
+        try {
+            for (int i = 0; i < 200 && auto.lastShots.stream().noneMatch(Action::getIsDone); i++) {
+                auto.auto.updateCheckDone();
+                for (Object o : children(auto.auto)) {
+                    Action action = (Action) o;
+                    boolean ready = !action.getIsDone() && !action.getIsDisabled() && action.dependentActionsDone();
+                    if (!ready || action instanceof DecideBranchAction) continue;
+                    if (action.getName().matches("(spinUp|feedOver).*")) {
+                        action.updateCheckDone();
+                        continue;
+                    }
+                    if (action.getName().startsWith("shot") && !action.getName().equals("shot1_A")) {
+                        assertEquals(action.getName(), ShooterRunMode.SHOOT_USING_FIXED_POINT, run(auto).getShooterRunMode());
+                        readyFor.add(action.getName() + " " + (run(auto).getTargetPoint() == ShooterConfig.TARGET_POINT_1 ? "A" : "B")
+                                + " " + Math.round(run(auto).getDistanceMM()));
+                    }
+                    markDone(action);
+                }
+            }
+        } finally {
+            SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
+        }
+        assertEquals(Arrays.asList(
+                "shot2_B B " + distanceMM(AdaptiveBranchingSoloAuto.B_SHOOT_FROM_GARDEN_POS, ShooterConfig.TARGET_POINT_2),
+                "shot3_B B " + distanceMM(AdaptiveBranchingSoloAuto.IN_FLOWER_1_POS, ShooterConfig.TARGET_POINT_2),
+                "shot4_A A " + distanceMM(AdaptiveBranchingSoloAuto.A_SHOOT_FROM_FLOWER_2_POS, ShooterConfig.TARGET_POINT_1),
+                "shot5_A A " + distanceMM(AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, ShooterConfig.TARGET_POINT_1)), readyFor);
+    }
+
+    /** Every drive to a shot, in every branch, sets the shooter for that shot's Cell: it corrects a wrong guess made before a decision. */
+    @Test
+    public void everyDriveToAShotSetsTheShooterForItsCell() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+        int drives = 0;
+        for (Object o : children(auto.auto)) {
+            String name = ((Action) o).getName();
+            if (!name.startsWith("goToShot")) continue;
+            drives++;
+            run(auto).setShooterRunMode(ShooterRunMode.STOP);
+            assertTrue(name, child((Action) o, "spinUp").updateCheckDone());
+            assertEquals(name, ShooterRunMode.SHOOT_USING_FIXED_POINT, run(auto).getShooterRunMode());
+            assertEquals(name, name.endsWith("A") ? ShooterConfig.TARGET_POINT_1 : ShooterConfig.TARGET_POINT_2, run(auto).getTargetPoint());
+        }
+        assertTrue("found " + drives, drives > 8);
+    }
+
+    /** Hit on the way, the robot is not where it should be: once the shot starts, only where it really is counts. */
+    @Test
+    public void theShotItselfUsesWhereTheRobotReallyIs() throws Exception {
+        AdaptiveBranchingSoloAuto parts = newAuto(), auto = new AdaptiveBranchingSoloAuto(); // with the real newShot
+        auto.auto = parts.auto;
+        auto.intake = parts.intake;
+        auto.stopper = parts.stopper;
+        setRun(auto, run(parts));
+        auto.shooter = run(parts).getShooter();
+        auto.turretAutoAlign = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
+            @Override protected void update() { }
+            @Override public boolean isWithinRange() { return true; }
+        };
+        auto.newSpinUp(HiveStateDetectionAction.Cell.A, AdaptiveBranchingSoloAuto.A_SHOOT_FROM_FLOWER_2_POS).updateCheckDone();
+        double planned = run(auto).getDistanceMM();
+        Position bumped = new Position(500, 2900, Math.toRadians(150));
+        SharedData.setOdometryWheelIMUPosition(bumped);
+        try {
+            auto.newShot(HiveStateDetectionAction.Cell.A).updateCheckDone();
+            assertEquals(ShooterRunMode.SHOOT_USING_CURRENT_POINT, run(auto).getShooterRunMode());
+            assertEquals(distanceMM(bumped, ShooterConfig.TARGET_POINT_1), Math.round(run(auto).getDistanceMM()));
+            assertTrue("really another distance", Math.abs(planned - run(auto).getDistanceMM()) > 50);
+        } finally {
+            SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
+        }
+    }
+
+    /** Shot 4 does not wait for the arm. The shot takes over the lift, and the front intake must not come down again under it. */
+    @Test
+    public void theShotStartsAsSoonAsTheDriveIsOver() throws Exception {
+        for (long driveMs : new long[]{300, 990, 1010, 1200, 1360, 1800}) { // before, while and after the arm goes up by itself
+            AdaptiveBranchingSoloAuto auto = newAuto();
+            IntakeModule sideFront = auto.intake.getModule(IntakeSide.FRONT);
+            sideFront.lower();
+            flowerServo.setPosition(FlowerMech.DOWN_POS);
+            KActionSet goToA = auto.add(auto.newGoToShoot(HiveStateDetectionAction.Cell.A, AdaptiveBranchingSoloAuto.A_SHOOT_POS), "goToShot4_A", new WaitAction(0) {{ isDone = true; }});
+            Action drive = child(goToA, "goTo");
+            drive.setDependentActions(new WaitAction(0)); // never runs: no drivetrain here
+            ShootAllAction shot = auto.newShot(HiveStateDetectionAction.Cell.A);
+            shot.setRaiseIntake(IntakeSide.FRONT, IntakeSide.BACK);
+            auto.add(shot, "shot4_A", goToA);
+
+            long start = System.currentTimeMillis(), shotAt = 0;
+            boolean wasUp = false;
+            while (System.currentTimeMillis() - start < driveMs + 900) {
+                long now = System.currentTimeMillis() - start;
+                if (now >= driveMs) markDone(drive);
+                auto.intake.update();
+                auto.auto.updateCheckDone();
+                if (shotAt == 0 && shot.getHasStarted()) shotAt = now;
+                if (now < Math.min(driveMs, 1000) - 20) assertEquals("arm stays down in the Flower", FlowerMech.DOWN_POS, flowerServo.getPosition(), 0);
+                boolean up = shotAt > 0 && sideFront.getPivotPosition() == IntakeConfig.SIDE_FRONT.pivotUpPos;
+                assertFalse("front intake came down again, drive " + driveMs, wasUp && !up);
+                wasUp |= up;
+                Thread.sleep(2);
+            }
+            assertEquals("shot starts when the drive ends", driveMs, shotAt, 60);
+            assertEquals("arm up", FlowerMech.UP_POS, flowerServo.getPosition(), 0);
+            assertTrue("front intake up, drive " + driveMs, wasUp);
+        }
+    }
+
+    /** The drive starts with the closing stopper. The intakes wait until it is closed, or a new ball could slip out. */
+    @Test
+    public void theNextDriveStartsWhenTheFeedEnds() throws Exception {
+        for (String pickup : new String[]{"goToGarden", "flower1", "flower2", "goToAllianceBalls"}) {
+            AdaptiveBranchingSoloAuto auto = newAuto();
+            backRps[0] = 20;
+            ShootAllAction shot = auto.add(auto.newShot(HiveStateDetectionAction.Cell.A), "shot");
+            shot.setShootTimeMs(300);
+            switch (pickup) {
+                case "goToGarden": auto.addGardenPickup(shot); break;
+                case "flower1": auto.addFlower1AndShot("nextShot", 300, shot); break;
+                case "flower2": auto.addFlower2Pickup(false, shot, new Position(0, 0, 0)); break;
+                default: auto.addAllianceBallsPickup(shot, new FollowPathAction(null));
+            }
+            Action drive = child(auto.auto, pickup);
+            List<Action> waitsFor = new ArrayList<>(dependencies(drive));
+            drive.setDependentActions(new WaitAction(0)); // never runs: no drivetrain here
+            long openedAt = 0, closingAt = 0, driveAt = 0, doneAt = 0, start = System.currentTimeMillis();
+            while (doneAt == 0 && System.currentTimeMillis() - start < 3000) {
+                auto.intake.update();
+                auto.auto.updateCheckDone();
+                long now = System.currentTimeMillis();
+                boolean open = stopperServo.getPosition() == ModuleConfig.STOPPER_SERVO_OPEN_POS;
+                if (open && openedAt == 0) openedAt = now;
+                if (!open && openedAt != 0 && closingAt == 0) closingAt = now;
+                if (driveAt == 0 && waitsFor.stream().allMatch(Action::getIsDone)) {
+                    driveAt = now;
+                    assertFalse(pickup + ": the stopper closes while driving", open);
+                }
+                if (shot.getIsDone()) doneAt = now;
+                else if (closingAt != 0) assertEquals(pickup + ": no intake before the stopper is closed", 0, front.getPower() + back.getPower(), 0);
+                Thread.sleep(2);
+            }
+            assertTrue(pickup + " starts", driveAt > 0);
+            assertEquals(pickup + " starts when the stopper starts to close", closingAt, driveAt, 15);
+            assertTrue(pickup + " starts before the shot is over: " + (doneAt - driveAt), doneAt - driveAt > 50);
+        }
+    }
+
+    /** Parking starts when the last feed ends. From then on no shot closes the stopper any more, so parking does. */
+    @Test
+    public void parkingStartsWhenTheLastFeedEndsAndClosesTheStopper() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        auto.shooter = run(auto).getShooter();
+        auto.turretAutoAlign = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
+            @Override protected void update() { }
+        };
+        auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+        for (Action last : auto.lastShots) assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
+        assertTrue(auto.lastShots.contains(auto.shotBeforeCurvedPark));
+        stopperServo.setPosition(ModuleConfig.STOPPER_SERVO_OPEN_POS);
+        auto.stopEverythingButDrive();
+        assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 0);
+    }
+
+    /** A real shot sets the shooter back to the live position when its stopper closes. That must not undo the spin up for the next one. */
+    @Test
+    public void theSpinUpLastsAfterARealShot() throws Exception {
+        AdaptiveBranchingSoloAuto parts = newAuto(), auto = new AdaptiveBranchingSoloAuto(); // with the real newShot
+        auto.auto = parts.auto;
+        auto.intake = parts.intake;
+        auto.stopper = parts.stopper;
+        setRun(auto, run(parts));
+        auto.shooter = run(parts).getShooter();
+        auto.turretAutoAlign = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
+            @Override protected void update() { }
+            @Override public boolean isWithinRange() { return true; }
+        };
+        ShootAllAction shot = auto.add(auto.newShot(HiveStateDetectionAction.Cell.B), "shot2_B");
+        shot.setShooterReadyTimeoutMs(20); // the fake flywheel never turns
+        shot.setShootTimeMs(100);
+        auto.addSpinUp("shot4", HiveStateDetectionAction.Cell.A, AdaptiveBranchingSoloAuto.A_SHOOT_FROM_FLOWER_2_POS, shot);
+        runFor(auto.auto, 60, () -> assertEquals("this shot first", ShooterConfig.TARGET_POINT_2, run(auto).getTargetPoint()));
+        long end = System.currentTimeMillis() + 3000;
+        while (!child(auto.auto, "spinUp_shot4").getIsDone() && System.currentTimeMillis() < end) {
+            auto.auto.updateCheckDone();
+            Thread.sleep(2);
+        }
+        runFor(auto.auto, 300, () -> { });
+        assertTrue(shot.getIsDone());
+        assertEquals(ShooterRunMode.SHOOT_USING_FIXED_POINT, run(auto).getShooterRunMode());
+        assertEquals(ShooterConfig.TARGET_POINT_1, run(auto).getTargetPoint());
+    }
+
+    /** Preload shot: both intakes go from the init position to hover (pivotUpPos) right at START, while the shot still waits for the shooter. */
+    @Test
+    public void bothIntakesHoverDuringThePreloadShot() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        flowerServo.setPosition(FlowerMech.UP_POS); // as in init
+        WaitAction startDelay = auto.add(new WaitAction(100), "startDelay");
+        auto.addShot1(startDelay);
+        child(auto.auto, "goToGarden").setDependentActions(new WaitAction(0)); // never runs: no drivetrain here
+        Action shot = child(auto.auto, "shot1_A");
+        IntakeModule sideFront = auto.intake.getModule(IntakeSide.FRONT), sideBack = auto.intake.getModule(IntakeSide.BACK);
+        shooterReady = false;
+        long start = System.currentTimeMillis(), shotAt = 0;
+        boolean fed = false;
+        while (!shot.getIsDone() && System.currentTimeMillis() - start < 4000) {
+            auto.intake.update();
+            auto.auto.updateCheckDone();
+            if (shot.getIsDone()) break;
+            if (shotAt == 0 && shot.getHasStarted()) shotAt = System.currentTimeMillis();
+            if (shotAt != 0 && System.currentTimeMillis() - shotAt > 300) shooterReady = true;
+            if (!shooterReady) assertEquals("still waiting for the shooter", ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 0);
+            fed |= stopperServo.getPosition() == ModuleConfig.STOPPER_SERVO_OPEN_POS;
+            boolean hover = shotAt != 0; // the start delay keeps the robot in its starting size
+            assertEquals("front", hover ? IntakeConfig.SIDE_FRONT.pivotUpPos : IntakeConfig.SIDE_FRONT.initPivotPos, sideFront.getPivot().getPosition(), 0);
+            assertEquals("back", hover ? IntakeConfig.SIDE_BACK.pivotUpPos : IntakeConfig.SIDE_BACK.initPivotPos, sideBack.getPivot().getPosition(), 0);
+            Thread.sleep(2);
+        }
+        assertTrue("shot and done", fed && shot.getIsDone());
+        runFor(auto.auto, 100, () -> { });
+        assertEquals("back down for the Garden", IntakeConfig.SIDE_BACK.pivotDownPos, sideBack.getPivot().getPosition(), 0);
+        assertEquals("front still at hover", IntakeConfig.SIDE_FRONT.pivotUpPos, sideFront.getPivot().getPosition(), 0);
+    }
+
+    /** A branch that is not taken: nothing after its shots may start. */
+    @Test
+    public void aSkippedShotAlsoSkipsTheDriveAfterIt() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        ShootAllAction shot = auto.add(auto.newShot(HiveStateDetectionAction.Cell.A), "shot");
+        auto.addAllianceBallsPickup(shot, new FollowPathAction(null));
+        shot.setDisabled(true);
+        runFor(auto.auto, 30, () -> { });
+        assertTrue(child(auto.auto, "goToAllianceBalls").getIsDisabled());
+        assertTrue(child(auto.auto, "pushAllianceRobot").getIsDisabled());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Action> dependencies(Action action) throws Exception {
+        Field field = Action.class.getDeclaredField("dependentActions");
+        field.setAccessible(true);
+        return (List<Action>) field.get(action);
+    }
+
+    /** Shots 1 and 2 were empty after 0.5 s in the video of 2026-12-28. The last ball of shot 5 needs 0.9 s. */
+    @Test
+    public void onlyShots1And2FeedShorter() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+        Field wait = ShootAllAction.class.getDeclaredField("shootTimeWait");
+        wait.setAccessible(true);
+        for (Object o : children(auto.auto)) {
+            if (!(o instanceof ShootAllAction)) continue;
+            String name = ((Action) o).getName();
+            assertEquals(name, name.matches("shot[12]_.*") ? 650 : 1000, waitTimeMs((WaitAction) wait.get(o)), 0);
+        }
+    }
+
+    private static ShooterRun run(AdaptiveBranchingSoloAuto auto) {
+        try {
+            return (ShooterRun) runField().get(auto);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static void setRun(AdaptiveBranchingSoloAuto auto, ShooterRun run) throws Exception {
+        runField().set(auto, run);
+    }
+
+    private static Field runField() throws Exception {
+        Field run = KOpMode.class.getDeclaredField("shooterRun");
+        run.setAccessible(true);
+        return run;
+    }
+
+    private static double waitTimeMs(WaitAction wait) throws Exception {
+        for (Field field : WaitAction.class.getDeclaredFields()) {
+            field.setAccessible(true);
+            if (field.getName().toLowerCase().contains("wait")) return ((Number) field.get(wait)).doubleValue();
+        }
+        throw new AssertionError("no wait time field");
+    }
+
+    private static long distanceMM(Position robot, Point cell) {
+        return Math.round(Turret.launcherPoint(robot).distanceTo(cell));
     }
 
     /** The turret could not reach its aim at B and in Flower 1, so both shots waited 3 s and then missed. */
@@ -415,7 +719,7 @@ public class AdaptiveBranchingSoloAutoTest {
         }
     }
 
-    private AdaptiveBranchingSoloAuto newAuto() {
+    private AdaptiveBranchingSoloAuto newAuto() throws Exception {
         AdaptiveBranchingSoloAuto auto = new AdaptiveBranchingSoloAuto() {
             /** The real shot, with a shooter and turret that are always ready. */
             @Override protected ShootAllAction newShot(HiveStateDetectionAction.Cell cell) {
@@ -427,7 +731,10 @@ public class AdaptiveBranchingSoloAutoTest {
                     @Override protected void update() { }
                     @Override public boolean isWithinRange() { return true; }
                 };
-                return new ShootAllAction(null, stopper, intake, stillShooter(), run, aim, 40, 0.2);
+                ShootAllAction shot = new ShootAllAction(null, stopper, intake, stillShooter(), run, aim, 40, 0.2);
+                shot.setShootTimeMs(SHOT_FEED_MS);
+                shot.setRaiseIntake(IntakeSide.FRONT, IntakeSide.BACK);
+                return shot;
             }
         };
         IntakeModule sideFront = new IntakeModule(IntakeSide.FRONT, front, servo(), IntakeConfig.SIDE_FRONT);
@@ -435,7 +742,17 @@ public class AdaptiveBranchingSoloAutoTest {
         auto.auto = new KActionSet();
         auto.intake = new Intake(sideFront, sideBack, new FlowerMech(new KServo(flowerServo, KServo.AXON_MAX_SPEED_DEG_PER_SEC, 255, 0, false), sideFront));
         auto.stopper = new Stopper(new KServo(stopperServo));
+        setRun(auto, new ShooterRun(null, realShooter(), ShooterConfig.TARGET_POINT_1, new Point(0, 0)));
         return auto;
+    }
+
+    /** The real Shooter with its real distance table, on fake motors that stand still. */
+    private static Shooter realShooter() {
+        HardwareMap map = new HardwareMap(null, null);
+        map.dcMotor.put("shooter1", motorTurningAt(new double[]{0}));
+        map.dcMotor.put("shooter2", motorTurningAt(new double[]{0}));
+        map.servo.put("hood", FlowerMechInterlockTest.fakeServo());
+        return new Shooter(new OpModeUtilities(map, new AdaptiveBranchingSoloAuto(), null));
     }
 
     private static class StillShooter extends Shooter {
