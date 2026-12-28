@@ -64,7 +64,7 @@ You need your robot project (the folder with `gradlew`), Git, and internet for t
 
 4. **Commit two small files:** `TeamCode/src/main/assets/kload.keys` and the `.gitattributes` next to it.
 
-From now on, `./gradlew kload` sends your code. `./gradlew kloadStatus` says which files are not on the robot yet, and sends nothing. `./gradlew kloadFreshLogs` fetches only [logs of the running code](docs/fresh-logs.md), so nobody debugs from an old one. **Only `KLOAD: SUCCESS` means the robot runs what you sent.** After `NOT CONFIRMED`, the new code may run, so check the robot. [All messages](docs/messages.md).
+From now on, `./gradlew kload` sends your code. `./gradlew kloadStatus` says which files are not on the robot yet, and sends nothing. `./gradlew kloadFreshLogs` fetches only [logs of the running code](docs/fresh-logs.md), so nobody debugs from an old one. **Only `KLOAD: STARTED` or `KLOAD: SUCCESS` means the robot runs what you sent.** After `NOT CONFIRMED`, the new code may run, so check the robot. [All messages](docs/messages.md).
 
 **Want an agent to do it?** Paste [this](docs/agent-install.md) into one in your robot project.
 
@@ -93,18 +93,18 @@ Press Run in Android Studio, then check that `./gradlew kloadStatus` says `Robot
 ## How it stays safe
 
 - **Signed.** The robot only runs code from a laptop on the list inside its installed app.
-- **Never mid-run.** While an OpMode runs, a push is refused. It never starts later by itself.
+- **Stops the OpMode first.** A push during an OpMode stops it the way STOP on the Driver Station does, so the motors are off before the app restarts. Keep clear of the robot when you push. A push that is refused stops nothing, and one that is given up never starts later.
 - **Clean start.** The robot app restarts to start new code, so no old thread, static value or class is left, like after a normal install.
 - **On trial.** New code counts as good only after the app stayed up for 10 seconds. If the app crashes before that, no team code runs until you push again or do a normal install.
 - **Honest.** The command says it worked only when the robot said so, for exactly the code you sent.
 
 | What was checked, on a laptop | How |
 | --- | --- |
-| In a small model, the design survives power cuts, cut-off uploads and several laptops at once | Model checked in TLA+: 779,945 states, and 2,519,867 with a normal install in between. The much larger model has not been run since the last redesign |
+| In a small model, the design survives power cuts, cut-off uploads and several laptops at once | Model checked in TLA+: 806,822 states, and 2,574,134 with a normal install in between. The much larger model has not been run since the last redesign |
 | The Java does the same | A power cut at every storage step, 4,248 of them, and every cut-off and flipped bit of an upload |
 | The command said nothing false in these tests | The link broken at each of its first 9 calls, in 3 ways, with the answer compared to what runs |
-| It works on real Android 7.1 | A real 1,377 class team app in an Android emulator: good pushes, broken code, a crash, a push during an OpMode, and 4 power cuts. Not a Control Hub, and no motors or servos |
-| The tests can fail | 34 broken versions of the Java, all caught. The broken versions of the model have not been run since the last redesign |
+| It works on real Android 7.1 | A real 1,377 class team app in an Android emulator: good pushes, broken code, a crash, pushes during INIT, a running OpMode and one that ignores STOP, and 4 power cuts. Not a Control Hub, and no motors or servos |
+| The tests can fail | 37 broken versions of the Java, all caught. The broken versions of the model have not been run since the last redesign |
 
 Exact numbers, limits and how to run each one are in [the details](docs/DETAILS.md). [Why it works this way](docs/why.md) has the research behind it, and where it differs from common practice.
 
@@ -116,7 +116,7 @@ Exact numbers, limits and how to run each one are in [the details](docs/DETAILS.
 
 You don't have to remember this. KLoad compares fingerprints, refuses, and tells you to do a normal install. [The full list](docs/DETAILS.md#what-it-reloads).
 
-**How fast?** A whole send took 3.3 seconds on a laptop with a small sample app and a pretend robot (the middle of 5 sends). That was before pushes began to restart the robot app, so it is longer now. The restart, real Wi-Fi and a real hub add time we haven't measured. After new code starts, the command waits 10 more seconds on a real robot to see that it stays up.
+**How fast?** A whole send took 3.3 seconds on a laptop with a small sample app and a pretend robot (the middle of 5 sends). That was before pushes began to restart the robot app, so it is longer now. The restart, real Wi-Fi and a real hub add time we haven't measured. The command ends when the robot runs the new code. The robot watches it for 10 more seconds. Add `-Pkload.confirm=true` to wait for that too.
 
 ## What it won't protect you from
 

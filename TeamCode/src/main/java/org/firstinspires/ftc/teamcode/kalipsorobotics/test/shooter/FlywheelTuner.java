@@ -78,14 +78,15 @@ public class FlywheelTuner extends KOpMode {
     // Motor RPS.
     /** Never go above this: the run stops itself. No test can find it. Keep it at or under what the wheel and hub are rated for. */
     public static double SAFE_MAX_RPS = 58; // TODO-measure: check the wheel's rating
-    // 0 = found on the real motor, starting slow. Automatic stops at USABLE_POWER, about 45 RPS here, and the shot table
-    // starts at 49: so main and highest are typed in. Higher leaves too little spare power to measure kP and kA.
-    /** Lowest RPS you shoot at. */
-    public static double MIN_RPS = 0;
-    /** The RPS your autos spin up to. */
-    public static double MAIN_RPS = 44;
-    /** Highest RPS you shoot at. */
-    public static double MAX_TUNE_RPS = 50;
+    // From ShooterInterpolationConfig.shooterData (49.3 to 59.1): change them when the table changes. 0 = found on the real
+    // motor, but automatic stops at USABLE_POWER, about 45 RPS here. The 1760 and 2293 mm rows (55.6, 59.1) are above the
+    // highest on purpose: simulated runs that high ran out of power as the battery drained. Start on a full battery.
+    /** Lowest RPS to tune at: a little under the lowest you shoot at. */
+    public static double MIN_RPS = 47;
+    /** Middle of the RPS you shoot at: kP is chosen here. */
+    public static double MAIN_RPS = 51;
+    /** Highest RPS to tune at: the motor must still have power to spare. */
+    public static double MAX_TUNE_RPS = 54;
 
     // By hand. Filled in when a by-hand step starts, then live. During the run only HAND_KP counts; after it (Y) all four do.
     public static double HAND_KS = 0;
@@ -107,7 +108,7 @@ public class FlywheelTuner extends KOpMode {
     public static double MATCH_LOOP_MS = 20;
     public static double MIN_BATTERY_V = 11.5;
     /** RPS per metre from the distance table, for the driving test and to show limits as driving speeds. 0 = unknown. */
-    public static double TABLE_SLOPE_RPS_PER_M = 8.3; // TODO-measure, Kalipsim V2 average
+    public static double TABLE_SLOPE_RPS_PER_M = 6.8; // shooterData, first row to last
     /** How fast the robot drives toward or away from the Hive in the driving test. With the slope above it sets how fast the target moves. */
     public static double DRIVE_MPS = 1.3; // TODO-measure
     /** What kP is chosen for: 0 = only sudden jumps, 1 = only driving, 0.5 = both equally. */

@@ -2,9 +2,11 @@ package com.qualcomm.ftccommon;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerImpl;
 
-/** Stands in for the SDK's class, which needs a robot. No manager means no OpMode is running. */
+/** Stands in for the SDK's class, which needs a robot. */
 public class FtcEventLoop {
+    public OpModeManagerImpl manager;
+
     public OpModeManagerImpl getOpModeManager() {
-        return null;
+        return manager;
     }
 }

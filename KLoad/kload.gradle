@@ -1,11 +1,12 @@
 // Add to the bottom of TeamCode/build.gradle:   apply from: '../KLoad/kload.gradle'
 // Do one normal install. After that "gradlew kload" compiles the team's code, sends it, and waits until the robot says it runs.
+// An OpMode that runs is stopped first. With -Pkload.confirm=true it also waits until the robot has watched the new code for 10 s.
 // Every run leaves a log in kload-logs/ next to gradlew. "gradlew kloadStatus" says which files are not on the robot yet.
 // "gradlew kloadFreshLogs" fetches the team's logs of the running code, and no older ones.
 // "gradlew kloadLog" only fetches the robot's log.
 // Works on the debug build. Optional settings in gradle.properties or with -P:
 //   kload.hot=org.firstinspires.ftc.teamcode   the package that is hot loaded
-//   kload.serial=...  kload.key=...  kload.wait=90
+//   kload.serial=...  kload.key=...  kload.wait=90  kload.confirm=true
 def home = buildscript.sourceFile.parentFile
 def gen = layout.buildDirectory.dir('generated/kload')
 def hot = findProperty('kload.hot') ?: 'org.firstinspires.ftc.teamcode'
@@ -93,9 +94,9 @@ android.applicationVariants.all { v ->
     def written = { dirs -> dirs.findAll { it.exists() && !it.toPath().startsWith(build) } }
     def fixed = files(libs,
             { written(android.sourceSets.main.assets.srcDirs + android.sourceSets.main.resources.srcDirs + android.sourceSets.debug.resources.srcDirs
-                    + android.sourceSets.main.res.srcDirs + android.sourceSets.main.jniLibs.srcDirs
+                    + android.sourceSets.main.res.srcDirs + android.sourceSets.main.jniLibs.srcDirs + android.sourceSets.debug.jniLibs.srcDirs
                     + android.sourceSets.debug.assets.srcDirs + android.sourceSets.debug.res.srcDirs) },
-            { [android.sourceSets.main.manifest.srcFile].findAll { it.exists() } })
+            { [android.sourceSets.main.manifest.srcFile, android.sourceSets.debug.manifest.srcFile].findAll { it.exists() } })
     // Runs in every debug build, so the first install already trusts this laptop. Never stops a build.
     def keyList = { written(android.sourceSets.main.assets.srcDirs).collect { new File(it, 'kload.keys') }.find { it.exists() } }
     def setup = tasks.register('kloadSetup', JavaExec) {
@@ -133,6 +134,8 @@ android.applicationVariants.all { v ->
     }
     compile.configure { mustRunAfter sourcesTask }
     tasks.matching { it.name == 'compileDebugKotlin' }.configureEach { mustRunAfter sourcesTask }
+    // What is in each full install that this laptop built, so that a refused push can name what changed.
+    def items = layout.buildDirectory.dir('kload/items').get().asFile.path
     def common = { ['--hot', hot, '--classes', classes.files.join(sep), '--fixed', fixed.files.join(sep)] }
 
     def libsTask = tasks.register('kloadLibs', JavaExec) {
@@ -150,7 +153,7 @@ android.applicationVariants.all { v ->
             if (!keys) logger.warn('K Load will be off on the robot: there is no kload.keys in the assets folder. Run: gradlew kloadSetup')
             def f = new File(temporaryDir, 'args')
             // UTF-8 by name, because Windows would use its own and break on folders like José.
-            f.setText((common() + ['--out', "${gen.get().asFile}/kload.libs", '--sources', sourceList.path] + (keys ? ['--keys', keys] : [])).join('\n'), 'UTF-8')
+            f.setText((common() + ['--out', "${gen.get().asFile}/kload.libs", '--sources', sourceList.path, '--items', items] + (keys ? ['--keys', keys] : [])).join('\n'), 'UTF-8')
             args = ['libs', "@$f"]
         }
     }
@@ -158,7 +161,7 @@ android.applicationVariants.all { v ->
 
     tasks.register('kload', JavaExec) {
         group = 'K Load'
-        description = 'Hot loads the team code and waits for the robot to confirm it.'
+        description = 'Hot loads the team code and waits until the robot runs it. Stops an OpMode that runs.'
         // The tool's own words in the build's error, because "java finished with exit value 1" helps nobody.
         ignoreExitValue = true
         doLast { ending(executionResult.get().exitValue) }
@@ -173,10 +176,10 @@ android.applicationVariants.all { v ->
                                 '--android', android.bootClasspath.join(sep),
                                 '--classpath', compile.get().classpath.files.join(sep),
                                 '--cache', layout.buildDirectory.dir('kload/dex').get().asFile.path,
-                                '--sources', sourceList.path,
+                                '--sources', sourceList.path, '--items', items,
                                 '--adb', findProperty('kload.adb') ?: android.adbExecutable]
             if (runLog) a += ['--log', runLog.path]
-            ['serial', 'key', 'wait'].each { if (findProperty("kload.$it")) a += ["--$it", findProperty("kload.$it")] }
+            ['serial', 'key', 'wait', 'confirm'].each { if (findProperty("kload.$it")) a += ["--$it", findProperty("kload.$it")] }
             f.setText(a.join('\n'), 'UTF-8')
             args = ['deploy', "@$f"]
         }

@@ -285,14 +285,42 @@ public class PackTest {
     public void whatNeedsThePackageOfAnInstalledClassStaysInstalledToo() throws Exception {
         String p = "package " + TEAM + "; ";
         Path classes = compile(DRIVER_MARK, p + "@com.qualcomm.robotcore.hardware.configuration.annotations.DeviceProperties public class Lamp { Color c; Base b; Hidden h; }",
-                p + "public class Color { static int dim = 1; public static int bright = 2; protected static int warm = 3; }",
+                p + "public class Color { static int dim = 1; public static int bright = 2; protected static int warm = 3; protected int hue; }",
                 p + "public class Base { void step() { } public void go() { } protected void end() { } }", "package " + TEAM + "; class Hidden { public static int x; }",
                 p + "public class ReadsField { int v = Color.dim; }", p + "public class ReadsProtected { int v = Color.warm; }",
                 p + "public class Replaces extends Base { void step() { } }", p + "public class UsesHidden { int v = Hidden.x; }",
                 p + "public class UsesThat { ReadsField r; int v = r.v; }",
-                p + "public class Free extends Base { public void go() { end(); } int v = Color.bright; }", p + "public class UsesOnlyIt { ReadsField r; }");
-        assertEquals("[Base, Color, Hidden, Lamp, ReadsField, ReadsProtected, Replaces, UsesHidden, UsesThat]",
+                p + "public class Free extends Base { public void go() { end(); } int v = Color.bright; }", p + "public class UsesOnlyIt { ReadsField r; }",
+                p + "public class ReadsOther extends Color { int v = new Color().hue; }", p + "public class ReadsItself extends Color { int v = hue + this.hue; }");
+        assertEquals("[Base, Color, Hidden, Lamp, ReadsField, ReadsOther, ReadsProtected, Replaces, UsesHidden, UsesThat]",
                 Pack.installedClasses(Collections.singleton(classes), TEAM).toString().replace(TEAM + ".", ""));
+    }
+
+    @Test
+    public void aClassOutsideThatUsesAHotOneIsNamed() throws Exception {
+        String outside = "package com.kalipso.auto; public class Path { int v = " + TEAM + ".Drive.speed; }";
+        Path bad = compile(drive(1), outside), fine = compile(DRIVER_MARK, driver(1), "package com.kalipso.auto; public class Path { " + TEAM + ".Pinpoint p; }", drive(1));
+        Pack.checkOutside(Collections.singleton(fine), TEAM);
+        try {
+            Pack.checkOutside(Collections.singleton(bad), TEAM);
+            fail();
+        } catch (java.io.IOException e) {
+            assertTrue(e.getMessage(), e.getMessage().startsWith("com.kalipso.auto.Path is outside " + TEAM + " but uses " + TEAM + ".Drive."));
+        }
+    }
+
+    @Test
+    public void aRefusedPushCanNameWhatChanged() throws Exception {
+        Path lib = tmp.newFolder("transforms", "jetified-core-0.5.1", "jars").toPath().resolve("classes.jar"), assets = tmp.newFolder("assets").toPath();
+        List<Path> fixed = Arrays.asList(lib, assets);
+        Files.write(lib, new byte[]{1});
+        Files.write(assets.resolve("lut.json"), new byte[]{1});
+        List<String> then = Pack.items(fixed, Collections.singleton(compile(DRIVER_MARK, drive(1), driver(1))), TEAM);
+        assertEquals("the way K Load compares it", Pack.difference(then, Pack.items(fixed, Collections.singleton(compile(DRIVER_MARK, drive(2), driver(1))), TEAM)));
+        Files.write(lib, new byte[]{2});
+        Files.write(assets.resolve("lut.json"), new byte[]{2});
+        assertEquals("assets/lut.json, core-0.5.1, " + TEAM + ".Pinpoint",
+                Pack.difference(then, Pack.items(fixed, Collections.singleton(compile(DRIVER_MARK, drive(1), driver(2))), TEAM)));
     }
 
     /** D8 puts shared helpers in one of the classes it gets. The robot would look for them in the installed app. */

@@ -19,8 +19,18 @@ public final class Watch {
         this.healthyMs = healthyMs;
     }
 
-    /** Returns what went wrong with the shared folder, or null. */
+    /** As below, on a robot that has its OpMode list. */
     public String step(boolean opModeActive, long nowMs) {
+        return step(opModeActive, true, nowMs);
+    }
+
+    /**
+     * Returns what went wrong with the shared folder, or null.
+     *
+     * @param listed whether the robot has its OpMode list. Until then it takes pushes and answers, but the
+     *               health window does not start, because code whose OpModes can't be listed is not good.
+     */
+    public String step(boolean opModeActive, boolean listed, long nowMs) {
         if (fresh) {
             // The window starts here. Checking and loading the code took time and proves nothing.
             since = nowMs;
@@ -29,13 +39,14 @@ public final class Watch {
         String trouble = null;
         // Before the shared folder, because trouble there must not leave code waiting that starts after this OpMode.
         if (opModeActive) engine.drop();
+        desk.listed = listed;
         try {
             desk.poll(opModeActive);
         } catch (Exception e) {
             trouble = "deploys are off, because the shared folder failed: " + e.getMessage();
         }
         String now = engine.running();
-        if (!now.equals(last)) {
+        if (!listed || !now.equals(last)) {
             last = now;
             fresh = true;
         } else if (nowMs - since >= healthyMs) {

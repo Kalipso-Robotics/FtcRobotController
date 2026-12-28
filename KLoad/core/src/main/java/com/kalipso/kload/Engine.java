@@ -10,7 +10,7 @@ import java.util.Set;
  * 1. Bytes run only after their signature, hashes and libraries were checked in private storage.
  * 2. The state file is replaced whole, and only after the bundle it names is durable.
  * 3. Code changes only when the app starts. To start new code the engine restarts the app, and only
- *    while no OpMode is active. So no thread, static value or class of the old code is left, as
+ *    while no OpMode is active. A new bundle has the active one stopped first, or is given up. So no thread, static value or class of the old code is left, as
  *    after a normal install.
  * 4. A new bundle is on trial until {@link #confirm}. If it can't load, or starts too often without
  *    that, no team code runs at all until the next push or full install. Older code never takes its
@@ -24,6 +24,9 @@ public final class Engine {
     static final String BUNDLES = "bundles";
     /** How the warning about hot code begins. */
     static final String HOT = "K Load started hot loaded code";
+    /** How the reason begins if a bundle was fine but never started, so the code from before it still runs. */
+    public static final String GAVE_UP = "gave up on this push. ";
+    private static final String STARTED = "an OpMode was started at the same moment. Push again";
     /** The file in a bundle that lists the source files it was built from. */
     public static final String SOURCES = "sources.txt";
 
@@ -35,8 +38,8 @@ public final class Engine {
     private final String app;
     private final String libs;
     private final Host host;
-    private State state;
-    private String running = State.BASE;
+    private volatile State state;
+    private volatile String running = State.BASE;
     /** Set when storage fails half way. No more deploys until the app restarts and reads the disk again. */
     private String broken;
     /** The bundle we restarted the app for. If we are still here, that failed, and trying again would only repeat it. */
@@ -152,7 +155,7 @@ public final class Engine {
      * autonomous and driving.
      */
     public synchronized boolean tick() {
-        if (State.NONE.equals(state.pending) || broken != null || state.pending.equals(restartedFor)) return false;
+        if (!due()) return false;
         boolean asked = host.whenIdle(new Runnable() {
             @Override
             public void run() {
@@ -169,14 +172,51 @@ public final class Engine {
         return asked;
     }
 
+    /** True if {@link #tick} has a bundle to restart the app for. */
+    synchronized boolean due() {
+        return !State.NONE.equals(state.pending) && broken == null && !state.pending.equals(restartedFor);
+    }
+
+    /** The OpMode that is in the way, or null. */
+    String opMode() {
+        return host.opMode();
+    }
+
+    /**
+     * Stops this OpMode for the bundle that waits, or gives the bundle up. It is stored by now, so if the SDK
+     * has to restart the app to end the OpMode, that start is the one that runs it. Not synchronized, because
+     * a crash in the meantime must not wait for it.
+     */
+    void stop(String opMode) {
+        note("stopping \"" + opMode + "\" to start new code");
+        long start = System.nanoTime();
+        if (host.stopOpMode()) {
+            note("stopped \"" + opMode + "\" after " + (System.nanoTime() - start) / 1000000 + " ms");
+            return;
+        }
+        String now = host.opMode();
+        drop(now == null || now.equals(opMode) ? "\"" + opMode + "\" did not stop in time. Stop it and push again" : STARTED);
+        tell("K Load refused the last push, so the code from before it still runs. " + failedWhy());
+    }
+
     /** Gives up a bundle that did not start yet, because an OpMode is active. */
-    public synchronized void drop() {
+    public void drop() {
+        drop(STARTED);
+    }
+
+    private synchronized void drop(String why) {
         if (State.NONE.equals(state.pending)) return;
         State next = state.copy();
         next.failed = next.pending;
-        next.failedWhy = "an OpMode was started at the same moment. Stop it and push again";
+        next.failedWhy = Bytes.oneLine(GAVE_UP + why);
         next.pending = State.NONE;
         if (save(next)) note("dropped " + brief(next.failed) + ": " + next.failedWhy);
+    }
+
+    /** True while the running code has not proven itself. Never waits, so that a crash can ask first of all. */
+    public boolean onTrial() {
+        State s = state;
+        return !s.good && running.equals(s.current);
     }
 
     /**

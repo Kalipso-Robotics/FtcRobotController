@@ -127,9 +127,10 @@ public final class LoadLab {
             Deploy d = new Deploy(adb, t -> { synchronized (this) { sending = t; } say("laptop", t); });
             d.logTo(file);
             d.answerSeconds = 20;
+            d.confirm = true;
             d.run(LabRobot.LIBS, "Send " + n, () -> Collections.singletonMap("code.jar", jar), KeyFile.read(home.resolve("signing.key")));
             file.end("exit 0");
-            end("done", "Send " + n + " is running on the robot");
+            end("done", "Send " + n + " is running on the robot" + (d.stopped == null ? "" : ". It stopped \"" + d.stopped + "\" first"));
         } catch (Deploy.Stop e) {
             file.end("exit " + e.code + ". " + e.getMessage());
             end(e.code == Deploy.WAITING ? "wait" : "bad", e.getMessage());

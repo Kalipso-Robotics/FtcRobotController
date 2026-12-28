@@ -40,7 +40,7 @@ public class ClaimTest {
     }
 
     final class Robot implements Host {
-        final Path root; Failing priv, shared; volatile String loaded = "nothing"; volatile boolean opMode, stuck; /* stuck: Android does not restart the app */ Engine engine; Thread t; volatile boolean stop; Watch w;
+        final Path root; Failing priv, shared; volatile String loaded = "nothing"; volatile boolean opMode, stubborn, stuck; /* stuck: Android does not restart the app */ Engine engine; Thread t; volatile boolean stop; Watch w;
         volatile String libs = LIBS, app = APP;
         Robot(Path root) { this.root = root; }
         void start() throws IOException {
@@ -63,6 +63,8 @@ public class ClaimTest {
         public void load(Bundle b) { loaded = b.id; }
         public void loadBase() { loaded = "base"; }
         public void loadNothing(String why) { loaded = "none"; }
+        public String opMode() { return opMode ? "TeleOp Blue" : null; }
+        public boolean stopOpMode() { if (!stubborn) opMode = false; return !stubborn; }
         public boolean whenIdle(Runnable r) { if (opMode) return false; r.run(); return true; }
         public void tell(String m) { }
         public void note(String m) { }
@@ -78,9 +80,8 @@ public class ClaimTest {
     }
 
     /** Null if what was said is true, otherwise the lie. */
-    String check(Robot r, String adb, int seconds, long stopAfter) throws Exception {
-        Deploy d = new Deploy(new Adb(adb, null), x -> { }); d.answerSeconds = seconds; d.pushSeconds = 2;
-        if (stopAfter > 0) { Thread s = new Thread(() -> { try { Thread.sleep(stopAfter); } catch (InterruptedException e) { } r.opMode = false; }); s.setDaemon(true); s.start(); }
+    String check(Robot r, String adb, int seconds, boolean confirm) throws Exception {
+        Deploy d = new Deploy(new Adb(adb, null), x -> { }); d.answerSeconds = seconds; d.pushSeconds = 2; d.confirm = confirm;
         String said;
         try { String id = d.run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[500]), key);
             kinds.add("ok"); return id.equals(r.loaded) ? null : "said running, but " + r.loaded; } catch (Deploy.Stop e) { said = e.getMessage(); }
@@ -124,12 +125,12 @@ public class ClaimTest {
 
     void storage(boolean priv) throws Exception {
         List<Callable<String>> jobs = new ArrayList<>();
-        for (int at = 0; at < 22; at++) for (boolean forever : new boolean[]{false, true}) for (int op = 0; op < 2; op++) {
+        for (int at = 0; at < 22; at++) for (boolean forever : new boolean[]{false, true}) for (int op = 0; op < 3; op++) {
             final int a = at, o = op; final boolean fe = forever;
             jobs.add(() -> {
-                Robot r = new Robot(tmpDir()); r.start(); r.opMode = o == 1;
+                Robot r = new Robot(tmpDir()); r.start(); r.opMode = o > 0; r.stubborn = o == 2;
                 Failing f = priv ? r.priv : r.shared; f.at = a; f.forever = fe; f.armed = true;
-                String lie = check(r, adb(r, ""), 2, o == 1 ? 800 : 0); r.close();
+                String lie = check(r, adb(r, ""), 2, o != 1); r.close();
                 return lie == null ? null : "[op " + a + " forever " + fe + " opmode " + o + "] " + lie;
             });
         }
@@ -143,12 +144,12 @@ public class ClaimTest {
         for (int from = 3; from <= 8; from++) for (int len : new int[]{1, 3, 8}) for (int kind = 0; kind < 3; kind++) for (int op = 0; op < 3; op++) {
             final int f = from, l = len, k = kind, o = op;
             jobs.add(() -> {
-                Robot r = new Robot(tmpDir()); r.start(); r.opMode = o > 0;
+                Robot r = new Robot(tmpDir()); r.start(); r.opMode = o > 0; r.stubborn = o == 2;
                 // kind 0: lost. 1: done, reply lost. 2: reply lost at once and the command arrives 1.2 s later.
                 String gap = "C='" + Script.path(r.root) + "/calls'; echo x >> $C; n=$(wc -l < $C)\nif [ $n -ge " + f + " ] && [ $n -lt " + (f + l) + " ]; then\n"
                         + (k == 0 ? "" : k == 1 ? Script.ADB + " \"$@\" >/dev/null 2>&1\n"
                         : "(sleep 1.2; " + Script.ADB + " \"$@\") >/dev/null 2>&1 &\n") + "echo 'error: closed'; exit 1; fi";
-                String lie = check(r, adb(r, gap), 2, o == 2 ? 900 : 0);
+                String lie = check(r, adb(r, gap), 2, o != 1);
                 if (lie == null && k == 2) { Thread.sleep(1500); }
                 r.close(); return lie == null ? null : "[from " + f + " for " + l + " kind " + k + " opmode " + o + "] " + lie;
             });
@@ -180,7 +181,7 @@ public class ClaimTest {
             } catch (Exception e) { e.printStackTrace(); }
         });
         restart.setDaemon(true); restart.start();
-        assertNull(check(r, adb(r, hold), 2, 0));
+        assertNull(check(r, adb(r, hold), 2, true));
         assertTrue("the restart never happened", Files.exists(done) && !r.loaded.equals("base"));
     }
 
@@ -198,6 +199,6 @@ public class ClaimTest {
         r.engine.accept(Bundle.sign(ahead, LIBS, "", Collections.singletonMap("code.jar", new byte[9]), key));
         // The robot writes its status a moment later. A laptop that reads the old one is rightly refused, and would be a different test.
         for (int i = 0; i < 500 && !new String(Files.readAllBytes(r.root.resolve("shared/status")), "UTF-8").contains("highest " + ahead); i++) Thread.sleep(20);
-        assertNull(check(r, adb(r, ""), 3, 0)); assertTrue(kinds.toString(), kinds.contains("ok")); r.close();
+        assertNull(check(r, adb(r, ""), 3, true)); assertTrue(kinds.toString(), kinds.contains("ok")); r.close();
     }
 }

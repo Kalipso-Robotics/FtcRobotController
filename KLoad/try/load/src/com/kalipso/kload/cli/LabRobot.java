@@ -71,7 +71,7 @@ public final class LabRobot implements Host {
             for (String s; (s = in.readLine()) != null; ) {
                 synchronized (this) {
                     if (s.startsWith("start ") && op == null) begin(s.substring(6));
-                    if (s.equals("stop") && op != null) { OpMode last = op; turn(last::stop); op = null; active = ""; shown.clear(); }
+                    if (s.equals("stop")) stopOpMode();
                 }
             }
         } catch (IOException e) {
@@ -156,6 +156,13 @@ public final class LabRobot implements Host {
     @Override public void restart() { restartDue = true; }
 
     @Override public byte[] installedSources() { return null; }
+
+    @Override public String opMode() { return active.isEmpty() ? null : active; }
+
+    @Override public synchronized boolean stopOpMode() {
+        if (op != null) { OpMode last = op; turn(last::stop); op = null; active = ""; shown.clear(); }
+        return true;
+    }
 
     @Override public boolean whenIdle(Runnable action) {
         synchronized (this) {

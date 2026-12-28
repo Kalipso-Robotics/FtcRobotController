@@ -52,6 +52,6 @@ A log from old code can send you after a bug you already fixed. Big software tea
 
 ## Should you use Sloth instead?
 
-[Sloth](https://github.com/Dairy-Foundation/Sloth) had this idea first. It says uploads usually take less than a second. It doesn't restart the app, accepts a push while an OpMode runs, and works with more tools.
+[Sloth](https://github.com/Dairy-Foundation/Sloth) had this idea first. It says uploads usually take less than a second. It doesn't restart the app, and works with more tools.
 
-KLoad is slower. In return it checks who sent the code, waits for the whole file, and says `SUCCESS` only after the robot confirms that exact code. Choose Sloth for speed. Try KLoad if those checks matter more to you, first on blocks with a person beside the robot.
+KLoad is slower. In return it checks who sent the code, waits for the whole file, and says `STARTED` only after the robot confirms that exact code. Choose Sloth for speed. Try KLoad if those checks matter more to you, first on blocks with a person beside the robot.

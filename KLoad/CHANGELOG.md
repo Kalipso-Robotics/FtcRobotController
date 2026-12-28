@@ -5,12 +5,20 @@
 The first public version. Tested on a laptop with a pretend robot and in an Android 7.1 emulator, not on a Control Hub. The first release waits for that.
 
 - Loading new code on the hub skips Android's ahead-of-time compile: 0.5 s instead of 3.8 s for a 1,363 class team, timed on a Control Hub outside the robot app.
-- A push now restarts the robot app to start the new code, and only while no OpMode is active. A push during an OpMode is refused and does not start later. No old thread, static value or class is left, like after a normal install.
+- A push now restarts the robot app to start the new code, and no old thread, static value or class is left, like after a normal install.
+- A push stops an OpMode that is active, the way STOP on the Driver Station does, and the result says which. Before, it was refused. If the OpMode does not stop in 5 seconds, the push is given up and never starts later.
+- `./gradlew kload` ends with `KLOAD: STARTED` as soon as the robot runs the new code, about 10 s earlier than before. `-Pkload.confirm=true` waits for the health check and ends with `KLOAD: SUCCESS`.
+- A push is about 6 s faster, 12 s instead of 18 s on an emulator. The laptop starts the robot app again as soon as it is gone, because Android takes 5 s, and packs the code while it checks the libraries. Android's own start stays as the backup.
+- The first one to read the OpMode list after a start, such as FTC Dashboard, already gets the pushed OpModes.
+- The robot takes pushes and says what it runs while it is still starting, for example while it waits for its Wi-Fi.
+- A push is refused if a class outside the team's package uses one inside it, because it would run the installed copy.
+- FTC Dashboard no longer shows `@Config` classes that the pushed code doesn't have.
+- A push that needs a normal install names what changed, if this laptop built the installed app.
 - New code that can't start, or crashes in its first 10 seconds, is an error, not a return to older code: no team code runs, the build fails with the reason, and the Driver Station lists `KLOAD PUSH FAILED`. A refused push changes nothing.
 - If new code crashes the app during an OpMode, K Load tells the hubs to stop the motors before it restarts the app. Not tried on a hub.
 - If K Load itself can't start, the Driver Station lists `KLOAD IS OFF`.
 - A power cut no longer costs you code that was already confirmed.
-- A push shows four steps and ends in one block: `SUCCESS`, `NOT SENT`, `PUSH FAILED` or `NOT CONFIRMED`. The build error gives the reason too.
+- A push shows four steps and ends in one block: `STARTED`, `SUCCESS`, `NOT SENT`, `PUSH FAILED` or `NOT CONFIRMED`. The build error gives the reason too.
 - `./gradlew kloadStatus` says which source files are not on the robot yet. It sends nothing.
 - `./gradlew kloadFreshLogs` fetches only the logs that the running code wrote, and fails if that is not the code on this laptop. Tested only with a pretend robot.
 - Changing a hardware driver, a class with a method the SDK calls by itself (such as `@OnCreate`), or a team class they use is refused with "do a normal install". Before, some of these kept running the old code without a warning.

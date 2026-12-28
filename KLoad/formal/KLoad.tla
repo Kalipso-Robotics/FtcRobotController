@@ -141,11 +141,10 @@ SaveSync ==
   /\ UNCHANGED <<laptop, disk, next, job, after, running, starts, from, world>>
 
 --------------------------------------------------------------------------
-(* Taking a bundle in. *)
+(* Taking a bundle in, also while an OpMode runs. It is stopped only after the bundle was checked and stored. *)
 
 Take(d) ==
   /\ pc = "idle" /\ inbox[d] # "none"
-  /\ ~opmode
   /\ inbox' = [inbox EXCEPT ![d] = "none"]
   /\ LET known == d \in {mem.pend, mem.cur}
          ok == /\ inbox[d] = "full" \/ Bug = "watched-folder"
@@ -196,7 +195,7 @@ Gc ==
 Promote(s) == [s EXCEPT !.cur = s.pend, !.pend = Base, !.good = FALSE, !.tries = 1]
 Stop(s) == [s EXCEPT !.cur = IF Bug = "runs-installed-app-instead" THEN Base ELSE NoCode, !.good = TRUE, !.tries = 0]
 
-\* An OpMode was started just before the restart. The bundle is dropped, so it can't start later on.
+\* The OpMode did not stop in time, or one was started just before the restart. The bundle is dropped, so it can't start later on.
 Drop ==
   /\ pc = "idle" /\ mem.pend # Base /\ opmode
   /\ Save([mem EXCEPT !.pend = Base], "idle")
@@ -281,7 +280,7 @@ Boot ==
   /\ UNCHANGED <<laptop, disk, st, stOld, job, running, starts, accepts, from, world>>
 
 --------------------------------------------------------------------------
-(* Drivers. *)
+(* Drivers, and K Load, which presses STOP for a bundle that waits. If the SDK has to end the app for an OpMode that ignores it, that is a PowerCut here. *)
 
 StartOpMode ==
   /\ pc = "idle" /\ ~opmode /\ opmodes < MaxOpModes
@@ -328,7 +327,7 @@ DoneMeansItRan == \A d \in B : told[d] = "ok" => d \in proven
 
 \* Code never changes under a running OpMode. Losing power ends the OpMode too.
 CodeHoldsStillInOpModes == [][opmode /\ opmode' => running' = running]_vars
-\* Only the driver, lost power, a full install or its own crash ends an OpMode. K Load never does.
+\* Only STOP, lost power, a full install or its own crash ends an OpMode. K Load's restart never does.
 OpModesAreNeverCutShort == [][opmode /\ ~opmode' => pc' = pc \/ cuts' # cuts \/ app' # app \/ next'.cur = NoCode]_vars
 CounterOnlyGoesUp == [][mem'.highest >= mem.highest]_vars
 

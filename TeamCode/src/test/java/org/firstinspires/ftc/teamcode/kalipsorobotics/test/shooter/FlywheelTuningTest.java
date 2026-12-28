@@ -1191,10 +1191,11 @@ public class FlywheelTuningTest {
 
     private static FlywheelTuning.Settings loadedSettings() {
         FlywheelTuning.Settings s = new FlywheelTuning.Settings();
-        s.mainRps = 44;
-        s.maxTuneRps = 50;
+        s.minRps = 47;
+        s.mainRps = 51;
+        s.maxTuneRps = 54;
         s.safeMaxRps = 58;
-        s.tableSlopeRpsPerM = 8.3;
+        s.tableSlopeRpsPerM = 6.8;
         s.autoKpTo = 3;
         s.autoKpValues = 5;
         return s;
@@ -1210,7 +1211,7 @@ public class FlywheelTuningTest {
         assertEquals(r.reason, "PASS", r.outcome);
         double needed = 0.196855 + 0.013431 * 60;
         assertEquals("power at 60 RPS, the fastest shot", needed, r.proposed.ks + r.proposed.kV * 60, 0.02 * needed);
-        assertEquals("power held at main RPS", 0.196855 + 0.013431 * 44, r.holdPower * r.holdVolts / 12, 0.015);
+        assertEquals("power held at main RPS", 0.196855 + 0.013431 * 51, r.holdPower * r.holdVolts / 12, 0.015);
     }
 
     @Test

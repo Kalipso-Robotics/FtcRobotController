@@ -32,7 +32,7 @@ It prints where the log file is. Open that file.
 
 ## When things go wrong
 
-5. Start an OpMode and send code. The build should fail with `an OpMode is running`, and the robot app should not restart, also not after you stop the OpMode. Then send again.
+5. **Robot on blocks.** Start an OpMode that turns a motor and send code. The motor should stop before the app restarts, the Driver Station should say `KLoad stops ... to load new code`, and the result should say `Stopped` and the name. Try it in INIT too, and with a LinearOpMode that never checks `opModeIsActive()`. No hub has done this yet.
 6. Turn off the laptop's Wi-Fi in the middle of a send, then check the robot, also after a restart. Old text or new text is fine, because the upload may have finished. A mix, or an app that won't start, is a fault.
 7. Pull the robot's power in the middle of a send. Check the same way.
 8. Send a change, then press Run in Android Studio without changing anything. The new text should be gone, with no hot code warning.

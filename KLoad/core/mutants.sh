@@ -51,7 +51,7 @@ one no-hash        Bundle.java 'if (!Bytes.sha256(raw, at, length).equals(f[0]))
 one delete-early   Engine.java 'if (!f.equals(state.current) && !f.equals(state.pending)) {' 'if (!f.equals(state.current)) {' &
 one write-when-broken Engine.java 'if (broken != null) return false;' '' &
 one installed-app-instead Engine.java $'(why);\n        s.current = State.NONE;' $'(why);\n        s.current = State.BASE;' &
-one installed-app-when-damaged Engine.java $'s.app = app;\n        s.current = State.NONE;' 's.app = app;' &
+one installed-app-when-damaged Engine.java $'s.current = State.NONE;\n            State saved' 'State saved' &
 one old-inbox      Desk.java   'if (!parts[1].equals(engine.app())) throw' 'if (false) throw' &
 one confirm-needs-desk Watch.java 'trouble = "deploys are off, because the shared folder failed: " + e.getMessage();' 'return "deploys are off";' &
 wait
@@ -62,9 +62,12 @@ one stale-waiting  Desk.java   'if (engine.phase(id)[0].equals("waiting")) retra
 wait
 one crash-ignored  Engine.java 'if (state.good || !running.equals(state.current)) return false;' 'if (true) return false;' &
 one crash-drops-confirmed Engine.java 'if (state.good || !running.equals(state.current)) return false;' '' &
-one push-during-opmode Desk.java 'if (opModeActive) {' 'if (false) {' &
+one push-during-opmode Desk.java 'engine.stop(opMode);' '' &
+one stop-before-check Desk.java 'if (!parts[1].equals(engine.app())) throw' 'if (opModeActive) engine.stop("x"); if (!parts[1].equals(engine.app())) throw' &
 wait
 one starts-later   Engine.java 'if (!asked) drop();' '' &
+one stuck-starts-later Engine.java 'drop(now == null' 'if (false) drop(now == null' &
+one healthy-while-starting Watch.java 'if (!listed || !now.equals(last)) {' 'if (!now.equals(last)) {' &
 one read-error-forgets Engine.java $'broken = "storage: " + e.getMessage();\n                    throw new Refused("the robot could not read' 'throw new Refused("the robot could not read' &
 one write-error-forgets Engine.java $'broken = "storage: " + e.getMessage();\n                    throw new Refused("the robot could not write' 'throw new Refused("the robot could not write' &
 one starts-after-opmode Watch.java 'if (opModeActive) engine.drop();' '' &
@@ -73,7 +76,7 @@ wait
 one silent-hot     Engine.java '                sayIfHot();' '' &
 one still-beat     Desk.java   '"\nbeat " + polls / 4' '"\nbeat 0"' &
 wait
-one restart-loop   Engine.java ' || state.pending.equals(restartedFor)' '' &
+one restart-loop   Engine.java ' && !state.pending.equals(restartedFor)' '' &
 one always-first-start Engine.java 'firstStart = running.equals(promoted);' 'firstStart = true;' &
 one hide-pending   Desk.java   '"\npending " + engine.pending()' '"\npending none"' &
 one no-ping        Desk.java   'for (String f : shared.list("ping")) shared.delete("ping/" + f);' '' &

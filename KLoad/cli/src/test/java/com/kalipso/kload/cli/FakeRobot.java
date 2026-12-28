@@ -23,6 +23,9 @@ public final class FakeRobot implements Host, AutoCloseable {
     private final Keys keys;
     private final String libs;
     volatile boolean opMode = false;
+    volatile long healthyMs = 200;
+    /** It ignores STOP. */
+    volatile boolean stubborn = false;
     volatile boolean codeThrows = false;
     volatile byte[] installed;
     /** If set, Android does not start the app again after a restart until this file exists. */
@@ -76,7 +79,7 @@ public final class FakeRobot implements Host, AutoCloseable {
     private void app() throws IOException {
         engine = new Engine(new DiskFs(root.resolve("private")), keys, APP, libs, this);
         engine.boot();
-        watch = new Watch(engine, new Desk(new DiskFs(shared), engine), 200);
+        watch = new Watch(engine, new Desk(new DiskFs(shared), engine), healthyMs);
         try {
             String trouble = watch.step(opMode, System.nanoTime() / 1_000_000);
             if (trouble != null) throw new IOException(trouble);
@@ -115,6 +118,17 @@ public final class FakeRobot implements Host, AutoCloseable {
     @Override
     public void restart() {
         throw new Restart();
+    }
+
+    @Override
+    public String opMode() {
+        return opMode ? "TeleOp Blue" : null;
+    }
+
+    @Override
+    public boolean stopOpMode() {
+        if (!stubborn) opMode = false;
+        return !stubborn;
     }
 
     @Override

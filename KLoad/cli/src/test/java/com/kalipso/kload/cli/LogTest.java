@@ -64,7 +64,7 @@ public class LogTest {
         } else {
             cmd.addAll(Arrays.asList("deploy", "--hot", "org.team", "--classes", classes.toString(), "--fixed", src,
                     "--d8", System.getProperty("d8.jar"), "--android", System.getProperty("android.jar"), "--classpath", classes.toString(),
-                    "--cache", tmp.getRoot() + "/cache", "--wait", "3"));
+                    "--cache", tmp.getRoot() + "/cache", "--wait", "3", "--confirm", "true"));
         }
         cmd.addAll(Arrays.asList("--adb", adb));
         if (mode.equals("hang") && Script.WINDOWS) {
