@@ -23,6 +23,10 @@ import java.util.Map;
  * varied 12% between runs and this one's 3%. A person then sets kP by hand; the rest of the run fits kA and compares the new
  * constants with the current ones.
  *
+ * Two motors turn the wheel, always with the same power, and the first one's encoder measures it. So power here is the power of
+ * each motor, and kS, kV, kP and kA are for the pair: measure them again after adding or removing a motor. Before anything
+ * else each motor turns the wheel alone, because a second motor that is backwards would fight the first.
+ *
  * All RPS here are motor RPS, the same number ShooterConfig and the shooter loop use.
  */
 public class FlywheelTuning {
@@ -71,9 +75,12 @@ public class FlywheelTuning {
         /** Fixed power, as power at 12 V. */
         void openLoop(double power);
 
+        /** openLoop on one motor, 1 or 2, with the other one off. */
+        void openLoopOne(int motor, double power);
+
         void stop();
 
-        /** Motor power (0 to 1) after voltage compensation. */
+        /** Power of each motor (0 to 1) after voltage compensation. */
         double lastPower();
 
         /** Waits out the rest of the loop period, then refreshes the sensors. */
@@ -100,6 +107,7 @@ public class FlywheelTuning {
     private static final double MIN_SAFE_MAX_RPS = 25; // below this the encoder's 0.7 RPS steps are too coarse to tune with
     private static final double HALF_WINDOW_S = 0.1; // scoring window: 200 ms, centered
     private static final double LEAD_S = 0.3; // steady part before a profile starts
+    private static final double CHECK_REVS = 5, CHECK_POWER_PER_S = 0.2; // each motor alone: how far, and how fast its power rises
     private static final double RAMP_STEP = 1.25;
     private static final double RAMP_S = 1.5;
     /**
@@ -521,6 +529,7 @@ public class FlywheelTuning {
     private final List<String> kpHistory = new ArrayList<>(); // newest first
 
     // Guard state
+    private int motorAlone = 0; // 1 or 2 while that motor is checked
     private int maxCounts;
     private int lastCounts;
     private long lastMoveNs;
@@ -569,6 +578,7 @@ public class FlywheelTuning {
                 settings.fineTune ? "fineTune" : "newFlywheel", settings.minRps, settings.mainRps, settings.maxTuneRps,
                 settings.safeMaxRps, settings.toleranceRps, settings.matchLoopMs, rig.volts()));
         countdown();
+        checkMotors();
 
         begin(1, "Measuring the motor (gives kS, kV and kA)");
         model = measureModel();
@@ -629,6 +639,53 @@ public class FlywheelTuning {
         }
     }
 
+    /**
+     * Each motor alone turns the wheel a few times. The first motor's encoder sees both, so it also shows if the second one is
+     * dead or backwards. With both on, a backwards one would stall the pair and overheat them.
+     */
+    private void checkMotors() {
+        rig.load(false);
+        for (int motor = 1; motor <= 2; motor++) {
+            doing = f("Checking motor %d of 2 alone", motor);
+            waitUntilStill();
+            motorAlone = motor;
+            resetGuard();
+            limitTime(10);
+            double from = seconds();
+            int start = rig.counts();
+            while (rig.counts() - start < CHECK_REVS * settings.countsPerRev) {
+                guard();
+                double hub = rig.hubRps(), volts = rig.volts();
+                int counts = rig.counts();
+                // A little over START_POWER, so the guard, which looks at the power after voltage compensation, can say "stuck".
+                rig.openLoopOne(motor, Math.min(1.3 * settings.startPower, CHECK_POWER_PER_S * (seconds() - from)));
+                row("motor" + motor, hub, counts, volts, NONE);
+                rig.endLoop();
+            }
+            guard();
+            rig.log(f("event=motorCheck motor=%d ok=true seconds=%.2f", motor, seconds() - from));
+        }
+        motorAlone = 0;
+        rig.stop();
+    }
+
+    /** Motors off until the counts have not changed for 0.3 s: a wheel still coasting would hide a dead second motor. */
+    private void waitUntilStill() {
+        limitTime(60);
+        shownTarget = 0;
+        double since = seconds();
+        int counts = rig.counts();
+        while (seconds() - since < 0.3) {
+            guard();
+            rig.stop();
+            rig.endLoop();
+            if (rig.counts() != counts) {
+                counts = rig.counts();
+                since = seconds();
+            }
+        }
+    }
+
     // ---- Safety ----
 
     private double seconds() {
@@ -665,7 +722,7 @@ public class FlywheelTuning {
         // Before the encoder checks: after a hung loop the counts can be unchanged, and that is not a bad encoder.
         if (now > deadlineNs) fail("timeout");
         maxCounts = Math.max(maxCounts, counts);
-        if (maxCounts - counts >= 5) fail("encoderReversed"); // a flywheel never turns backwards
+        if (maxCounts - counts >= 5) fail(motorAlone == 2 ? "motor2Reversed" : "encoderReversed"); // a flywheel never turns backwards
         // Stuck = powered but no new count. Counts that end at speed are a bad cable. A wheel at rest may just need more
         // power against friction, but not without limit, because an unplugged encoder hides the speed: a bare 6000 RPM
         // motor does about 100 RPS at full power.
@@ -676,6 +733,7 @@ public class FlywheelTuning {
             lastMoveNs = now;
             rpsAtLastMove = hub;
         } else if (now - lastMoveNs > (wasTurning ? 150e6 : 700e6)) {
+            if (motorAlone == 2 && !wasTurning) fail("motor2Stuck", f("It got up to %.0f%% power", 100 * rig.lastPower()));
             fail("encoderStuck", wasTurning ? "The counts stopped while the wheel was turning"
                     : f("The wheel never started, up to %.0f%% power. If you saw it turn, it is the encoder cable. If not, turn it by hand"
                     + " to feel for rubbing, then raise START_POWER%s", 100 * rig.lastPower(),
@@ -1635,7 +1693,7 @@ public class FlywheelTuning {
                 s.add("");
             }
             s.add(shownTarget > 0 ? f("Target %.1f RPS,  actual %.1f RPS", shownTarget, rig.hubRps()) : f("Actual %.1f RPS", rig.hubRps()));
-            s.add(f("Motor power %.0f%%,  battery %.1f V", 100 * rig.lastPower(), rig.volts()));
+            s.add(f("Power of each motor %.0f%%,  battery %.1f V", 100 * rig.lastPower(), rig.volts()));
             return s;
         }
         if (result.outcome.equals("FAIL")) {
@@ -1665,12 +1723,12 @@ public class FlywheelTuning {
         }
         s.add(f("Tuned from %.0f to %.0f RPS, mostly at %.0f", settings.minRps, settings.maxTuneRps, settings.mainRps));
         if (!Double.isNaN(result.usableRps)) {
-            s.add(f("This motor can hold about %.0f RPS and still have power to recover%s", result.usableRps,
+            s.add(f("The motors can hold about %.0f RPS and still have power to recover%s", result.usableRps,
                     result.usableRps > settings.maxTuneRps * 1.05 ? f(" (SAFE_MAX_RPS %.0f kept this run lower)", settings.safeMaxRps) : ""));
         }
         s.add(Double.isNaN(result.currentRms) ? "No current constants to compare with"
                 : f("Error on the same test (jumps and driving): current %.2f RPS, new %.2f RPS", result.currentRms, result.newRms));
-        s.add(f("Spin-up: 0 to %.0f RPS in %.2f s (this motor's limit is %.2f s)", settings.mainRps, result.spinUpMs / 1000,
+        s.add(f("Spin-up: 0 to %.0f RPS in %.2f s (the motors' limit is %.2f s)", settings.mainRps, result.spinUpMs / 1000,
                 result.spinUpLimitMs / 1000));
         if (result.cutoffSuggested()) s.add("Spin-up is slower than it should be: a learned cutoff may be worth adding");
         s.add(f("For the voltage exponent: held %.1f RPS with power %.4f at %.2f V", settings.mainRps, result.holdPower, result.holdVolts));
@@ -1703,9 +1761,11 @@ public class FlywheelTuning {
             case "lowBattery": return "Battery too low. Put in a charged battery and run again.";
             case "overspeed": return "The wheel went over SAFE_MAX_RPS. Check SAFE_MAX_RPS and the encoder.";
             case "intakeJam": return "The intake stalled against the balls, so it was turned off.";
-            case "encoderStuck": return "Motor had power but the encoder did not move. Check the encoder cable and that the wheel turns freely.";
+            case "encoderStuck": return "The motors had power but the encoder did not move. Check motor 1's encoder cable and that the wheel turns freely.";
             case "encoderReversed": return "The encoder counted backwards. Flip ShooterConfig.SHOOTER_MOTOR_DIRECTION or check the wiring.";
-            case "tooWeak": return "The motor is too weak or the wheel too stiff. Check for rubbing and the battery.";
+            case "motor2Reversed": return "Motor 2 turns the wheel backwards, against motor 1. Flip ShooterConfig.SHOOTER_MOTOR_2_DIRECTION. Do not run the shooter before that.";
+            case "motor2Stuck": return "Motor 1 turns the wheel, but motor 2 alone does not. Check motor 2's power cable, its port in the robot configuration, and its chain.";
+            case "tooWeak": return "The motors are too weak or the wheel too stiff. Check for rubbing and the battery.";
             case "timeout": return "A test took too long. Check that the wheel spins and stops freely.";
             case "sensorNoise": return "The RPS sensor is too jumpy to tune with. Check the encoder cable and COUNTS_PER_REV.";
             case "poorFit": return "The wheel did not behave predictably. Check for rubbing, a loose wheel or a slipping belt.";

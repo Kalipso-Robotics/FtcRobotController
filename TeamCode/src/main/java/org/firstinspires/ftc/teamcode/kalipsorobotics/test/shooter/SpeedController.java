@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -54,7 +55,16 @@ public class SpeedController extends KOpMode {
 
 
         // ---- Motors (names are the hardware config names) ----
-        KMotor shooterMotor = new KMotor(hardwareMap.dcMotor.get("shooter"), 0, 0, 0, 0);
+        DcMotor motor1 = hardwareMap.dcMotor.get("shooter"); // its encoder is the one used for RPS
+        DcMotor motor2 = hardwareMap.dcMotor.get("shooter2");
+        motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
+        motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);
+        motor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // raw power: our kF/kP + voltage comp are the only velocity loop
+        motor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        KMotor shooterMotor = new KMotor(motor1, 0, 0, 0, 0).addFollower(motor2);
 //        DcMotor intakeMotor1 = hardwareMap.dcMotor.get("intakeFront");
 //        DcMotor intakeMotor2 = hardwareMap.dcMotor.get("intakeBack");
 //        // + power = intake in on both sides, same as IntakeModule

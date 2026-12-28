@@ -35,6 +35,7 @@ public class Shooter {
 
     private final OpModeUtilities opModeUtilities;
 
+    /** Both flywheel motors: one loop on the first one's encoder, the same power to both. */
     private final KMotor shooterMotor;
 
     private final KServo hood;
@@ -55,12 +56,18 @@ public class Shooter {
     public Shooter(OpModeUtilities opModeUtilities) {
 
         this.opModeUtilities = opModeUtilities;
-        DcMotor motor = opModeUtilities.getHardwareMap().dcMotor.get("shooter");
-        motor.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // raw power: our kF/kP + voltage comp are the only velocity loop
-        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        DcMotor motor1 = opModeUtilities.getHardwareMap().dcMotor.get("shooter1"); // its encoder is the one used for RPS
+        DcMotor motor2 = opModeUtilities.getHardwareMap().dcMotor.get("shooter2");
+        motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
+        motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);
+        motor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // raw power: our kF/kP + voltage comp are the only velocity loop
+        motor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        shooterMotor = new KMotor(motor, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kV, ShooterConfig.ks);
+        // One PID for both: they share a shaft, so motor2 gets the same power as motor1.
+        shooterMotor = new KMotor(motor1, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kV, ShooterConfig.ks)
+                .addFollower(motor2);
         Servo hood = opModeUtilities.getHardwareMap().servo.get("hood");
         this.hood = new KServo(hood, KServo.AXON_MAX_SPEED_DEG_PER_SEC, 255, ShooterConfig.MIN_HOOD, hoodFlipDirection)
                 .setLimits(ShooterConfig.MIN_HOOD, ShooterConfig.MAX_HOOD);
@@ -102,6 +109,7 @@ public class Shooter {
         return hood;
     }
 
+    /** Both motors: every power command goes to both, RPS and counts come from the first. */
     public KMotor getShooterMotor() {
         return shooterMotor;
     }

@@ -10,6 +10,9 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Utility class for DC motors with RPS control
  * Provides smart power ramping to achieve target RPS quickly
@@ -17,6 +20,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 public class KMotor {
     private static final String TAG = "Robot_KMotor";
     private final DcMotorEx motor;
+    /** More motors on the same shaft: always the same power as motor, whose encoder is the only one used. */
+    private final List<DcMotorEx> followers = new ArrayList<>();
 
     // RPS tracking
     private double prevTicks = 0;
@@ -57,6 +62,12 @@ public class KMotor {
 
     public KMotor(DcMotor motor, double kp, double ki, double kd, double kf) {
         this(motor, kp, ki, kd, kf, 0);
+    }
+
+    /** Adds a motor that turns the same shaft. Set its direction first: a wrong one fights this motor. */
+    public KMotor addFollower(DcMotor follower) {
+        followers.add((DcMotorEx) follower);
+        return this;
     }
 
     /**
@@ -125,7 +136,7 @@ public class KMotor {
         // The limits are the raw powers that give motor power 0 and 1, shifted so they apply to PIDF + extraPower together.
         double rawPower = pidfController.calculate(currentRPS, targetRPS, -extraPower, MAX_POWER / scale - extraPower) + extraPower;
         double newPower = shapePower(rawPower, voltage);
-        motor.setPower(newPower);
+        setPower(newPower);
         lastRawPower = rawPower;
         lastPower = newPower;
 
@@ -167,7 +178,7 @@ public class KMotor {
         // Error = where we want to be - where we are
         int error = targetTicks - currentTicks;
         double newPower = clampPower(pidfController.calculateFromError(error));
-        motor.setPower(newPower);
+        setPower(newPower);
         KLog.d("KMotor", () -> String.format(
                 "Target: %d Ticks, Current: %d Ticks, Error: %d, Power: %.3f, MinPower: %.3f, MaxPower: %.3f",
                 targetTicks, currentTicks, error, newPower, -1.0, 1.0
@@ -206,6 +217,17 @@ public class KMotor {
      */
     public void setPower(double power) {
         motor.setPower(power);
+        for (DcMotorEx follower : followers) {
+            follower.setPower(power);
+        }
+    }
+
+    /** Powers one motor of the shaft and turns the others off, to check each one alone. 0 = the main motor, 1 = the first follower. */
+    public void setPowerOfOne(int index, double power) {
+        motor.setPower(index == 0 ? power : 0);
+        for (int i = 0; i < followers.size(); i++) {
+            followers.get(i).setPower(index == i + 1 ? power : 0);
+        }
     }
 
     /**
@@ -220,7 +242,7 @@ public class KMotor {
      * Stop the motor
      */
     public void stopAndResetPID() {
-        motor.setPower(0);
+        setPower(0);
         resetPID();
     }
 
@@ -254,10 +276,13 @@ public class KMotor {
      */
     public void setZeroPowerBehavior(DcMotor.ZeroPowerBehavior behavior) {
         motor.setZeroPowerBehavior(behavior);
+        for (DcMotorEx follower : followers) {
+            follower.setZeroPowerBehavior(behavior);
+        }
     }
 
     /**
-     * Set the motor's direction
+     * Set the main motor's direction (not the followers')
      * @param direction motor direction
      */
     public void setDirection(DcMotor.Direction direction) {

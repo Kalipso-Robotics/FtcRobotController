@@ -22,7 +22,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import java.util.ArrayList;
 
 /**
- * Measures kF and tunes kP for the flywheel and for each intake motor (A = intakeFront, B = intakeBack). GP1:
+ * Measures kF and tunes kP for the flywheel (both its motors together) and for each intake motor (A = intakeFront, B = intakeBack). GP1:
  *   Shooter:  A = kF sequence,           B = kP sequence (no balls)
  *   Intake A: DPAD RIGHT = kF sequence,  DPAD UP = kP sequence     (intake B runs open loop at OTHER_INTAKE_POWER)
  *   Intake B: DPAD LEFT = kF sequence,   DPAD DOWN = kP sequence   (intake A runs open loop at OTHER_INTAKE_POWER)
@@ -740,18 +740,22 @@ public class MotorPowerRPSDataCollector extends LinearOpMode {
     }
 
     /**
-     * Initialize the shooter motor with proper configuration
+     * Initialize both shooter motors with proper configuration
      */
     private KMotor initializeShooter() {
-        DcMotor motor = hardwareMap.dcMotor.get("shooter");
-        motor.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION); // same constant Shooter uses
-        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // raw power: our kF/kP + voltage comp are the only velocity loop
+        DcMotor motor1 = hardwareMap.dcMotor.get("shooter"); // its encoder is the one used for RPS
+        DcMotor motor2 = hardwareMap.dcMotor.get("shooter2");
+        motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
+        motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);
+        motor1.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // raw power: our kF/kP + voltage comp are the only velocity loop
+        motor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         KLog.d(TAG, "event=motorsInit");
-        return new KMotor(motor,
-            ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kV);
+        return new KMotor(motor1, ShooterConfig.kp, ShooterConfig.ki, ShooterConfig.kd, ShooterConfig.kV)
+                .addFollower(motor2);
     }
 
     /**

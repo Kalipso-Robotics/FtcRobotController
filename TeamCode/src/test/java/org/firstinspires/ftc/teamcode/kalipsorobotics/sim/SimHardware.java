@@ -66,17 +66,17 @@ public final class SimHardware {
 
         // The ball hardware. Shooter speed numbers come from the code's own PIDF: kF = 0.01148 means about 87 RPS at full power.
         // UNMEASURED: how fast each one spins up, and the intake and turret top speeds.
-        SimAuxMotor shooter1 = new SimAuxMotor("shooter1", 0, SHOOTER_TICKS_PER_REV * 87, 0.35);
+        SimAuxMotor shooter = new SimAuxMotor("shooter", 0, SHOOTER_TICKS_PER_REV * 87, 0.35);
         SimAuxMotor shooter2 = new SimAuxMotor("shooter2", 1, SHOOTER_TICKS_PER_REV * 87, 0.35);
         SimAuxMotor intake = new SimAuxMotor("intake", 2, 2000, 0.08);
         SimAuxMotor turret = new SimAuxMotor("turret", 3, TURRET_TICKS_PER_RAD * 3.0, 0.05);
         SimServo hood = new SimServo("hood", 0);
         SimServo stopper = new SimServo("stopper", 1);
-        for (SimDevice device : new SimDevice[]{shooter1, shooter2, intake, turret, hood, stopper, new SimServo("tilterLeft", 2), new SimServo("tilterRight", 3)}) {
+        for (SimDevice device : new SimDevice[]{shooter, shooter2, intake, turret, hood, stopper, new SimServo("tilterLeft", 2), new SimServo("tilterRight", 3)}) {
             map.add(device.getDeviceName(), device);
         }
         world.setActuator("intake", intake::getPower);
-        world.setActuator("flywheelRps", () -> shooter1.getVelocity() / SHOOTER_TICKS_PER_REV);
+        world.setActuator("flywheelRps", () -> shooter.getVelocity() / SHOOTER_TICKS_PER_REV);
         world.setActuator("stopper", stopper::getPosition);
         world.setActuator("hood", hood::getPosition);
         world.setActuator("turretRad", () -> turret.getCurrentPosition() / TURRET_TICKS_PER_RAD);

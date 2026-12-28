@@ -29,10 +29,10 @@ Each commit must compile and pass unit tests so reverting to it is safe.
 - Axes: odometry side is the **front**; +X straight ahead, +Y to the right. Intake side A = front (+X), B = back (confirm against `BeamBreakPosition` comments, keep consistent).
 - Drivetrain: 4 mecanum motors, OctoQuad + 3 goBILDA odometry pods (unchanged). No brake servo.
 - `OctoConfig` is tuned (counts/mm, IMU scalar, mirror from 2026-10-03; TCP offsets and track width updated from CAD on 2026-11-16 after the pods moved, pending a spin check). Do not edit it; every value there has a dated measurement behind it.
-- Ports: 7 motors (4 drive, 2 intake, 1 shooter), 6 servos (2 intake pivots, stopper, hood, turret, flowerMech).
+- Ports: 8 motors (4 drive, 2 intake, 2 shooter), 6 servos (2 intake pivots, stopper, hood, turret, flowerMech).
 - **Intake** (double sided, independent): each side has its own motor and its own pivot servo. That motor drives the side's intake wheels AND its 2 transfer wheel sets. Spring loaded to ground. Balls stack from the outside in toward the center, then up to the turret.
 - **Stopper**: servo that holds balls just before the shooter. Opening it while feeding shoots. Running intake against a closed stopper is OK briefly; too long stalls the motor.
-- **Shooter**: one 6000 RPM goBILDA motor, chain to 6x 72 mm flywheels (3 per side) with 4 goBILDA flywheel weights. Deflector design, no counter-roller. `KMotor.getRPS()` is motor-shaft RPS.
+- **Shooter**: two 6000 RPM goBILDA motors on one shaft (second added 2026-12-27; same power to both, RPS from the first), chain to 6x 72 mm flywheels (3 per side) with 4 goBILDA flywheel weights. Deflector design, no counter-roller. `KMotor.getRPS()` is motor-shaft RPS.
 - **Hood**: servo, about 30 to 40 degrees of travel.
 - **Turret**: one servo (new model, same pattern as `Stopper`), no encoder. Can mechanically turn about 360 degrees; keep it simple: aim from odometry, map heading to servo position, clamp to range, no wrap logic.
 - **Turret gearing (changed 2026-12-24, was 60T -> 20T, 37T -> 92T)**: two Axon MAX, each 60T -> one shared 24T, same shaft 50T -> 84T turret ring. Two external meshes, so the turret turns the same way as the servo (`SERVO_DIRECTION = 1`, verify on robot: positive turret deg = clockwise from above). `turretDeg = servoDeg * (60/20) * (37/92)` = servoDeg * 1.2065, so the 355 deg servo covers a full turn (clamped to +-180). `Turret` sets the servo PWM range to 500-2500 us (REV default 600-2400 only reaches 90% of the Axon's range). A brief 37T->92T single-mesh assumption (0.4022) made the turret overshoot ~3x and look like it turned the wrong way. `Turret.setAngleRad/Deg()` converts: `servoPos = zeroPos + dir * turretDeg / ratio / SERVO_RANGE_DEG`, clamped to the reachable turret range (log when the target is out of range); `getAngleRad()` returns the last commanded angle (no encoder). `KServo` already stores `rangeDegrees`; reuse it, do not add a second range field. Unit test the round trip deg -> pos -> deg.
@@ -109,7 +109,7 @@ Decisions made during execution (owner answers and orchestrator rulings).
 - Intake overrides: gamepad 2 right trigger = stop, right bumper = reverse. Nothing else.
 - Flower is on side A (front). Gamepad 2 B toggles it.
 - Turret servo travel: 355 deg placeholder (`TODO-measure`). The turret target clamps to ±180 deg.
-- Device names: motors `shooter`, `intakeA`, `intakeB`; servos `intakePivotA`, `intakePivotB`, `turret`, `flowerMech`. `stopper`, `hood`, drive, `limelight`, `octoquad` are unchanged.
+- Device names: motors `shooter`, `shooter2` (added 2026-12-27), `intakeA`, `intakeB`; servos `intakePivotA`, `intakePivotB`, `turret`, `flowerMech`. `stopper`, `hood`, drive, `limelight`, `octoquad` are unchanged.
 
 **Orchestrator rulings (milestone 1)**
 - `Turret` keeps its `getInstance` / `setInstanceNull` shell so about 20 callers do not change. `getAngleRad()` returns the last commanded angle; `isMoving()` is the `KServo` travel-time estimate.

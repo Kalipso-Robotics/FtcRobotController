@@ -42,6 +42,9 @@ import java.util.Map;
  * WITH_BALLS (X switches it): the stopper stays closed and both intakes push the balls against it while kS, kV and kP are
  * measured and in the final comparison, so they fit the battery sag and rubbing of a real shot. Without it: no balls, intake off.
  *
+ * The flywheel has two motors with the same power. The run first turns the wheel with each one alone, and stops if the second is
+ * dead or backwards. After adding or removing a motor, run it as a new flywheel (A alone), not as fine tuning.
+ *
  * 1. Guard the wheel, load the balls (none if WITH_BALLS is off), charged battery. Check that the wheel is rated for SAFE_MAX_RPS.
  * 2. Press A. The wheel spins BY ITSELF after a countdown. B (or Stop) stops it.
  *    For a flywheel that is already tuned, hold BOTH TRIGGERS and press A: it checks the constants in ShooterConfig, searches
@@ -491,6 +494,12 @@ public class FlywheelTuner extends KOpMode {
             feed(true);
             power = KMotor.shapePower(power12V, volts);
             shooter.setPower(power);
+        }
+
+        @Override
+        public void openLoopOne(int which, double power12V) {
+            power = KMotor.shapePower(power12V, volts);
+            motor.setPowerOfOne(which - 1, power);
         }
 
         @Override

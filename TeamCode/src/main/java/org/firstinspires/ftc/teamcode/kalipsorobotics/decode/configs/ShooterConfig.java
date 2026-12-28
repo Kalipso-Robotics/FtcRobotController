@@ -36,6 +36,8 @@ public class ShooterConfig {
     public static double kp_rampDown = 0.085; // 0.003
     public static double ki = 0;
     public static double kd = 0;
+    // TODO-measure: ks, kV, kp and kA below were measured with ONE flywheel motor. With two, less power holds an RPS and the
+    // same kP pushes about twice as hard. Run FlywheelTuner as a new flywheel (A alone, not fine tune) and paste its 4 lines.
     // kV = steady power / steady RPS at about 0.8 power on a full battery, measured with MotorPowerRPSDataCollector.
     public static double kV = 0.013431; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
 
@@ -67,8 +69,13 @@ public class ShooterConfig {
     // The only hood limits (raw servo pos): the table, the OpModes and the servo itself (KServo) all clamp to these.
     public final static double MIN_HOOD = 0.28; // TODO-measure //0.72 old hood
     public final static double MAX_HOOD = 0.6; // slot ends at 0.4
-    /** Flywheel motor direction; Shooter and MotorPowerRPSDataCollector both use it. */
+    /** Direction of the first flywheel motor, "shooter". Shooter, MotorPowerRPSDataCollector and SpeedController use both directions. */
     public static DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO-measure
+    /**
+     * The second flywheel motor, "shooter2". Must turn the shaft the same way as the first motor, or the two fight and overheat. FlywheelTuner checks this first,
+     * with one motor at a time. Opposite is a guess: right if the motors face each other, wrong if they face the same way.
+     */
+    public static DcMotorSimple.Direction SHOOTER_MOTOR_2_DIRECTION = DcMotorSimple.Direction.REVERSE; // TODO-measure
 
     public static double SHOOTER_READY_TIMEOUT_MS = 1000; // TODO-measure
     // TeleOp never fires on timeout: RPS or turret not ready by then aborts the shot (flywheel keeps spinning).

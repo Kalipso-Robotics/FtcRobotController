@@ -43,10 +43,10 @@ Commits: M1 `62eb4339` (hardware), M2 `2b02c22f` (behavior), M3 (auto + this doc
 
 ## 3. What the sim must change
 `SimHardware` (`TeamCode/src/test/.../sim/SimHardware.java`) still builds last year's map. To run the BIOBUZZ code:
-- Motors: replace `shooter1`/`shooter2` with one `shooter`; replace `intake` with `intakeA` + `intakeB`; `turret` becomes a servo (`SimServo`), not a motor.
+- Motors: (done) the flywheel motors are `shooter` and `shooter2`; replace `intake` with `intakeA` + `intakeB`; `turret` becomes a servo (`SimServo`), not a motor.
 - Servos: add `intakePivotA`, `intakePivotB`, `flowerMech`; drop `tilterLeft`/`tilterRight`.
 - Beam breaks: replace `beamBreakAOuter/AInner/BInner/BOuter` with `beamBreak0..5` in `BeamBreakConfig.SENSORS` order.
-- World actuators: `intake` → two per-side actuators (only the lowered, running side picks up); `turretRad` from the turret servo position via `TurretConfig` ratio; `flywheelRps` from the single `shooter`; a flowerMech actuator (arm down + driving into a Flower knocks balls off).
+- World actuators: `intake` → two per-side actuators (only the lowered, running side picks up); `turretRad` from the turret servo position via `TurretConfig` ratio; `flywheelRps` from `shooter`; a flowerMech actuator (arm down + driving into a Flower knocks balls off).
 - `@Ignore`d until then: `RedTippingAutoSimTest`, `BallShowcaseSimTest`. No unit test runs `RedDecideAuto`, so the M3 auto changes are compile-verified only.
 - `sim/opmodes.json` runs `RedDecideAuto` and its subclasses through `SimMain`; those runs are broken since M1 until `SimHardware` gets the new map.
 - Top-level `sim/` was not touched.
