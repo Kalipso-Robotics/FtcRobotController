@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 
 /** What the VisionWindow says right now. pose / poseP are null when there are no samples. */
 public final class VisionPose {

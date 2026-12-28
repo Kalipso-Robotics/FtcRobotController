@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import java.util.ArrayList;

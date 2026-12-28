@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.FlipResult;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoLocalizer;
 import org.junit.Test;
 
 /**

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.RedTippingAuto.Cell;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.RedTippingAuto.Move;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.RedTippingAuto.PartnerMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.RedTippingAuto.Pile;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PathPlanning;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;

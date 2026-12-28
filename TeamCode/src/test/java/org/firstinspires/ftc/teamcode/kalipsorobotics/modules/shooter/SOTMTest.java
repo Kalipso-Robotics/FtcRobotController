@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -44,11 +44,11 @@ public class SOTMTest {
         SOTMConfig.K = 1;
     }
 
-    private static PoseHistory.Motion motion(double x, double y, double th, double vx, double vy, double w) {
-        return new PoseHistory.Motion(1000, x, y, th, vx, vy, w, 0, 0, 0);
+    private static PositionHistory.Motion motion(double x, double y, double th, double vx, double vy, double w) {
+        return new PositionHistory.Motion(1000, x, y, th, vx, vy, w, 0, 0, 0);
     }
 
-    private static SOTM.Solution solve(PoseHistory.Motion m) {
+    private static SOTM.Solution solve(PositionHistory.Motion m) {
         return SOTM.solve(GX, GY, 0, m, 0, 0);
     }
 

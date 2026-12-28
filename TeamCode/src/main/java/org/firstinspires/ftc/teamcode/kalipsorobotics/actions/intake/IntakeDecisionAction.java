@@ -5,8 +5,8 @@ import static java.lang.Math.toRadians;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootDecisionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 /**

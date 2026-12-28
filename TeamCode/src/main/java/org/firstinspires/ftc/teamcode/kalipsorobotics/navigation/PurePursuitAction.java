@@ -6,10 +6,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PidNav;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DoneStateAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Path;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Segment;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Vector;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Path;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Segment;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Vector;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import com.qualcomm.robotcore.util.ElapsedTime;

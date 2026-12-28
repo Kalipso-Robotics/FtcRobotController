@@ -136,7 +136,7 @@ still rolling can count as parked.
 
 **What the source says.** WPILib looks up where odometry was at capture time, corrects there, and replays the motion since
 ([PoseEstimator](https://github.com/wpilibsuite/allwpilib/blob/v2025.3.2/wpimath/src/main/java/edu/wpi/first/math/estimator/PoseEstimator.java)).
-Our `PoseHistory` can already do the lookup, and ball tracking uses it. Tags do not.
+Our `PositionHistory` can already do the lookup, and ball tracking uses it. Tags do not.
 
 **Smallest change.** Use the capture time for the stillness check and the pose lookup. About 10 lines.
 

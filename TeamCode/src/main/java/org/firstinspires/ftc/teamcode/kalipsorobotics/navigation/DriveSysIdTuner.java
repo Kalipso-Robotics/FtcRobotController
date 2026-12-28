@@ -5,10 +5,10 @@ import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.FeedforwardFit;
@@ -183,7 +183,7 @@ public class DriveSysIdTuner extends KOpMode {
             return;
         }
 
-        PoseHistory.Motion startPose = SharedData.getOdometryWheelIMUMotion(80);
+        PositionHistory.Motion startPose = SharedData.getOdometryWheelIMUMotion(80);
         if (startPose == null) {
             status = "Not run: no odometry yet";
             return;
@@ -231,7 +231,7 @@ public class DriveSysIdTuner extends KOpMode {
                 continue;
             }
             odometryMisses = 0;
-            PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
+            PositionHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
             if (m == null || m.sampleNanos <= lastSampleNanos) {
                 continue;
             }
@@ -345,7 +345,7 @@ public class DriveSysIdTuner extends KOpMode {
         long startNanos = System.nanoTime();
         while (opModeIsActive()) {
             double ms = (System.nanoTime() - startNanos) / 1e6;
-            PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
+            PositionHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
             double speed = m == null ? 0 : Math.hypot(m.vx, m.vy) * 1000; // mm/s
             if (ms > 2000 || (ms > 300 && speed < 20)) {
                 return;

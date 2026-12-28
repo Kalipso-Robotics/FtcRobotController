@@ -13,9 +13,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToPos;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToPos;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
@@ -540,7 +540,7 @@ public class FlywheelTuner extends KOpMode {
             if (handTuning && driveAction != null) {
                 if (kGamePad1.isButtonXFirstPressed()) followDistance = !followDistance;
                 driveRobot();
-                PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
+                PositionHistory.Motion m = SharedData.getOdometryWheelIMUMotion(80);
                 if (m != null) numbers.put("robotSpeedMps", Math.hypot(m.vx, m.vy)); // mm per ms = m/s
                 numbers.put("distanceM", distanceMm() / 1000);
             }

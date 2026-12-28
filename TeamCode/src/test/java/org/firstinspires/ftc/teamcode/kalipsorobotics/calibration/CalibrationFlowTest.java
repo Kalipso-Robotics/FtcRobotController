@@ -14,9 +14,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMat
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.FlipResult;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 import org.junit.Test;
 
 /** Spec 006 T010: the task flow, driven with scripted buttons and synthetic samples. */

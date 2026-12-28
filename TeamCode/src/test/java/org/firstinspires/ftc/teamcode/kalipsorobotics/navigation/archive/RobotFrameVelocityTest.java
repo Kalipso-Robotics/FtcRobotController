@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

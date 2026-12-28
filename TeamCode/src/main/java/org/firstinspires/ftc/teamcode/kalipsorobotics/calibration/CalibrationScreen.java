@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.FlipResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.PushResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.SpinResult;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 
 import java.util.ArrayList;
 import java.util.EnumSet;

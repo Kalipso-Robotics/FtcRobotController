@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.ChassisSpeeds;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.localization.Localizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Pose2d;

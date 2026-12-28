@@ -3203,8 +3203,8 @@
 12-31 16:00:29.575   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig named ShooterInterpolationConfig
 12-31 16:00:29.577   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig named TurretAimingOffsetConfig
 12-31 16:00:29.580   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig named TurretConfig
-12-31 16:00:29.585   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryComparer named OdometryComparer
-12-31 16:00:29.586   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfig named OdometryConfig
+12-31 16:00:29.585   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.localization.logging.OdometryComparer named OdometryComparer
+12-31 16:00:29.586   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OdometryConfig named OdometryConfig
 12-31 16:00:29.608   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive.PurePursuitConfig named PurePursuitConfig
 12-31 16:00:29.610   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.DriveConstants named DriveConstants
 12-31 16:00:29.620   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.test.IntakeTest named IntakeTest

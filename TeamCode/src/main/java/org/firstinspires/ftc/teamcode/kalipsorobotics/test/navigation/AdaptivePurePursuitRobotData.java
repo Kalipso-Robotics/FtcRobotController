@@ -3,22 +3,20 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Vector;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Vector;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.GoBildaOdoModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import com.qualcomm.hardware.lynx.LynxModule;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 

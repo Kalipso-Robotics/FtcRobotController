@@ -5,8 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.SignCheck.Latch;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 import org.junit.Before;
 import org.junit.Test;
 

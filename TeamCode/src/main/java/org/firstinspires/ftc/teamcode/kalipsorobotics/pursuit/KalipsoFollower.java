@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.ChassisSpeeds;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Mecanum;

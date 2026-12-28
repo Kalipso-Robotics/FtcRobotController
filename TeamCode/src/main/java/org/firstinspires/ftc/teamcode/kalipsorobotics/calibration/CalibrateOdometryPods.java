@@ -5,12 +5,12 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlow.Button;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;

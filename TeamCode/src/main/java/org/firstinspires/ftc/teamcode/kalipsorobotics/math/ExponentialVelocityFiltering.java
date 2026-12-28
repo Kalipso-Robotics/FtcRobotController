@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.math;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfig.alphaTheta;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 
 public class ExponentialVelocityFiltering {
     private final double alpha;

@@ -2,15 +2,6 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySensorCombinations;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.PositionHistory;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
-
-import java.util.HashMap;
-
 public class SensorData {
 
     private static int shooterMotorTicks = 0;

@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.math;
 
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
+
 public class MathFunctions {
 
     public static double clamp(double value, double min, double max) {

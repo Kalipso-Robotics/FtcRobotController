@@ -5,7 +5,7 @@ import static org.junit.Assert.assertNotNull;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagFix;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionWindow;

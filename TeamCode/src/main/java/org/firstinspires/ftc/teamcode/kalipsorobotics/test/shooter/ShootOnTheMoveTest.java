@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.TeleOpRed;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -82,7 +82,7 @@ public class ShootOnTheMoveTest extends TeleOpRed {
     /** Plain numbers with the unit in the name, so Dashboard can graph every one. Problems show only when there are any. */
     @Override
     protected void showTelemetry() {
-        PoseHistory.Motion m = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
+        PositionHistory.Motion m = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
         double speed = m == null ? 0 : Math.hypot(m.vx, m.vy); // mm/ms = m/s
         SOTM.Solution s = SOTM.usableSolution();
         if (shootAllAction != null && shootAllAction != firedShot && shootAllAction.getOpenStopper().getHasStarted()) {

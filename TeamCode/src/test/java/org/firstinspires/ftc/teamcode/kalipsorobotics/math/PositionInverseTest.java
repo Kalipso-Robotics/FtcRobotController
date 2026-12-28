@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.math;
 
 import static org.junit.Assert.assertEquals;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.junit.Test;
 
 public class PositionInverseTest {

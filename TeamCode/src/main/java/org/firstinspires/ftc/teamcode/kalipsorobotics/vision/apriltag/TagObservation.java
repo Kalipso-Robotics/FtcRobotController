@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag;
 
 import org.firstinspires.ftc.robotcore.external.matrices.MatrixF;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 
 /**
  * A single AprilTag detection, already normalized into the field/robot axis

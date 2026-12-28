@@ -9,8 +9,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMat
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.SpinResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Stats;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Verdict;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 import org.junit.Test;
 
 /** Spec 006 T002: statistics and verdicts. */

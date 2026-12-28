@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.cvv2;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.ClusterDetectionAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.BallMemory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallCluster;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.BallInformation;

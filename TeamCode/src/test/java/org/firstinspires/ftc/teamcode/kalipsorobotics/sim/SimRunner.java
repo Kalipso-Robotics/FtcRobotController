@@ -3,7 +3,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.sim;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import java.io.File;
@@ -12,7 +13,6 @@ import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -83,7 +83,7 @@ public final class SimRunner {
     public static Result run(String opModeClassName, double startX, double startY, double startTheta, String worldKind) throws Exception {
         ClockRewriter.install();
         // The sim fakes only the drive-port encoders and the IMU, not the OctoQuad: always use wheel odometry here.
-        org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryConfig.USE_OCTOQUAD = false;
+        OdometryConfig.USE_OCTOQUAD = false;
 
         SimHardware.clearAssumed();
         Result result = new Result();

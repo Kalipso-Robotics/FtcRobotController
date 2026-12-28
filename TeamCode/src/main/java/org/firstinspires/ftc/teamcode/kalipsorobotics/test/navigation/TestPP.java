@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 
 import android.util.Log;
 

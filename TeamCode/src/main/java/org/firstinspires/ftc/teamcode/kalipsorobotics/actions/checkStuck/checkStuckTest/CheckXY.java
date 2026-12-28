@@ -2,8 +2,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.checkStuck.checkS
 
 import static java.lang.Math.abs;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Path;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Path;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 

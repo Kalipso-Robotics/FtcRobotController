@@ -6,10 +6,11 @@ import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.HubImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.HubImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
 import org.junit.Test;
 
 /** Spec 005: board blocks -> raw samples. Raw means raw; validity per block; ports from OctoConfig. */

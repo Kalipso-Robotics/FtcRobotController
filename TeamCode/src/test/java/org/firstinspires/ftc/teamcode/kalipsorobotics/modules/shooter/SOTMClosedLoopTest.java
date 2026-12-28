@@ -7,16 +7,16 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
 /**
  * SOTM end to end under the whiteboard's model: odometry samples of a robot driving at constant velocity ->
- * PoseHistory fit -> SOTM.solve -> turret angle (TurretAutoAlign) -> ball released at the sample pose.
+ * PositionHistory fit -> SOTM.solve -> turret angle (TurretAutoAlign) -> ball released at the sample pose.
  * The ball must land on the Cell. Ball model = the one the shooter is tuned for: launched toward the turret
  * heading, covering the commanded distance in flightTime(distance), plus the robot's velocity.
  */
@@ -55,12 +55,12 @@ public class SOTMClosedLoopTest {
 
     /** Miss distance in mm at the Cell, with SOTM on or with the plain static aim. */
     private static double miss(Drive d, Point goal, boolean sotm) {
-        PoseHistory history = new PoseHistory(64);
+        PositionHistory history = new PositionHistory(64);
         for (int k = 20; k >= 0; k--) { // 5 ms odometry, 100 ms of history
             double t = -5.0 * k;
             history.record(LAST_SAMPLE + (long) (t * MS), new Position(d.x(t), d.y(t), d.th0));
         }
-        PoseHistory.Motion m = history.fit((long) (SOTMConfig.MOTION_FIT_WINDOW_MS * MS));
+        PositionHistory.Motion m = history.fit((long) (SOTMConfig.MOTION_FIT_WINDOW_MS * MS));
         SOTM.Solution s = SOTM.solve(goal.getX(), goal.getY(), 0, m);
 
         double turretRad, shotDistance;

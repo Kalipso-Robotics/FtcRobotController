@@ -8,8 +8,8 @@ import com.acmerobotics.dashboard.config.variable.CustomVariable;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.KinematicWorld;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.sim.SimHardware;

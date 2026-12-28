@@ -191,7 +191,7 @@ export async function playMatch({ seed, design, mode = 'random', opts = {}, dt =
       if (w.hives[r.alliance].state !== s.spot.up) { s.mode = 'shoot'; s.spot = null; s.next = now + O.thinkS; return; }   // it tipped: the other Cell is up now
       if (now >= s.fireAt && w.hiveReady(r.alliance)) {
         const n = r.held[0].type !== 0, R = s.R, Q = r.i === 0 ? O : { ...DEFAULTS, nectarSpeedSd: O.fieldNectarSd ?? DEFAULTS.nectarSpeedSd };   // nectar quality settings describe the robot under test only
-        w.shoot(r, (n ? Q.nectarSpeedBias : 0) + (n ? Q.nectarSpeedSd : O.speedSd) * gauss(R), O.aimSdDeg * Math.PI / 180 * gauss(R)); s.fireAt = now + O.shotEveryS;
+        const ak = r.i === 0 ? O.myAimScale ?? 1 : 1; w.shoot(r, (n ? Q.nectarSpeedBias : 0) + (n ? Q.nectarSpeedSd : O.speedSd) * ak * gauss(R), O.aimSdDeg * ak * Math.PI / 180 * gauss(R)); s.fireAt = now + (r.i === 0 ? O.myShotEveryS ?? O.shotEveryS : O.shotEveryS);
       }
       return;
     }
@@ -227,7 +227,7 @@ export async function playMatch({ seed, design, mode = 'random', opts = {}, dt =
     if (!r.held.length) { s.mode = 'pick'; return; }
     if (!s.spot || s.spot.up !== w.hives[r.alliance].state) { s.spot = chooseSpot(r, half); if (!s.spot) { if (globalThis.IDLE) globalThis.IDLE(r, now, w, s, 'nospot'); s.idle += 0.02; goTo(r, s, r.alliance ? SIZE - 700 : 700, MID + w.hives[r.alliance].state * 1150, r.th, now, half); return; } }
     const d = goTo(r, s, s.spot.x, s.spot.y, r.th, now, half);
-    if (d < 70 && hyp(r.wheels[0], r.wheels[1]) < 260) { s.mode = 'fire'; s.fireAt = now + O.shotPrepS; }
+    if (d < 70 && hyp(r.wheels[0], r.wheels[1]) < 260) { s.mode = 'fire'; s.fireAt = now + (r.i === 0 ? O.myShotPrepS ?? O.shotPrepS : O.shotPrepS); }
   }
 
   const every = Math.round(0.02 / dt), total = Math.round((END + 4) / dt);

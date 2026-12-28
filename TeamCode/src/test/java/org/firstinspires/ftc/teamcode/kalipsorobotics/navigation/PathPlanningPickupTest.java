@@ -7,8 +7,8 @@
 //
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.AutoToBallsPathingAction;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.Configs.FieldConfig;
-//import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-//import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+//import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
+//import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 //import org.junit.Test;
 //

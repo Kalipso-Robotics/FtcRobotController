@@ -2,8 +2,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySensorCombinations;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometrySnapshot;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -46,13 +46,13 @@ public class PurePursuitFileWriter extends KFileWriter {
         super.writeLine(stringBuilder);
     }
 
-    public void writePurePursuitData(HashMap<OdometrySensorCombinations, PositionHistory> positionHistoryMap, DriveTrain driveTrain) {
+    public void writePurePursuitData(HashMap<OdometrySensorCombinations, OdometrySnapshot> snapshotMap, DriveTrain driveTrain) {
 
         String stringBuilder = System.currentTimeMillis() +
                 "," +
                 OdometrySensorCombinations.WHEEL_IMU +
                 "," +
-                positionHistoryMap.get(OdometrySensorCombinations.WHEEL_IMU).toStringCSV() +
+                snapshotMap.get(OdometrySensorCombinations.WHEEL_IMU).toStringCSV() +
                 "," +
                 driveTrain.getfLeftPower() +
                 "," +

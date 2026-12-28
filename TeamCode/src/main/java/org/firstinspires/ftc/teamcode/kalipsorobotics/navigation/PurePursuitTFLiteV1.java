@@ -22,7 +22,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
 import android.content.Context;
 import android.content.res.AssetManager;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 
 import org.tensorflow.lite.Interpreter;
 

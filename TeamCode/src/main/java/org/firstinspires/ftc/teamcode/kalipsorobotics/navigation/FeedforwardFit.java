@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Matrix;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Matrix;
 
 import java.util.ArrayList;
 import java.util.List;

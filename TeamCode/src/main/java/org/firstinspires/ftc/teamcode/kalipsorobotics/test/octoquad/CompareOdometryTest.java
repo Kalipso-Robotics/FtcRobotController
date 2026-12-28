@@ -9,10 +9,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryPathFlow;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryPathTest;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometryComparer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;

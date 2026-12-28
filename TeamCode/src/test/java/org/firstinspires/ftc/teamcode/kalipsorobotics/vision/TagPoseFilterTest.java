@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AprilTagFieldLayout;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagPoseFilter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.TagPoseFilter.Verdict;

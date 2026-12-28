@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.calibration;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 
 import java.util.ArrayList;

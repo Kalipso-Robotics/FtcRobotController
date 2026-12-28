@@ -8,11 +8,11 @@ import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.HubImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoImu;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.OctoLocalizer;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors.PodCounts;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.HubImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoLocalizer;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

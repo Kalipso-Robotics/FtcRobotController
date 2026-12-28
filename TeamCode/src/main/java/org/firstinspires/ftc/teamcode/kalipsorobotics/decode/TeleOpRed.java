@@ -5,7 +5,6 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Shoo
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.AutoToBallsPathingAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
@@ -14,14 +13,15 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveCo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OctoQuadOdo;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToLimelight;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.ResetOdometryToPos;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToLimelight;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
@@ -32,9 +32,9 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.FieldMap;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 
 import java.util.Locale;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -730,7 +730,7 @@ public class TeleOpRed extends KOpMode {
         Position pose = new Position(SharedData.getOdometryWheelIMUPosition());
         Point pivot = Turret.launcherPoint(pose);
         Point target = turretAutoAlignTeleOp.getTargetPoint();
-        org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity v = SharedData.peekOdometryWheelIMUVelocity();
+        Velocity v = SharedData.peekOdometryWheelIMUVelocity();
         double speedMmPerS = Math.hypot(v.getX(), v.getY()) * 1000;
         Position limelight = SharedData.getLimelightGlobalPosition();
         return String.format(java.util.Locale.US,

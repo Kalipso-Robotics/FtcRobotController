@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
@@ -90,7 +90,7 @@ public class SOTM {
 
     /** One tick: latest pose + velocity, solve for the active goal, publish. */
     public void update() {
-        PoseHistory.Motion motion = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
+        PositionHistory.Motion motion = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
         if (motion == null) return;
         lastSampleNanos = motion.sampleNanos;
         int goalIndex = SharedData.getSOTMActiveGoal();
@@ -129,13 +129,13 @@ public class SOTM {
     }
 
     /** Pure. Goal in field mm; motion in mm, rad, ms. Launches from the turret pivot. */
-    public static Solution solve(double gx, double gy, int goalIndex, PoseHistory.Motion m) {
+    public static Solution solve(double gx, double gy, int goalIndex, PositionHistory.Motion m) {
         Point launcher = TurretConfig.ROBOT_REL_TURRET_POINT;
         return solve(gx, gy, goalIndex, m, launcher.getX(), launcher.getY());
     }
 
     /** The whiteboard: iterate tof, then aim at G' = G - v * K * tof. Explicit launcher offset (robot frame, mm) for tests. */
-    static Solution solve(double gx, double gy, int goalIndex, PoseHistory.Motion m,
+    static Solution solve(double gx, double gy, int goalIndex, PositionHistory.Motion m,
                           double launcherOffsetXMM, double launcherOffsetYMM) {
         // Launcher (turret pivot) in field frame
         double c = Math.cos(m.theta), s = Math.sin(m.theta);

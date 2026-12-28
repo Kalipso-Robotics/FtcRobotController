@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.PID;
 import android.annotation.SuppressLint;
 import android.os.SystemClock;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySpark;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OdometrySpark;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS.Pose2D;
 import com.qualcomm.robotcore.hardware.DcMotor;

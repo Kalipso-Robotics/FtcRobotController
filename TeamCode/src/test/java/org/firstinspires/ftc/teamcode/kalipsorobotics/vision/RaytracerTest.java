@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.vision;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Matrix;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Vector3d;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Matrix;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Vector3d;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.colorblobbing.DetectedBlob;
 import org.junit.After;
 import org.junit.Test;

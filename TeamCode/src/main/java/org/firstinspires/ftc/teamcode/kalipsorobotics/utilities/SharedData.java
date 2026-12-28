@@ -11,13 +11,13 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveS
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.OdometrySensorCombinations;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PoseHistory;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.RawSensors;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Position;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.PositionHistory;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Velocity;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometrySnapshot;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 
@@ -47,7 +47,7 @@ public class SharedData {
     /** sampleNanos is when the sensors behind this pose were read (System.nanoTime()). */
     public static void setOdometryWheelIMUPosition(Position position, long sampleNanos) {
         odometryWheelIMUPosition.reset(position);
-        odometryWheelIMUPoseHistory.record(sampleNanos, position);
+        odometryWheelIMUPositionHistory.record(sampleNanos, position);
         targetCheckCounter++;
         if (targetCheckCounter >= ShooterConfig.TARGET_CHECK_EVERY_N_LOOPS) {
             targetCheckCounter = 0;
@@ -84,23 +84,23 @@ public class SharedData {
         return robotY >= switchY ? ShooterConfig.TARGET_POINT_1 : ShooterConfig.TARGET_POINT_2;
     }
 
-    private static final PoseHistory odometryWheelIMUPoseHistory = new PoseHistory(128);
+    private static final PositionHistory odometryWheelIMUPositionHistory = new PositionHistory(128);
 
     /**
      * Pose at a past time, e.g. a camera frame's captureTimeNanos. Null if that is older than the
      * history; callers should then fall back to the latest pose and log it.
      */
     public static Position getOdometryWheelIMUPositionAt(long nanos) {
-        return odometryWheelIMUPoseHistory.at(nanos);
+        return odometryWheelIMUPositionHistory.at(nanos);
     }
     /** Fitted v/a over the last windowMs of odometry. Null if no samples yet. */
-    public static PoseHistory.Motion getOdometryWheelIMUMotion(long windowMs) {
-        return odometryWheelIMUPoseHistory.fit(windowMs * 1_000_000L);
+    public static PositionHistory.Motion getOdometryWheelIMUMotion(long windowMs) {
+        return odometryWheelIMUPositionHistory.fit(windowMs * 1_000_000L);
     }
 
     /** Blocks until odometry records a sample newer than afterNanos, or timeoutMs passes. */
     public static boolean awaitOdometrySampleAfter(long afterNanos, long timeoutMs) throws InterruptedException {
-        return odometryWheelIMUPoseHistory.awaitNewer(afterNanos, timeoutMs);
+        return odometryWheelIMUPositionHistory.awaitNewer(afterNanos, timeoutMs);
     }
 
     private static volatile SOTM.Solution sotmSolution = null;
@@ -139,11 +139,11 @@ public class SharedData {
 
 
 
-    private static final HashMap<OdometrySensorCombinations, PositionHistory> odometryPositionMap = new HashMap<>();
-    public static HashMap<OdometrySensorCombinations, PositionHistory> getOdometryPositionMap() {
+    private static final HashMap<OdometrySensorCombinations, OdometrySnapshot> odometryPositionMap = new HashMap<>();
+    public static HashMap<OdometrySensorCombinations, OdometrySnapshot> getOdometryPositionMap() {
         return new HashMap<>(odometryPositionMap);
     }
-    public static void setOdometryPositionMap(HashMap<OdometrySensorCombinations, PositionHistory> odometryPositionMap) {
+    public static void setOdometryPositionMap(HashMap<OdometrySensorCombinations, OdometrySnapshot> odometryPositionMap) {
         SharedData.odometryPositionMap.putAll(odometryPositionMap);
     }
 

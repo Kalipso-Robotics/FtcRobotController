@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.navigation;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.Point;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.junit.Test;
 
 /** overshoot pushes the stop toward the ball, and never into a wall or a Hive leg. */

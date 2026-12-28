@@ -1,6 +1,6 @@
 //package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 //
-//import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Odometry;
+//import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.GoBildaOdoModule;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;

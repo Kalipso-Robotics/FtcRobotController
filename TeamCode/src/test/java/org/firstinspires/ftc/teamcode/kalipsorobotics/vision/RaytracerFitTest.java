@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.Matrix;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Matrix;
 import org.junit.Test;
 
 import java.io.BufferedReader;
