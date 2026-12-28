@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -98,8 +99,15 @@ public class RunIntakeTime extends Action {
             isDone = true;
             KLog.d(TAG, () -> "name=" + getName() + " side=" + sideLabel() + " event=done elapsedMs=" + timer.milliseconds());
         } else if (KLog.isDebug()) {
-            KLog.d(TAG, () -> "name=" + getName() + " side=" + sideLabel() + " elapsedMs=" + timer.milliseconds());
+            KLog.d(TAG, () -> "name=" + getName() + " side=" + sideLabel() + " elapsedMs=" + timer.milliseconds() + rpsLabel());
         }
+    }
+
+    /** Measured speed: shows whether the wheels really turn, not only that they were told to. */
+    private String rpsLabel() {
+        if (side != null) return String.format(" rps=%.1f", side.getRPS());
+        return String.format(" rpsFront=%.1f rpsBack=%.1f",
+                intake.getModule(IntakeSide.FRONT).getRPS(), intake.getModule(IntakeSide.BACK).getRPS());
     }
 
     public void setTimeMS(double timeMS) {

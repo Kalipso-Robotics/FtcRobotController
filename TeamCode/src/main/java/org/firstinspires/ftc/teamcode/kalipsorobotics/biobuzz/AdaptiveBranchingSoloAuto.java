@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.FLOWER_INTAKE_POSITION_1;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.PARK_POSITION;
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto.ROBOT_START_POS;
 
 import com.qualcomm.hardware.limelightvision.Limelight3A;
@@ -20,6 +19,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStr
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeFullAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeModuleLower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeStop;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
@@ -33,14 +33,17 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.Follower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Heading;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Path;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Pose2d;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Vector2d;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
@@ -65,15 +68,16 @@ import java.util.List;
  *
  *   shot 1: A  (preload), Garden
  *   |- A still up -> shot 2: A, Flower 2
- *   |                |- A still up -> shot 3: A, park zone
- *   |                |                |- A still up -> shot 4: A, Flower 1, decide -> shot 5: A or B
- *   |                |                '- tipped     -> shot 4: B, Flower 1         -> shot 5: B
- *   |                '- tipped     -> shot 3: B, Flower 1, shot 4: B, park zone, decide -> shot 5: A or B
- *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, park zone
- *                    |- B still up -> shot 4: B, Flower 2, decide -> shot 5: A or B
- *                    '- tipped     -> shot 4: A, Flower 2         -> shot 5: A
+ *   |                |- A still up -> shot 3: A, Flower 1
+ *   |                |                |- A still up -> shot 4: A, decide, alliance balls -> shot 5: A or B
+ *   |                |                '- tipped     -> shot 4: B, alliance balls         -> shot 5: B
+ *   |                '- tipped     -> shot 3: B, Flower 1, shot 4: B, decide, alliance balls -> shot 5: A or B
+ *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, Flower 2
+ *                    |- B still up -> shot 4: B, decide, alliance balls -> shot 5: A or B
+ *                    '- tipped     -> shot 4: A, alliance balls         -> shot 5: A
  *
- * The "park zone" balls above are the teammate's preload, waiting in the park zone.
+ * The alliance balls are always last: the teammate's preload, in front of the teammate's robot. We intake them while
+ * pushing that robot along the wall into the park zone, so every path after that goes around it.
  * Parks after shot 5. With FORCE_PARK on, also when only FORCE_PARK_MS_LEFT is left, whichever comes first.
  *
  * ThreeTipSoloAuto is this auto with a different start (it overrides addShot1), so tuning a point here tunes both.
@@ -85,13 +89,16 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ===================== HIVE DETECTION =====================
     // true  = look at the Hive with the Limelight, and pick each branch by which Cell is up.
     // false = never look and never wait for it: act as if every shot went in. Always the same route:
-    //         A, B, B, A, A (preload, Garden, Flower 1, teammate's balls, Flower 2).
+    //         A, B, B, A, A (preload, Garden, Flower 1, Flower 2, alliance balls).
     static final boolean USE_HIVE_DETECTION = false;
 
     // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
-    static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(180));
+    static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(0));
     // 50 mm farther from the Flower than TwoTipSoloAuto's spot, so the push in has more room
-    static final Position FLOWER_1_POS = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 50, FLOWER_INTAKE_POSITION_1.getTheta());
+    // Not straight at the Flower (-90): the turret stops at about 164 deg, and Cell B needs about 168 from there, so every shot
+    // waited 3 s for the turret and then missed to the side. At -80 it needs about 156.
+    static final double FLOWER_1_HEADING_DEG = -80; // TODO-check on the robot: does the arm still get the balls out at this angle?
+    static final Position FLOWER_1_POS = beforeFlower1(0);
     static final Position FLOWER_2_POS = new Position(532, 2392, Math.toRadians(180)); // the Flower arm is on the front, so face the Flower
     static final double FLOWER_PUSH_IN_MM = 300; // from the Flower spot, straight forward into the Flower
 
@@ -101,44 +108,83 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // From Flower 2: the robot already faces 180 there. Turning to 90 takes the aim past straight behind the robot, and the
     // turret would swing all the way round just before the shot.
     static final Position A_SHOOT_FROM_FLOWER_2_POS = new Position(A_SHOOT_POS.getX(), A_SHOOT_POS.getY(), Math.toRadians(180));
-    static final Position B_SHOOT_POS = new Position(1191, 487, Math.toRadians(90));
-    // From Flower 2: already facing Flower 1, the next stop
-    static final Position B_SHOOT_FROM_FLOWER_2_POS = new Position(B_SHOOT_POS.getX(), B_SHOOT_POS.getY(), Math.toRadians(-90));
+    // From the alliance balls: still facing -90 like there, so neither the robot nor the turret has to turn round
+    static final Position A_SHOOT_FROM_BALLS_POS = new Position(A_SHOOT_POS.getX(), A_SHOOT_POS.getY(), Math.toRadians(-90));
+    // Every shot at Cell B before Flower 1: on the line into Flower 1 and already facing it, so from here it is straight forward.
+    // 2026-12-27: y 100 mm lower than it was (651), so negative: 51.5 mm past FLOWER_1_POS.
+    static final double B_SHOOT_TO_FLOWER_1_MM = 50 - 100 / Math.sin(Math.toRadians(-FLOWER_1_HEADING_DEG));
+    static final Position B_SHOOT_FACING_FLOWER_1_POS = beforeFlower1(B_SHOOT_TO_FLOWER_1_MM);
+
+    // The curve from the Garden to B, drawn in KAutos (V11): three points that pull it, then where it ends (their headings are
+    // not used). The robot faces along it, so it ends straight in front of Flower 1 (-90).
+    static final Position[] GARDEN_TO_B = {new Position(750, 3378, 0), new Position(529.8, 1278.1, 0),
+            new Position(1202.3, 1242.6, 0), new Position(1202.3, 432.6, 0)};
+    // From there straight into Flower 1, as deep as from B_SHOOT_FACING_FLOWER_1_POS
+    static final double GARDEN_TO_B_PUSH_IN_MM = GARDEN_TO_B[3].getY() - (FLOWER_INTAKE_POSITION_1.getY() + 50 - FLOWER_PUSH_IN_MM);
+    // With USE_HIVE_DETECTION the curve is another one, which does not end at -90 by itself: turn to it bit by bit.
+    static final Heading GARDEN_SHOOT_TO_B_HEADING = (progress, start, onPath) ->
+            onPath.heading + progress * Heading.turn(onPath.heading, Math.PI / 2); // path headings are the other way round from ours
 
     // Points on the way, so the robot does not hit anything.
     // Their headings also keep the aim from crossing straight behind the robot, where the turret swings all the way round.
-    static final Position BEFORE_FLOWER_1 = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 100, FLOWER_INTAKE_POSITION_1.getTheta());
-    // From B_SHOOT_POS (facing 90), turn to Flower 1 through 0 deg, not through 180. This far from the Flower, so there is room to turn.
-    static final Position TURN_TO_FLOWER_1_FROM_B = new Position(FLOWER_INTAKE_POSITION_1.getX(), FLOWER_INTAKE_POSITION_1.getY() + 140, Math.toRadians(20));
+    static final Position BEFORE_FLOWER_1 = beforeFlower1(50);
+    static final Position FLOWER_1_BACK_OUT = FLOWER_1_POS; // straight out of Flower 1 first
     static final Position BEFORE_FLOWER_2 = new Position(482, 2492, Math.toRadians(180));
-    // From B to Flower 2, turning through 0 and -90 deg
-    static final Position LEAVE_B_TO_FLOWER_2 = new Position(609, 1072, 0);
-    static final Position BEFORE_FLOWER_2_FROM_B = new Position(540, 2000, Math.toRadians(-110));
-    static final Position A_TO_ALLIANCE_BALLS = new Position(560, 2300, Math.toRadians(150)); // from A_SHOOT_FROM_FLOWER_2_POS
-    static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(90)); // goes around the Hive leg
+    static final Position HIVE_CLEAR_POS = new Position(809, 1037, Math.toRadians(-90)); // between the Hive leg and the teammate's robot
     static final Position FLOWER_2_BACK_OUT = new Position(500, 2400, Math.toRadians(180)); // straight out of Flower 2, then turn
 
-    // Where we intake the teammate's preload, front intake facing the wall. Starts as the park point: tune it here.
-    // The manual puts the balls against the wall at the middle of the park zone, about y = 900.
-    static final Position ALLIANCE_BALLS_POS = new Position(309, 1272, Math.toRadians(180)); // TODO-measure
+    // Alliance balls: x 8 in, y 77 in, facing the park zone along the wall. From here straight forward
+    // with the intake on: takes the balls in and pushes the teammate's robot into the park zone.
+    static final Position ALLIANCE_BALLS_POS = new Position(8 * 25.4, 77 * 25.4, Math.toRadians(-90));
+    static final double ALLIANCE_PUSH_MM = 8 * 25.4;
+    static final Position ALLIANCE_PUSHED_POS = new Position(ALLIANCE_BALLS_POS.getX(), ALLIANCE_BALLS_POS.getY() - ALLIANCE_PUSH_MM, Math.toRadians(-90));
+    // After shot 4 at Cell A with 2 tips: two curves drawn in KAutos (V11), a point that pulls it and then where it ends.
+    // The second one goes through the balls and pushes the teammate's robot, so there is no straight push after it.
+    static final Position ALLIANCE_CURVE_IN_PULL = new Position(771.5, 2657.3, 0);
+    static final Position ALLIANCE_CURVE_IN_END = new Position(320, 2040, 0); // drawn at (212.1, 2181), but there the back of the robot hits Flower 2
+    static final Position ALLIANCE_CURVE_PUSH_PULL = new Position(142.5, 1915.4, 0);
+    static final Position ALLIANCE_CURVE_PUSH_END = new Position(246.8, 1748.4, 0);
+    // Go in and out sideways through here: clear of Flower 2 and of the teammate's robot.
+    static final Position BESIDE_ALLIANCE_BALLS = new Position(690, 2060, Math.toRadians(-90));
+
+    // The teammate's robot fills the high-y end of the park zone (y about 600 to 1200), so park at the other end.
+    static final Position PARK_POS = new Position(309, 730, Math.toRadians(180)); // TODO-measure
+    // After shot 5 at Cell A with 2 tips (every shot went in): one curve from there, drawn in KAutos (V11)
+    static final Position CURVED_PARK_POS = new Position(298.9, 987.1, 0); // no heading: the robot faces along the curve
+    static final Position CURVED_PARK_BEND = new Position(43.4, 1533.7, 0);
+    static final Position BEFORE_PARK = new Position(800, 730, Math.toRadians(180)); // straight in from here
 
     // ===================== TIMING (ms) =====================
     static final boolean FORCE_PARK = false;           // false = proof of concept: finish every shot, even past 30 s. Turn on for matches!
     static final double AUTO_LENGTH_MS = 30000;
-    static final double FORCE_PARK_MS_LEFT = 2000;     // TODO-check: enough time to park from anywhere?
-    static final double FIRST_SHOT_READY_MS = 4000;    // the shooter starts from a stop, so it gets longer
+    static final double FORCE_PARK_MS_LEFT = 4000;     // TODO-check: the simulator needs up to 3.4 s to park from anywhere
+    static final double FIRST_SHOT_READY_MS = 5200;    // the shooter starts from a stop, so it gets longer
+    static final double SHOT_FEED_MS = 1000;           // every shot: stopper open and intake feeding this long
     static final double GARDEN_TIMEOUT_MS = 1500;
     static final double GARDEN_SPEED_SCALE = 0.5;      // into the Garden at half speed
     static final double GARDEN_INTAKE_AFTER_MS = 800;  // keep the intake on this long while driving away from the Garden
     static final double GO_TO_TIMEOUT_MS = 5000;       // give up if blocked, so the robot never keeps pushing
     static final double GARDEN_TIP_WAIT_MS = 500;      // the Garden trip is short: give the Hive time to start tipping
     static final double CHECK_HIVE_TIMEOUT_MS = 1000;
-    static final double CHECK_AT_BALLS_DELAY_MS = 250; // at the teammate's balls: let the robot stop rolling before it looks
+    static final double SHOT_TIP_WAIT_MS = 500;        // same, after a shot we check from where we shot
+    static final double ALLIANCE_PUSH_TIMEOUT_MS = 800;  // it is there after 0.7 s, but can stop just short of the end: don't wait for that
+    static final double ALLIANCE_CURVE_TIMEOUT_MS = 3000; // takes 1.9 s in simulation: don't keep pushing if the teammate's robot does not move
     static final double FLOWER_PUSH_IN_TIMEOUT_MS = 1000;
+    static final double GARDEN_LOWER_ARM_MS = 1000;    // after the Garden: lower the Flower arm this long into the drive to B
+    static final double TURRET_TOLERANCE_DEG = 5;      // straight in Flower 1 the turret stops 3.3 deg short: shoot, waiting does not help
     static final double FLOWER_LOWER_WAIT_MS = 500;    // lower the arm once the robot is close to the Flower
-    static final double FLOWER_INTAKE_MS = 800;
-    static final double FLOWER_INTAKE_MS_SHOOTING = 0; // the shot taken inside the Flower keeps both intakes on, so don't wait first
-    static final double ALLIANCE_BALLS_INTAKE_MS = 700; // TODO-measure: keep the intake on this long at the balls
+    static final double FLOWER_INTAKE_MS = 800;        // keep the intake on this long once the robot is in and the arm has shaken
+    // Shooting inside Flower 1: the shot itself takes the balls in. In the 21:29 run the robot was in after 0.6 s, and the
+    // balls came in 1.1 to 1.8 s after it started to drive.
+    static final double FLOWER_1_SHOT_PUSH_IN_MS = 700; // it can't get all the way in, so this is when the shot starts
+    static final double FLOWER_1_SHOT_FEED_MS = SHOT_FEED_MS; // TODO-check on the robot: do the last balls still get out?
+    // Flower 2: 1800 ms was too long and 800 ms too short. The intake also stays on while leaving.
+    static final double FLOWER_2_PUSH_IN_MS = 1300;
+    static final double FLOWER_2_INTAKE_AFTER_MS = 1000;
+    static final double ALLIANCE_INTAKE_AFTER_MS = 1000; // leave right after the push, with the intake still on this long
+    // From Flower 1 to Flower 2 the arm goes up on the way, and down again before the push in (it needs 0.4 s for that).
+    static final double FLOWER_1_TO_2_LIFT_WAIT_MS = 500;
+    static final double FLOWER_2_LOWER_WITHIN_MM = 700; // in simulation 0.9 s before the robot is at Flower 2
     static final double FLOWER_LIFT_WAIT_MS = 1000;    // drive out of the Flower first, then lift the arm
     static final double INTAKE_UNTIL_STOPPED_MS = 1_000_000;
 
@@ -154,6 +200,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     KActionSet auto;                                 // every action of every branch
     final List<Action> lastShots = new ArrayList<>(); // shot 5 of every branch: when one is done, park
+    Action shotBeforeCurvedPark; // shot 5 at Cell A after 2 tips
 
     @Override
     protected void initializeRobotConfig() {
@@ -179,6 +226,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Turret.setInstanceNull();
         turret = Turret.getInstance(opModeUtilities);
         turretAutoAlign = new TurretAutoAlign(opModeUtilities, turret);
+        turretAutoAlign.setToleranceDeg(TURRET_TOLERANCE_DEG);
 
         SharedData.resetHiveState(Cell.A); // nothing shot yet, so Cell A is up
         if (USE_HIVE_DETECTION) {
@@ -188,6 +236,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         }
 
         intake.getFlower().getServo().setPosition(FlowerMech.UP_POS); // fits in the starting box
+        intake.getFlower().getServo().hold(); // left up by the last OpMode = the line above is never sent, and the arm is limp
     }
 
     @Override
@@ -207,8 +256,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         addShot1(startDelay); // builds the whole chart: each decision calls the methods of its two branches
 
         // Not in the action set: the match loop runs it instead of the auto.
-        FollowPathAction goToPark = newGoTo(PARK_POSITION);
-        goToPark.setName("goToPark");
+        FollowPathAction goToPark = null; // made when parking starts: the way there depends on where the robot is
 
         // Init: aim the turret, calibrate the Limelight, and let the driver pick the start delay.
         SetAutoDelayAction pickStartDelay = new SetAutoDelayAction(opModeUtilities, gamepad1);
@@ -244,6 +292,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
             if (!parking && (almostOutOfTime || allShotsDone)) {
                 parking = true;
                 stopEverythingButDrive();
+                goToPark = shotBeforeCurvedPark != null && shotBeforeCurvedPark.getIsDone()
+                        ? newCurveTo(Heading.tangent(), CURVED_PARK_POS, CURVED_PARK_BEND)
+                        : newGoToPark(SharedData.getOdometryWheelIMUPosition());
+                goToPark.setName("goToPark");
                 KLog.d(TAG, "parking at " + matchTimer.milliseconds() + " ms, allShotsDone=" + allShotsDone);
             }
 
@@ -269,10 +321,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     protected void addShot1(Action after) {
         ShootAllAction shot1 = add(newShot(Cell.A), "shot1_A", after);
         shot1.setShooterReadyTimeoutMs(FIRST_SHOT_READY_MS);
+        shot1.setRaiseIntake(); // both are still up from the start
         Action garden = addGardenPickup(shot1);
         if (USE_HIVE_DETECTION) garden = add(new WaitAction(GARDEN_TIP_WAIT_MS), "waitForGardenTip", garden);
 
-        addDecision("decideShot2", garden, Cell.A,
+        addDecision("decideShot2", garden, Cell.A, false,
                 addShot2AtA(),  // still up: missed
                 addShot2AtB()); // tipped: 1 tip
     }
@@ -280,162 +333,149 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     /** 0 tips. Garden balls at Cell A, then Flower 2. */
     protected Action addShot2AtA() {
         Action shot2 = add(newShot(Cell.A), "shot2_A"); // from where the robot is
-        Action flower2 = addFlowerPickup("flower2", shot2, BEFORE_FLOWER_2, FLOWER_2_POS);
+        Action flower2 = addFlower2Pickup(false, shot2, BEFORE_FLOWER_2, FLOWER_2_POS);
 
-        addDecision("decideShot3", flower2, Cell.A,
+        addDecision("decideShot3", flower2, Cell.A, false,
                 addShot3AtA(),  // still up: missed
                 addShot3AtB()); // tipped: 1 tip
         return shot2;
     }
 
-    /** 1 tip. Garden balls at Cell B (its first load), Flower 1, shoot again, then the teammate's balls. */
+    /** 1 tip. Garden balls at Cell B (its first load), Flower 1, shoot again, then Flower 2. */
     private Action addShot2AtB() {
         Action goToB = add(newGoToBFromGarden(), "goToShot2_B");
         addShot2AtBFromHere().setDependentActions(goToB);
         return goToB;
     }
 
-    /** Same as addShot2AtB, but the robot is already at B_SHOOT_POS. */
+    /** Same as addShot2AtB, but the robot is already at the end of GARDEN_TO_B. */
     protected Action addShot2AtBFromHere() {
-        Action shot2 = add(newShot(Cell.B), "shot2_B");
-        Action flower1 = addFlowerPickupThenShootThere("flower1", shot2, BEFORE_FLOWER_1, FLOWER_1_POS);
-        Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
-        FollowPathAction goToBalls = newGoToBallsAlongWall();
-        Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
+        Action shot2 = add(keepFrontDown(newShot(Cell.B)), "shot2_B");
+        Action shot3 = addFlower1AndShot("shot3_B", GARDEN_TO_B_PUSH_IN_MM, shot2);
+        Action flower2 = addFlower2Pickup(true, shot3, FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, BESIDE_ALLIANCE_BALLS, FLOWER_2_POS);
 
-        addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
-                addShot4AtB(),              // still up: missed at least one
-                addShot4AtAAfterTwoTips()); // tipped: 2 tips
+        // Flower 2 is at Cell A's end, so look at Cell A: here "up" means Cell B tipped.
+        addDecision("decideShot4", flower2, Cell.A, true,
+                addShot4AtAAfterTwoTips(), // tipped: 2 tips
+                addShot4AtB());            // B still up: missed at least one
         return shot2;
     }
 
-    /** 0 tips. Flower 2 balls at Cell A, then the teammate's balls. */
+    /** 0 tips. Flower 2 balls at Cell A, then Flower 1. */
     private Action addShot3AtA() {
         Action goToA = add(newGoToAFromFlower2(), "goToShot3_A");
         Action shot3 = add(newShot(Cell.A), "shot3_A", goToA);
-        FollowPathAction goToBalls = newGoTo(A_TO_ALLIANCE_BALLS, ALLIANCE_BALLS_POS);
-        Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
+        Action flower1 = addFlower1Pickup(shot3, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_1_POS);
 
-        addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
+        // Flower 1 is at Cell B's end, so look at Cell B: here "up" means Cell A tipped.
+        addDecision("decideShot4", flower1, Cell.B, true,
                 addShot4AtBFirstLoad(), // tipped: 1 tip
                 addShot4AtA());         // A still up: missed
         return goToA;
     }
 
-    /** 1 tip. Flower 2 balls at Cell B (its first load), Flower 1, shoot again, then the teammate's balls. */
+    /** 1 tip. Flower 2 balls at Cell B (its first load), Flower 1, shoot again, then the alliance balls. */
     private Action addShot3AtB() {
         Action goToB = add(newGoToBFromFlower2(), "goToShot3_B");
-        Action shot3 = add(newShot(Cell.B), "shot3_B", goToB);
-        Action flower1 = addFlowerPickupThenShootThere("flower1", shot3, BEFORE_FLOWER_1, FLOWER_1_POS);
-        Action shot4 = add(newShot(Cell.B), "shot4_B", flower1);
-        FollowPathAction goToBalls = newGoToBallsFromFlower1();
-        Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
+        Action shot3 = add(keepFrontDown(newShot(Cell.B)), "shot3_B", goToB);
+        Action shot4 = addFlower1AndShot("shot4_B", B_SHOOT_TO_FLOWER_1_MM + FLOWER_PUSH_IN_MM, shot3);
 
-        addDecisionDuringPickup("decideShot5", goToBalls, allianceBalls, Cell.B,
-                addShot5(Cell.B, newGoToShoot(B_SHOOT_POS)),
-                addShot5(Cell.A, newGoToShoot(A_SHOOT_POS)));
+        addDecisionThenBallsAndShot5(shot4, Cell.B, newGoToBallsFromFlower1());
         return goToB;
     }
 
-    /** 0 tips. Teammate's balls at Cell A, then Flower 1. */
+    /** 0 tips. Flower 1 balls at Cell A, then the alliance balls. */
     private Action addShot4AtA() {
-        Action goToA = add(newGoToShoot(A_SHOOT_POS), "goToShot4_A");
+        Action goToA = add(newGoToShoot(FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, A_SHOOT_FROM_BALLS_POS), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
-        Action flower1 = addFlowerPickup("flower1", shot4, HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_1_POS);
 
-        addDecision("decideShot5", flower1, Cell.B,
-                addLastShot(Cell.B), // already in range at Flower 1
-                addShot5(Cell.A, newGoToShoot(HIVE_CLEAR_POS, A_SHOOT_POS)));
+        addDecisionThenBallsAndShot5(shot4, Cell.A, newGoToBallsFromA());
         return goToA;
     }
 
-    /** 1 tip. Teammate's balls at Cell B, then Flower 1. The first load can't tip it, so shot 5 goes to Cell B too. */
+    /** 1 tip. Flower 1 balls at Cell B from inside the Flower, then the alliance balls. The first load can't tip it, so shot 5 goes to Cell B too. */
     private Action addShot4AtBFirstLoad() {
-        Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
-        Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
-        Action flower1 = addFlowerPickupThenShootThere("flower1", shot4, TURN_TO_FLOWER_1_FROM_B, FLOWER_1_POS);
+        Action shot4 = add(keepFrontDown(newShot(Cell.B)), "shot4_B"); // already in range at Flower 1
+        Action allianceBalls = addAllianceBallsPickup(shot4, newGoToBallsFromFlower1());
 
-        addLastShot(Cell.B, flower1); // already in range at Flower 1
-        return goToB;
+        addShot5(Cell.B).setDependentActions(allianceBalls);
+        return shot4;
     }
 
-    /** 1 tip. Teammate's balls at Cell B, which already got two loads but did not tip. Then Flower 2. */
+    /** 1 tip. Flower 2 balls at Cell B, which already got two loads but did not tip. Then the alliance balls. */
     private Action addShot4AtB() {
-        Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
+        Action goToB = add(newGoToBFromFlower2(), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
-        Action flower2 = addFlowerPickup("flower2", shot4, LEAVE_B_TO_FLOWER_2, BEFORE_FLOWER_2_FROM_B, FLOWER_2_POS);
 
-        addDecision("decideShot5", flower2, Cell.A,
-                addShot5(Cell.A, newGoToAFromFlower2()),
-                addShot5(Cell.B, newGoToBFromFlower2()));
+        addDecisionThenBallsAndShot5(shot4, Cell.B, newGoToBallsFromB());
         return goToB;
     }
 
-    /** 2 tips. Teammate's balls at Cell A, empty again, then Flower 2. The first load can't tip it, so shot 5 goes to Cell A too. */
+    /** 2 tips. Flower 2 balls at Cell A, empty again, then the alliance balls. The first load can't tip it, so shot 5 goes to Cell A too. */
     private Action addShot4AtAAfterTwoTips() {
-        Action goToA = add(newGoToShoot(newLineTo(A_SHOOT_POS)), "goToShot4_A");
+        Action goToA = add(newGoToAFromFlower2(), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
-        Action flower2 = addFlowerPickup("flower2", shot4, BEFORE_FLOWER_2, FLOWER_2_POS);
+        Action allianceBalls = addAllianceBallsPickup(shot4, newCurveToBallsFromA(),
+                newGoTo(ALLIANCE_PUSHED_POS).setTimeoutMs(ALLIANCE_PUSH_TIMEOUT_MS));
 
-        addShot5(Cell.A, newGoToABackwardFromFlower2()).setDependentActions(flower2);
+        addShot5(Cell.A).setDependentActions(allianceBalls);
+        shotBeforeCurvedPark = lastShots.get(lastShots.size() - 1);
         return goToA;
     }
 
-    /** Drives to the last shot and takes it. Returns the drive. */
-    private Action addShot5(Cell cell, KActionSet goToShoot) {
-        add(goToShoot, "goToShot5_" + cell);
-        addLastShot(cell, goToShoot);
-        return goToShoot;
+    /**
+     * Looks whether shot 4 tipped its Cell, gets the alliance balls, and takes shot 5 at the Cell that is up.
+     * It looks before it leaves: at the alliance balls the robot is level with the middle of the Hive and can't check a Cell.
+     */
+    private void addDecisionThenBallsAndShot5(Action shot4, Cell shot4Cell, FollowPathAction goToBalls) {
+        Action afterShot = USE_HIVE_DETECTION ? add(new WaitAction(SHOT_TIP_WAIT_MS), "waitForShot4Tip", shot4) : shot4;
+        Action sameCell = addShot5(shot4Cell);
+        Action otherCell = addShot5(shot4Cell == Cell.A ? Cell.B : Cell.A);
+        Action decide = addDecision("decideShot5", afterShot, shot4Cell, false, sameCell, otherCell);
+
+        Action allianceBalls = addAllianceBallsPickup(decide, goToBalls);
+        sameCell.setDependentActions(allianceBalls);
+        otherCell.setDependentActions(allianceBalls);
     }
 
-    /** The last shot, from where the robot is. The match loop parks when it is done. */
-    private Action addLastShot(Cell cell, Action... after) {
-        ShootAllAction shot5 = add(newShot(cell), "shot5_" + cell, after);
-        lastShots.add(shot5);
-        return shot5;
+    /** Drives from the alliance balls to the last shot and takes it. The match loop parks when it is done. Returns the drive. */
+    private Action addShot5(Cell cell) {
+        Action goToShoot = add(cell == Cell.A
+                ? newGoToShoot(BESIDE_ALLIANCE_BALLS, A_SHOOT_FROM_BALLS_POS)
+                : newGoToShoot(BESIDE_ALLIANCE_BALLS, HIVE_CLEAR_POS, B_SHOOT_FACING_FLOWER_1_POS), "goToShot5_" + cell);
+        lastShots.add(add(newShot(cell), "shot5_" + cell, goToShoot));
+        return goToShoot;
     }
 
     /**
      * Looks at lookCell, then runs ifUp if that Cell is up, or ifDown if the other one is.
      * lookCell is the Cell on the robot's side of the field: the camera can only check that one.
      *
-     * With USE_HIVE_DETECTION off it does not look: it always runs ifDown. On the route where every shot goes in,
-     * lookCell is the Cell we just filled, so "down" means it tipped.
+     * With USE_HIVE_DETECTION off it does not look: it runs the branch for "every shot went in".
+     * That is ifUp when hitMeansUp, else ifDown.
      */
-    private void addDecision(String name, Action after, Cell lookCell, Action ifUp, Action ifDown) {
-        addDecision(name, after, 0, after, lookCell, ifUp, ifDown);
-    }
-
-    /** Same, but looks while the balls are still coming in: from when the robot is at the balls. Decides once the pickup is done too. */
-    private void addDecisionDuringPickup(String name, Action atBalls, Action pickup, Cell lookCell, Action ifUp, Action ifDown) {
-        addDecision(name, atBalls, CHECK_AT_BALLS_DELAY_MS, pickup, lookCell, ifUp, ifDown);
-    }
-
-    private void addDecision(String name, Action lookAfter, double lookDelayMs, Action after, Cell lookCell, Action ifUp, Action ifDown) {
-        if (!USE_HIVE_DETECTION) {
-            DecideBranchAction alwaysHit = add(new DecideBranchAction(() -> false, ifUp, ifDown), name, after);
-            ifUp.setDependentActions(alwaysHit);
-            ifDown.setDependentActions(alwaysHit);
-            return;
+    private Action addDecision(String name, Action after, Cell lookCell, boolean hitMeansUp, Action ifUp, Action ifDown) {
+        DecideBranchAction decide;
+        if (USE_HIVE_DETECTION) {
+            CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookCell, CHECK_HIVE_TIMEOUT_MS), name + "_check", after);
+            decide = add(new DecideBranchAction(() -> checkHive.getActionResult().get() == lookCell, ifUp, ifDown), name, checkHive);
+        } else {
+            decide = add(new DecideBranchAction(() -> hitMeansUp, ifUp, ifDown), name, after);
         }
-
-        CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookCell, CHECK_HIVE_TIMEOUT_MS).setDelayMS(lookDelayMs),
-                name + "_check", lookAfter);
-        DecideBranchAction decide = add(new DecideBranchAction(
-                () -> checkHive.getActionResult().get() == lookCell, ifUp, ifDown), name, checkHive, after);
         ifUp.setDependentActions(decide);
         ifDown.setDependentActions(decide);
+        return decide;
     }
 
     // ===================== PICKUPS =====================
-    // Each one returns its last action: when that is done, the balls are in and the intake is off.
+    // Each one returns the action after which the robot may drive on. The intake can still be on for a moment then.
 
     /**
-     * Into the Garden with the intake on. With USE_HIVE_DETECTION it then backs out to GARDEN_SHOOT_POS to look at Cell A.
+     * Backs into the Garden with only the back intake (side B) on. With USE_HIVE_DETECTION it then backs out to GARDEN_SHOOT_POS to look at Cell A.
      * Without it the next drive starts right away, and the intake stops on the way.
      */
     protected Action addGardenPickup(Action after) {
-        IntakeFullAction intakeGarden = add(newIntakeBothSides(), "intakeGarden", after);
+        IntakeFullAction intakeGarden = add(newIntake(IntakeSide.BACK), "intakeGarden", after);
 
         Action goToGarden = add(newGoTo(GARDEN_POS).setTimeoutMs(GARDEN_TIMEOUT_MS).setSpeedScale(GARDEN_SPEED_SCALE),
                 "goToGarden", after);
@@ -449,46 +489,112 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return add(new IntakeStop(intakeGarden), "stopIntakeGarden", goToGardenShoot);
     }
 
+    /** Flower 1, for a shot somewhere else: stays until the balls are in. */
+    private Action addFlower1Pickup(Action after, Position... points) {
+        Action flower = addFlowerPushIn("flower1", FLOWER_PUSH_IN_MM, FLOWER_PUSH_IN_TIMEOUT_MS, FLOWER_INTAKE_MS, false, after, points);
+        return addFlowerIntakeStop("flower1", addFlowerIntake("flower1", after), flower);
+    }
+
     /**
-     * Drives through the points to a Flower with the Flower's intake side on, pushes in, and lowers the arm.
-     * Same steps as FullFlowerAction, which still drives with the old pure pursuit.
+     * Flower 2: leaves early. The intake stays on for the first part of the drive to the next shot.
+     * armIsDown: the arm is still down from Flower 1, so lift it for the drive.
      */
-    private Action addFlowerPickup(String name, Action after, Position... points) {
-        return addFlowerPickup(name, FLOWER_INTAKE_MS, after, points);
-    }
-
-    /** Done as soon as the robot is in the Flower and the arm is down: the next shot takes the balls in while it shoots. */
-    private Action addFlowerPickupThenShootThere(String name, Action after, Position... points) {
-        return addFlowerPickup(name, FLOWER_INTAKE_MS_SHOOTING, after, points);
-    }
-
-    private Action addFlowerPickup(String name, double intakeMs, Action after, Position... points) {
-        KActionSet flower = add(new KActionSet(), name, after);
-
-        IntakeFullAction intakeFlower = addTo(flower, new IntakeFullAction(stopper,
-                intake.getModule(ModuleConfig.FLOWER_SIDE), INTAKE_UNTIL_STOPPED_MS, IntakeConfig.intakePower), "intakeFlower");
-        Action goToFlower = addTo(flower, newGoTo(points), "goToFlower");
-        Action pushIn = addTo(flower, newFlowerPushIn(), "pushIn", goToFlower);
-        Action waitForBalls = addTo(flower, new WaitAction(intakeMs), "waitForBalls", pushIn);
-        addTo(flower, new IntakeStop(intakeFlower), "stopIntake", waitForBalls);
-
-        // Down, up a little, and down again: shakes the balls loose.
-        Action lower = addTo(flower, new FlowerMoveAction(intake, FLOWER_LOWER_WAIT_MS, FlowerMech.DOWN_POS), "lowerFlower");
-        Action hover = addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.HOVER_POS), "hoverFlower", lower);
-        addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.DOWN_POS), "lowerFlowerAgain", hover);
+    Action addFlower2Pickup(boolean armIsDown, Action after, Position... points) {
+        Action flower = addFlowerPushIn("flower2", FLOWER_PUSH_IN_MM, FLOWER_2_PUSH_IN_MS, 0, armIsDown, after, points);
+        addFlowerIntakeStop("flower2", addFlowerIntake("flower2", after),
+                add(new WaitAction(FLOWER_2_INTAKE_AFTER_MS), "keepIntakingFlower2", flower));
         return flower;
     }
 
-    /** The teammate's preload: drive to it with the intake on, and stay there until the balls are in. */
-    private Action addAllianceBallsPickup(Action after, FollowPathAction pathToBalls) {
+    /**
+     * Already facing Flower 1: straight forward into Flower 1 with the intake on, and shoots at Cell B as soon as the
+     * robot is in. The intake stays on while the shot waits for the shooter, and then feeds: every ball that comes in goes
+     * straight out. Returns the shot.
+     */
+    Action addFlower1AndShot(String shotName, double pushInMM, Action after) {
+        Action flower = addFlowerPushIn("flower1", pushInMM, FLOWER_1_SHOT_PUSH_IN_MS, 0, false, after);
+        ShootAllAction shot = keepFrontDown(newShot(Cell.B));
+        shot.setShootTimeMs(FLOWER_1_SHOT_FEED_MS);
+        // Hands the intake over once the stopper is open. Added before the shot, so the shot has the last word in that loop
+        // and the wheels never stop.
+        addFlowerIntakeStop("flower1", addFlowerIntake("flower1", after), shot.getOpenStopper());
+        return add(shot, shotName, flower);
+    }
+
+    /** The Flower's intake side, on until addFlowerIntakeStop. */
+    private IntakeFullAction addFlowerIntake(String name, Action after) {
+        return add(newIntake(ModuleConfig.FLOWER_SIDE), name + "_intake", after);
+    }
+
+    private Action addFlowerIntakeStop(String name, IntakeFullAction intakeFlower, Action until) {
+        return add(new IntakeStop(intakeFlower), name + "_stopIntake", until);
+    }
+
+    /**
+     * Drives through the points to a Flower (no points = already in front of it), pushes in, and shakes the arm. Done waitMs
+     * after both. Same steps as FullFlowerAction, which still drives with the old pure pursuit.
+     * liftOnTheWay (needs points): the arm goes up during the drive, comes down close to the Flower, and the push in waits for it.
+     */
+    private Action addFlowerPushIn(String name, double pushInMM, double pushInMs, double waitMs, boolean liftOnTheWay, Action after, Position... points) {
+        KActionSet flower = add(new KActionSet(), name, after);
+
+        Action pushIn = newPushForward(pushInMM, pushInMs);
+        Action goToFlower = null;
+        if (points.length == 0) {
+            addTo(flower, pushIn, "pushIn");
+        } else {
+            goToFlower = addTo(flower, newGoTo(points), "goToFlower");
+            addTo(flower, pushIn, "pushIn", goToFlower);
+        }
+
+        // Down, up a little, and down again: shakes the balls loose.
+        Action lower;
+        if (liftOnTheWay) {
+            Action lift = addTo(flower, new FlowerMoveAction(intake, FLOWER_1_TO_2_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower");
+            Action close = addTo(flower, newWaitUntilClose(points[points.length - 1], FLOWER_2_LOWER_WITHIN_MM, goToFlower), "closeToFlower", lift);
+            lower = addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.DOWN_POS), "lowerFlower", close);
+            pushIn.setDependentActions(goToFlower, lower);
+        } else {
+            lower = addTo(flower, new FlowerMoveAction(intake, FLOWER_LOWER_WAIT_MS, FlowerMech.DOWN_POS), "lowerFlower");
+        }
+        Action hover = addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.HOVER_POS), "hoverFlower", lower);
+        Action lowerAgain = addTo(flower, new FlowerMoveAction(intake, 0, FlowerMech.DOWN_POS), "lowerFlowerAgain", hover);
+
+        addTo(flower, new WaitAction(waitMs), "waitForBalls", pushIn, lowerAgain);
+        return flower;
+    }
+
+    /** The teammate's preload: drive to it with the intake on, then push through the balls and the teammate's robot. It leaves right after that, with the intake still on. */
+    Action addAllianceBallsPickup(Action after, FollowPathAction pathToBalls) {
+        return addAllianceBallsPickup(after, pathToBalls, newPushForward(ALLIANCE_PUSH_MM, ALLIANCE_PUSH_TIMEOUT_MS));
+    }
+
+    private Action addAllianceBallsPickup(Action after, FollowPathAction pathToBalls, Action pushRobot) {
         add(new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower", after);
-        IntakeFullAction intakeAllianceBalls = add(newIntakeBothSides(), "intakeAllianceBalls", after);
+        IntakeFullAction intakeFront = add(newIntake(IntakeSide.FRONT), "intakeAllianceBallsFront", after);
+        IntakeFullAction intakeBack = add(newIntake(IntakeSide.BACK), "intakeAllianceBallsBack", after);
         Action goToAllianceBalls = add(pathToBalls, "goToAllianceBalls", after);
-        Action waitForBalls = add(new WaitAction(ALLIANCE_BALLS_INTAKE_MS), "waitForAllianceBalls", goToAllianceBalls);
-        return add(new IntakeStop(intakeAllianceBalls), "stopIntakeAllianceBalls", waitForBalls);
+        Action push = add(pushRobot, "pushAllianceRobot", goToAllianceBalls);
+        Action keepIntaking = add(new WaitAction(ALLIANCE_INTAKE_AFTER_MS), "keepIntakingAllianceBalls", push);
+        add(new IntakeStop(intakeFront), "stopIntakeAllianceBallsFront", keepIntaking);
+        add(new IntakeStop(intakeBack), "stopIntakeAllianceBallsBack", keepIntaking);
+        return push;
     }
 
     // ===================== BUILDING BLOCKS =====================
+
+    /**
+     * On the line into Flower 1, this far behind the spot where the push in starts. The line goes through where the front of
+     * the robot ends up when it drives in straight, so it reaches the same place in the Flower at any FLOWER_1_HEADING_DEG.
+     */
+    private static Position beforeFlower1(double extraMM) {
+        double heading = Math.toRadians(FLOWER_1_HEADING_DEG);
+        double toFrontMM = FLOWER_PUSH_IN_MM + RobotFootprint.FRONT_MM;
+        double frontX = FLOWER_INTAKE_POSITION_1.getX();
+        double frontY = FLOWER_INTAKE_POSITION_1.getY() + 50 - toFrontMM;
+        double back = toFrontMM + extraMM;
+        return new Position(frontX - back * Math.cos(heading), frontY - back * Math.sin(heading), heading);
+    }
 
     /** Names the action, makes it wait for 'after' (nothing = a decision sets that later), and adds it to the auto. */
     protected <T extends Action> T add(T action, String name, Action... after) {
@@ -503,9 +609,18 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return action;
     }
 
+    /** Raises both intakes when it starts, so no extra balls roll in. The next pickup lowers them again. */
     protected ShootAllAction newShot(Cell cell) {
         ShootAllAction shot = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlign);
         shot.setTargetPoint(ShooterConfig.targetPoint(cell));
+        shot.setShootTimeMs(SHOT_FEED_MS);
+        shot.setRaiseIntake(IntakeSide.FRONT, IntakeSide.BACK);
+        return shot;
+    }
+
+    /** For a shot right before or inside Flower 1: raises only the back. The front has to stay down for the Flower, and its arm too. */
+    private ShootAllAction keepFrontDown(ShootAllAction shot) {
+        shot.setRaiseIntake(IntakeSide.BACK);
         return shot;
     }
 
@@ -527,6 +642,17 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
                 .bezierTo(heading, points.toArray(new Vector2d[0])));
     }
 
+    /** Done once the robot is this close to the spot, or the drive is over (it can give up farther away). */
+    private Action newWaitUntilClose(Position spot, double withinMM, Action drive) {
+        return new Action() {
+            @Override
+            protected void update() {
+                isDone = drive.getIsDone()
+                        || SharedData.getOdometryWheelIMUPosition().toPoint().distanceTo(spot.toPoint()) < withinMM;
+            }
+        };
+    }
+
     /** A path to a shooting spot that also lifts the Flower arm on the way. */
     protected KActionSet newGoToShoot(Position... points) {
         return newGoToShoot(newGoTo(points));
@@ -541,59 +667,81 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     protected KActionSet newGoToBFromGarden() {
         // Drives forward, so it reaches B facing Flower 1. Backward, the turret swung all the way round on the way.
-        if (USE_HIVE_DETECTION) return newGoToShoot(newCurveTo(Heading.tangent(), B_SHOOT_POS, new Position(215.7, 1803.4, 0)));
         // Right from the Garden: straight back off the wall first, then around Flower 2 and the Hive leg.
-        return newGoToShoot(newCurveTo(Heading.tangent(), B_SHOOT_POS, new Position(750, 3378, 0), new Position(500, 1800, 0)));
+        FollowPathAction path = USE_HIVE_DETECTION
+                ? newCurveTo(GARDEN_SHOOT_TO_B_HEADING, GARDEN_TO_B[3], new Position(215.7, 1803.4, 0))
+                : newCurveTo(Heading.tangent(), GARDEN_TO_B[3], GARDEN_TO_B[0], GARDEN_TO_B[1], GARDEN_TO_B[2]);
+        return goToBWithArmDown(path);
+    }
+
+    /** Lowers the Flower arm on the way, ready for Flower 1. Its intake (front) goes down first: it is still up after the Garden. */
+    KActionSet goToBWithArmDown(FollowPathAction path) {
+        KActionSet goToB = new KActionSet();
+        addTo(goToB, path, "goTo");
+        addTo(goToB, new IntakeModuleLower(intake.getModule(ModuleConfig.FLOWER_SIDE)), "lowerFlowerIntake");
+        addTo(goToB, new FlowerMoveAction(intake, GARDEN_LOWER_ARM_MS, FlowerMech.DOWN_POS), "lowerFlower");
+        return goToB;
     }
 
     private KActionSet newGoToAFromFlower2() {
         return newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_FROM_FLOWER_2_POS);
     }
 
-    /** Backs out of Flower 2 and all the way to Cell A's spot along two straight lines, with its back to where it drives. */
-    private KActionSet newGoToABackwardFromFlower2() {
-        Heading backward = Heading.tangent().plus(Math.PI);
-        return newGoToShoot(new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS).setPath(robot -> Path.from(robot)
-                .lineTo(backward, KalipsoFrame.toPedro(FLOWER_2_BACK_OUT).position())
-                .lineTo(backward, KalipsoFrame.toPedro(A_SHOOT_POS).position())));
-    }
-
     private KActionSet newGoToBFromFlower2() {
-        return newGoToShoot(FLOWER_2_BACK_OUT, new Position(437, 2060, Math.toRadians(-90)), B_SHOOT_FROM_FLOWER_2_POS);
+        return newGoToShoot(FLOWER_2_BACK_OUT, BESIDE_ALLIANCE_BALLS, HIVE_CLEAR_POS, B_SHOOT_FACING_FLOWER_1_POS);
     }
 
-    /** Done turning halfway: the aim crosses straight behind the robot once, early. Turning all the way along crossed it up to three times. */
     private FollowPathAction newGoToBallsFromFlower1() {
-        return newCurveTo(turnTo(180, 2), ALLIANCE_BALLS_POS, new Position(1133.6, 1327.8, 0));
+        return newGoTo(FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, BESIDE_ALLIANCE_BALLS, ALLIANCE_BALLS_POS);
     }
 
-    /** Curves into the corner and then drives along the wall, always facing the way it drives, so it takes in the balls parallel to the wall. */
-    private FollowPathAction newGoToBallsAlongWall() {
-        return newCurveTo(Heading.tangent(), new Position(191.6, 1291.8, 0), new Position(173.7, 237.4, 0));
+    private FollowPathAction newGoToBallsFromB() {
+        return newGoTo(HIVE_CLEAR_POS, BESIDE_ALLIANCE_BALLS, ALLIANCE_BALLS_POS);
     }
 
-    /** A straight line from wherever the robot is when it starts, facing the way it drives. The heading of 'end' is not used. */
-    private FollowPathAction newLineTo(Position end) {
-        return new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS).setPath(robot -> Path.from(robot)
-                .lineTo(Heading.tangent(), KalipsoFrame.toPedro(end).position()));
+    private FollowPathAction newGoToBallsFromA() {
+        return newGoTo(BESIDE_ALLIANCE_BALLS, ALLIANCE_BALLS_POS);
     }
 
-    /** Turns the short way to our heading, done after 1/speedUp of the path. Path headings are the other way round from ours. */
-    private static Heading turnTo(double headingDeg, double speedUp) {
-        return (progress, start, onPath) ->
-                Heading.linearTo(Math.toRadians(-headingDeg)).at(Math.min(1, progress * speedUp), start, onPath);
+    /** One smooth drive into the balls and the teammate's robot. It faces the park zone before it reaches them. */
+    private FollowPathAction newCurveToBallsFromA() {
+        return new FollowPathAction(follower).setTimeoutMs(ALLIANCE_CURVE_TIMEOUT_MS).setPath(AdaptiveBranchingSoloAuto::curveToBalls);
     }
 
-    /** Straight forward into the Flower. */
-    private MoveStraightPIDAction newFlowerPushIn() {
-        MoveStraightPIDAction pushIn = new MoveStraightPIDAction(driveTrain, FLOWER_PUSH_IN_MM);
-        pushIn.setTimeoutMS(FLOWER_PUSH_IN_TIMEOUT_MS);
-        pushIn.setFinishOnPass(true); // going too deep is fine: driving back would pull the robot out
-        return pushIn;
+    static Path curveToBalls(Pose2d robot) {
+        double facingPark = KalipsoFrame.toPedro(ALLIANCE_BALLS_POS).heading;
+        return Path.from(robot)
+                .bezierTo(Heading.linearTo(facingPark), KalipsoFrame.toPedro(ALLIANCE_CURVE_IN_PULL).position(),
+                        KalipsoFrame.toPedro(ALLIANCE_CURVE_IN_END).position())
+                .bezierTo((progress, start, onPath) -> facingPark, KalipsoFrame.toPedro(ALLIANCE_CURVE_PUSH_PULL).position(),
+                        KalipsoFrame.toPedro(ALLIANCE_CURVE_PUSH_END).position());
     }
 
-    private IntakeFullAction newIntakeBothSides() {
-        return new IntakeFullAction(stopper, intake, INTAKE_UNTIL_STOPPED_MS, IntakeConfig.intakePower);
+    /** From anywhere: out of a Flower first if it is in one, then around the teammate's robot, and into the free end of the park zone. */
+    FollowPathAction newGoToPark(Position robot) {
+        List<Position> points = new ArrayList<>();
+        if (robot.getX() > 1000 && robot.getY() < 450) points.add(FLOWER_1_BACK_OUT);
+        if (robot.getX() < 480 && robot.getY() > 2200 && robot.getY() < 2600) points.add(FLOWER_2_BACK_OUT);
+        if (robot.getY() > 1300) {
+            points.add(BESIDE_ALLIANCE_BALLS);
+            points.add(HIVE_CLEAR_POS); // turns only after it is past the teammate's robot
+        }
+        points.add(BEFORE_PARK);
+        points.add(PARK_POS);
+        return newGoTo(points.toArray(new Position[0]));
+    }
+
+    /** Straight forward from where the robot is, into a Flower or the teammate's robot. */
+    private MoveStraightPIDAction newPushForward(double distanceMM, double timeoutMS) {
+        MoveStraightPIDAction push = new MoveStraightPIDAction(driveTrain, distanceMM);
+        push.setTimeoutMS(timeoutMS);
+        push.setFinishOnPass(true); // going too far is fine: driving back would pull the robot out again
+        return push;
+    }
+
+    /** One intake side, on until an IntakeStop. */
+    private IntakeFullAction newIntake(IntakeSide side) {
+        return new IntakeFullAction(stopper, intake.getModule(side), INTAKE_UNTIL_STOPPED_MS, IntakeConfig.intakePower);
     }
 
     /** START came before the calibration was done: stop it, and put the last saved camera settings back. */

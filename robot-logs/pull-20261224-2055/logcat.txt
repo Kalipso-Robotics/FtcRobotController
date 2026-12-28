@@ -3218,7 +3218,7 @@
 12-31 16:00:29.644   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter.RPSPredictionDataCollector named RPSPredictionDataCollector
 12-31 16:00:29.776   992  1168 W art     : Verification of void org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter.RPSPredictionDataCollector.runOpMode() took 125.330ms
 12-31 16:00:29.781   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter.SpeedController named SpeedController
-12-31 16:00:29.782   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.test.turret.ServoPosTuner named ServoPosTuner
+12-31 16:00:29.782   992  1168 V FtcDashboardScanner: Registering @Config class ntakeorg.firstinspires.ftc.teamcode.kalipsorobotics.test.turret.ServoPosTuner named ServoPosTuner
 12-31 16:00:29.792   992  1168 V FtcDashboardScanner: Registering @Config class org.firstinspires.ftc.teamcode.kalipsorobotics.vision.VisionConfig named VisionConfig
 12-31 16:00:29.797   992  1168 V FtcDashboardScanner: updating OpMode List
 12-31 16:00:29.799   992  1168 V Sinister: finished scanner com.acmerobotics.dashboard.FtcDashboardScanner

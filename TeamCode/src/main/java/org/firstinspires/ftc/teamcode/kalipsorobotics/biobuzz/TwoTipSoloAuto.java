@@ -91,7 +91,7 @@ public class TwoTipSoloAuto extends KOpMode {
     final double flower2IntakeMS = 800;            // nt2, t3
     // true = flower trips lower and run only the flower-side intake; the other side stays up
     static final boolean FLOWER_SIDE_ONLY = true;
-    public static final Position ROBOT_START_POS = new Position(787, 3417.5, Math.toRadians(180)); // init heading 180 deg; theta is RADIANS
+    public static final Position ROBOT_START_POS = new Position(787, 3417.5, Math.toRadians(0)); // init heading 180 deg; theta is RADIANS
 
     final static Position PARK_POSITION = new Position(309.12, 1271.89, Math.toRadians(180)); // theta is RADIANS
 

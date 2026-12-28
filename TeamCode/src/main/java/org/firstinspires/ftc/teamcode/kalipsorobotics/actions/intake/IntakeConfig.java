@@ -9,23 +9,23 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModul
 @Config
 public class IntakeConfig {
 
-    public static double PIVOT_DOWN_POS_SIDE_FRONT = 0.55;
+    public static double PIVOT_DOWN_POS_SIDE_FRONT = 0.4950;
 
-    public static double PIVOT_DOWN_POS_SIDE_BACK = 0.29;
+    public static double PIVOT_DOWN_POS_SIDE_BACK = 0.55;
 
-    public static double PIVOT_UP_POS_SIDE_FRONT = 0.44;
+    public static double PIVOT_UP_POS_SIDE_FRONT = 0.39;
 
-    public static double PIVOT_UP_POS_SIDE_BACK = 0.39;
+    public static double PIVOT_UP_POS_SIDE_BACK = 0.7;
     // Per-side settings. Side A is the front (+X, odometry side), side B the back.
     // Pivot: 0.44 is all the way up for A's servo, 0.55 for B's (init limits). Feed kF / kP: see FEED_RPS below.
     public static IntakeModuleConfig SIDE_FRONT = new IntakeModuleConfig("intakeFront", "intakePivot1",
-            DcMotorSimple.Direction.FORWARD, PIVOT_DOWN_POS_SIDE_FRONT, PIVOT_UP_POS_SIDE_FRONT, 0.28, 0.15598, 0.083115); // TODO-measure: kF, kP
+            DcMotorSimple.Direction.FORWARD, PIVOT_DOWN_POS_SIDE_FRONT, PIVOT_UP_POS_SIDE_FRONT, 0.30, 0.15598, 0.083115); // TODO-measure: kF, kP
     public static IntakeModuleConfig SIDE_BACK = new IntakeModuleConfig("intakeBack", "intakePivot2",
-            DcMotorSimple.Direction.FORWARD, PIVOT_DOWN_POS_SIDE_BACK, PIVOT_UP_POS_SIDE_BACK, 0.57, 0.11183, 0.101175); // TODO-measure: kF, kP
+            DcMotorSimple.Direction.FORWARD, PIVOT_DOWN_POS_SIDE_BACK, PIVOT_UP_POS_SIDE_BACK, 0.81, 0.11183, 0.101175); // TODO-measure: kF, kP
 
     // Where the Flower's intake side goes while the arm is down.
     public static double INTAKE_FLOWER_LIFT_SIDE_BACK = 0.03;
-    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = 0.55; // TODO-measure: same as down for now, so the intake does not lift
+    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = PIVOT_DOWN_POS_SIDE_FRONT; // TODO-measure: same as down for now, so the intake does not lift
     public static double intakeBallTimeMS = 5250; // TODO-measure
     public static double intakePower = 1; // TODO-measure: picking balls up
     public static double intakeFromRampTime = 2300; // TODO-measure
