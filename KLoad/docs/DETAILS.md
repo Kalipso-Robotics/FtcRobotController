@@ -2,13 +2,13 @@
 
 Sends new team code to an FTC robot without a full install. If the new code can't start or crashes the app, the push fails and no team code runs until the next push or normal install. Older code never takes its place.
 
-**Never run on a real Control Hub.** Tested on a laptop with a pretend robot and in an Android 7.1 emulator. Reviews found problems, and those were fixed and tested on a laptop only. The first try on a hub must be on blocks, with a person present. [Why it works this way](why.md).
+**Barely tested on a real Control Hub.** Four pushes ran on one on 2026-12-27, before the quick start was added. The rest was tested on a laptop with a pretend robot and in an Android 7.1 emulator. Reviews found problems, and those were fixed and tested on a laptop only. The first try on a hub must be on blocks, with a person present. [Why it works this way](why.md).
 
 ## Use it
 
 The docs for people are in this folder: [what it can do](README.md), [install](install.md) (also how to move from Sloth), [workshop card](workshop.md), [first time on a hub](first-time.md), [messages](messages.md), [going back](remove.md) and [troubleshooting](troubleshooting.md).
 
-**Never run on a real hub. Try it first on blocks, with a person present.** After `NOT CONFIRMED`, treat the new code as running. The `.log` files in `kload-logs/` leave out keys, passwords, Wi-Fi names, your name and your home folder, but have class names and error messages from your code.
+**Barely tested on a real hub. Try it first on blocks, with a person present.** After `NOT CONFIRMED`, treat the new code as running. The `.log` files in `kload-logs/` leave out keys, passwords, Wi-Fi names, your name and your home folder, but have class names and error messages from your code.
 
 ### A new laptop
 
@@ -84,6 +84,18 @@ The model checks the design, not the Java. The tests cover the Java, but tests c
 
 ## Speed
 
+**One push to a real Control Hub took 21.5 s** (Kalipso's app, SDK 12.0.0, one changed file, Wi-Fi, 2026-12-27). Another that day took 19.9 s. The SDK slept for 8 s of it: 5 s for USB devices, and 3 s for a Wi-Fi client address that a hub never gets, because it is the access point.
+
+![Flame chart of one push. Two sleeps of the SDK take 8 of 21.5 seconds.](img/loading-time.svg)
+
+**The quick start leaves out those two waits**, on the first start after a push only. It has only run on an emulator, where the restart and health check took 2.4 to 3.7 s instead of 10 to 11 s. On a hub we expect about 14 s for the whole push. That is a guess until someone times it.
+
+- The USB wait is skipped if the hub had been on for 2 minutes at the push, the push was less than a minute ago, and Android lists exactly the same USB devices as before it. The SDK then still looks for the hubs itself.
+- The Wi-Fi wait is skipped if the hub's own network is up and has its address.
+- If a check fails, or a step of the quick start does, the SDK's full normal start runs. The log says why.
+
+Compiling, closing the app and opening it again took 9.7 s of that push, so a push that restarts the app can't get below 10 s on that hub. We tried to swap the code without a restart when Android proves that the old code is gone. The proof failed after every OpMode, even a harmless one, and we don't know why, so K Load doesn't do it.
+
 The times for a whole send are from before a push restarted the robot app. With the restart, one changed file took 12.3 to 12.6 s from `gradlew kload` to `STARTED` (3 runs, Mac, Android 7.1.1 emulator over USB), and 18.1 to 18.6 s before the laptop started the app itself. The FTC SDK sleeps 5 s of that at every start of the app, to wait for USB devices. A Control Hub is slower than that emulator, and we haven't timed it there.
 
 Kalipso's 396 files on a busy 4-core cloud machine, whole Gradle command, Gradle already running, pretend robot: **7.4 to 8.1 s after a one-file edit (5 runs), 6.8 s for a first send with nothing to compile**. That leaves out Wi-Fi and the hub's own work. On a real robot, the new code has loaded once the command says `[4/4] New code started`. The command then waits 10 more seconds to see that the app stays up.
@@ -101,7 +113,7 @@ A push ends the old robot app, so its code can't stay in memory. An older test, 
 Everything that needs a hub:
 
 - Android's own class loader and `fsync`, and how `/sdcard` handles files that adb wrote.
-- Speed over the robot's Wi-Fi.
+- The quick start: real USB devices such as a webcam, the hubs, and the Driver Station connecting again.
 - The restart at a push: how long the robot app is away, and that it comes back every time.
 - What the Driver Station shows during that restart, and its list of OpModes after it.
 - What the robot's log costs. It writes a few lines per send, on K Load's own thread.
@@ -114,6 +126,7 @@ Everything that needs a hub:
 - The signature stops K Load from running code you didn't sign. Anyone who can use adb on the robot's Wi-Fi can still install a whole app. Change the Wi-Fi password.
 - It uses three protected members of the SDK's OpMode list. If a new SDK renames them, K Load turns itself off, the installed app runs, and the Driver Station says so.
 - If the power goes while the robot is reading an upload, that upload is lost. Send it again.
+- The quick start uses private parts of the SDK's robot service. We read them in SDK 11.0.0 and 12.0.0. If a new SDK changes them, the robot starts the usual way, about 8 s slower.
 - Debug builds only. A release build shows "K Load is off".
 
 ## Sloth

@@ -3,7 +3,7 @@
 One line in Gradle and one normal install.
 
 > [!IMPORTANT]
-> K Load has never run on a hub. Read [what it can do](README.md), then do the [first run](first-time.md) with the robot on blocks.
+> K Load is barely tested on a hub. Read [what it can do](README.md), then do the [first run](first-time.md) with the robot on blocks.
 
 **Moving from Sloth?** Do [this](#moving-from-sloth) first. **Want an agent to do it?** Give it [this text](agent-install.md).
 

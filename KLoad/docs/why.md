@@ -1,6 +1,6 @@
 # Why KLoad works this way
 
-KLoad has **never run on a real Control Hub**. These sources support the ideas. They don't prove that KLoad works on your robot.
+KLoad is **barely tested on a real Control Hub**: four pushes, all on 2026-12-27. These sources support the ideas. They don't prove that KLoad works on your robot.
 
 ## It restarts the robot app
 

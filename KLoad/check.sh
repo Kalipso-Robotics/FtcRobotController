@@ -95,7 +95,7 @@ for v in 11.0.0 12.0.0; do
   # KLoad.java itself, with stand-ins for more of Android. They go first, so they need their own run.
   javac -encoding utf-8 -nowarn -Xlint:-options --release 8 -cp "$OUT/t$v$SEP$OUT/a$v$SEP$L" -d "$OUT/k$v" $(find android/src/kloadtest -name '*.java') 2>&1 | grep -A3 error:
   units -Djava.library.path="$OUT/native" -cp "$OUT/k$v$SEP$OUT/t$v$SEP$OUT/a$v$SEP$L" org.junit.runner.JUnitCore \
-    com.kalipso.kload.android.KLoadTest com.kalipso.kload.android.IdleTest || fail "KLoad on SDK $v"
+    com.kalipso.kload.android.KLoadTest com.kalipso.kload.android.IdleTest com.kalipso.kload.android.QuickStartTest || fail "KLoad on SDK $v"
 done
 # The Control Hub runs Android 7, which lacks these.
 NEW='java/nio/file|java/util/Base64|java/time|java/util/stream|java/util/function|CompletableFuture|String\.join|readAllBytes|List\.of'

@@ -68,7 +68,7 @@ public class FlywheelTuner extends KOpMode {
     private static final String TAG = "FlywheelTuner";
 
     /** Tune with balls loaded, the intake running and the stopper closed. */
-    public static boolean WITH_BALLS = true;
+    public static boolean WITH_BALLS = false;
     /** Power of both intakes while the wheel is powered. A shot feeds with IntakeConfig.SHOT_FEED_POWER. */
     public static double INTAKE_POWER = 1;
     /** An intake slower than this for INTAKE_JAM_S ends the run: a stalled motor burns out. Free speed is about 27. */
@@ -79,14 +79,14 @@ public class FlywheelTuner extends KOpMode {
     /** Never go above this: the run stops itself. No test can find it. Keep it at or under what the wheel and hub are rated for. */
     public static double SAFE_MAX_RPS = 58; // TODO-measure: check the wheel's rating
     // From ShooterInterpolationConfig.shooterData (49.3 to 59.1): change them when the table changes. 0 = found on the real
-    // motor, but automatic stops at USABLE_POWER, about 45 RPS here. The 1760 and 2293 mm rows (55.6, 59.1) are above the
-    // highest on purpose: simulated runs that high ran out of power as the battery drained. Start on a full battery.
+    // motor, but automatic stops at USABLE_POWER, about 45 RPS here. The 2293 mm row (59.1) is above the highest on
+    // purpose: simulated runs that high ran out of power. Start at 12.8 V or more. With balls, use 47 / 51 / 54.
     /** Lowest RPS to tune at: a little under the lowest you shoot at. */
-    public static double MIN_RPS = 47;
-    /** Middle of the RPS you shoot at: kP is chosen here. */
-    public static double MAIN_RPS = 51;
+    public static double MIN_RPS = 49;
+    /** The RPS of the starting spot, the middle of the table: kP is chosen here. */
+    public static double MAIN_RPS = 53.5;
     /** Highest RPS to tune at: the motor must still have power to spare. */
-    public static double MAX_TUNE_RPS = 54;
+    public static double MAX_TUNE_RPS = 55.6;
 
     // By hand. Filled in when a by-hand step starts, then live. During the run only HAND_KP counts; after it (Y) all four do.
     public static double HAND_KS = 0;
@@ -94,8 +94,8 @@ public class FlywheelTuner extends KOpMode {
     public static double HAND_KP = 0;
     public static double HAND_KA = 0;
     /** Dpad up/down and right/left. */
-    public static double KP_STEP = 0.01;
-    public static double KP_FINE_STEP = 0.002;
+    public static double KP_STEP = 0.1;
+    public static double KP_FINE_STEP = 0.01;
     /** Share of full stick power while tuning by hand; RB is slower still. */
     public static double DRIVE_POWER = 1;
 

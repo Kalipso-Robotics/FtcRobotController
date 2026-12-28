@@ -28,7 +28,7 @@ KLoad sends your team's code to an FTC robot without a full install. It compiles
 ```
 
 > [!WARNING]
-> **KLoad has never run on a real Control Hub.** Everything below was tested on a laptop, some of it in an Android emulator. Do the [workshop card](docs/workshop.md) with the robot on blocks and a person beside it, not before a match, and [tell us how it went](https://github.com/DarrenChan99/KLoad/issues/new?template=first-run.yml).
+> **KLoad is barely tested on a real Control Hub.** Four pushes ran on one Control Hub on 2026-12-27, with a version from before the quick start. All four started the new code. Everything else below was tested on a laptop, some of it in an Android emulator. Do the [workshop card](docs/workshop.md) with the robot on blocks and a person beside it, not before a match, and [tell us how it went](https://github.com/DarrenChan99/KLoad/issues/new?template=first-run.yml).
 
 ## Try to break it
 

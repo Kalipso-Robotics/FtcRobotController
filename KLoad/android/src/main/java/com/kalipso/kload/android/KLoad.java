@@ -3,6 +3,7 @@ package com.kalipso.kload.android;
 import android.content.Context;
 import android.os.Build;
 import android.os.Process;
+import android.os.SystemClock;
 import com.kalipso.kload.Bundle;
 import com.kalipso.kload.Bytes;
 import com.kalipso.kload.Desk;
@@ -78,6 +79,16 @@ public final class KLoad implements Host {
     private final File runFolder;
     private final Engine engine;
     private final Watch watch;
+    /** The USB devices from before the restart for a push. */
+    private final File usbNote;
+    /** Only the app restarted, for a push, and the USB devices are the same. */
+    private final boolean sameUsb;
+    private final QuickStart.Log quickLog = new QuickStart.Log() {
+        @Override
+        public void note(String message) {
+            KLoad.this.note(message);
+        }
+    };
     private volatile OpModeManagerImpl manager;
     /** True once the SDK has built its OpMode list and ours is in it. */
     private volatile boolean listed = false;
@@ -114,6 +125,8 @@ public final class KLoad implements Host {
     @OnCreateEventLoop
     public static synchronized void attach(Context context, FtcEventLoop eventLoop) {
         try {
+            final long began = SystemClock.elapsedRealtime();
+            boolean first = instance == null;
             if (instance == null) {
                 JOURNAL.note("K Load " + VERSION + " starts on " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT
                         + "), free space: app " + context.getFilesDir().getUsableSpace() / 1000000 + " MB, shared "
@@ -124,6 +137,9 @@ public final class KLoad implements Host {
             }
             instance.manager = eventLoop.getOpModeManager();
             if (instance.manager != null) instance.manager.registerListener(instance.opModeStarts);
+            if (first && instance.sameUsb && instance.engine.firstStart() && instance.engine.onTrial()) {
+                QuickStart.begin(context, eventLoop, began, instance.quickLog);
+            }
         } catch (final Throwable t) {
             // The warning goes away at INIT. This stays in the list.
             if (instance == null && !saidOff) {
@@ -152,6 +168,8 @@ public final class KLoad implements Host {
         for (int i = 2; i < built.length; i++) names.keep(built[i]);
         RegisteredOpModes sdk = RegisteredOpModes.getInstance();
         opModes = new OpModeList(sdk, names, this);
+        usbNote = new File(this.context.getFilesDir(), "kload-usb");
+        sameUsb = QuickStart.unchanged(this.context, usbNote, quickLog);
         runFolder = new File(this.context.getCodeCacheDir(), "kload");
         engine = new Engine(new AndroidFs(new File(this.context.getFilesDir(), "kload")),
                 Keys.parse(asset("kload.keys")), appIdentity(this.context, apk), built[0], this);
@@ -326,6 +344,7 @@ public final class KLoad implements Host {
      */
     @Override
     public void restart() {
+        QuickStart.remember(context, usbNote, quickLog);
         // The laptop starts the app as soon as it is gone. If it can't, Android does: the SDK asks for that in 1.5 s,
         // and Android makes it 5. If something keeps this process from ending, it must be gone by then, or that
         // start goes to an app that is about to end.

@@ -3,7 +3,7 @@
 It sends new team code to the robot without a full install. If the new code can't start, the push fails loudly and no team code runs. Older code never takes its place.
 
 > [!IMPORTANT]
-> **K Load has never run on a real hub.** It was tested on a laptop and in an Android 7.1 emulator only. First try it **on blocks, with a person present**, and not before a match.
+> **K Load is barely tested on a real hub.** Four pushes ran on one Control Hub on 2026-12-27, with a version from before the quick start. The rest was tested on a laptop and in an Android 7.1 emulator. First try it **on blocks, with a person present**, and not before a match.
 
 A full install sends the whole app. K Load sends only your team's code, and the robot app restarts with it. An OpMode that runs is stopped first. This is called **hot loading**.
 
