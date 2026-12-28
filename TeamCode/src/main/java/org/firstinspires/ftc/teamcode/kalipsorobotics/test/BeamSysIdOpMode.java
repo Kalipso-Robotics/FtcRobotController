@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.stopper.Cl
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakBlockCounter;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakPairReader;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamSysId;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeLoadSampler;
@@ -42,6 +43,8 @@ public class BeamSysIdOpMode extends KOpMode {
     private static final double ENOUGH_HOLD_MS = 1500;
     private static final double ENOUGH_AFTER_BALL_MS = 1200;
     private static final double EMPTY_RUN_MS = 2000;
+    /** Reverse at least this long to empty the robot: 0.8 s left a ball inside (2026-12-26). */
+    private static final double REVERSE_RUN_MS = 2000;
     /** No answers this soon after the intake stops: balls are still rolling. */
     private static final double SETTLE_MS = 300;
     private static final int WARNINGS_SHOWN = 3;
@@ -238,7 +241,7 @@ public class BeamSysIdOpMode extends KOpMode {
         if (loadSampler.sample(intake, true, nowMs)) {
             log(loadSampler.toLogLine(intake) + " real=" + held);
         }
-        boolean isEnoughNow = isReverse && isOutStep ? ranMs >= BallCountConfig.BLOCK_EMPTY_REVERSE_MS && getCount() == 0
+        boolean isEnoughNow = isReverse && isOutStep ? ranMs >= REVERSE_RUN_MS
                 : isInward && loadSampler.isSteady(ENOUGH_HOLD_MS, ENOUGH_AFTER_BALL_MS, nowMs);
         if (isEnoughNow && !isEnough) {
             isEnough = true;
@@ -306,7 +309,7 @@ public class BeamSysIdOpMode extends KOpMode {
     }
 
     private boolean canAccept() {
-        return !isReversed && ranMs > 0 && (index > 0 || ranMs >= EMPTY_RUN_MS);
+        return !isReversed && ranMs > 0 && ranMs >= (index == 0 ? EMPTY_RUN_MS : steps.get(index).isOut ? REVERSE_RUN_MS : 0);
     }
 
     private boolean canCorrect() {
@@ -401,6 +404,16 @@ public class BeamSysIdOpMode extends KOpMode {
         return nowMs() - lastMoveMs < SETTLE_MS;
     }
 
+    private static boolean isAnyBeamBlocked() {
+        BeamBreakData data = SharedData.getBeamBreakData();
+        for (int i = 0; i < BallCountConfig.DEVICE_NAMES.length; i++) {
+            if (data.isBlocked(i)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int getCount() {
         return ballCountAction.getReader().getBlockCounter().getCount();
     }
@@ -490,8 +503,10 @@ public class BeamSysIdOpMode extends KOpMode {
             } else if (canAccept()) {
                 telemetry.addLine(step.isOut ? "Is it EMPTY, all " + balls(held) + " removed? A = yes, B = no"
                         : "Added " + balls(frontIn(step) + backIn(step)) + "? A = yes, B = it went wrong");
-            } else if (index == 0 && ranMs > 0) {
-                telemetry.addLine("Hold RT longer");
+            } else if (ranMs > 0) {
+                telemetry.addLine(step.isOut ? "Hold RB longer (2 seconds)" : "Hold RT longer");
+            } else if (held == 0 && isAnyBeamBlocked()) {
+                telemetry.addLine("! A BEAM IS BLOCKED, the robot should be EMPTY: take that ball out first");
             }
         }
         telemetry.addLine();
