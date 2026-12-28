@@ -19,7 +19,7 @@ buildscript {
         maven { url = 'https://darrenchan99.github.io/kdash-maven' }
     }
     dependencies {
-        classpath 'org.ksuite:kdash:0.1.0'
+        classpath 'org.ksuite:kdash:0.1.2'
         if (findProperty('hotloader') != 'kload') classpath "dev.frozenmilk:Load:0.2.4"
     }
 }

@@ -1,3 +1,4 @@
 # Laptops that may send code with K Load. These are public halves, so commit this file.
 # To shut a laptop out, put # in front of its line and do a full install. A deleted line can come back in a git merge.
 laptop-b182513c 3059301306072a8648ce3d020106082a8648ce3d03010703420004fe7f2693bb87268c912c97d2af8b95996333ab18f7d2ba86aed645823dad47fe345cfb33491666752bdbf641fb190ced61cd3bf7ce3231ebc8c593f6b1dc4ec6
+laptop-2cb58f28 3059301306072a8648ce3d020106082a8648ce3d03010703420004bce25d2e0c784e732d7c81903a491ef8364500ba648ba9fc9fc8bd38a16258ebd36221d44f4e68bc9eabf9a2daaf10ec66e0251a18af4d2eb0faf48f4ff13952
