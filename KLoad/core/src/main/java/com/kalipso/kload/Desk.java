@@ -17,7 +17,8 @@ import java.util.Set;
  * answers/  the robot writes one small file per bundle, replaced whole, ending in "end".
  *           "waiting" carries a beat that keeps changing, because a file that stopped changing says
  *           nothing about now. It is deleted before anything that could start the bundle, so it
- *           can't outlive the truth.
+ *           can't outlive the truth. "stopping" names the OpMode that has to end for the bundle. It stays
+ *           there until the new app has started, so that the laptop can say what was stopped.
  * status    what is running, for the laptop to read before it deploys.
  * sources/  one list of source files, of the code that is running. Named by its bundle, or by the
  *           install, so a name never gets other contents.
@@ -41,6 +42,8 @@ public final class Desk {
     private final Set<String> leftUploads = new HashSet<String>();
     private long polls = 0;
     private boolean open = false;
+    /** False while the robot is still starting. Then new code is "loading" and not yet "trial". */
+    boolean listed = true;
 
     public Desk(Fs shared, Engine engine) {
         this.shared = shared;
@@ -55,7 +58,7 @@ public final class Desk {
         leftUploads.addAll(shared.list("upload"));
         // A laptop may still wait for the end of a trial that a newer push cut short with this restart.
         for (String id : shared.list("answers")) {
-            if (Bytes.isSha256(id) && new String(shared.read("answers/" + id, SIZE), Bytes.UTF8).startsWith("phase trial\n")) watched.add(id);
+            if (Bytes.isSha256(id) && new String(shared.read("answers/" + id, SIZE), Bytes.UTF8).matches("(?s)phase (trial|loading)\n.*")) watched.add(id);
         }
         for (String d : new String[]{"taken", "answers", "sources"}) {
             for (String f : shared.list(d)) shared.delete(d + "/" + f);
@@ -77,8 +80,10 @@ public final class Desk {
     }
 
     /**
-     * One look at the inbox. While an OpMode runs, a push is refused without reading it. Checking it would
-     * take time from the robot's loop, and starting it later would restart the robot when nobody expects it.
+     * One look at the inbox. A bundle is checked and stored first, also while an OpMode runs, so that one that
+     * is refused never stops the robot. Then the OpMode is stopped and the app restarts, all in this one look:
+     * a bundle that can't start now is given up, because later nobody would expect it. The checks run on a
+     * thread of the lowest priority, and only once for each push.
      */
     public void poll(boolean opModeActive) throws IOException {
         if (!open) open();
@@ -91,11 +96,6 @@ public final class Desk {
                 continue;
             }
             String id = parts[0];
-            if (opModeActive) {
-                shared.delete("inbox/" + name); // First, so that a refused push can't run later.
-                answer(id, "refused", "an OpMode is running. Stop it and push again");
-                continue;
-            }
             retract(id);
             try {
                 shared.rename("inbox/" + name, "taken/" + id);
@@ -116,10 +116,13 @@ public final class Desk {
                 shared.delete("taken/" + id);
             }
         }
-        if (!opModeActive) {
-            for (String id : engine.known()) if (engine.phase(id)[0].equals("waiting")) retract(id);
-            engine.tick();
+        for (String id : engine.known()) if (engine.phase(id)[0].equals("waiting")) retract(id);
+        String opMode = opModeActive && engine.due() ? engine.opMode() : null;
+        if (opMode != null) {
+            answer(engine.pending(), "stopping", opMode);
+            engine.stop(opMode);
         }
+        engine.tick();
         report();
         if (polls == UPLOAD_LOOKS) for (String f : leftUploads) shared.delete("upload/" + f);
         for (String f : shared.list("ping")) shared.delete("ping/" + f);
@@ -129,6 +132,7 @@ public final class Desk {
     public void report() throws IOException {
         for (String id : watched) {
             String[] p = engine.phase(id);
+            if (!listed && p[0].equals("trial")) p = new String[]{"loading", "the robot is still starting"};
             answer(id, p[0], p[1]);
         }
         put("status", "loader 2\nlibs " + engine.libs() + "\napp " + engine.app() + "\nhighest " + engine.highest()

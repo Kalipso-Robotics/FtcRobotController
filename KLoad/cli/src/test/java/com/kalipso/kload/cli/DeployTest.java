@@ -63,6 +63,7 @@ public class DeployTest {
         Deploy d = new Deploy(new Adb(sh, null), said::add);
         d.answerSeconds = 3;
         d.pushSeconds = 2;
+        d.confirm = true;
         return d;
     }
 
@@ -101,7 +102,7 @@ public class DeployTest {
         assertEquals("still there after a restart", id, robot.loaded);
     }
 
-    /** Android was asked to start the app again and did not. The laptop does it then. */
+    /** The laptop does it, because Android takes 5 s, and some time may never. */
     @Test
     public void anAppThatStaysDownIsStartedAgain() throws Exception {
         Path bin = tmp.newFolder().toPath(), started = bin.resolve("started");
@@ -112,7 +113,6 @@ public class DeployTest {
                 + "' FAKE_MODE=ok exec " + Script.ADB + " \"$@\"");
         Deploy d = new Deploy(new Adb(sh, null), said::add);
         d.answerSeconds = 10;
-        d.silentSeconds = 1;
         assertEquals(send(d), robot.loaded);
         assertTrue(new String(Files.readAllBytes(started), Bytes.UTF8).startsWith("start -n com.qualcomm.ftcrobotcontroller/"));
     }
@@ -150,10 +150,11 @@ public class DeployTest {
         Keys keys = Keys.parse(line);
         for (int call = 1; call <= 9; call++) {
             for (String how : new String[]{"before", "after", "once"}) {
-                for (String opMode : new String[]{"none", "stays", "stops"}) {
+                for (String opMode : new String[]{"none", "ignores", "stops"}) {
                     Path dir = tmp.newFolder().toPath();
                     FakeRobot r = new FakeRobot(dir, keys, LIBS).start();
                     r.opMode = !opMode.equals("none");
+                    r.stubborn = opMode.equals("ignores");
                     scripts.add(Script.write(dir.resolve("adb"), "FAKE_ROOT='" + Script.path(r.shared) + "' FAKE_LOSE='" + call + " " + how
                             + "' FAKE_CALLS='" + Script.path(dir) + "/calls' exec " + Script.ADB + " \"$@\""));
                     robots.add(r);
@@ -178,17 +179,7 @@ public class DeployTest {
     private String claimIsTrue(FakeRobot r, String sh, String name) throws Exception {
         Deploy d = new Deploy(new Adb(sh, null), x -> { });
         d.answerSeconds = 2;
-        if (name.startsWith("stops")) {
-            Thread stop = new Thread(() -> {
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException e) {
-                    return;
-                }
-                r.opMode = false;
-            });
-            stop.start();
-        }
+        d.confirm = !name.endsWith("once");
         String said;
         try {
             assertEquals(name, d.run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[500]), key), r.loaded);
@@ -252,16 +243,43 @@ public class DeployTest {
         assertTrue(stops(Deploy.NO_ANSWER, deploy("two")).getMessage().contains("-Pkload.serial"));
     }
 
-    /** Refused at once, and it can't start by itself when the OpMode stops. */
     @Test
-    public void aPushDuringAnOpModeIsAnError() throws Exception {
+    public void aPushStopsTheOpModeAndSaysWhichOne() throws Exception {
         robot.opMode = true;
+        robot.downUntil = robot.root.resolve("up"); // A restart takes seconds on a robot, so the laptop can read the answer before it.
+        Deploy d = deploy("ok");
+        d.answerSeconds = 10;
+        Future<String> id = Executors.newSingleThreadExecutor().submit(() -> send(d));
+        for (int i = 0; i < 400 && !said.contains("stopping: TeleOp Blue"); i++) Thread.sleep(20);
+        assertFalse(robot.opMode);
+        Files.createFile(robot.downUntil);
+        assertEquals(id.get(), robot.loaded);
+        assertEquals("TeleOp Blue", d.stopped);
+        send(d);
+        assertEquals("this one stopped nothing", null, d.stopped);
+    }
+
+    /** Given up, and it can't start by itself when the OpMode ends. */
+    @Test
+    public void anOpModeThatDoesNotStopIsAnError() throws Exception {
+        robot.opMode = robot.stubborn = true;
         Deploy.Stop e = stops(Deploy.FAILED, deploy("ok"));
-        assertTrue(e.getMessage(), e.getMessage().startsWith("PUSH FAILED") && e.getMessage().contains("Stop it and push again"));
+        assertTrue(e.getMessage(), e.getMessage().startsWith("PUSH FAILED") && e.getMessage().contains("\"TeleOp Blue\" did not stop"));
+        assertEquals("it did not stop, so don't say that", null, e.stopped);
         robot.opMode = false;
         Thread.sleep(500);
         assertEquals("base", robot.loaded);
         assertEquals(send(deploy("ok")), robot.loaded);
+    }
+
+    @Test
+    public void itOnlyWaitsForTheHealthWindowIfAsked() throws Exception {
+        robot.healthyMs = 60_000;
+        Deploy d = deploy("ok");
+        d.confirm = false;
+        assertEquals(send(d), robot.loaded);
+        assertFalse(d.confirmed);
+        assertTrue(stops(Deploy.NO_ANSWER, deploy("ok")).getMessage().startsWith("Your new code started"));
     }
 
     @Test

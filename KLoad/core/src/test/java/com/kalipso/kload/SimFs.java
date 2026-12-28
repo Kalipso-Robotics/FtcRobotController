@@ -59,6 +59,8 @@ final class SimFs implements Fs {
     boolean dead = false;
     /** True if the planned power cut really happened. */
     boolean cutDone = false;
+    /** Runs after every rename, so a test sees what others can read in between. */
+    Runnable onRename;
 
     private static String parent(String path) {
         int i = path.lastIndexOf('/');
@@ -169,6 +171,7 @@ final class SimFs implements Fs {
         Node n = visible.get(from);
         if (n == null) throw new IOException("missing " + from);
         change(new Change(from, to, n));
+        if (onRename != null) onRename.run();
     }
 
     @Override

@@ -41,7 +41,7 @@ Before you use any robot log, run `./gradlew kloadFreshLogs`.
 - If the app restarted since the push, the result says so. An earlier crash is then not in `logcat.txt`.
 - On a real hub, wait about 10 s after the OpMode stops. Android 7 can show an old file size for some seconds.
 - After a normal install, or a push from an older K Load, it fetches only `logcat.txt`. It can't tell which other files are new.
-- Files written before the push said `SUCCESS` count as old.
+- Files written before the push said `STARTED` count as old.
 - Any edit makes the logs old, even one in a file that OpMode never uses.
 - A current log can still be misread. This only shows which code wrote it.
 

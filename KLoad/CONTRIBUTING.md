@@ -18,7 +18,7 @@ Set `ANDROID_HOME` and `GRADLE_HOME` (Gradle 8.13) to also build a small FTC app
 ## Rules
 
 - **A power cut or a full disk never costs confirmed code.** A change to `core/` needs a test that cuts the power in the middle of it.
-- **The command never says something it doesn't know.** `KLOAD: SUCCESS` is only for when the robot said so.
+- **The command never says something it doesn't know.** `KLOAD: STARTED` and `KLOAD: SUCCESS` are only for when the robot said so.
 - **`core/` and `android/` stay plain Java 8.** Control Hubs can run Android 7.
 - **A fix comes with a test that failed before it.**
 - **A number in the docs needs a source.** If nobody measured it, write "unknown".

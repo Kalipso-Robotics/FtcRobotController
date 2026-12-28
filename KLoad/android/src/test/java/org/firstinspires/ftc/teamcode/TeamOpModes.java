@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -44,5 +45,15 @@ public final class TeamOpModes {
 
     @TeleOp
     public static class NotAnOpMode {
+    }
+
+    /** Needs a TeamOpModes object, which the SDK can't give it. */
+    @TeleOp
+    public class Inner extends Base {
+    }
+
+    @Config
+    public static class Tuning {
+        public static double kP = 1;
     }
 }

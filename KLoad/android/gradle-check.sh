@@ -100,6 +100,8 @@ changes() {
 }
 changes TeamCode/src/main/resources/tune.properties "a Java resource file"
 changes TeamCode/src/debug/resources/tune.properties "a debug Java resource file"
+changes TeamCode/src/debug/AndroidManifest.xml "a debug manifest" '<manifest><application android:largeHeap="true" xmlns:android="http://schemas.android.com/apk/res/android" /></manifest>'
+changes TeamCode/src/debug/jniLibs/arm64-v8a/libx.so "a debug native library"
 changes Lib/src/main/resources/lib.properties "a Java resource file in another module"
 changes TeamCode/src/main/assets/path.txt "an asset"
 changes TeamCode/src/main/res/values/strings.xml "a resource" '<resources><string name="a">b</string></resources>'
@@ -114,11 +116,11 @@ command -v cygpath >/dev/null && { cp "$LAUNCHER" "$W/adb.exe" || die "no launch
 printf '#!/bin/sh\nFAKE_ROOT="%s" exec "%s" "$@"\n' "$W/robot/shared" "$KLOAD/cli/src/test/fake-adb.sh" > "$ADB"; chmod +x "$ADB"
 send() { gradle "$@" -Pkload.adb="${ADB%.sh}"; }
 send kload || die "gradlew kload"
-grep -q '^KLOAD: SUCCESS' "$W/out" || die "gradlew kload did not say it runs"
+grep -q '^KLOAD: STARTED' "$W/out" || die "gradlew kload did not say it runs"
 LOG="$(ls "$P"/kload-logs/*.log | tail -1)"
 grep -q 'RESULT exit 0. Running' "$LOG" && grep -q 'GRADLE DONE' "$LOG" || die "the run log is not complete"
 echo "ok  gradlew kload sends the code and leaves a log"
-send kload || die "send unchanged code"
+send kload -Pkload.confirm=true || die "send unchanged code"
 grep -q '^KLOAD: SUCCESS' "$W/out" || die "unchanged code did not run"
 LOG="$(ls "$P"/kload-logs/*.log | tail -1)"
 grep -q 'changed classes: 0,' "$LOG" || die "unchanged code was dexed again"
@@ -149,6 +151,7 @@ echo 'x' > "$T/src/main/assets/new.txt"
 send kload && die "kload sent code although an asset changed"
 grep -q 'wait until the app is up' "$W/out" || die "the refusal does not say what to do"
 grep -q '^KLOAD: PUSH FAILED' "$W/out" && grep -q "K Load: Something a hot load can't change" "$W/out" || die "the build error does not give the reason"
+grep -q 'assets/new.txt' "$W/out" || die "the refusal does not name the file"
 echo "ok  a change that needs a full install is refused"
 cp "$T/src/main/assets/kload.keys" "$W/keys"; rm "$T/src/main/assets/kload.keys"
 gradle kloadLibs || die "a build without kload.keys"

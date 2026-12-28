@@ -85,7 +85,7 @@ public class EngineTest {
         String id = rig.engine.accept(rig.bundle(1, Rig.GOOD));
         assertFalse(rig.tick());
         assertEquals("failed", rig.engine.phase(id)[0]);
-        assertTrue(rig.engine.phase(id)[1], rig.engine.phase(id)[1].contains("Stop it and push again"));
+        assertTrue(rig.engine.phase(id)[1], rig.engine.phase(id)[1].contains("Push again"));
         rig.opModeActive = false;
         assertFalse(rig.tick());
         restart();

@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.firstinspires.ftc.robotcore.internal.opmode.OpModeMeta;
 
 /**
- * Whether no OpMode runs and none is about to. Between INIT on the Driver Station and the start of the
+ * Which OpMode runs or is about to. Between INIT on the Driver Station and the start of the
  * OpMode, the SDK's public name still says that none runs, so this reads where the SDK keeps the
  * request. If a future SDK renames those fields, the constructor throws and K Load turns itself off.
  */
@@ -28,14 +28,17 @@ final class Idle {
         return f;
     }
 
-    /** A request to stop is no OpMode. It can stay there for good if the robot itself did not start. */
-    boolean is(OpModeManagerImpl m) {
-        if (m == null) return true;
-        if (!OpModeManager.DEFAULT_OP_MODE_NAME.equals(m.getActiveOpModeName())) return false;
+    /** Null if there is none. A request to stop is no OpMode. It can stay there for good if the robot itself did not start. */
+    String opMode(OpModeManagerImpl m) {
+        if (m == null) return null;
+        String active = m.getActiveOpModeName();
+        if (!OpModeManager.DEFAULT_OP_MODE_NAME.equals(active)) return active;
         try {
             Object next = ((AtomicReference<?>) request.get(m)).get();
-            if (next != null && starts((OpModeMeta) requested.get(next))) return false;
-            return !(taken.getBoolean(m) && starts((OpModeMeta) takenName.get(m)));
+            OpModeMeta o = next == null ? null : (OpModeMeta) requested.get(next);
+            if (starts(o)) return o.name;
+            o = taken.getBoolean(m) ? (OpModeMeta) takenName.get(m) : null;
+            return starts(o) ? o.name : null;
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }

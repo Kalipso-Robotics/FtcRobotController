@@ -1,15 +1,19 @@
 # What each message means
 
-Every push ends in one block: `KLOAD: SUCCESS`, `NOT SENT`, `PUSH FAILED` or `NOT CONFIRMED`. [The workshop card](workshop.md) has the short version.
+Every push ends in one block: `KLOAD: STARTED`, `SUCCESS`, `NOT SENT`, `PUSH FAILED` or `NOT CONFIRMED`. [The workshop card](workshop.md) has the short version.
 
 > [!IMPORTANT]
-> **Only `KLOAD: SUCCESS` means the robot runs what you sent.** After `NOT CONFIRMED`, the new code may run. Look at the robot before you drive.
+> **Only `KLOAD: STARTED` or `KLOAD: SUCCESS` means the robot runs what you sent.** After `NOT CONFIRMED`, the new code may run. Look at the robot before you drive.
 
-After `./gradlew kload`, any result other than `SUCCESS` makes the build fail, and the build error repeats the reason.
+After `./gradlew kload`, any result other than `STARTED` or `SUCCESS` makes the build fail, and the build error repeats the reason.
 
 ## It worked
 
-**`KLOAD: SUCCESS`** The robot said so itself, for exactly the code you sent. It stayed up for 10 seconds.
+**`KLOAD: STARTED`** The robot runs exactly the code you sent, and said so itself. It still watches it for 10 seconds. If the app crashes in that time, no team code runs, the Driver Station lists `KLOAD PUSH FAILED`, and `./gradlew kloadStatus` says why.
+
+**`KLOAD: SUCCESS`** The same, and it stayed up for those 10 seconds. You get this with `./gradlew kload -Pkload.confirm=true`, which waits for it. To always wait, put `kload.confirm=true` in `gradle.properties`.
+
+**`Stopped "TeleOp Blue"`** in the block: that OpMode was active, in INIT or running, and the push stopped it.
 
 The robot app restarts to start new code, so the Driver Station loses it for a few seconds. The command waits up to about 90 s. If it hears nothing new for 15 s, it starts the robot app once, if that isn't running.
 
@@ -34,7 +38,8 @@ Do: restart the robot. **The next Init may run the new code.** Check it on block
 | `could not write to storage`, `could not store` or `restart the robot first` | Restart the robot, then send again. After a restart the code may run |
 | `two OpModes are called ...` | Give one of them another name and send again |
 | `the app crashed: ...`, `it did not stay up after ... starts`, or a Java error | Your code broke the app or would not load. The reason names the file and line when it can. Fix it and send again |
-| `an OpMode is running` | Stop it and send again. The refused code never starts later |
+| `"TeleOp Blue" did not stop in time` | The OpMode ignored STOP for 5 seconds. Stop it and send again. This push never starts later, and the code from before it still runs |
+| `an OpMode was started at the same moment` | Send again. This push never starts later |
 | `a newer deploy took its place` | Check the robot. Someone sent after you |
 | Anything else | Send again |
 
@@ -44,6 +49,7 @@ Do: restart the robot. **The next Init may run the new code.** Check it on block
 | --- | --- |
 | `I lost contact with the robot, so I can't tell which code will run.` | **Check the robot before you drive** |
 | `Your new code started, but the robot never said it was healthy.` | Check the robot |
+| `Your new code started, but the robot is not finished starting, ...` | The robot app still waits for something, such as its Wi-Fi. Its screen says what |
 | `The robot did not answer in 90 s. I took the upload back, so this code will not run.` | Check the connection and send again. Something you sent earlier may still be waiting |
 | `adb stopped working, so I can't tell which code will run.` | **Check the robot before you drive** |
 | `The upload failed. This code is not on the robot, ...` | Send again. Something you sent earlier may still be waiting |
@@ -58,7 +64,8 @@ The block says `PUSH FAILED` or `NOT CONFIRMED` here too, but nothing was sent. 
 | `No robot is connected to adb.` | Plug in USB, or join its Wi-Fi and run `adb connect 192.168.43.1:5555` |
 | `More than one device is connected` | Add `-Pkload.serial=` and the robot's id from the list |
 | `K Load is not answering on this robot.` | Open the robot app. If it is open, do a normal install with K Load in it |
-| `Something a hot load can't change is different ...` | If you just installed, wait for the app to start and send again. If not, do a normal install. It is a library, an asset, a hardware driver, a class with a method such as `@OnCreate`, a team class one of those uses, or code outside your package |
+| `Something a hot load can't change is different ...` | If you just installed, wait for the app to start and send again. If not, do a normal install. It is a library, an asset, a hardware driver, a class with a method such as `@OnCreate`, a team class one of those uses, or code outside your package. The message names what changed if this laptop built the installed app |
+| `... is outside org.firstinspires.ftc.teamcode but uses ...` | A class outside your package would go on using the installed copy of the class it uses. Move it into your package |
 | `no signing key at ...` | [Make this laptop's key](install.md) |
 
 ## What `kloadStatus` says
@@ -92,6 +99,8 @@ The first line is `Robot runs: the last normal install` or `Robot runs: K Load p
 **`KLOAD PUSH FAILED`** in the OpMode list means your last push did not work and no team code runs. Init it to read why. It stays there until a push works or you do a normal install. Blocks OpModes and those your code registers itself, such as tuning, are not listed then either. OpModes from libraries still are.
 
 **`KLOAD IS OFF`** in the list means K Load did not start. The installed app runs, not your last push. Do a normal install.
+
+**`KLoad stops ... to load new code`** pops up when a push stops an OpMode.
 
 | Warning | Means |
 | --- | --- |

@@ -31,6 +31,7 @@ import org.firstinspires.ftc.robotcore.internal.opmode.RegisteredOpModes;
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.DeletedByTeam;
 import org.firstinspires.ftc.teamcode.HotDrive;
+import org.firstinspires.ftc.teamcode.TeamOpModes;
 import org.firstinspires.ftc.teamcode.TeamOpModes.Deleted;
 import org.firstinspires.ftc.teamcode.TeamOpModes.Library;
 import org.firstinspires.ftc.teamcode.TeamOpModes.NewDrive;
@@ -155,7 +156,9 @@ public class OpModeListTest {
         OpModeList list = new OpModeList(sdk, names, driverStation);
         list.use(found(NewDrive.class));
         sdkBuildsItsList();
-        assertEquals("not even for a moment: the installed copies", "[Library]", listed());
+        list.rebuilding();
+        assertEquals("already for the first one who reads the list", "[Drive, Library]", listed());
+        assertTrue(sdk.getOpMode("Drive") instanceof NewDrive);
         list.apply();
         assertEquals("[Drive, Library]", listed());
         assertTrue(sdk.getOpMode("Drive") instanceof NewDrive);
@@ -268,6 +271,12 @@ public class OpModeListTest {
             fail();
         } catch (IllegalStateException e) {
             assertTrue(e.getMessage().contains("NotAnOpMode"));
+        }
+        try {
+            found(TeamOpModes.Inner.class);
+            fail("the SDK can't make one of these");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("Inner"));
         }
     }
 

@@ -30,6 +30,19 @@ final class Rig implements Host {
     String app = APP;
     Engine engine;
     boolean opModeActive = false;
+    /** The OpMode ignores STOP, and the SDK does nothing about it. */
+    boolean stubborn = false;
+    /** The OpMode ignores STOP, and the SDK ends the app for it. */
+    boolean stuck = false;
+    /** The driver presses INIT as soon as the OpMode has stopped. */
+    boolean quickDriver = false;
+    int stops = 0;
+
+    /** The app ended here. */
+    static final class Ended extends Error {
+        private static final long serialVersionUID = 1L;
+    }
+
     /** What each bundle does when it loads. */
     final Map<String, Integer> behaviour = new HashMap<String, Integer>();
     final Set<String> signedByUs = new HashSet<String>();
@@ -186,6 +199,20 @@ final class Rig implements Host {
     public void restart() {
         assertFalse("the app restarted while an OpMode was running", opModeActive);
         restartDue = true;
+    }
+
+    @Override
+    public String opMode() {
+        return opModeActive ? "TeleOp Blue" : null;
+    }
+
+    @Override
+    public boolean stopOpMode() {
+        stops++;
+        if (stuck) throw new Ended();
+        if (stubborn) return false;
+        opModeActive = quickDriver;
+        return true;
     }
 
     @Override

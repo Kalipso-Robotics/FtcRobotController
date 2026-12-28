@@ -7,9 +7,9 @@ For what `./gradlew kload` printed, see [What each message means](messages.md). 
 ## My change doesn't show on the robot
 
 - Run `./gradlew kloadStatus`. It [says which files](messages.md#what-kloadstatus-says) are not on the robot yet.
-- Did it say `KLOAD: SUCCESS`? If not, [read the message](messages.md).
+- Did it say `KLOAD: STARTED` or `KLOAD: SUCCESS`? If not, [read the message](messages.md).
 - Was the change outside team code? A library or asset needs a full install.
-- Was an OpMode running? The push was refused. Stop the OpMode and push again.
+- Does a library look up your class by name? It may find the installed copy. [What to do](DETAILS.md#how-new-code-starts)
 - Is it in a hardware driver, a class with a method such as `@OnCreate`, or a team class one of those uses? K Load refuses those. Do a normal install.
 
 ## The build says "K Load and Sloth both swap team code"

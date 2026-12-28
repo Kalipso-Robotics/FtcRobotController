@@ -58,7 +58,7 @@ Keep it short:
 > **Robot on blocks, a person next to it, Driver Station in hand.**
 > 1. Sync Gradle in Android Studio.
 > 2. Connect to the robot and press **Run** once. This is a normal install.
-> 3. Change some telemetry text and push with **New KLoad**, or `./gradlew kload`. Wait for `KLOAD: SUCCESS`.
+> 3. Change some telemetry text and push with **New KLoad**, or `./gradlew kload`. Wait for `KLOAD: STARTED`. Keep clear: a push stops an OpMode that runs.
 > 4. Start the OpMode, look for the new text, stop it.
 > 5. Run `./gradlew kloadFreshLogs`. It must say `KLOAD: LOGS ARE CURRENT`.
 > 6. Go on with `KLoad/docs/workshop.md`. Stop at the first surprise.

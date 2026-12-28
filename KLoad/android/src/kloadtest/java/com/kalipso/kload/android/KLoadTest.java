@@ -12,7 +12,11 @@ import com.kalipso.kload.Bytes;
 import com.kalipso.kload.Desk;
 import com.kalipso.kload.Keys;
 import com.qualcomm.ftccommon.FtcEventLoop;
+import com.qualcomm.robotcore.eventloop.opmode.OpModeManager;
+import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerImpl;
+import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerNotifier;
 import com.qualcomm.robotcore.util.RobotLog;
+import com.qualcomm.robotcore.util.WeakReferenceSet;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -26,6 +30,7 @@ import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.firstinspires.ftc.robotcore.internal.opmode.OpModeMeta;
@@ -81,6 +86,7 @@ public class KLoadTest {
         // A push never changes the code of an app that is running. The next start does.
         String out = life(first, 1000, keys, key);
         assertTrue(out, out.contains(base) && out.contains(silent));
+        assertTrue("the push stopped the OpMode first\n" + out, out.contains("OpMode after the push: $Stop$Robot$\n"));
         out = life(first, 2000, keys, "");
         assertTrue("the same APK installed again\n" + out, out.contains(base));
 
@@ -105,6 +111,18 @@ public class KLoadTest {
         life(first, 2000, keys, key);
         out = life(apk("two"), 2000, keys, "");
         assertTrue("another APK, at the same time on the clock\n" + out, out.contains(base));
+    }
+
+    @Test public void anOpModeThatNeverStopsCostsThePush() throws Exception {
+        KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
+        g.initialize(256);
+        KeyPair pair = g.generateKeyPair();
+        File apk = apk("one");
+        String keys = Keys.line("laptop", pair.getPublic());
+        String out = life(apk, 1000, keys, "stuck " + Bytes.hex(pair.getPrivate().getEncoded()));
+        assertTrue(out, out.contains("OpMode after the push: HotDrive\n") && out.contains("\"HotDrive\" did not stop in time"));
+        out = life(apk, 1000, keys, "");
+        assertTrue("nor does it start later\n" + out, out.contains("\nrunning base, "));
     }
 
     // ---- The app's own process ----
@@ -135,7 +153,7 @@ public class KLoadTest {
         }
     }
 
-    /** args: apk, install time, kload.keys line, and the private key in hex to send a bundle ("broken" before it: one without code), "wait" for the message that new code ran, or "". */
+    /** args: apk, install time, kload.keys line, and the private key in hex to send a bundle ("broken" before it: one without code, "stuck": while an OpMode ignores STOP), "wait" for the message that new code ran, or "". */
     public static void main(String[] a) throws Exception {
         // The SDK's threads would keep this process alive after an error here.
         Thread.currentThread().setUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
@@ -154,7 +172,16 @@ public class KLoadTest {
         File diary = new File(shared, "log.txt");
         int toasts = toasts(diary);
         FtcEventLoop loop = new FtcEventLoop();
+        final OpModeManagerImpl manager = loop.manager = OpModeListTest.make(OpModeManagerImpl.class);
+        final AtomicReference<Object> request = new AtomicReference<Object>();
+        IdleTest.change(manager, "nextOpModeState", request);
+        IdleTest.change(manager, "listeners", new WeakReferenceSet<OpModeManagerNotifier.Notifications>());
+        IdleTest.change(manager, "activeOpModeName", OpModeManager.DEFAULT_OP_MODE_NAME);
+        long end = System.currentTimeMillis() + 20000;
+        File status = new File(shared, "status");
+        status.delete(); // The last life's.
         KLoad.attach(app, loop);
+        String now = await(status, end); // Before the list below, because the SDK may wait for Wi-Fi before it builds that.
         // The SDK builds its list in one go: first what registrars add, then the installed OpModes.
         RegisteredOpModes.getInstance().lockOpModesWhile(new Runnable() {
             @Override
@@ -164,15 +191,25 @@ public class KLoadTest {
                 RegisteredOpModes.getInstance().register("HotDrive", HotDrive.class);
             }
         });
-        long end = System.currentTimeMillis() + 20000;
-        File status = new File(shared, "status");
-        status.delete(); // The last life's.
-        String now = await(status, end);
-
         if (a.length > 3 && a[3].equals("wait")) {
             while (toasts(diary) == toasts && System.currentTimeMillis() < end) Thread.sleep(50);
         } else if (a.length > 3 && !a[3].isEmpty()) {
-            PrivateKey key = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(Bytes.unhex(a[3].replace("broken ", ""))));
+            final boolean stuck = a[3].startsWith("stuck ");
+            IdleTest.change(manager, "activeOpModeName", "HotDrive");
+            Thread eventLoop = new Thread() {
+                @Override
+                public void run() {
+                    try {
+                        while (stuck || request.get() == null) Thread.sleep(10);
+                        IdleTest.change(manager, "activeOpModeName", OpModeManager.DEFAULT_OP_MODE_NAME);
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                }
+            };
+            eventLoop.setDaemon(true);
+            eventLoop.start();
+            PrivateKey key = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(Bytes.unhex(a[3].substring(a[3].indexOf(' ') + 1))));
             byte[] raw = Bundle.sign(System.currentTimeMillis(), LIBS, "", Collections.singletonMap(a[3].startsWith("broken ") ? "nothing" : "code.jar", codeJar()), key);
             String id = Bundle.idOf(raw);
             new File(shared, "upload").mkdirs();
@@ -181,10 +218,11 @@ public class KLoadTest {
             String install = field(now, "app");
             if (!upload.renameTo(new File(shared, "inbox/" + Desk.inboxName(id, install)))) throw new AssertionError("no hand over");
             // There is no Android here to restart the app, so K Load must say so and go on with the old code.
-            while (!RobotLog.getGlobalWarningMessage().message.contains("could not restart the app")) {
+            while (!RobotLog.getGlobalWarningMessage().message.contains(stuck ? "did not stop in time" : "could not restart the app")) {
                 if (System.currentTimeMillis() > end) throw new AssertionError("it never tried to restart");
                 Thread.sleep(50);
             }
+            System.out.println("OpMode after the push: " + manager.getActiveOpModeName());
         }
         // A robot restart inside the same app life. The warning must not double.
         KLoad.attach(app, loop);

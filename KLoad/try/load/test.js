@@ -22,9 +22,7 @@ const { chromium } = require('playwright'), shots = process.argv[2];
   const good = await version();
   await p.click('#go'); ok('the new code is what runs', await until(async () => /hello from K Load/.test(await text('shown')))); await shot('running');
 
-  await send('Add a second OpMode'); ok('refused while an OpMode runs', await said(/OpMode is running/));
-  await p.click('#go'); await p.waitForTimeout(3000); ok('and it does not start later', await version() === good);
-  await send('Add a second OpMode'); ok('a send after Stop runs', await said(/running on the robot/) && await version() !== good && /Intake/.test(await text('op'))); const two = await version();
+  await send('Add a second OpMode'); ok('a send stops the OpMode and runs', await said(/running on the robot/) && /stopped ".+" after/.test(await text('log')) && await version() !== good && /Intake/.test(await text('op'))); const two = await version();
 
   await send('Forget a semicolon'); ok('a compile error is named, nothing sent', await said(/doesn't compile. Line \d+/) && await version() === two);
   await send('Crash the whole app when it loads'); ok('after a crash on load no team code runs', await until(async () => await version() === 'No team code' && /not stay up/.test(await text('log')))); ok('and the command says so', await said(/PUSH FAILED/)); await shot('crash');

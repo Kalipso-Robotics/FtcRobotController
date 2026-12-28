@@ -14,7 +14,10 @@ import com.kalipso.kload.Keys;
 import com.kalipso.kload.Watch;
 import com.qualcomm.ftccommon.CommandList;
 import com.qualcomm.ftccommon.FtcEventLoop;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.OpModeManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerImpl;
+import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerNotifier;
 import com.qualcomm.robotcore.robocol.Command;
 import com.qualcomm.robotcore.hardware.RobotCoreLynxUsbDevice;
 import com.qualcomm.robotcore.util.RobotLog;
@@ -52,6 +55,8 @@ public final class KLoad implements Host {
     /** How long new code must keep the app alive before it counts as good. */
     private static final long HEALTHY_MS = 10_000;
     private static final long POLL_MS = 250;
+    /** How long an OpMode may take to stop. The SDK itself restarts the app after about 2.5 s if it is stuck. */
+    private static final long STOP_MS = 5_000;
     /** Pops up on the Driver Station when newly sent code has passed its health window. */
     static final String LOADED = "KLoad successfully ran";
 
@@ -78,6 +83,27 @@ public final class KLoad implements Host {
     private volatile boolean listed = false;
     /** Why no team code runs, or null. */
     private volatile String failure;
+    /** Loads the pushed classes. Null while the installed app's own run. */
+    private volatile ClassLoader team;
+    /** Kept here, because the SDK only holds listeners weakly. */
+    private final OpModeManagerNotifier.Notifications opModeStarts = new OpModeManagerNotifier.Notifications() {
+        /**
+         * The SDK makes the OpMode's thread right after this, and a new thread takes over this one's class loader.
+         * So a library that looks up team classes through its thread finds the pushed ones.
+         */
+        @Override
+        public void onOpModePreInit(OpMode opMode) {
+            if (team != null) Thread.currentThread().setContextClassLoader(team);
+        }
+
+        @Override
+        public void onOpModePreStart(OpMode opMode) {
+        }
+
+        @Override
+        public void onOpModePostStop(OpMode opMode) {
+        }
+    };
     private String lastProblem = "";
     private boolean announced = false;
 
@@ -97,6 +123,7 @@ public final class KLoad implements Host {
                 instance.engine.sayIfHot(); // A robot restart clears the warnings.
             }
             instance.manager = eventLoop.getOpModeManager();
+            if (instance.manager != null) instance.manager.registerListener(instance.opModeStarts);
         } catch (final Throwable t) {
             // The warning goes away at INIT. This stays in the list.
             if (instance == null && !saidOff) {
@@ -128,7 +155,7 @@ public final class KLoad implements Host {
         runFolder = new File(this.context.getCodeCacheDir(), "kload");
         engine = new Engine(new AndroidFs(new File(this.context.getFilesDir(), "kload")),
                 Keys.parse(asset("kload.keys")), appIdentity(this.context, apk), built[0], this);
-        addListener(new DashboardLink(this.context.getClassLoader()));
+        addListener(new DashboardLink(this.context.getClassLoader(), names));
         watch = new Watch(engine, new Desk(new AndroidFs(new File(AppUtil.FIRST_FOLDER, "kload")), engine), HEALTHY_MS);
 
         final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
@@ -140,12 +167,13 @@ public final class KLoad implements Host {
                 return t;
             }
         });
-        // The SDK rebuilds its list at every robot restart and calls this while it still holds the
-        // list's lock. So the worker puts our OpModes back as soon as the SDK is finished.
+        // The SDK rebuilds its list at every robot restart and calls this while it still holds the list's
+        // lock. Ours go in when anyone first reads the list, and the worker makes sure of it.
         sdk.addInstanceOpModeRegistrar(new InstanceOpModeRegistrar() {
             @Override
             public void register(InstanceOpModeManager list) {
                 // Warnings go away when someone presses INIT. This stays until there is code to run.
+                opModes.rebuilding();
                 if (failure != null) list.register(PushFailed.META, PushFailed.because(failure));
                 worker.execute(new Runnable() {
                     @Override
@@ -160,11 +188,11 @@ public final class KLoad implements Host {
             @Override
             public void uncaughtException(Thread t, Throwable e) {
                 try {
+                    if (engine.onTrial()) stopMotors(); // First, because writing down the crash can take a while.
                     String where = "";
                     for (StackTraceElement f : e.getStackTrace()) if (where.isEmpty() && names.isHot(f.getClassName())) where = " at " + f;
                     RobotLog.ee(TAG, e, "the app crashed in thread " + t.getName());
                     if (engine.crashed(e + where + ", thread " + t.getName())) {
-                        stopMotors();
                         restart();
                         return;
                     }
@@ -198,8 +226,7 @@ public final class KLoad implements Host {
     /** Runs four times a second on the K Load thread. An exception here must not stop the next one. */
     private void look() {
         try {
-            if (!listed) return;
-            String trouble = watch.step(!idle(), System.nanoTime() / 1_000_000);
+            String trouble = watch.step(!idle(), listed, System.nanoTime() / 1_000_000);
             // Older code and later starts are never a first start, so going back never looks like success.
             if (!announced && engine.firstStart() && engine.phase(engine.running())[0].equals("confirmed")
                     && NetworkConnectionHandler.getInstance().isPeerConnected()) {
@@ -223,7 +250,7 @@ public final class KLoad implements Host {
     }
 
     private boolean idle() {
-        return idle.is(manager);
+        return opMode() == null;
     }
 
     // ---- Host ----
@@ -252,6 +279,7 @@ public final class KLoad implements Host {
         }
         List<OpModeMetaAndClass> found = OpModeList.find(classes);
         opModes.use(found);
+        team = loader;
         switched(classes);
         note("build " + bundle.build + " has " + classes.size() + " classes and " + found.size() + " OpModes");
     }
@@ -298,8 +326,9 @@ public final class KLoad implements Host {
      */
     @Override
     public void restart() {
-        // The SDK has Android start the app again 1.5 s from now. If something keeps this process from
-        // ending, it must be gone by then, or that start goes to an app that is about to end.
+        // The laptop starts the app as soon as it is gone. If it can't, Android does: the SDK asks for that in 1.5 s,
+        // and Android makes it 5. If something keeps this process from ending, it must be gone by then, or that
+        // start goes to an app that is about to end.
         Thread hardStop = new Thread("K Load restart") {
             @Override
             public void run() {
@@ -357,6 +386,34 @@ public final class KLoad implements Host {
             Thread.currentThread().interrupt();
         }
         note(stop.isAlive() ? "the hubs did not confirm in time that the motors stopped" : "told the hubs to stop the motors");
+    }
+
+    @Override
+    public String opMode() {
+        return idle.opMode(manager);
+    }
+
+    @Override
+    public boolean stopOpMode() {
+        OpModeManagerImpl m = manager;
+        String name = opMode();
+        if (name == null) return true;
+        try {
+            AppUtil.getInstance().showToast(UILocation.BOTH, "KLoad stops " + name + " to load new code");
+        } catch (RuntimeException e) {
+            problem(e); // Only the message. The robot must still stop.
+        }
+        m.initOpMode(OpModeManager.DEFAULT_OP_MODE_NAME); // What STOP on the Driver Station comes down to.
+        long end = System.nanoTime() + STOP_MS * 1_000_000;
+        while (opMode() != null) {
+            if (System.nanoTime() > end) return false;
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

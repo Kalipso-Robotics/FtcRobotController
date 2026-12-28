@@ -1,12 +1,16 @@
 package com.kalipso.kload.android;
 
+import com.kalipso.kload.HotNames;
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Points FTC Dashboard's settings at the code that runs now. Without this, changing a value in the
@@ -17,9 +21,11 @@ final class DashboardLink implements KLoad.Listener {
     /** What the dashboard had before we changed it. Null means nothing. */
     private final Map<String, Object> before = new LinkedHashMap<String, Object>();
     private final ClassLoader app;
+    private final HotNames names;
 
-    DashboardLink(ClassLoader app) {
+    DashboardLink(ClassLoader app, HotNames names) {
         this.app = app;
+        this.names = names;
     }
 
     @Override
@@ -48,9 +54,11 @@ final class DashboardLink implements KLoad.Listener {
         final Method get = root.getMethod("getVariable", String.class);
         final Method put = root.getMethod("putVariable", String.class, variable);
         final Method remove = root.getMethod("removeVariable", String.class);
+        final Method entries = root.getMethod("entrySet");
         Class<?> consumer = app.loadClass("com.acmerobotics.dashboard.CustomVariableConsumer");
         Object change = Proxy.newProxyInstance(app, new Class<?>[]{consumer}, new InvocationHandler() {
             @Override
+            @SuppressWarnings("unchecked")
             public Object invoke(Object proxy, Method m, Object[] args) throws Throwable {
                 if (!m.getName().equals("accept")) return m.invoke(this, args);
                 Object tree = args[0];
@@ -63,9 +71,37 @@ final class DashboardLink implements KLoad.Listener {
                     before.put(e.getKey(), get.invoke(tree, e.getKey()));
                     put.invoke(tree, e.getKey(), e.getValue());
                 }
+                if (classes.isEmpty()) return null;
+                // Installed settings that the pushed code no longer has. Changing them would do nothing.
+                for (Map.Entry<?, ?> e : new ArrayList<Map.Entry<?, ?>>((Set<Map.Entry<?, ?>>) entries.invoke(tree))) {
+                    String name = (String) e.getKey();
+                    if (next.containsKey(name) || !isInstalledTeamCode(e.getValue())) continue;
+                    before.put(name, e.getValue());
+                    remove.invoke(tree, name);
+                }
                 return null;
             }
         });
         dashboard.getMethod("withConfigRoot", consumer).invoke(it, change);
+    }
+
+    /** True if these settings are the fields of a team class that a push replaces. The dashboard only keeps the fields. */
+    private boolean isInstalledTeamCode(Object settings) throws ReflectiveOperationException {
+        if (!settings.getClass().getSimpleName().equals("CustomVariable")) return false;
+        Map<?, ?> fields = (Map<?, ?>) settings.getClass().getMethod("getValue").invoke(settings);
+        if (fields == null) return false;
+        for (Object v : fields.values()) {
+            if (!v.getClass().getSimpleName().equals("BasicVariable")) continue;
+            Object provider = read(v, "provider");
+            if (!provider.getClass().getSimpleName().equals("FieldProvider")) return false;
+            return names.isHot(((Field) read(provider, "field")).getDeclaringClass().getName());
+        }
+        return false;
+    }
+
+    private static Object read(Object from, String name) throws ReflectiveOperationException {
+        Field f = from.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(from);
     }
 }

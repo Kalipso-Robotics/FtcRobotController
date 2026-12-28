@@ -2,6 +2,7 @@ package com.kalipso.kload;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.Arrays;
 import org.junit.Before;
@@ -104,24 +105,122 @@ public class DeskTest {
         assertTrue(longest.getBytes(Bytes.UTF8).length + 5 <= Desk.SIZE);
     }
 
-    /** A push is refused at once while an OpMode runs, and can't come back when it stops. */
     @Test
-    public void aPushDuringAnOpModeIsRefusedForGood() throws Exception {
+    public void aPushStopsTheOpModeAndStarts() throws Exception {
         rig.opModeActive = true;
         String id = hand(rig.bundle(1, Rig.GOOD));
+        final String[] seen = {""};
+        // What the laptop can read while the OpMode stops and the app restarts.
+        shared.onRename = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (shared.exists("answers/" + id)) seen[0] += answer(id);
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            }
+        };
         desk.poll(true);
-        assertTrue(answer(id), answer(id).startsWith("phase refused\nwhy an OpMode is running. Stop it"));
+        shared.onRename = null;
+        assertTrue(seen[0], seen[0].startsWith("phase stopping\nwhy TeleOp Blue\n"));
+        assertEquals(1, rig.stops);
+        assertTrue(rig.restartDue);
+        start();
+        assertEquals(id, rig.loaded);
+        assertTrue(answer(id), answer(id).startsWith("phase trial"));
+    }
+
+    /** It can't come back when the OpMode ends after all, or at the next start. */
+    @Test
+    public void anOpModeThatDoesNotStopCostsThePushForGood() throws Exception {
+        rig.opModeActive = rig.stubborn = true;
+        int tells = rig.tells;
+        String id = hand(rig.bundle(1, Rig.GOOD));
+        desk.poll(true);
+        assertTrue(answer(id), answer(id).startsWith("phase failed\nwhy " + Engine.GAVE_UP + "\"TeleOp Blue\" did not stop in time"));
+        assertEquals("the driver hears it", tells + 1, rig.tells);
         rig.opModeActive = false;
         for (int i = 0; i < 3; i++) look();
-        assertEquals("base", rig.loaded);
-        // The OpMode started between the look at the inbox and the restart.
-        rig.opModeActive = true;
-        String next = hand(rig.bundle(2, Rig.GOOD));
-        desk.poll(false);
-        assertTrue(answer(next), answer(next).startsWith("phase failed\nwhy an OpMode was started"));
-        rig.opModeActive = false;
         start();
         assertEquals("base", rig.loaded);
+    }
+
+    /** The SDK restarts the app when an OpMode ignores STOP. That start belongs to the push. */
+    @Test
+    public void anOpModeThatTheSdkHasToKillStillMakesRoom() throws Exception {
+        rig.opModeActive = rig.stuck = true;
+        String id = hand(rig.bundle(1, Rig.GOOD));
+        try {
+            desk.poll(true);
+            fail();
+        } catch (Rig.Ended expected) {
+            start();
+        }
+        assertEquals(id, rig.loaded);
+        assertTrue(answer(id), answer(id).startsWith("phase trial"));
+    }
+
+    @Test
+    public void anOpModeStartedAfterTheStopKeepsRunning() throws Exception {
+        rig.opModeActive = rig.quickDriver = true;
+        String id = hand(rig.bundle(1, Rig.GOOD));
+        desk.poll(true);
+        assertTrue(answer(id), answer(id).startsWith("phase failed\nwhy " + Engine.GAVE_UP + "an OpMode was started"));
+        // Or after the robot looked whether one runs.
+        String next = hand(rig.bundle(2, Rig.GOOD));
+        desk.poll(false);
+        assertTrue(answer(next), answer(next).startsWith("phase failed\nwhy " + Engine.GAVE_UP + "an OpMode was started"));
+        rig.opModeActive = false;
+        look();
+        start();
+        assertEquals("base", rig.loaded);
+    }
+
+    @Test
+    public void aPushThatIsRefusedNeverStopsTheOpMode() throws Exception {
+        rig.engine.accept(rig.bundle(5, Rig.GOOD));
+        rig.tick();
+        start();
+        rig.opModeActive = true;
+        hand(rig.bundle(6, Rig.GOOD, Rig.LIBS, Rig.STRANGER));
+        hand(rig.bundle(7, Rig.GOOD, rig.app, Rig.KEY));
+        hand(rig.bundle(4, Rig.GOOD));
+        hand(rig.bundle(8, Rig.GOOD), Bytes.sha256(new byte[5]));
+        byte[] flipped = rig.bundle(9, Rig.GOOD).clone();
+        flipped[flipped.length - 1] ^= 1;
+        hand(flipped);
+        String wrongInstall = Bundle.idOf(rig.bundle(10, Rig.GOOD));
+        shared.write("inbox/" + Desk.inboxName(wrongInstall, Rig.LIBS), rig.bundle(10, Rig.GOOD));
+        shared.write("inbox/..kload", new byte[1]);
+        desk.poll(true);
+        assertTrue(shared.list("inbox").isEmpty());
+        assertEquals(6, count("phase refused"));
+        assertEquals(0, rig.stops);
+        assertTrue(rig.opModeActive && !rig.restartDue);
+    }
+
+    private int count(String start) throws Exception {
+        int n = 0;
+        for (String id : shared.list("answers")) if (answer(id).startsWith(start)) n++;
+        return n;
+    }
+
+    /** The robot waits for its Wi-Fi, or its OpModes can't be listed. It must take the push that repairs that. */
+    @Test
+    public void aRobotThatIsNotFinishedStartingTakesPushesButConfirmsNothing() throws Exception {
+        String id = hand(rig.bundle(1, Rig.GOOD));
+        new Watch(rig.engine, desk, 1000).step(false, false, 0);
+        start();
+        Watch w = new Watch(rig.engine, desk, 1000);
+        for (int ms = 0; ms <= 5000; ms += 1000) w.step(false, false, ms);
+        assertTrue(answer(id), answer(id).startsWith("phase loading"));
+        w.step(false, true, 5001);
+        assertTrue(answer(id), answer(id).startsWith("phase trial"));
+        w.step(false, true, 5900);
+        assertEquals("trial", rig.engine.phase(id)[0]);
+        w.step(false, true, 7000);
+        assertEquals("confirmed", rig.engine.phase(id)[0]);
     }
 
     /** The laptop must see that other code comes next. */

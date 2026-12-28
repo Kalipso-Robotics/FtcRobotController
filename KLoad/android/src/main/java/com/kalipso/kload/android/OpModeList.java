@@ -13,6 +13,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,6 +43,8 @@ final class OpModeList {
     private boolean stopped = false;
     /** The hot classes that are in the SDK's list now. */
     private final Set<Class<?>> placed = new HashSet<Class<?>>();
+    /** The SDK built its list again and ours are not in it yet. Only used while the list is locked. */
+    private boolean stale = false;
 
     @SuppressWarnings("unchecked")
     OpModeList(RegisteredOpModes sdk, HotNames names, Host host) throws ReflectiveOperationException {
@@ -64,6 +67,22 @@ final class OpModeList {
                     return null;
                 }
                 return super.put(name, o);
+            }
+
+            /**
+             * Only a reader of the whole list asks for this, never the SDK while it builds one. So whoever reads
+             * it first, such as FTC Dashboard on its own thread, already gets the hot ones.
+             */
+            @Override
+            public Collection<OpModeMetaAndClass> values() {
+                if (stale) {
+                    try {
+                        place();
+                    } catch (RuntimeException e) {
+                        // The reader still gets the rest. K Load's own apply() fails the same way, and reports it.
+                    }
+                }
+                return super.values();
             }
         };
         gate.putAll(all());
@@ -96,8 +115,10 @@ final class OpModeList {
             TeleOp t = c.getAnnotation(TeleOp.class);
             Autonomous a = c.getAnnotation(Autonomous.class);
             if (t == null && a == null || c.isAnnotationPresent(Disabled.class)) continue;
-            if (!OpMode.class.isAssignableFrom(c) || Modifier.isAbstract(c.getModifiers()) || !Modifier.isPublic(c.getModifiers())) {
-                throw new IllegalStateException(c.getSimpleName() + " has an OpMode annotation but is not a public OpMode class");
+            // The SDK can't make an object of an inner class that is not static.
+            if (!OpMode.class.isAssignableFrom(c) || Modifier.isAbstract(c.getModifiers()) || !Modifier.isPublic(c.getModifiers())
+                    || c.getEnclosingClass() != null && !Modifier.isStatic(c.getModifiers())) {
+                throw new IllegalStateException(c.getSimpleName() + " has an OpMode annotation but is not a public OpMode class of its own or a public static one");
             }
             String name = t != null ? t.name() : a.name();
             if (name.isEmpty()) name = c.getSimpleName();
@@ -126,35 +147,45 @@ final class OpModeList {
         use(new ArrayList<OpModeMetaAndClass>());
     }
 
+    /** The SDK builds its list again, and holds its lock. */
+    void rebuilding() {
+        stale = true;
+    }
+
     /** Puts the chosen OpModes in the SDK's list. Also needed after the SDK rebuilds its list. */
     void apply() {
         sdk.lockOpModesWhile(new Runnable() {
             @Override
             public void run() {
-                for (OpModeMetaAndClass o : new ArrayList<OpModeMetaAndClass>(all().values())) {
-                    if (!(stopped ? names.isTeam(o.clazz.getName()) : names.isHot(o.clazz.getName()))) continue;
-                    if (!placed.contains(o.clazz)) installed.put(o.meta.name, o);
-                    remove(o.meta);
-                }
-                placed.clear();
-                if (hot == null) {
-                    for (OpModeMetaAndClass o : installed.values()) sdk.register(o.meta, o.clazz);
-                    installed.clear();
-                } else {
-                    for (OpModeMetaAndClass o : hot) {
-                        try {
-                            sdk.register(o.meta, o.clazz);
-                        } catch (DuplicateNameException e) {
-                            // One made with Blocks, OnBotJava or a registrar. The SDK adds the class name then too.
-                            String name = o.meta.name + "-" + o.clazz.getSimpleName();
-                            sdk.register(OpModeMeta.Builder.wrap(o.meta).setName(name).build(), o.clazz);
-                            host.tell("Your OpMode " + o.meta.name + " is listed as " + name + ", because one that is not in TeamCode has the same name");
-                        }
-                        placed.add(o.clazz);
-                    }
-                }
+                place();
             }
         });
+    }
+
+    private void place() {
+        stale = false;
+        for (OpModeMetaAndClass o : new ArrayList<OpModeMetaAndClass>(all().values())) {
+            if (!(stopped ? names.isTeam(o.clazz.getName()) : names.isHot(o.clazz.getName()))) continue;
+            if (!placed.contains(o.clazz)) installed.put(o.meta.name, o);
+            remove(o.meta);
+        }
+        placed.clear();
+        if (hot == null) {
+            for (OpModeMetaAndClass o : installed.values()) sdk.register(o.meta, o.clazz);
+            installed.clear();
+        } else {
+            for (OpModeMetaAndClass o : hot) {
+                try {
+                    sdk.register(o.meta, o.clazz);
+                } catch (DuplicateNameException e) {
+                    // One made with Blocks, OnBotJava or a registrar. The SDK adds the class name then too.
+                    String name = o.meta.name + "-" + o.clazz.getSimpleName();
+                    sdk.register(OpModeMeta.Builder.wrap(o.meta).setName(name).build(), o.clazz);
+                    host.tell("Your OpMode " + o.meta.name + " is listed as " + name + ", because one that is not in TeamCode has the same name");
+                }
+                placed.add(o.clazz);
+            }
+        }
     }
 
     private boolean isHot(Class<?> c) {

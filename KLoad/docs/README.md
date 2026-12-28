@@ -5,7 +5,7 @@ It sends new team code to the robot without a full install. If the new code can'
 > [!IMPORTANT]
 > **K Load has never run on a real hub.** It was tested on a laptop and in an Android 7.1 emulator only. First try it **on blocks, with a person present**, and not before a match.
 
-A full install sends the whole app. K Load sends only your team's code, and the robot app restarts with it when no OpMode is running. This is called **hot loading**.
+A full install sends the whole app. K Load sends only your team's code, and the robot app restarts with it. An OpMode that runs is stopped first. This is called **hot loading**.
 
 **Send your code**
 
@@ -13,7 +13,7 @@ A full install sends the whole app. K Load sends only your team's code, and the 
 ./gradlew kload
 ```
 
-It compiles, sends, and waits for the robot to answer. The Driver Station loses the robot app for a few seconds while it restarts. How long on a real hub is not measured.
+It compiles, sends, and waits until the robot runs the new code. The Driver Station loses the robot app for a few seconds while it restarts. How long on a real hub is not measured.
 
 **See what is not on the robot yet, without sending**
 
@@ -43,7 +43,7 @@ A send also restarts every `static` field from the code, such as a pose carried 
 
 ## What protects you, and what doesn't
 
-- New code never starts while an OpMode runs. The push is refused, and does not start later. Stop the OpMode and push again.
+- **A push stops the OpMode that runs**, the way STOP on the Driver Station does, and then restarts the app. Keep clear of the robot when you push. If the OpMode does not stop within 5 seconds, the push is given up and does not start later.
 - New code is on trial for 10 seconds. If the app crashes in that time, the push failed: **no team code runs**, and the Driver Station lists `KLOAD PUSH FAILED`. Push again or do a normal install.
 - **The trial does not run your OpModes.** Code that drives wrong, throws inside an OpMode or kills the app later is kept.
 - K Load only loads code signed with a key you put in the app. But anyone who can use `adb` on the robot's Wi-Fi can install a whole app, so change the Wi-Fi password.
