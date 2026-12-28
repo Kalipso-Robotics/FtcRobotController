@@ -1,0 +1,7 @@
+{
+  "name": "design-compare",
+  "private": true,
+  "type": "module",
+  "description": "Full-match (AUTO + TELEOP, 4 robots) comparison of robot designs on the auto-sim physics.",
+  "dependencies": { "@dimforge/rapier3d-compat": "0.19.3" }
+}
