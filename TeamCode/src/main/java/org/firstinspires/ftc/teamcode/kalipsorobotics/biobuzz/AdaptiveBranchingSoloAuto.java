@@ -86,7 +86,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // true  = look at the Hive with the Limelight, and pick each branch by which Cell is up.
     // false = never look and never wait for it: act as if every shot went in. Always the same route:
     //         A, B, B, A, A (preload, Garden, Flower 1, teammate's balls, Flower 2).
-    static final boolean USE_HIVE_DETECTION = true;
+    static final boolean USE_HIVE_DETECTION = false;
 
     // ===================== FIELD SPOTS (mm, theta in RADIANS) =====================
     static final Position GARDEN_POS = new Position(210, 3378, Math.toRadians(180));
@@ -135,9 +135,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double CHECK_HIVE_TIMEOUT_MS = 1000;
     static final double CHECK_AT_BALLS_DELAY_MS = 250; // at the teammate's balls: let the robot stop rolling before it looks
     static final double FLOWER_PUSH_IN_TIMEOUT_MS = 1000;
-    static final double FLOWER_LOWER_WAIT_MS = 1000;   // lower the arm once the robot is close to the Flower
+    static final double FLOWER_LOWER_WAIT_MS = 500;    // lower the arm once the robot is close to the Flower
     static final double FLOWER_INTAKE_MS = 800;
-    static final double ALLIANCE_BALLS_INTAKE_MS = 500; // TODO-measure: keep the intake on this long at the balls
+    static final double FLOWER_INTAKE_MS_SHOOTING = 0; // the shot taken inside the Flower keeps both intakes on, so don't wait first
+    static final double ALLIANCE_BALLS_INTAKE_MS = 700; // TODO-measure: keep the intake on this long at the balls
     static final double FLOWER_LIFT_WAIT_MS = 1000;    // drive out of the Flower first, then lift the arm
     static final double INTAKE_UNTIL_STOPPED_MS = 1_000_000;
 
@@ -297,9 +298,9 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     /** Same as addShot2AtB, but the robot is already at B_SHOOT_POS. */
     protected Action addShot2AtBFromHere() {
         Action shot2 = add(newShot(Cell.B), "shot2_B");
-        Action flower1 = addFlowerPickup("flower1", shot2, BEFORE_FLOWER_1, FLOWER_1_POS);
+        Action flower1 = addFlowerPickupThenShootThere("flower1", shot2, BEFORE_FLOWER_1, FLOWER_1_POS);
         Action shot3 = add(newShot(Cell.B), "shot3_B", flower1);
-        FollowPathAction goToBalls = newGoToBallsFromFlower1();
+        FollowPathAction goToBalls = newGoToBallsAlongWall();
         Action allianceBalls = addAllianceBallsPickup(shot3, goToBalls);
 
         addDecisionDuringPickup("decideShot4", goToBalls, allianceBalls, Cell.B,
@@ -325,7 +326,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot3AtB() {
         Action goToB = add(newGoToBFromFlower2(), "goToShot3_B");
         Action shot3 = add(newShot(Cell.B), "shot3_B", goToB);
-        Action flower1 = addFlowerPickup("flower1", shot3, BEFORE_FLOWER_1, FLOWER_1_POS);
+        Action flower1 = addFlowerPickupThenShootThere("flower1", shot3, BEFORE_FLOWER_1, FLOWER_1_POS);
         Action shot4 = add(newShot(Cell.B), "shot4_B", flower1);
         FollowPathAction goToBalls = newGoToBallsFromFlower1();
         Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
@@ -352,7 +353,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private Action addShot4AtBFirstLoad() {
         Action goToB = add(newGoToShoot(B_SHOOT_POS), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
-        Action flower1 = addFlowerPickup("flower1", shot4, TURN_TO_FLOWER_1_FROM_B, FLOWER_1_POS);
+        Action flower1 = addFlowerPickupThenShootThere("flower1", shot4, TURN_TO_FLOWER_1_FROM_B, FLOWER_1_POS);
 
         addLastShot(Cell.B, flower1); // already in range at Flower 1
         return goToB;
@@ -372,11 +373,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     /** 2 tips. Teammate's balls at Cell A, empty again, then Flower 2. The first load can't tip it, so shot 5 goes to Cell A too. */
     private Action addShot4AtAAfterTwoTips() {
-        Action goToA = add(newGoToShoot(A_SHOOT_POS), "goToShot4_A");
+        Action goToA = add(newGoToShoot(newLineTo(A_SHOOT_POS)), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
         Action flower2 = addFlowerPickup("flower2", shot4, BEFORE_FLOWER_2, FLOWER_2_POS);
 
-        addShot5(Cell.A, newGoToAFromFlower2()).setDependentActions(flower2);
+        addShot5(Cell.A, newGoToABackwardFromFlower2()).setDependentActions(flower2);
         return goToA;
     }
 
@@ -453,13 +454,22 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
      * Same steps as FullFlowerAction, which still drives with the old pure pursuit.
      */
     private Action addFlowerPickup(String name, Action after, Position... points) {
+        return addFlowerPickup(name, FLOWER_INTAKE_MS, after, points);
+    }
+
+    /** Done as soon as the robot is in the Flower and the arm is down: the next shot takes the balls in while it shoots. */
+    private Action addFlowerPickupThenShootThere(String name, Action after, Position... points) {
+        return addFlowerPickup(name, FLOWER_INTAKE_MS_SHOOTING, after, points);
+    }
+
+    private Action addFlowerPickup(String name, double intakeMs, Action after, Position... points) {
         KActionSet flower = add(new KActionSet(), name, after);
 
         IntakeFullAction intakeFlower = addTo(flower, new IntakeFullAction(stopper,
                 intake.getModule(ModuleConfig.FLOWER_SIDE), INTAKE_UNTIL_STOPPED_MS, IntakeConfig.intakePower), "intakeFlower");
         Action goToFlower = addTo(flower, newGoTo(points), "goToFlower");
         Action pushIn = addTo(flower, newFlowerPushIn(), "pushIn", goToFlower);
-        Action waitForBalls = addTo(flower, new WaitAction(FLOWER_INTAKE_MS), "waitForBalls", pushIn);
+        Action waitForBalls = addTo(flower, new WaitAction(intakeMs), "waitForBalls", pushIn);
         addTo(flower, new IntakeStop(intakeFlower), "stopIntake", waitForBalls);
 
         // Down, up a little, and down again: shakes the balls loose.
@@ -533,11 +543,19 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         // Drives forward, so it reaches B facing Flower 1. Backward, the turret swung all the way round on the way.
         if (USE_HIVE_DETECTION) return newGoToShoot(newCurveTo(Heading.tangent(), B_SHOOT_POS, new Position(215.7, 1803.4, 0)));
         // Right from the Garden: straight back off the wall first, then around Flower 2 and the Hive leg.
-        return newGoToShoot(newCurveTo(turnTo(-90, 3), B_SHOOT_POS, new Position(750, 3378, 0), new Position(500, 1800, 0)));
+        return newGoToShoot(newCurveTo(Heading.tangent(), B_SHOOT_POS, new Position(750, 3378, 0), new Position(500, 1800, 0)));
     }
 
     private KActionSet newGoToAFromFlower2() {
         return newGoToShoot(FLOWER_2_BACK_OUT, A_SHOOT_FROM_FLOWER_2_POS);
+    }
+
+    /** Backs out of Flower 2 and all the way to Cell A's spot along two straight lines, with its back to where it drives. */
+    private KActionSet newGoToABackwardFromFlower2() {
+        Heading backward = Heading.tangent().plus(Math.PI);
+        return newGoToShoot(new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS).setPath(robot -> Path.from(robot)
+                .lineTo(backward, KalipsoFrame.toPedro(FLOWER_2_BACK_OUT).position())
+                .lineTo(backward, KalipsoFrame.toPedro(A_SHOOT_POS).position())));
     }
 
     private KActionSet newGoToBFromFlower2() {
@@ -547,6 +565,17 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     /** Done turning halfway: the aim crosses straight behind the robot once, early. Turning all the way along crossed it up to three times. */
     private FollowPathAction newGoToBallsFromFlower1() {
         return newCurveTo(turnTo(180, 2), ALLIANCE_BALLS_POS, new Position(1133.6, 1327.8, 0));
+    }
+
+    /** Curves into the corner and then drives along the wall, always facing the way it drives, so it takes in the balls parallel to the wall. */
+    private FollowPathAction newGoToBallsAlongWall() {
+        return newCurveTo(Heading.tangent(), new Position(191.6, 1291.8, 0), new Position(173.7, 237.4, 0));
+    }
+
+    /** A straight line from wherever the robot is when it starts, facing the way it drives. The heading of 'end' is not used. */
+    private FollowPathAction newLineTo(Position end) {
+        return new FollowPathAction(follower).setTimeoutMs(GO_TO_TIMEOUT_MS).setPath(robot -> Path.from(robot)
+                .lineTo(Heading.tangent(), KalipsoFrame.toPedro(end).position()));
     }
 
     /** Turns the short way to our heading, done after 1/speedUp of the path. Path headings are the other way round from ours. */
