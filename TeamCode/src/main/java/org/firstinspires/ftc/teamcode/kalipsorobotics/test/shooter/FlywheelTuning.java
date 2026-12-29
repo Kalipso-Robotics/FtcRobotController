@@ -1389,6 +1389,11 @@ public class FlywheelTuning {
         return s;
     }
 
+    /** Which part of the run this is, in one word. */
+    public String stepName() {
+        return PHASES[step];
+    }
+
     /** Numbers to graph, this loop. */
     public Map<String, Double> graph() {
         Map<String, Double> g = new LinkedHashMap<>();

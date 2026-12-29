@@ -29,6 +29,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
+import org.ksuite.dash.KDash;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -40,7 +42,8 @@ import java.util.Map;
  * Measures the flywheel's kS, kV and kA by itself, the way PurePursuit's are measured (FlywheelTuning has the method).
  * kP is set in the middle of the run: by hand, or press Y to search for it automatically.
  * WITH_BALLS (X switches it): the stopper stays closed and both intakes push the balls against it while kS, kV and kP are
- * measured and in the final comparison, so they fit the battery sag and rubbing of a real shot. Without it: no balls, intake off.
+ * measured and in the final comparison, so they fit the battery sag and rubbing of a real shot. Without it: no balls, and the
+ * intakes and stopper are not even started: starting them raises both intakes, and holding them up drains the battery.
  *
  * The flywheel has two motors with the same power. The run first turns the wheel with each one alone, and stops if the second is
  * dead or backwards. After adding or removing a motor, run it as a new flywheel (A alone), not as fine tuning.
@@ -61,6 +64,11 @@ import java.util.Map;
  *
  * Dashboard: every setting below is under FlywheelTuner. Settings are read when a run starts; the HAND_ ones apply live.
  * Graph targetRps, actualRps, errorRps, motorPower, powerFromKp, lastCycleErrorRps, robotSpeedMps, distanceM.
+ *
+ * K Dash (http://192.168.43.1:8003): graph flywheel/targetRps and flywheel/shooter1Rps together. Also there: errorRps, power
+ * (of each motor), batteryV, kP, step and control (TARGET RPS, POWER or OFF). targetRps and errorRps are only there with a
+ * target, so not while the motor is measured with plain power (step MODEL, control POWER).
+ * Logs, tag KLog_FlywheelTuner: every result, and a line with the same numbers ten times a second (K Dash shows about two).
  *
  * Results also go to KLog (adb logcat -d | grep KLog_FlywheelTuner) and RobotLogs/FlywheelTuner_<date>.csv.
  * Nothing reads them back, and this OpMode never changes ShooterConfig.
@@ -138,7 +146,8 @@ public class FlywheelTuner extends KOpMode {
 
     private FlywheelTuning tuning; // the latest run, for tuning by hand after it
     private KFileWriter file;
-    private Intake intake; // null = not found: only tuning without balls works
+    private Intake intake; // null = not needed yet, or not found: only tuning without balls works
+    private boolean triedIntake = false;
 
     // Driving, only while tuning by hand after a run
     private DriveTrain driveTrain;
@@ -152,19 +161,12 @@ public class FlywheelTuner extends KOpMode {
         initializeRobot();
         telemetry.setDisplayFormat(Telemetry.DisplayFormat.CLASSIC);
         Shooter shooter = new Shooter(opModeUtilities);
-        Stopper stopper = new Stopper(opModeUtilities);
-        try {
-            intake = new Intake(opModeUtilities);
-        } catch (RuntimeException e) {
-            KLog.e(TAG, "event=noIntake", e);
-        }
         try {
             while (opModeInInit()) {
                 switchBalls();
                 show(readyScreen());
                 sleep(SCREEN_MS);
             }
-            stopper.setPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
             List<String> result = null;
             while (opModeIsActive()) {
                 switchBalls();
@@ -199,9 +201,23 @@ public class FlywheelTuner extends KOpMode {
     }
 
     private void switchBalls() {
-        if (!kGamePad1.isButtonXFirstPressed()) return;
-        WITH_BALLS = !WITH_BALLS;
-        FtcDashboard.getInstance().updateConfig();
+        if (kGamePad1.isButtonXFirstPressed()) {
+            WITH_BALLS = !WITH_BALLS;
+            FtcDashboard.getInstance().updateConfig();
+        }
+        if (WITH_BALLS) startIntake(); // now, not at A: the stopper must be closed before the balls go in
+    }
+
+    /** Closes the stopper and raises both intakes, once per OpMode and only when needed: they draw power from then on. */
+    private void startIntake() {
+        if (triedIntake) return;
+        triedIntake = true;
+        try {
+            new Stopper(opModeUtilities).setPosition(ModuleConfig.STOPPER_SERVO_CLOSED_POS);
+            intake = new Intake(opModeUtilities);
+        } catch (RuntimeException e) {
+            KLog.e(TAG, "event=noIntake", e);
+        }
     }
 
     /** One run: for a new flywheel, or fine tuning the constants in ShooterConfig. Returns the result screen. */
@@ -308,7 +324,7 @@ public class FlywheelTuner extends KOpMode {
             s.add("INTAKE NOT FOUND: A does nothing. Check the config, or press X to tune without balls");
         }
         s.add(WITH_BALLS ? "1. LOAD THE BALLS. The intakes run and the stopper stays closed (X = without balls)"
-                : "1. Take out all balls (X = with balls and the intake running)");
+                : "1. Take out all balls (X = with balls: raises the intakes, closes the stopper)");
         s.add("2. Keep hands, hair and sleeves away from the wheel");
         s.add((opModeIsActive() ? "3. " : "3. Press START, then ") + "choose. The wheel spins BY ITSELF:");
         s.add("     A = new flywheel, measures everything");
@@ -330,6 +346,7 @@ public class FlywheelTuner extends KOpMode {
         }
         telemetry.update();
         sendToDashboard(lines, null);
+        KDash.update(); // between runs too, or K Dash would hold back changed settings
     }
 
     /** Same words as the Driver Station, plus numbers that Dashboard can graph. */
@@ -447,7 +464,10 @@ public class FlywheelTuner extends KOpMode {
         @Override
         public Constants byHand() {
             byHandLoop = true;
-            if (kGamePad1.isRightTriggerFirstPressed()) handFeed = !handFeed;
+            if (kGamePad1.isRightTriggerFirstPressed()) {
+                handFeed = !handFeed;
+                if (handFeed) startIntake();
+            }
             int big = (kGamePad1.isDpadUpFirstPressed() ? 1 : 0) - (kGamePad1.isDpadDownFirstPressed() ? 1 : 0);
             int fine = (kGamePad1.isDpadRightFirstPressed() ? 1 : 0) - (kGamePad1.isDpadLeftFirstPressed() ? 1 : 0);
             if (big != 0 || fine != 0) {
@@ -514,13 +534,36 @@ public class FlywheelTuner extends KOpMode {
             return power;
         }
 
+        /** The same names every loop, so K Dash can graph the target and shooter1 on one graph. */
+        private void sendToKDash(Map<String, Double> numbers, boolean logToo) {
+            double target = numbers.get("targetRps"), shooter1 = numbers.get("actualRps"), error = numbers.get("errorRps");
+            // Step MODEL drives with plain power. A target of 0 and an error of 0 would look like a perfect wheel, so send neither:
+            // NaN breaks the line in K Dash. Leaving the signal out would join the parts before and after.
+            boolean hasTarget = target > 0;
+            String control = hasTarget ? "TARGET RPS" : power > 0 ? "POWER" : "OFF";
+            KDash.put("flywheel/control", control);
+            KDash.put("flywheel/targetRps", hasTarget ? target : Double.NaN);
+            KDash.put("flywheel/shooter1Rps", shooter1);
+            KDash.put("flywheel/errorRps", hasTarget ? error : Double.NaN);
+            KDash.put("flywheel/power", power);
+            KDash.put("flywheel/batteryV", volts);
+            KDash.put("flywheel/step", tuning.stepName());
+            if (numbers.containsKey("kP")) KDash.put("flywheel/kP", numbers.get("kP"));
+            KDash.update();
+            if (logToo) {
+                KLog.d(TAG, () -> String.format(Locale.US, "event=rps step=%s%s shooter1Rps=%.2f power=%.3f batteryV=%.2f",
+                        tuning.stepName(), hasTarget ? String.format(Locale.US, " targetRps=%.2f errorRps=%.2f", target, error) : "", shooter1, power, volts));
+            }
+        }
+
         @Override
         public void endLoop() {
-            if (System.currentTimeMillis() - screenMs >= SCREEN_MS) {
+            boolean showNow = System.currentTimeMillis() - screenMs >= SCREEN_MS;
+            if (showNow) {
                 screenMs = System.currentTimeMillis();
                 checkJam();
                 lines = tuning.screen();
-                if (tuning.isByHand()) lines.add("Right trigger: intake on/off (now " + (feeding ? "ON" : "OFF") + "). The stopper stays closed");
+                if (tuning.isByHand()) lines.add("Right trigger: intake on/off (now " + (feeding ? "ON" : "OFF") + "). ON also closes the stopper and raises the intakes");
                 if (handTuning) {
                     lines.add("");
                     if (driveAction == null) {
@@ -545,6 +588,7 @@ public class FlywheelTuner extends KOpMode {
                 numbers.put("distanceM", distanceMm() / 1000);
             }
             sendToDashboard(lines, numbers); // every loop, so the graphs miss nothing
+            sendToKDash(numbers, showNow);
             if (System.nanoTime() - voltsNs >= VOLTS_NS) {
                 readVolts();
             }

@@ -66,7 +66,7 @@ public final class SimHardware {
 
         // The ball hardware. Shooter speed numbers come from the code's own PIDF: kF = 0.01148 means about 87 RPS at full power.
         // UNMEASURED: how fast each one spins up, and the intake and turret top speeds.
-        SimAuxMotor shooter = new SimAuxMotor("shooter", 0, SHOOTER_TICKS_PER_REV * 87, 0.35);
+        SimAuxMotor shooter = new SimAuxMotor("shooter1", 0, SHOOTER_TICKS_PER_REV * 87, 0.35);
         SimAuxMotor shooter2 = new SimAuxMotor("shooter2", 1, SHOOTER_TICKS_PER_REV * 87, 0.35);
         SimAuxMotor intake = new SimAuxMotor("intake", 2, 2000, 0.08);
         SimAuxMotor turret = new SimAuxMotor("turret", 3, TURRET_TICKS_PER_RAD * 3.0, 0.05);

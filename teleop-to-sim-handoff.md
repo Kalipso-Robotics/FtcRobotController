@@ -16,7 +16,7 @@ Commits: M1 `62eb4339` (hardware), M2 `2b02c22f` (behavior), M3 (auto + this doc
 
 ### Changed (edited in place)
 - `Intake`: now holds sides A/B + flowerMech; `run/lower/stop/update` for both, `getSide`, `getSideFacing`.
-- `Shooter`: one motor (`shooter`). `Turret`: one servo, odometry aim, clamped to range, no encoder. `Stopper`: injection ctor.
+- `Shooter`: two motors (`shooter1`, `shooter2`). `Turret`: one servo, odometry aim, clamped to range, no encoder. `Stopper`: injection ctor.
 - `BeamBreakArray` / `BeamBreakPosition` / `BeamBreakConfig.SENSORS`: ordered generic list (A end → B end), one blocked beam = one ball, capped at capacity.
 - `PushBall`: intake stop → open stopper → feed A → wait → feed B → close (~950 ms/shot). `ShootAllAction`: no pre-feed.
 - `IntakeFullAction`: new per-side ctor (`IntakeSide`, does not lower). `RunIntake`/`RunIntakeTime(both)` lower both sides; per-side `RunIntakeTime` stays raised.
@@ -37,16 +37,16 @@ Commits: M1 `62eb4339` (hardware), M2 `2b02c22f` (behavior), M3 (auto + this doc
 | Intake motors | `intakeA`, `intakeB` |
 | Intake pivots (servo) | `intakePivotA`, `intakePivotB` |
 | Flower (servo) | `flowerMech` |
-| Shooter motor | `shooter` |
+| Shooter motors | `shooter1`, `shooter2` |
 | Hood / stopper / turret (servos) | `hood`, `stopper`, `turret` |
 | Beam breaks (analog) | `beamBreak0` … `beamBreak5` (A end → B end, placeholders) |
 
 ## 3. What the sim must change
 `SimHardware` (`TeamCode/src/test/.../sim/SimHardware.java`) still builds last year's map. To run the BIOBUZZ code:
-- Motors: (done) the flywheel motors are `shooter` and `shooter2`; replace `intake` with `intakeA` + `intakeB`; `turret` becomes a servo (`SimServo`), not a motor.
+- Motors: (done) the flywheel motors are `shooter1` and `shooter2`; replace `intake` with `intakeA` + `intakeB`; `turret` becomes a servo (`SimServo`), not a motor.
 - Servos: add `intakePivotA`, `intakePivotB`, `flowerMech`; drop `tilterLeft`/`tilterRight`.
 - Beam breaks: replace `beamBreakAOuter/AInner/BInner/BOuter` with `beamBreak0..5` in `BeamBreakConfig.SENSORS` order.
-- World actuators: `intake` → two per-side actuators (only the lowered, running side picks up); `turretRad` from the turret servo position via `TurretConfig` ratio; `flywheelRps` from `shooter`; a flowerMech actuator (arm down + driving into a Flower knocks balls off).
+- World actuators: `intake` → two per-side actuators (only the lowered, running side picks up); `turretRad` from the turret servo position via `TurretConfig` ratio; `flywheelRps` from `shooter1`; a flowerMech actuator (arm down + driving into a Flower knocks balls off).
 - `@Ignore`d until then: `RedTippingAutoSimTest`, `BallShowcaseSimTest`. No unit test runs `RedDecideAuto`, so the M3 auto changes are compile-verified only.
 - `sim/opmodes.json` runs `RedDecideAuto` and its subclasses through `SimMain`; those runs are broken since M1 until `SimHardware` gets the new map.
 - Top-level `sim/` was not touched.
