@@ -8,6 +8,14 @@
 //   kload.hot=org.firstinspires.ftc.teamcode   the package that is hot loaded
 //   kload.serial=...  kload.key=...  kload.wait=90  kload.confirm=true
 def home = buildscript.sourceFile.parentFile
+// "gradlew competition" installs an app without K Load, so nothing can push to it or restart it. K Dash asks the same question, and also checks the app.
+if (gradle.startParameter.taskNames.any { it ==~ /(.*:)?competition/ }) {
+    if (!tasks.names.contains('competition')) tasks.register('competition') {
+        dependsOn 'installDebug'
+        doLast { println 'The robot has the code on this laptop, without K Load. To practice again: press Run in Android Studio.' }
+    }
+    return
+}
 def gen = layout.buildDirectory.dir('generated/kload')
 def hot = findProperty('kload.hot') ?: 'org.firstinspires.ftc.teamcode'
 def sep = File.pathSeparator

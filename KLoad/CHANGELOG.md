@@ -2,6 +2,8 @@
 
 ## Not released yet
 
+- `./gradlew competition` installs the app without K Load, for competition games. Nothing can push to it. With K Dash in the project, K Dash's own check runs too.
+
 The first public version. Tested on a laptop with a pretend robot and in an Android 7.1 emulator. Four pushes ran on one Control Hub on 2026-12-27, with a version from before the quick start. The first release waits for more.
 
 - After a push, the robot starts without the FTC SDK's fixed waits: 5 s for USB devices and 3 s for a Wi-Fi address. K Load skips a wait only when a check shows that it isn't needed, and otherwise the SDK starts the usual way. On an emulator, a restart takes 2.4 to 3.7 s instead of 10 to 11 s. Not tried on a hub.
