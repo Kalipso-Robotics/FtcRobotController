@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 /**
  * Scores every odometry method on the same lap (spec 008). Odometry runs through the normal
  * producer with the comparison on ({@code startOdometry(..., START, true)}), so one lap gives the
- * error of all five poses (BOARD, MATCH, WHEEL, WHEEL_HUB, WHEEL_FUSED) and three headings (octo,
+ * error of all five poses (BOARD, MATCH, WHEEL, WHEEL_HUB, WHEEL_AND_HEADING_VOTE) and three headings (octo,
  * hub, pod). See localization.OdometryComparer for what each one is.
  *
  * <p>Protocol: tape a mark on the floor and keep the robot still during init (OctoQuad IMU
@@ -35,8 +35,9 @@ import java.util.concurrent.Executors;
  * taped mark (CHECK_X/Y_MM from the start mark) for a CHECK row: return-to-start can't see a
  * uniform scale error, this can. The heading at the second mark isn't known, so CHECK heading
  * errors are NaN. B and A only count with the robot at rest, and no button counts without fresh board
- * data; the screen says when a press is refused. The screen shows only OCTO (BOARD), POD+HUB (WHEEL_HUB)
- * and FUSED (WHEEL_FUSED, experimental); MATCH and WHEEL are in the CSV.
+ * data; the screen says when a press is refused. The screen shows OCTO (BOARD), WHEEL (pods only),
+ * WHL+HUB (WHEEL_HUB) and WHL+HEAD VOTE (WheelAndHeadingVote, what autos and TeleOp drive with).
+ * MATCH is that same method plus rezeroes, so it is only in the CSV.
  *
  * <p>Output: RobotLogs/OdoCompare_&lt;time&gt;.csv (a row every tick, TRIAL/CHECK/reset event rows;
  * format in specs/008-odometry-comparer/contracts/output-format.md) and logcat tag OdoCompare. Each
@@ -47,8 +48,8 @@ import java.util.concurrent.Executors;
  *
  *   adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs ~/
  */
-@TeleOp(name = "CompareOdometryTest", group = "Tune")
-public class CompareOdometryTest extends LinearOpMode {
+@TeleOp(name = "OdometryCompareTest", group = "Calibration")
+public class OdometryCompareTest extends LinearOpMode {
 
     /** Second taped mark for the CHECK row (X button), tape-measured from the start mark in the
      *  start frame (x forward, y right). Set both to the real measurement before running. */
@@ -57,9 +58,10 @@ public class CompareOdometryTest extends LinearOpMode {
 
     /** Odometer steps: only moves of 5 mm / 0.5 deg count, so jitter at rest adds nothing. */
     private static final double PATH_STEP_MM = 5, TURN_STEP_DEG = 0.5;
-    private static final String[] NAMES = {"OCTO", "POD+HUB", "FUSED"};
+    private static final String[] NAMES = {"OCTO", "WHEEL", "WHL+HUB", "WHL+HEAD VOTE"};
     /** Where each shown pose's (x, y, th) error starts in mark()'s result. */
-    private static final int[] ERR_AT = {OdometryComparer.E_BOARD, OdometryComparer.E_WHUB, OdometryComparer.E_WFUSED};
+    private static final int[] ERR_AT = {OdometryComparer.E_BOARD, OdometryComparer.E_WHEEL, OdometryComparer.E_WHUB,
+            OdometryComparer.E_WVOTE};
     /** Board data older than this means the odometry thread stalled. */
     private static final double STALE_MS = 500;
 
@@ -107,6 +109,7 @@ public class CompareOdometryTest extends LinearOpMode {
                 telemetry.addLine("X at the 2nd mark  = CHECK (optional)");
                 telemetry.addLine(String.format(Locale.US, "2nd mark: x %.0f, y %.0f mm from the mark",
                         CHECK_X_MM, CHECK_Y_MM));
+                telemetry.addLine("WHL+HEAD VOTE = what the robot drives with");
                 telemetry.update();
             }
 
@@ -257,15 +260,15 @@ public class CompareOdometryTest extends LinearOpMode {
         }
         telemetry.addLine(" ");
 
-        // ERR = distance from the mark and heading error at the last TRIAL / CHECK.
-        String header = String.format(Locale.US, "%-7s%8s%8s%7s", "POSE", "x mm", "y mm", "deg");
-        telemetry.addLine(lastErr == null ? header : header + String.format(Locale.US, "%7s%7s", "ERR mm", "deg"));
-        OdometryComparer.P[] poses = {s.board, s.wheelHub, s.wheelFused};
+        // ERR = distance from the mark in mm and heading error at the last TRIAL / CHECK.
+        String header = String.format(Locale.US, "%-13s%7s%7s%5s", "POSE", "x mm", "y mm", "deg");
+        telemetry.addLine(lastErr == null ? header : header + String.format(Locale.US, "%5s%7s", "ERR", "deg"));
+        OdometryComparer.P[] poses = {s.board, s.wheel, s.wheelHub, s.wheelAndVote};
         for (int i = 0; i < poses.length; i++) {
-            String row = String.format(Locale.US, "%-7s%8.1f%8.1f%7.1f", NAMES[i], poses[i].x, poses[i].y,
+            String row = String.format(Locale.US, "%-13s%7.0f%7.0f%5.0f", NAMES[i], poses[i].x, poses[i].y,
                     Math.toDegrees(MathFunctions.angleWrapRad(poses[i].th)));
             int e = ERR_AT[i];
-            telemetry.addLine(lastErr == null ? row : row + String.format(Locale.US, "%7.1f%7.2f",
+            telemetry.addLine(lastErr == null ? row : row + String.format(Locale.US, "%5.0f%7.2f",
                     Math.hypot(lastErr[e], lastErr[e + 1]), Math.toDegrees(lastErr[e + 2])));
         }
         if (lastErr != null) telemetry.addLine("ERR = " + lastErrKind);

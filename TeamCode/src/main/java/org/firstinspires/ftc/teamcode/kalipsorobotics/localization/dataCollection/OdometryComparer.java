@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollecti
 
 import android.util.Log;
 
-import com.acmerobotics.dashboard.config.Config;
-
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.HeadingVote;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.WheelAndHeadingVote;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
@@ -26,7 +26,8 @@ import java.util.List;
  * <p>Five poses: BOARD (the board localizer's motion since seeding, never rezeroed), MATCH (the live
  * match pose, rezeroes included) and three dead-reckoning tracks running last year's Odometry arc
  * math with this robot's OctoConfig geometry, one per heading source: WHEEL (pod), WHEEL_HUB (hub)
- * and WHEEL_FUSED (spec 009: each tick's heading change from a 2-of-3 vote, see HeadingVote).
+ * and WHEEL_AND_HEADING_VOTE (spec 009: each tick's heading change from a 2-of-3 vote, see
+ * WheelAndHeadingVote). MATCH moves by the same steps, so the two differ only after a rezero.
  * Forward motion uses both X pods.
  *
  * <p>Everything starts at the start pose and integrates nothing on the first valid sample (R4: the
@@ -34,25 +35,10 @@ import java.util.List;
  * are logged as events and never move the estimators.
  *
  * <p>Output: RobotLogs/OdoCompare_&lt;time&gt;.csv, one row per tick plus event rows (see
- * specs/008-odometry-comparer/contracts/output-format.md, v2 changes in specs/009-fused-heading), and logcat tag OdoCompare at ~10 Hz.
+ * specs/008-odometry-comparer/contracts/output-format.md, v2 changes in specs/009-fused-heading;
+ * v3 renamed wfused_* / fused_src to wvote_* / vote_src), and logcat tag OdoCompare at ~10 Hz.
  */
-@Config
 public class OdometryComparer {
-
-    // Spec 009 vote knobs (tuned, not measured). Copied when a comparer is built and written into
-    // the CSV header, so one file always runs one set of values (research R6).
-    /** Heading changes are compared over this much history. */
-    public static double WINDOW_MS = 100;
-    /** Two sources agree when their window changes differ by <= TOL_ABS_DEG + TOL_REL x the larger
-     *  change. TOL_REL must be >= hub step time / window: a stepped hub is off by up to rate x step. */
-    public static double TOL_ABS_DEG = 1.5;
-    public static double TOL_REL = 0.15;
-    /** A gyro that agreed with nobody stays distrusted this long after the last such tick. */
-    public static double HOLD_MS = 500;
-
-    /** Hub IMU over-reads rotation by 3.2%: hub yaw / octo heading fit 1.0321 and 1.0317 in the
-     *  2026-10-03 laps (pods agree with octo within 0.3%). Measured, not tuned. Re-fit from hub_yaw. */
-    public static final double HUB_IMU_HEADING_SCALAR = 1.032;
 
     /** Logcat lines on/off. Independent of KLog debug, which stays on in matches. */
     static final boolean LOGCAT = true;
@@ -61,23 +47,17 @@ public class OdometryComparer {
     static final String TAG = "OdoCompare";
 
     private static final double SIGN = OctoConfig.MIRROR_BOARD_FRAME ? -1.0 : 1.0;
-    private static final double TRACK = OctoConfig.TRACK_WIDTH_MM;
-    /** Right parallel pod's distance to the RIGHT of the tracking centre. */
-    private static final double RIGHT_POD = -SIGN * OctoConfig.TCP_OFFSET_MM_Y;
-    /** Perpendicular pod's distance FORWARD of the tracking centre. */
-    private static final double PERP_FWD = -OctoConfig.TCP_OFFSET_MM_X;
-
     static final String COLUMNS = "type,seq,t_ns,board_valid,hub_valid,"
             + "raw_x,raw_y,raw_x2,octo_h,octo_w,hub_yaw,hub_w,board_x,board_y,"
             + "head_octo,head_hub,head_pod,"
             + "board_x_f,board_y_f,board_th,match_x,match_y,match_th,"
-            + "wheel_x,wheel_y,wheel_th,whub_x,whub_y,whub_th,wfused_x,wfused_y,wfused_th,fused_src,"
+            + "wheel_x,wheel_y,wheel_th,whub_x,whub_y,whub_th,wvote_x,wvote_y,wvote_th,vote_src,"
             + "interval_ms,read_ms";
 
-    private static final String[] POSE_NAMES = {"board", "match", "wheel", "whub", "wfused"};
+    private static final String[] POSE_NAMES = {"board", "match", "wheel", "whub", "wvote"};
     private static final String[] HEAD_NAMES = {"head_octo", "head_hub", "head_pod"};
     /** Start index of each pose's (x, y, th) error in mark()'s result, then the 3 heading errors. */
-    public static final int E_BOARD = 0, E_MATCH = 3, E_WHEEL = 6, E_WHUB = 9, E_WFUSED = 12, E_HEAD = 15;
+    public static final int E_BOARD = 0, E_MATCH = 3, E_WHEEL = 6, E_WHUB = 9, E_WVOTE = 12, E_HEAD = 15;
 
     /** An immutable pose, mm and rad. Not Position: that allocates four PID controllers. */
     public static final class P {
@@ -101,10 +81,10 @@ public class OdometryComparer {
         public int rawX, rawY, rawX2;
         public double octoH, octoW, hubYaw, hubW, boardX, boardY;
         public double headOcto, headHub, headPod;
-        public P board, match, wheel, wheelHub, wheelFused;
-        /** Heading source WHEEL_FUSED used on this tick: 'o', 'h' or 'p' (spec 009). */
-        public char fusedSrc = 'o';
-        /** Widest x/y gap between BOARD, WHEEL, WHEEL_HUB and WHEEL_FUSED, and between the 3 headings. */
+        public P board, match, wheel, wheelHub, wheelAndVote;
+        /** Heading source WHEEL_AND_HEADING_VOTE used on this tick: 'o' or 'h' (spec 009; 'p' in logs before 2026-12-29). */
+        public char voteSrc = 'o';
+        /** Widest x/y gap between BOARD, WHEEL, WHEEL_HUB and WHEEL_AND_HEADING_VOTE, and between the 3 headings. */
         public double spreadMM, spreadHeadRad;
         public double intervalMs, readMs;
     }
@@ -123,17 +103,9 @@ public class OdometryComparer {
             return new P(x, y, th);
         }
 
-        void step(double dRightMM, double dLeftMM, double dBackMM, double dTheta) {
-            // Forward motion of the tracking centre: each pod weighted by its distance from the other.
-            double dx = ((TRACK - RIGHT_POD) * dRightMM + RIGHT_POD * dLeftMM) / TRACK;
-            double dy = dBackMM - PERP_FWD * dTheta;
-            double relX = dx, relY = dy;
-            if (Math.abs(dTheta) >= 1e-4) { // linearToArcDelta
-                double forwardRadius = dx / dTheta;
-                double strafeRadius = dy / dTheta;
-                relX = forwardRadius * Math.sin(dTheta) - strafeRadius * (1 - Math.cos(dTheta));
-                relY = strafeRadius * Math.sin(dTheta) + forwardRadius * (1 - Math.cos(dTheta));
-            }
+        /** move: {forward, right} mm in the robot frame, see WheelAndHeadingVote.move. */
+        void step(double[] move, double dTheta) {
+            double relX = move[0], relY = move[1];
             // Into the field frame by the PREVIOUS heading, then integrate.
             double sin = Math.sin(th), cos = Math.cos(th);
             x += relX * cos - relY * sin;
@@ -142,99 +114,20 @@ public class OdometryComparer {
         }
     }
 
-    /**
-     * Spec 009: 2-of-3 vote over the octo, hub and pod headings (research R1-R4). Each tick, every
-     * source's change over the last window is compared pairwise; a gyro that agrees with no other
-     * eligible source is flagged and stays distrusted for the hold time. The fused heading uses the
-     * first trusted of octo, hub, pod. The hub is eligible only when valid on every tick in the
-     * window. Pure: no SDK, no clock.
-     */
-    static final class HeadingVote {
-        private static final int SIZE = 64; // > 100 ms at 2 ms ticks; a wrap only shortens the window
-        private static final long NEVER = Long.MIN_VALUE;
-
-        private final long windowNs, holdNs;
-        private final double tolAbsRad, tolRel;
-        private final long[] t = new long[SIZE];
-        private final double[] o = new double[SIZE], h = new double[SIZE], p = new double[SIZE];
-        private final boolean[] hubOk = new boolean[SIZE];
-        private int n, head = -1;
-        private long octoFlagNs, hubFlagNs;
-        private char src;
-
-        HeadingVote(long windowNs, double tolAbsRad, double tolRel, long holdNs) {
-            this.windowNs = windowNs;
-            this.tolAbsRad = tolAbsRad;
-            this.tolRel = tolRel;
-            this.holdNs = holdNs;
-            clear();
-        }
-
-        void clear() {
-            n = 0;
-            head = -1;
-            octoFlagNs = hubFlagNs = NEVER;
-            src = 'o';
-        }
-
-        char src() {
-            return src;
-        }
-
-        /** Cumulative headings including this tick's change; returns 'o', 'h' or 'p'. */
-        char choose(long tNs, double cumOcto, double cumHub, boolean hubValid, double cumPod) {
-            head = (head + 1) % SIZE;
-            t[head] = tNs;
-            o[head] = cumOcto;
-            h[head] = cumHub;
-            p[head] = cumPod;
-            hubOk[head] = hubValid;
-            if (n < SIZE) n++;
-
-            int oldest = head;
-            boolean hubElig = hubValid;
-            for (int k = 1; k < n; k++) {
-                int i = (head - k + SIZE) % SIZE;
-                if (t[i] < tNs - windowNs) break;
-                oldest = i;
-                hubElig &= hubOk[i];
-            }
-
-            if (oldest != head) { // at least two samples: vote
-                double dO = o[head] - o[oldest], dH = h[head] - h[oldest], dP = p[head] - p[oldest];
-                boolean oh = hubElig && agree(dO, dH);
-                boolean op = agree(dO, dP);
-                boolean hp = hubElig && agree(dH, dP);
-                if (!oh && !op) octoFlagNs = tNs;
-                if (hubElig && !oh && !hp) hubFlagNs = tNs;
-            }
-            boolean octoTrusted = octoFlagNs == NEVER || tNs - octoFlagNs >= holdNs;
-            boolean hubTrusted = hubElig && (hubFlagNs == NEVER || tNs - hubFlagNs >= holdNs);
-            src = octoTrusted ? 'o' : hubTrusted ? 'h' : 'p';
-            return src;
-        }
-
-        private boolean agree(double a, double b) {
-            return Math.abs(a - b) <= tolAbsRad + tolRel * Math.max(Math.abs(a), Math.abs(b));
-        }
-    }
-
     private final KFileWriter file;
     private final List<String> testLines;
     private final boolean fileOk;
     private final StringBuilder sb = new StringBuilder(512);
-    private final Track wheel = new Track(), wheelHub = new Track(), wheelFused = new Track();
-    /** Knobs copied once, at construction (research R6). */
-    private final double windowMs = WINDOW_MS, tolAbsDeg = TOL_ABS_DEG, tolRel = TOL_REL, holdMs = HOLD_MS;
-    private final HeadingVote vote = new HeadingVote((long) (windowMs * 1e6), Math.toRadians(tolAbsDeg),
-            tolRel, (long) (holdMs * 1e6));
+    private final Track wheel = new Track(), wheelHub = new Track(), wheelAndVote = new Track();
+    private final double windowMs = HeadingVote.WINDOW_MS, tolAbsDeg = HeadingVote.TOL_ABS_DEG,
+            tolRel = HeadingVote.TOL_REL, holdMs = HeadingVote.HOLD_MS; // for the header
+    private final WheelAndHeadingVote method = new WheelAndHeadingVote();
 
     private P start;
     private double headOcto, headHub, headPod;
-    private boolean seeded, hubSeeded, closed;
+    private boolean seeded, closed;
     private char lastSrc = 'o';
-    private int prevX, prevY, prevX2;
-    private double prevOctoRaw, prevHubRaw, board0X, board0Y, board0Th;
+    private double board0X, board0Y, board0Th;
     private int rowsSinceFlush;
     private long lastLogcatNanos;
     private volatile Snapshot snapshot;
@@ -274,22 +167,22 @@ public class OdometryComparer {
         start = p;
         wheel.set(p);
         wheelHub.set(p);
-        wheelFused.set(p);
+        wheelAndVote.set(p);
         headOcto = headHub = headPod = p.th;
-        seeded = hubSeeded = false;
-        vote.clear();
+        seeded = false;
+        method.reset();
         lastSrc = 'o';
     }
 
     private void writeHeader() {
-        writeLine("# OdoCompare v2  heading=CW+ rad  units=mm  poses=field frame");
+        writeLine("# OdoCompare v3  heading=CW+ rad  units=mm  poses=field frame");
         writeLine("# cpm_x=" + OctoConfig.COUNTS_PER_MM_X + " cpm_x2=" + OctoConfig.COUNTS_PER_MM_X2
                 + " cpm_y=" + OctoConfig.COUNTS_PER_MM_Y + " track=" + OctoConfig.TRACK_WIDTH_MM
                 + " tcp_x=" + OctoConfig.TCP_OFFSET_MM_X + " tcp_y=" + OctoConfig.TCP_OFFSET_MM_Y
-                + " right_pod=" + RIGHT_POD + " perp_fwd=" + PERP_FWD
-                + " octo_scalar=" + OctoConfig.IMU_HEADING_SCALAR + " hub_scalar=" + HUB_IMU_HEADING_SCALAR
+                + " right_pod=" + WheelAndHeadingVote.RIGHT_POD + " perp_fwd=" + WheelAndHeadingVote.PERP_FWD
+                + " octo_scalar=" + OctoConfig.IMU_HEADING_SCALAR + " hub_scalar=" + WheelAndHeadingVote.HUB_IMU_HEADING_SCALAR
                 + " mirror=" + (OctoConfig.MIRROR_BOARD_FRAME ? 1 : 0));
-        writeLine("# fuse window_ms=" + windowMs + " tol_abs_deg=" + tolAbsDeg + " tol_rel=" + tolRel
+        writeLine("# vote window_ms=" + windowMs + " tol_abs_deg=" + tolAbsDeg + " tol_rel=" + tolRel
                 + " hold_ms=" + holdMs);
         writeLine("# start x=" + start.x + " y=" + start.y + " th=" + start.th);
         StringBuilder e = new StringBuilder("# E rows: type,seq,t_ns,kind,truth_x,truth_y,truth_th");
@@ -310,52 +203,24 @@ public class OdometryComparer {
                                     double intervalMs, double readMs) {
         if (closed) return;
         boolean boardValid = pods.valid && octo.valid;
-        if (boardValid) {
-            double octoRaw = SIGN * octo.headingRad;
-            if (!seeded) {
-                prevX = pods.x;
-                prevY = pods.y;
-                prevX2 = pods.x2;
-                prevOctoRaw = octoRaw;
-                board0X = boardX;
-                board0Y = boardY;
-                board0Th = octoRaw;
-                seeded = true;
-                hubSeeded = false;
-            } else {
-                // Subtract as ints, convert in double (int / float would be float division).
-                double dRight = (pods.x - prevX) / (double) OctoConfig.COUNTS_PER_MM_X;
-                double dLeft = (pods.x2 - prevX2) / (double) OctoConfig.COUNTS_PER_MM_X2;
-                double dBack = SIGN * (pods.y - prevY) / (double) OctoConfig.COUNTS_PER_MM_Y;
-                prevX = pods.x;
-                prevY = pods.y;
-                prevX2 = pods.x2;
-
-                double dPod = MathFunctions.angleWrapRad((dLeft - dRight) / TRACK);
-                double dOcto = MathFunctions.angleWrapRad(octoRaw - prevOctoRaw);
-                prevOctoRaw = octoRaw;
-                double dHub = 0;
-                if (hub.valid && hubSeeded) {
-                    double hubRaw = -hub.yawRad;
-                    dHub = MathFunctions.angleWrapRad(hubRaw - prevHubRaw) / HUB_IMU_HEADING_SCALAR;
-                    prevHubRaw = hubRaw;
-                }
-                headPod += dPod;
-                headHub += dHub;
-                headOcto += dOcto;
-                // hubSeeded is still last tick's value here, so hubOk is true exactly when dHub was taken.
-                char src = vote.choose(pods.tNanos, headOcto, headHub, hub.valid && hubSeeded, headPod);
-                wheel.step(dRight, dLeft, dBack, dPod);
-                wheelHub.step(dRight, dLeft, dBack, dHub);
-                wheelFused.step(dRight, dLeft, dBack, src == 'o' ? dOcto : src == 'h' ? dHub : dPod);
-                if (src != lastSrc) { // rare thanks to the hold; logged at once (research R5)
-                    lastSrc = src;
-                    event("fused_" + src, wheelFused.pose(), null);
-                }
-            }
-            if (hub.valid && !hubSeeded) { // held while invalid: the next valid read catches up
-                prevHubRaw = -hub.yawRad;
-                hubSeeded = true;
+        boolean step = method.update(pods, octo, hub);
+        if (boardValid && !seeded) {
+            board0X = boardX;
+            board0Y = boardY;
+            board0Th = SIGN * octo.headingRad;
+            seeded = true;
+        }
+        if (step) {
+            headPod += method.dPod();
+            headHub += method.dHub();
+            headOcto += method.dOcto();
+            wheel.step(method.move(method.dPod()), method.dPod());
+            wheelHub.step(method.move(method.dHub()), method.dHub());
+            wheelAndVote.step(method.move(method.dTheta()), method.dTheta());
+            char src = method.source();
+            if (src != lastSrc) { // rare thanks to the hold; logged at once (research R5)
+                lastSrc = src;
+                event("vote_" + src, wheelAndVote.pose(), null);
             }
         }
 
@@ -413,9 +278,9 @@ public class OdometryComparer {
         s.match = match != null ? P.of(match) : (last != null && last.match != null ? last.match : start);
         s.wheel = wheel.pose();
         s.wheelHub = wheelHub.pose();
-        s.wheelFused = wheelFused.pose();
-        s.fusedSrc = vote.src();
-        P[] ps = {s.board, s.wheel, s.wheelHub, s.wheelFused};
+        s.wheelAndVote = wheelAndVote.pose();
+        s.voteSrc = method.source();
+        P[] ps = {s.board, s.wheel, s.wheelHub, s.wheelAndVote};
         double spread = 0;
         for (int i = 0; i < ps.length; i++) {
             for (int j = i + 1; j < ps.length; j++) {
@@ -462,7 +327,7 @@ public class OdometryComparer {
         Snapshot s = snapshot;
         P t = P.of(truth);
         double[] e = new double[18];
-        P[] ps = {s.board, s.match, s.wheel, s.wheelHub, s.wheelFused};
+        P[] ps = {s.board, s.match, s.wheel, s.wheelHub, s.wheelAndVote};
         for (int i = 0; i < ps.length; i++) {
             e[3 * i] = ps[i].x - t.x;
             e[3 * i + 1] = ps[i].y - t.y;
@@ -500,7 +365,7 @@ public class OdometryComparer {
                 l.append(" x=").append(r1(truth.x)).append(" y=").append(r1(truth.y))
                         .append(" th=").append(r2(Math.toDegrees(truth.th)));
             } else {
-                String[] keys = {"b", "m", "w", "wh", "wf"};
+                String[] keys = {"b", "m", "w", "wh", "wv"};
                 for (int i = 0; i < keys.length; i++) {
                     l.append(" e").append(keys[i]).append("x=").append(r1(err[3 * i]))
                             .append(" e").append(keys[i]).append("y=").append(r1(err[3 * i + 1]))
@@ -561,12 +426,12 @@ public class OdometryComparer {
         sb.append(','); rad(sb, s.headOcto);
         sb.append(','); rad(sb, s.headHub);
         sb.append(','); rad(sb, s.headPod);
-        for (P p : new P[]{s.board, s.match, s.wheel, s.wheelHub, s.wheelFused}) {
+        for (P p : new P[]{s.board, s.match, s.wheel, s.wheelHub, s.wheelAndVote}) {
             sb.append(','); mm(sb, p.x);
             sb.append(','); mm(sb, p.y);
             sb.append(','); rad(sb, p.th);
         }
-        sb.append(',').append(s.fusedSrc);
+        sb.append(',').append(s.voteSrc);
         sb.append(','); mm(sb, s.intervalMs);
         sb.append(','); mm(sb, s.readMs);
     }
@@ -579,8 +444,8 @@ public class OdometryComparer {
                 + " mx=" + r1(s.match.x) + " my=" + r1(s.match.y)
                 + " wx=" + r1(s.wheel.x) + " wy=" + r1(s.wheel.y)
                 + " whx=" + r1(s.wheelHub.x) + " why=" + r1(s.wheelHub.y)
-                + " wfx=" + r1(s.wheelFused.x) + " wfy=" + r1(s.wheelFused.y)
-                + " src=" + s.fusedSrc + " sp=" + r1(s.spreadMM) + " dt=" + r1(s.intervalMs) + " rd=" + r1(s.readMs);
+                + " wvx=" + r1(s.wheelAndVote.x) + " wvy=" + r1(s.wheelAndVote.y)
+                + " src=" + s.voteSrc + " sp=" + r1(s.spreadMM) + " dt=" + r1(s.intervalMs) + " rd=" + r1(s.readMs);
     }
 
     /** mm to 3 decimals, rad to 6; no String.format on the odometry thread. */

@@ -25,10 +25,10 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * LAYOUT (as built):
  *   port 0  right parallel   -> localizer X
  *   port 1  middle perpendicular -> localizer Y
- *   port 2  left parallel    -> heading MONITOR ONLY, never fused into the pose
+ *   port 2  left parallel    -> not used by the board; WheelAndHeadingVote uses it for x and the pod heading
  *
  * The MK2 localizer takes exactly one X port and one Y port and gets heading from its IMU, so
- * the third pod cannot improve the pose. It earns its channel as an independent heading check:
+ * the third pod cannot improve the BOARD's pose. It earns its channel as an independent heading check:
  * IMU heading drifts slowly and smoothly, pod-differential heading jumps when a pod skips, so
  * when the two disagree the SHAPE of the disagreement tells you which sensor is lying.
  */
@@ -103,8 +103,8 @@ public final class OctoConfig {
     // CompareOdometryTest "1200 mm" check that "confirmed" it was taped the same way, so it was
     // circular. Never set these from a push you did not measure mark-to-mark on the robot body.
     public static final float COUNTS_PER_MM_X   = 20.013f;   // [2026-12-10] GroundTruthCpm 20.178/20.026/19.834
-    public static final float COUNTS_PER_MM_X2  = 20.046f;   // [2026-12-10] GroundTruthCpm 20.139/20.040/19.960
-    public static final float COUNTS_PER_MM_Y   = 20.142f;   // [2026-12-10] GroundTruthCpm 19.943/20.000/19.920
+    public static final float COUNTS_PER_MM_X2  = 19.950f;   // [2026-12-28] OdometryCalibration (since removed), pods vs gyro over 1 m straights: 19.945/19.950. Was 20.046 [2026-12-10] GroundTruthCpm 20.139/20.040/19.960
+    public static final float COUNTS_PER_MM_Y   = 19.936f;   // [2026-12-29] After Fixing Mounting
     // [2026-09-26] HEADING re-measured with the net-signed OctoTune fix, 10 turns each way:
     // CW netDeg 3586.1 -> 1.0203, CCW netDeg -3587.7 -> 1.0199, averaged. (The 2026-09-22
     // value 1.0164 came from the old abs-sum measurement, which counted wobble as rotation.)
@@ -157,12 +157,12 @@ public final class OctoConfig {
     public static final float TCP_OFFSET_MM_Y   = 77.3f;    // [2026-12-10] track/2 from GroundTruthSpin (CAD 76.0)
     //77.3
     /**
-     * Distance between the two PARALLEL pods (port 0 and port 2), millimetres. Used only by the
-     * heading monitor, which is never fused into the pose. The board never sees this value.
+     * Distance between the two PARALLEL pods (port 0 and port 2), millimetres. The board
+     * never sees this value; WheelAndHeadingVote, which the robot drives with, does.
      * Solved by OctoTune's HEADING spin (see spinGeometry), not tape.
      */
     // [2026-10-03] 3 OctoTune HEADING spins: 154.66 (10/02 CCW), 154.27 (CW), 154.85 (CCW).
-    public static final float TRACK_WIDTH_MM = 152.40f;  // [2026-12-10] GroundTruthSpin 2CW+2CCW, 152.27-152.96 (CAD 152.0)
+    public static final float TRACK_WIDTH_MM = 153.47f;  // [2026-12-28] OdometryCalibration (since removed) half turns vs gyro, with the new X2: 153.41/153.47. Was 152.40 [2026-12-10] GroundTruthSpin 2CW+2CCW, 152.27-152.96 (CAD 152.0)
 
     public static final int VELOCITY_INTERVAL_MS = 25;
 
@@ -245,8 +245,8 @@ public final class OctoConfig {
      * scale factors puts about 7 degrees of phantom rotation into a single 72 in straight push,
      * which would make this monitor fire constantly and teach you to ignore it.
      *
-     * Never fuse this into the pose. Blending an estimate that drifts smoothly with one that
-     * can step by degrees drags the good estimate toward the bad one. It is a check, not an input.
+     * Never average this with the gyro: an estimate that can step by degrees drags the good one along.
+     * WheelAndHeadingVote only uses it to vote.
      */
     public static double monitorHeadingDeg(int rawX, int rawX2) {
         double mmRight = rawX  / COUNTS_PER_MM_X;

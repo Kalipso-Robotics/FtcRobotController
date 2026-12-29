@@ -29,8 +29,8 @@ import java.util.concurrent.Executors;
  * No motors are touched (no DriveTrain): push and spin the robot by hand. Never writes OctoConfig
  * or the board; the summary lines are pasted into OctoConfig by a person.
  */
-@TeleOp(name = "Calibrate Odometry Pods", group = "Calibration")
-public class CalibrateOdometryPods extends LinearOpMode {
+@TeleOp(name = "OdometryCalibratePods", group = "Calibration")
+public class OdometryCalibratePods extends LinearOpMode {
 
     @Override
     public void runOpMode() {

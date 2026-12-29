@@ -10,7 +10,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Driv
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryLogger;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.HeadingSelectorConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -91,8 +90,8 @@ public class OpModeUtilities {
      * start == null: reuse the instance the last OpMode left (auto -> TeleOp pose carry-over), or FieldConfig.CORNER_ZERO_POSE if none.
      * The OctoQuad calibrates its IMU the first time (up to 15 s, keep the robot still) and throws if "octoquad" is not in the config.
      * Raw sensor slots are reset first, every start, fresh or reuse (spec 005); the OctoQuad path then
-     * refills them each tick after Start. The hub IMU is read only when the OpMode opts into the
-     * comparison (the 6-argument overload with compare = true) or HeadingSelectorConfig.HUB_ENABLED is on.
+     * refills them each tick after Start. The hub IMU is read every tick, for the heading vote
+     * (WheelAndHeadingVote); imuModule = null runs it without the hub.
      * Pattern source: the DriveEncoderOdo.getInstance + runOdometryExecutorService pairs this replaces.
      */
     public static void startOdometry(OpModeUtilities opModeUtilities, ExecutorService executorService,
@@ -103,8 +102,7 @@ public class OpModeUtilities {
     /**
      * Same as the 5-argument startOdometry, plus the spec 008 odometry comparison when compare is true:
      * an OdometryComparer starting at the resolved start pose (fresh, or the carried-over match pose),
-     * the hub IMU read every tick, RobotLogs/OdoCompare_*.csv and OdoCompare logcat lines. Costs a hub
-     * I2C read per tick, so match OpModes leave it off.
+     * RobotLogs/OdoCompare_*.csv and OdoCompare logcat lines. Match OpModes leave it off.
      * Both the comparer and the hub IMU are set on every call (null when off), so the opt-in can't carry
      * over from a test OpMode into the next TeleOp through the reused OctoQuadOdo.
      * T009 (2026-12-20): all existing callers use the 5-argument form (compare = false); only
@@ -133,7 +131,7 @@ public class OpModeUtilities {
                 comparer = new OdometryComparer(opModeUtilities, SharedData.getOdometryWheelIMUPosition());
             }
             octoQuadOdo.setComparer(comparer);
-            octoQuadOdo.setHubImu(compare || HeadingSelectorConfig.HUB_ENABLED ? imuModule : null);
+            octoQuadOdo.setHubImu(imuModule);
             runOdometryExecutorService(executorService, octoQuadOdo);
         } else {
             if (compare) {
