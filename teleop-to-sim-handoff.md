@@ -74,8 +74,8 @@ Every subsystem logs through `KLog` with a subsystem tag; new and changed lines 
 - `AutoToBallsPathingAction`: `INTAKE_START_DISTANCE_MM` (600), `POST_ARRIVAL_INTAKE_MS` (500), `INTAKE_RUN_MS` (3000).
 - `FieldConfig.FLOWER_BALL_OFFSET_MM` (150): pickup target offset from a Flower's center (moved from `RedDecideAuto`); likely smaller since the arm knocks balls off by driving in. Untracked `DecideParams` duplicates this value: whoever lands that file should read `FieldConfig` instead.
 - `AutoToBallsPathingAction.FLOWER_DEPLOY_CLEARANCE_MM` (350): arm deploys only this far or more from the Flower; must stay below `INTAKE_START_DISTANCE_MM` (600) (KLog.e at init if not).
-- `FieldConfig`: `PASS_Y_FROM_WALL_MM` (1000) pass landing distance from the far wall, tune with `ShooterConfig.PASS_RPS` / `PASS_HOOD` so the low pass rolls under the Hive and lands well inside the field; `CORNER_ZERO_POSE` (230, 230, 0) robot pose when parked in the corner for the GP2 zero.
-- `ShooterConfig`: `PASS_RPS` (25), `PASS_HOOD` (0.2) for the GP1 pass; `TELEOP_READY_TIMEOUT_MS` (3000), after which a TeleOp shot aborts without feeding.
+- `FieldConfig`: `CORNER_ZERO_POSE` (230, 230, 0) robot pose when parked in the corner for the GP2 zero.
+- `ShooterConfig`: `TELEOP_READY_TIMEOUT_MS` (3000), after which a TeleOp shot aborts without feeding.
 - `AprilTagConfig`: `CAM_HEIGHT_MM` (350) and `CAM_PITCH_DEG` (25) Limelight lens height and upward tilt; `TURRET_REL_CAM_POS` (DECODE value). Tag positions come from manual geometry (`tagFieldXYZ`); VERIFY on a real field, especially `TAG_BELOW_PIVOT_MM` (2.2 in, the manual's numbers disagree by ~1.7 in).
 - `TurretConfig.ROBOT_REL_TURRET_POINT` (DECODE value): turret pivot, used by the Limelight chain and as the SOTM launcher position.
 
@@ -90,7 +90,7 @@ Every subsystem logs through `KLog` with a subsystem tag; new and changed lines 
 - Cell tags face down: a real fix likely needs the camera tilted up plus MegaTag with a `.fmap`, or a 3D chain. Separate on-robot task.
 
 ## 6b. TeleOp controls (GP1 / GP2)
-- GP1: X = flowerMech assist (nearest Flower, full pickup; any stick input cancels), Y = pass (weak fixed RPS/hood at the far-half pass point), LB = hive shot (press edge only, gated on RPS + turret ready, never fires on timeout), LT = stop and flywheel off, RB = slow.
+- GP1: X = flowerMech assist (nearest Flower, full pickup; any stick input cancels), LB = hive shot (press edge only, gated on RPS + turret ready, never fires on timeout), LT = stop and flywheel off, RB = slow.
 - GP2: left stick button = Limelight re-zero (never snaps to (0,0,0)); right stick button = corner-pose zero (`CORNER_ZERO_POSE`). LB + dpad now trims only the hood; the turret trim is dpad alone.
 - TeleOp Blue exists (`TeleOpBlue`).
 

@@ -44,7 +44,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
@@ -58,8 +57,6 @@ public class TeleOpRed extends KOpMode {
     private static final boolean USE_FIELD_ORIENTED_DRIVE = true;
     // false = no AprilTag thread, no rezero after shots, GP2 left-stick zero does nothing (use if the Limelight is unplugged).
     private static final boolean USE_LIMELIGHT = true;
-    // false = no passing at all: LB always shoots (even if the Hive says our Cell is down) and GP1 Y does nothing. true = LB passes when our Cell is seen down, GP1 Y passes.
-    private static final boolean PASSING_ENABLED = true;
 
     private boolean hasClosedStopperInnit = false;
     private DriveTrain driveTrain;
@@ -75,7 +72,6 @@ public class TeleOpRed extends KOpMode {
 
 
     AutoToBallsPathingAction flowerAssist = null; // GP1 X: drive to the nearest Flower and pick it up
-    ShootAllAction passAction = null; // GP1 Y: weak fixed-RPS shot at the far half
 
 
     KServoAutoAction openStopper = null;
@@ -117,7 +113,6 @@ public class TeleOpRed extends KOpMode {
     private boolean wallSquareEnabled = WallSquareGuide.ENABLED_DEFAULT; // GP1 B toggles
     private boolean toggleWallSquarePressed;
     private String wallSquareText = "on";
-    private boolean passButtonPressed;
     // GP2 right-stick click: re-zero x/y to the Limelight after every shot. Manual rezero (GP2 left-stick click) works either way.
     private boolean autoReZeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
     private boolean toggleAutoReZeroPressed = false;
@@ -233,7 +228,6 @@ public class TeleOpRed extends KOpMode {
             drivingSticksActive = kGamePad1.isAnyStickActive();
 
             flowerAssistPressed = kGamePad1.isButtonXFirstPressed();
-            passButtonPressed = kGamePad1.isButtonYFirstPressed();
 
             slowDrivePressed = kGamePad1.isRightBumperPressed();
             // Field-oriented: point the robot away from the driver and press A. Not with Start: Start+A pairs GP1.
@@ -344,11 +338,6 @@ public class TeleOpRed extends KOpMode {
         return 1;
     }
 
-    /** False = LB always shoots and GP1 Y does nothing. Test OpModes override it. */
-    protected boolean passingEnabled() {
-        return PASSING_ENABLED;
-    }
-
     /** Runs once per loop, after the actions and before the telemetry lines, for test OpModes built on this TeleOp. */
     protected void onLoop() {
     }
@@ -423,7 +412,7 @@ public class TeleOpRed extends KOpMode {
         if (flowerAssist != null && !isPending(flowerAssist)) {
             endFlowerAssist(); // finished or failed by itself
         }
-        if (flowerAssistPressed && !isPending(flowerAssist) && !shotOrPassPending()) {
+        if (flowerAssistPressed && !isPending(flowerAssist) && !isPending(shootAllAction)) {
             Point flower = FieldConfig.nearestFlower(new Position(SharedData.getOdometryWheelIMUPosition()).toPoint());
             flowerAssist = new AutoToBallsPathingAction(driveTrain, stopper, intake, FieldConfig.flowerPilePoint(flower), false, flower);
             flowerAssist.setName("FlowerAssist");
@@ -439,12 +428,8 @@ public class TeleOpRed extends KOpMode {
         setLastMoveAction(null);
         KLog.d("TeleOp_Flower", "event=assistEnd");
     }
-    private boolean shotOrPassPending() {
-        return isPending(shootAllAction) || isPending(passAction);
-    }
-
     private void handleTurret() {
-        if (shotOrPassPending()) {
+        if (isPending(shootAllAction)) {
             return;
         }
 
@@ -482,9 +467,6 @@ public class TeleOpRed extends KOpMode {
      * from the distance to this point on every update.
      */
     private void updateHiveTarget() {
-        if (isPending(passAction)) {
-            return; // the turret is on the pass point until the pass ends
-        }
         Point next = SharedData.getTargetPoint();
         if (next == hiveTarget) {
             return;
@@ -502,11 +484,11 @@ public class TeleOpRed extends KOpMode {
     }
 
     /**
-     * Intake sides start down and are lowered on every shot / pass and after the flower assist; GP2 left stick can raise them.
-     * Priority: shot / pass / flower assist own the motors > GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
+     * Intake sides start down and are lowered on every shot and after the flower assist; GP2 left stick can raise them.
+     * Priority: shot / flower assist own the motors > GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
-        if (shotOrPassPending() || shootAllActionPressed || isPending(flowerAssist)) {
+        if (isPending(shootAllAction) || shootAllActionPressed || isPending(flowerAssist)) {
             intakePowerSent = Double.NaN; // re-command when they let go
             return;  // shoot or the flower assist has control
         }
@@ -520,7 +502,7 @@ public class TeleOpRed extends KOpMode {
 
     /**
      * GP2 left stick flick up raises both intake sides, flick down lowers them (one command per flick).
-     * Ignored while a shot / pass / flower assist runs: those lower the intake themselves.
+     * Ignored while a shot / flower assist runs: those lower the intake themselves.
      */
     private void handleIntakePivot() {
         double y = kGamePad2.getLeftStickY(); // up is negative
@@ -535,8 +517,8 @@ public class TeleOpRed extends KOpMode {
         if (!flicked) {
             return;
         }
-        if (shotOrPassPending() || shootAllActionPressed || isPending(flowerAssist)) {
-            KLog.d("TeleOp_IntakePivot", () -> "event=blocked stick=" + stick + " shotOrPass=" + shotOrPassPending()
+        if (isPending(shootAllAction) || shootAllActionPressed || isPending(flowerAssist)) {
+            KLog.d("TeleOp_IntakePivot", () -> "event=blocked stick=" + stick + " shot=" + isPending(shootAllAction)
                     + " shootPressed=" + shootAllActionPressed + " flowerAssist=" + isPending(flowerAssist));
             return;
         }
@@ -577,7 +559,7 @@ public class TeleOpRed extends KOpMode {
      */
     private void handleStopper() {
         // PRIORITY 1: If shooting, don't interfere (shoot action controls intake)
-        if (shotOrPassPending() || shootAllActionPressed || passButtonPressed) {
+        if (isPending(shootAllAction) || shootAllActionPressed) {
             return;  // Exit early - shoot has control
         }
 
@@ -636,10 +618,6 @@ public class TeleOpRed extends KOpMode {
                 shootAllAction.setIsDone(true);
             }
             shootAllAction = null;
-            if (passAction != null) {
-                passAction.setIsDone(true);
-                endPass(); // before stop(): endPass sets SHOOT_USING_CURRENT_POINT, which would spin the flywheel back up
-            }
             shooterRun.stop();
             setLastShooterAction(null);
 
@@ -647,22 +625,14 @@ public class TeleOpRed extends KOpMode {
             return;
         }
 
-        // Pass finished by itself (fed or aborted): hand the shooter back to the hive.
-        if (passAction != null && !isPending(passAction)) {
-            endPass();
-        }
-
         //Shooting Running, or the flower assist owns the intake/stopper --> return;
-        if (shotOrPassPending() || isPending(flowerAssist)) {
+        if (isPending(shootAllAction) || isPending(flowerAssist)) {
             //KLog.d("TeleOp_Shooting", "shootAllAction Pending -> Return");
             return;
         }
 
-        // Priority 2- Execute shoot sequence. Only the up CELL scores: if the CELL on our end was last seen down,
-        // LB passes under the Hive instead of shooting at it.
-        if (shootAllActionPressed && isOurCellDown()) {
-            startPass("ourCellDown");
-        } else if (shootAllActionPressed) {
+        // Priority 2- Execute shoot sequence
+        if (shootAllActionPressed) {
             if (!isPending(shootAllAction)) {
                 if (toggleTurretAlign) {
                     turnOnTurret();
@@ -685,11 +655,6 @@ public class TeleOpRed extends KOpMode {
                         " Limelight Pos: " + SharedData.getLimelightGlobalPosition()
                 );
             }
-        }
-
-        // Pass (not while a shot or pass is pending, see return above)
-        if (passingEnabled() && passButtonPressed && !shotOrPassPending()) {
-            startPass("button");
         }
     }
 
@@ -757,37 +722,7 @@ public class TeleOpRed extends KOpMode {
     private String upCellText() {
         double ageMs = SharedData.getHiveUpCellAgeMs();
         if (Double.isInfinite(ageMs)) return "never seen" + (USE_LIMELIGHT ? "" : " (Limelight off)");
-        return String.format("%s (%.1fs ago)%s", SharedData.getHiveUpCell(), ageMs / 1000, isOurCellDown() ? " -> LB PASSES" : "");
-    }
-
-    /** Doubt = shoot: only a confirmed, fresh camera answer passes (SharedData.isCellConfirmedDown). */
-    private boolean isOurCellDown() {
-        return passingEnabled() && SharedData.isCellConfirmedDown(hiveTarget == TARGET_POINT_1 ? HiveStateDetectionAction.Cell.A : HiveStateDetectionAction.Cell.B);
-    }
-
-    /** Weak fixed RPS/hood shot under the Hive to the far half (FieldConfig.passTarget). */
-    private void startPass(String reason) {
-        Point target = FieldConfig.passTarget(SharedData.getOdometryWheelIMUPosition().toPoint());
-        turretAutoAlignTeleOp.setTargetPoint(target);
-        if (toggleTurretAlign) {
-            turnOnTurret();
-        }
-        intake.lower(); // pass with both sides down
-        passAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp, PASS_RPS, PASS_HOOD);
-        passAction.setName("Pass_" + shootCount);
-        setLastShooterAction(passAction);
-        setLastStopperAction(null);
-        KLog.d("TeleOp_Shooting", () -> "event=pass reason=" + reason + " target=" + target + " rps=" + PASS_RPS + " hood=" + PASS_HOOD
-                + " odometry=" + SharedData.getOdometryWheelIMUPosition());
-    }
-
-    /** Pass over or cancelled: distance-based RPS again and re-aim at the Hive Cell. */
-    private void endPass() {
-        passAction = null;
-        shooterRun.setShooterRunMode(ShooterRunMode.SHOOT_USING_CURRENT_POINT);
-        hiveTarget = null; // force updateHiveTarget() to re-apply the Cell to the turret, shooter and SOTM
-        updateHiveTarget();
-        KLog.d("TeleOp_Shooting", "event=passEnd");
+        return String.format("%s (%.1fs ago)", SharedData.getHiveUpCell(), ageMs / 1000);
     }
 
     /** Vision pose minus odometry (what a rezero would move), or why there is none. */

@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 /**
  * Runs the intake side that faces the direction of travel (pattern: FieldOrientedDriveAction,
  * a live DriveController implementation). Full (the running side stalls, IntakeFullDetector): both sides stop and
- * raise and stay up, whatever the drive direction, until clearFull() (TeleOp: a shot, a pass or a reverse).
+ * raise and stay up, whatever the drive direction, until clearFull() (TeleOp: a shot or a reverse).
  */
 public class DriveDirectionIntakeController implements IntakeController {
     public static final String TAG = "Intaking_IntakeController";

@@ -12,7 +12,7 @@ The ball keeps the robot's speed while it flies, so the robot aims at a "virtual
 
 ## Tune K
 
-1. Run **Shoot On The Move Test** (group Tune). It is the normal TeleOp with shoot-on-the-move on and passing off.
+1. Run **Shoot On The Move Test** (group Tune). It is the normal TeleOp with shoot-on-the-move on.
 2. Drive sideways past the Hive about 1.5 m away and press LB in the middle of the pass. Keep the same speed and
    direction, without turning, until the balls are out. Start at a medium speed.
 3. Balls land **ahead** (the way you are driving): raise K. **Behind**: lower K. GP1 dpad right / left = 0.05,

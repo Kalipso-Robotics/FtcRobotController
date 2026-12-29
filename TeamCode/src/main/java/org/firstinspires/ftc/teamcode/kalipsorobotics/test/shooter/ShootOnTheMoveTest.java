@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import java.util.Locale;
 
 /**
- * Tunes SOTMConfig.K. The normal Red TeleOp (same buttons) with shoot-on-the-move switched on, passing off and a short
+ * Tunes SOTMConfig.K. The normal Red TeleOp (same buttons) with shoot-on-the-move switched on and a short
  * screen, also sent to FtcDashboard. How to use it: docs/shoot-on-the-move.md.
  *
  *  GP1 dpad left / right   K down / up
@@ -60,11 +60,6 @@ public class ShootOnTheMoveTest extends TeleOpRed {
     @Override
     protected double fullStickPower() {
         return SOTMConfig.TEST_DRIVE_POWER;
-    }
-
-    @Override
-    protected boolean passingEnabled() {
-        return false;
     }
 
     @Override

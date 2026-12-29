@@ -37,7 +37,7 @@ public class BallCountConfig {
     public static boolean LOG_BEAMS = false;
 
     // ---- Shots. The beams can't see balls leave through the shooter, so a shot is judged by how long the stopper was
-    // open with an intake turning inward. Any code that moves the Stopper is covered: ShootAllAction, passes, manual.
+    // open with an intake turning inward. Any code that moves the Stopper is covered: ShootAllAction, manual.
 
     /** Fed at least this long = everything was fired: the count resets to 0. Must be above the partial-shot windows
      *  (PARTIAL_SHOOT_MS = 200) and below the full ones (600 and IntakeConfig.shootTimeMS = 1400). */

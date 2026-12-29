@@ -140,10 +140,9 @@ Decisions made during execution (owner answers and orchestrator rulings).
 - Review, milestone 2: `MotorPowerRPSDataCollector` computes kf as effective power (after voltage compensation) / RPS, so it matches what `KMotor.goToRPS` applies.
 
 **Orchestrator rulings (field/targeting/TeleOp plan)**
-- Pass polarity: `FieldConfig.passTargetForSide(robotY)` targets the half of the field opposite the robot (y mirrored about `HIVE_CENTER`), no alliance flip, because per-alliance frames already make alliance polarity +1. Veto if alliance polarity was meant.
 - TeleOp shots never fire on timeout: `ShooterReady` / `TurretReadyTeleOp` take a timeout; a timeout aborts `ShootAllAction` without feeding (`event=abort reason=timeout`). Auto constructors keep fire-on-timeout. GP1 LB is a press edge.
 - Flower deploy gate: `AutoToBallsPathingAction.shouldLowerFlower` (arm up, side down, distance >= `FLOWER_DEPLOY_CLEARANCE_MM`). Arm already down at start is not redeployed; too close means skip the arm (`event=flowerSkipped reason=tooClose`). `useFlower` is now a `Point flowerMech` (null = not a Flower pile).
-- `FieldConfig.flowerPilePoint` / `nearestFlower` hold the pile logic shared by auto and TeleOp. GP1: X flowerMech assist (while pending TeleOp skips intake/flowerMech/idle-stop; stick input cancels), Y pass, LB hive shot, LT stop, RB slow.
+- `FieldConfig.flowerPilePoint` / `nearestFlower` hold the pile logic shared by auto and TeleOp. GP1: X flowerMech assist (while pending TeleOp skips intake/flowerMech/idle-stop; stick input cancels), LB hive shot, LT stop, RB slow.
 - AprilTags: manual IDs per alliance and Cell. Limelight pipelines need reconfiguring for 36h11 IDs 30-45. (Superseded below: poses now come from manual geometry.)
 - TeleOp now counts balls (`BeamBreakCountAction`), has a Blue variant, and the manual zero cannot snap odometry to (0,0,0).
 - `DecideParams` (untracked teammate file) duplicates `FieldConfig.FLOWER_BALL_OFFSET_MM`; not touched.
@@ -152,7 +151,7 @@ Decisions made during execution (owner answers and orchestrator rulings).
 
 **Orchestrator rulings (Limelight + SOTM pass, 2026-11-17)**
 - BIOBUZZ tags sit under tipping CELLs, so the DECODE 2D wall-tag chain (tag orientation, `TagPoseFilter`, goal offset) is replaced by `HiveStateDetectionAction`: tag position in the camera + odometry heading (MegaTag2 idea). Each tag has a CELL-up and a CELL-down 3D point from manual geometry (`AprilTagConfig.tagFieldXYZ`, VERIFY); the measured tag height picks one, which gives both the robot x/y and the goal state. All 16 tags localize; only our own CELL tags set the goal state. Re-zero keeps the IMU heading and needs a fix under `MAX_FIX_AGE_MS`.
-- Goal state is the last sighting (`SharedData.getHiveUpCell`). Only the up CELL scores: GP1 LB on the end whose CELL is seen down passes instead (`TeleOpRed.isOurCellDown`). The pass is a low flat shot under the Hive, aimed through the gap between the legs and clamped 1 m inside the walls (`FieldConfig.passTarget`).
+- Goal state is the last sighting (`SharedData.getHiveUpCell`). Only the up CELL scores: TeleOp never passes, so GP1 LB always shoots at the CELL on the robot's end, even if it was seen down.
 - Removed DECODE goal-aim plumbing: `LimelightPos`, `SharedData` raw/unfiltered Limelight positions, `ShooterRun` limelight distance, `AprilTagConfig` goal offsets/field layout. `TagPoseFilter` / `AprilTagFieldLayout` (Vu's) are left in place, now unused by the action.
 - SOTM: launcher offset = `TurretConfig.ROBOT_REL_TURRET_POINT` (was a second zeroed copy). Removed the SOTM shortcuts that marked `TurretReadyTeleOp` and `ShooterReady` done while unaligned / below RPS. `SOTMClosedLoopTest` flies the ball from the true robot state through the real fit + solve + turret math.
 - Renamed `TurretConfig.TRIM_DEG` to `TURRET_OFFSET_DEG`.

@@ -10,7 +10,7 @@ public interface IntakeController {
     /** True once the intake has filled up (latched until clearFull). */
     boolean isFull();
 
-    /** The balls left (shot, pass, reverse): forget the full latch and intake again. */
+    /** The balls left (shot, reverse): forget the full latch and intake again. */
     void clearFull();
 
     /** The side currently chosen to intake, for telemetry and logs. */

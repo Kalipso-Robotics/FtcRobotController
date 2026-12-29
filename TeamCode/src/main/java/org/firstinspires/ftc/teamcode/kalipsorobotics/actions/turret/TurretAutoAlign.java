@@ -119,7 +119,7 @@ public class TurretAutoAlign extends Action {
         double offsetDeg = TurretConfig.TURRET_OFFSET_DEG + bearingTurretOffsetDeg(target, pose.toPoint());
         targetAngleRad = calculateTargetAngleRad(target, pose, offsetDeg);
         SOTM.Solution sotm = SOTM.usableSolution();
-        // SOTM only solves for a Hive Cell; any other target (a pass) keeps the static aim.
+        // SOTM only solves for a Hive Cell; any other target keeps the static aim.
         boolean usedSotm = sotm != null && MathFunctions.distance(target, SOTMConfig.GOALS[sotm.goalIndex]) < 1;
         if (usedSotm) {
             targetAngleRad = calculateTargetAngleRad(sotm.aimHeadingRad, sotm.releaseHeadingRad, offsetDeg);
@@ -199,7 +199,7 @@ public class TurretAutoAlign extends Action {
 
     /**
      * Turret trim, degrees, from TurretAimingOffsetConfig: aims as if the robot stood at (bearing + extraBearingDeg)
-     * off the Cell's centerline. 0 for a target that is not a Hive Cell (a pass).
+     * off the Cell's centerline. 0 for a target that is not a Hive Cell.
      * Moving the robot +1 deg of bearing turns the field aim -1 deg on Cell A's face and +1 deg on Cell B's.
      */
     public static double bearingTurretOffsetDeg(Point target, Point robot) {

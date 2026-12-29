@@ -133,7 +133,7 @@ public class DriveDirectionIntakeControllerTest {
         controller.update();
         assertEquals(0, motorA.getPower(), 1e-9);
 
-        controller.clearFull(); // a shot, pass or reverse
+        controller.clearFull(); // a shot or reverse
         assertFalse(controller.isFull());
         controller.update();
         assertEquals(IntakeConfig.intakePower, motorA.getPower(), 1e-9);
