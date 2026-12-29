@@ -1,6 +1,6 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.localization;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;

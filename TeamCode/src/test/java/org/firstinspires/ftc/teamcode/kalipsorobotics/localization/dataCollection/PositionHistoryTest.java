@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.localization;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;

@@ -4,7 +4,7 @@
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 //
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
-//import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+//import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.GoBildaOdoModule;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -35,8 +35,8 @@
 //        GoBildaOdoModule.setInstanceNull();
 //        GoBildaOdoModule goBildaOdoModule = new GoBildaOdoModule(opModeUtilities);
 //
-//        Odometry.setInstanceNull();
-//        Odometry wheelOdometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule, 0, 0, 0);
+//        DriveEncoderOdo.setInstanceNull();
+//        DriveEncoderOdo wheelOdometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule, 0, 0, 0);
 //        SharedData.resetOdometryWheelIMUPosition();
 //
 //        final int INTAKE_SAMPLE_X = -590-300;

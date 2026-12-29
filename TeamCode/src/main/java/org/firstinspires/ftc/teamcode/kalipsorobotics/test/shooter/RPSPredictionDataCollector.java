@@ -74,7 +74,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;

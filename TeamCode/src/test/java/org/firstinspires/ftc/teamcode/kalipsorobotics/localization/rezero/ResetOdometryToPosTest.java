@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.localization;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;

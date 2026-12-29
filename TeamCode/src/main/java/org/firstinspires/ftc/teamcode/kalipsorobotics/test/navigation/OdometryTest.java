@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.GoBildaOdoModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -18,7 +18,7 @@ public class OdometryTest extends LinearOpMode {
         DriveTrain driveTrain = DriveTrain.getInstance(opModeUtilities);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         GoBildaOdoModule goBildaOdoModule = GoBildaOdoModule.getInstance(opModeUtilities);
-        Odometry odometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule);
+        DriveEncoderOdo odometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule);
         
         waitForStart();
         while(opModeIsActive()) {

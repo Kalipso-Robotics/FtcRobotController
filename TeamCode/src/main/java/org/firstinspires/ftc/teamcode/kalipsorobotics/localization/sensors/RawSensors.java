@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors;
 
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
 
 /**
  * Raw sensor facts as the hardware reports them (spec 004). Published through SharedData.

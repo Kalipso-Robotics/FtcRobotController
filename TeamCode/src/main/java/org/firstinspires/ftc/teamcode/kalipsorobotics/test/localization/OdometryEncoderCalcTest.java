@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.localization;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryFileWriter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
@@ -37,8 +37,8 @@ public class OdometryEncoderCalcTest extends LinearOpMode {
         IMUModule.setInstanceNull();
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
 
-        Odometry.setInstanceNull();
-        Odometry odometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule);
+        DriveEncoderOdo.setInstanceNull();
+        DriveEncoderOdo odometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule);
 
         // Raw pod counts come straight from the OctoQuad (the drive-port encoders are not wired to the pods anymore).
         OctoQuad octoQuad = hardwareMap.get(OctoQuad.class, OctoConfig.HARDWARE_NAME);

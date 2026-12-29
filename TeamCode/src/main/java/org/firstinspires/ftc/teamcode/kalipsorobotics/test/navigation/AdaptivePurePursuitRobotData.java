@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Vector;
@@ -39,8 +39,8 @@ public class AdaptivePurePursuitRobotData extends KOpMode {
         IMUModule.setInstanceNull();
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
 
-        Odometry.setInstanceNull();
-        Odometry odometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule);
+        DriveEncoderOdo.setInstanceNull();
+        DriveEncoderOdo odometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule);
 
         OctoQuadOdo.setInstanceNull();
         OctoQuadOdo octo = OctoQuadOdo.getInstance(opModeUtilities);

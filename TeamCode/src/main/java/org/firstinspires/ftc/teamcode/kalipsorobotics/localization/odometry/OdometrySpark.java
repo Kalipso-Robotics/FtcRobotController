@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry;
 import android.annotation.SuppressLint;
 import android.content.Context;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.KalmanFilter;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.KalmanFilter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 

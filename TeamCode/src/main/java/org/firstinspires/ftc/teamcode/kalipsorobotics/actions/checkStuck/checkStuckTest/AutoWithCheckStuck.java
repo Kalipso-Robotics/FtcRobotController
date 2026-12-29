@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.checkStuck.CheckStuckRobot;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryFileWriter;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -44,8 +44,8 @@ public class AutoWithCheckStuck extends LinearOpMode {
         GoBildaOdoModule.setInstanceNull();
         GoBildaOdoModule goBildaOdoModule = GoBildaOdoModule.getInstance(opModeUtilities);
 
-        Odometry.setInstanceNull();
-        Odometry wheelOdometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule, new Position(0, 0, 0));
+        DriveEncoderOdo.setInstanceNull();
+        DriveEncoderOdo wheelOdometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule, new Position(0, 0, 0));
         SharedData.resetOdometryWheelIMUPosition();
 
         // Initialize CheckStuckRobot

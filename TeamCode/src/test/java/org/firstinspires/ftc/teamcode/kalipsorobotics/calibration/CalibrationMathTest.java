@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMat
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.SpinResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Stats;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationMath.Verdict;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
 import org.junit.Test;
 

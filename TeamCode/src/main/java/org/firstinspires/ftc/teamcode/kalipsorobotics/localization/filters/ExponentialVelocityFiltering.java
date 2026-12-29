@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.math;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 

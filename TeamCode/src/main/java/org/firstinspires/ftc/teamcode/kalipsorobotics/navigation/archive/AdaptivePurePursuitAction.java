@@ -34,7 +34,7 @@ public class AdaptivePurePursuitAction extends IPurePursuitAction {
 
     // All the tuning numbers live in PurePursuitConfig.
     DriveTrain driveTrain;
-//    Odometry wheelOdometry;
+//    DriveEncoderOdo wheelOdometry;
 
     List<Position> pathPoints = new ArrayList<Position>();
 

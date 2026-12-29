@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -193,7 +193,7 @@ public class DriveAction implements DriveController {
             if (vThetaTarget == 0) vThetaCalc = 0;
 
         //Convert the angular velocity into linear velocity
-        double K_omega = (Odometry.getTrackWidthMm() / 2) + (WHEELBASE_LENGTH / 2); //mm/rad
+        double K_omega = (DriveEncoderOdo.getTrackWidthMm() / 2) + (WHEELBASE_LENGTH / 2); //mm/rad
         double omega = vThetaCalc * K_omega;
 
         double fLeftVelocity = vxCalc + vyCalc + omega;

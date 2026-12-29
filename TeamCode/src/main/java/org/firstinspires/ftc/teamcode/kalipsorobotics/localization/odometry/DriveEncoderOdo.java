@@ -1,13 +1,13 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry;
 
 import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig.*;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OdometryConfig.alphaLinear;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OdometryConfig.alphaTheta;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaLinear;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaTheta;
 
 import android.os.SystemClock;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.math.ExponentialVelocityFiltering;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.ExponentialVelocityFiltering;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
@@ -24,13 +24,18 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 
 import java.util.HashMap;
 
-
-public class Odometry {
+/**
+ * Odometry from pods plugged into the drive motors' encoder ports, plus the hub IMU. The older of the
+ * two sources: OctoQuadOdo is the one in use, and OdometryConfig.USE_OCTOQUAD = false switches to this.
+ * Start either one through OpModeUtilities.startOdometry; both publish the same pose to SharedData.
+ * (Was called Odometry until 2026-12-28.)
+ */
+public class DriveEncoderOdo {
 
     private long unhealthyCounter = 0;
     private boolean shouldFallbackToWheelTheta = true;
 
-    private static Odometry single_instance = null;
+    private static DriveEncoderOdo single_instance = null;
     final private OdometrySnapshot wheelSnapshot = new OdometrySnapshot();
     final private OdometrySnapshot wheelIMUSnapshot = new OdometrySnapshot();
 
@@ -73,7 +78,7 @@ public class Odometry {
     double timeElapsedMS = (currentTime - prevTime);
 
 
-    private Odometry(OpModeUtilities opModeUtilities, DriveTrain driveTrain, IMUModule imuModule,
+    private DriveEncoderOdo(OpModeUtilities opModeUtilities, DriveTrain driveTrain, IMUModule imuModule,
                      Position startPosMMRad) {
         KLog.d("Odometry_debug_OpMode_Transfer", "New Instance");
         this.opModeUtilities = opModeUtilities;
@@ -105,16 +110,16 @@ public class Odometry {
         prevBackDistanceMM = getBackEncoderMM();
     }
 
-    private Odometry(OpModeUtilities opModeUtilities, DriveTrain driveTrain, IMUModule imuModule,
+    private DriveEncoderOdo(OpModeUtilities opModeUtilities, DriveTrain driveTrain, IMUModule imuModule,
                      double startXMM, double startYMM, double startThetaRad) {
         this(opModeUtilities, driveTrain, imuModule, new Position(startXMM, startYMM, startThetaRad));
     }
 
-    public static synchronized Odometry getInstance(OpModeUtilities opModeUtilities, DriveTrain driveTrain,
+    public static synchronized DriveEncoderOdo getInstance(OpModeUtilities opModeUtilities, DriveTrain driveTrain,
                                                     IMUModule imuModule) {
         if (single_instance == null) {
             KLog.d("Auto→TeleOp", "Creating NEW odometry instance at (0,0,0)");
-            single_instance = new Odometry(opModeUtilities, driveTrain, imuModule, 0, 0, 0);
+            single_instance = new DriveEncoderOdo(opModeUtilities, driveTrain, imuModule, 0, 0, 0);
         } else {
             KLog.d("Auto→TeleOp", "REUSING existing odometry instance");
             KLog.d("Odometry_debug_OpMode_Transfer", () -> "Reuse Instance" + single_instance.toString());
@@ -125,10 +130,10 @@ public class Odometry {
         return single_instance;
     }
 
-    public static synchronized Odometry getInstance(OpModeUtilities opModeUtilities, DriveTrain driveTrain,
+    public static synchronized DriveEncoderOdo getInstance(OpModeUtilities opModeUtilities, DriveTrain driveTrain,
                                                     IMUModule imuModule, Position startPosMMRad) {
         if (single_instance == null) {
-            single_instance = new Odometry(opModeUtilities, driveTrain, imuModule, startPosMMRad);
+            single_instance = new DriveEncoderOdo(opModeUtilities, driveTrain, imuModule, startPosMMRad);
         } else {
             KLog.d("Odometry_debug_OpMode_Transfer", () -> "Reuse Instance" + single_instance);
             resetHardware(opModeUtilities, driveTrain, imuModule, single_instance);
@@ -136,10 +141,10 @@ public class Odometry {
         return single_instance;
     }
 
-    public static synchronized Odometry getInstance(OpModeUtilities opModeUtilities, DriveTrain driveTrain,
+    public static synchronized DriveEncoderOdo getInstance(OpModeUtilities opModeUtilities, DriveTrain driveTrain,
                                                     IMUModule imuModule, double startXMM, double startYMM, double startThetaRad) {
         if (single_instance == null) {
-            single_instance = new Odometry(opModeUtilities, driveTrain, imuModule, startXMM, startYMM, startThetaRad);
+            single_instance = new DriveEncoderOdo(opModeUtilities, driveTrain, imuModule, startXMM, startYMM, startThetaRad);
         } else {
             KLog.d("Odometry_debug_OpMode_Transfer", () -> "Reuse Instance" + single_instance);
             resetHardware(opModeUtilities, driveTrain, imuModule, single_instance);
@@ -147,7 +152,7 @@ public class Odometry {
         return single_instance;
     }
 
-    private static void resetHardware(OpModeUtilities opModeUtilities, DriveTrain driveTrain, IMUModule imuModule, Odometry odometry) {
+    private static void resetHardware(OpModeUtilities opModeUtilities, DriveTrain driveTrain, IMUModule imuModule, DriveEncoderOdo odometry) {
         odometry.opModeUtilities = opModeUtilities;
         odometry.imuModule = imuModule;
         odometry.rightEncoder = driveTrain.getRightEncoder();
@@ -516,7 +521,7 @@ public class Odometry {
 
     @Override
     public String toString() {
-        return "Odometry{" +
+        return "DriveEncoderOdo{" +
                 "rightOffset=" + rightOffset +
                 ", leftOffset=" + leftOffset +
                 ", backOffset=" + backOffset +

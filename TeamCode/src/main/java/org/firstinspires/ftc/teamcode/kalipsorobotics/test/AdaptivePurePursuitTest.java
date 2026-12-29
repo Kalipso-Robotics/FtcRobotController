@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 
 import java.util.Optional;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
@@ -22,7 +22,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 public class AdaptivePurePursuitTest extends KOpMode {
 
     public DriveTrain driveTrain;
-    private Odometry odometry;
+    private DriveEncoderOdo odometry;
     private AdaptivePurePursuitAction adaptivePP;
 
     // Target endpoint
@@ -49,7 +49,7 @@ public class AdaptivePurePursuitTest extends KOpMode {
         IMUModule.setInstanceNull();
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
 
-        Odometry.setInstanceNull();
+        DriveEncoderOdo.setInstanceNull();
         // Initialize odometry to blue starting position (3060, -712, 2.4049 rad)
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, new Position(3060, -712, 2.4049));
 

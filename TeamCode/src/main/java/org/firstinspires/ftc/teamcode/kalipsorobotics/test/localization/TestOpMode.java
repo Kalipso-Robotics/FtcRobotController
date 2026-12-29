@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.test.localization;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -13,7 +13,7 @@ public class TestOpMode extends KOpMode {
     DriveTrain driveTrain;
     IMUModule imuModule;
 
-    Odometry odometry;
+    DriveEncoderOdo odometry;
     @Override
     protected void initializeRobot() {
         super.initializeRobot();
@@ -21,7 +21,7 @@ public class TestOpMode extends KOpMode {
         driveTrain = DriveTrain.getInstance(opModeUtilities);
         imuModule = IMUModule.getInstance(opModeUtilities);
 
-        odometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule);
+        odometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule);
         OpModeUtilities.runOdometryExecutorService(odoExecutorService, odometry);
     }
 

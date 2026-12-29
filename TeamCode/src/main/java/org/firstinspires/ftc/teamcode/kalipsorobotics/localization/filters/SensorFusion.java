@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 

@@ -3,7 +3,7 @@ import android.os.SystemClock;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.PurePursuitAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -36,12 +36,12 @@ public class CheckStuckRobot {
     private boolean isCurrentlyStuck = false;
     private long lastPositionUpdateTime = 0;
 
-    private final Odometry wheelOdometry;
+    private final DriveEncoderOdo wheelOdometry;
     private final DriveTrain driveTrain;
     private final OpModeUtilities opModeUtilities;
     private PurePursuitAction purePursuitAction;
 
-    public CheckStuckRobot(DriveTrain driveTrain, Odometry wheelOdometry, OpModeUtilities opModeUtilities, PurePursuitAction purePursuitAction){
+    public CheckStuckRobot(DriveTrain driveTrain, DriveEncoderOdo wheelOdometry, OpModeUtilities opModeUtilities, PurePursuitAction purePursuitAction){
         this.wheelOdometry = wheelOdometry;
         this.driveTrain = driveTrain;
         this.opModeUtilities = opModeUtilities;

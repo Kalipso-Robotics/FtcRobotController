@@ -28,7 +28,7 @@ import com.qualcomm.robotcore.util.MovingStatistics;
 
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
 
 
 /**

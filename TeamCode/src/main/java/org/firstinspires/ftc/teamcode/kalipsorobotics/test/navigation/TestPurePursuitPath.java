@@ -1,6 +1,6 @@
 //package org.firstinspires.ftc.teamcode.kalipsorobotics.test.navigation;
 //
-//import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+//import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.GoBildaOdoModule;
 //import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -28,8 +28,8 @@
 //        GoBildaOdoModule.setInstanceNull();
 //        GoBildaOdoModule goBildaOdoModule = GoBildaOdoModule.getInstance(opModeUtilities);
 //
-//        Odometry.setInstanceNull();
-//        Odometry odometry = Odometry.getInstance(opModeUtilities, driveTrain, imuModule, goBildaOdoModule);
+//        DriveEncoderOdo.setInstanceNull();
+//        DriveEncoderOdo odometry = DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule, goBildaOdoModule);
 //
 //
 //        PurePursuitAction purePursuitAction = new PurePursuitAction(driveTrain);

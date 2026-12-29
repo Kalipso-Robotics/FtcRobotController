@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Odometry;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.DriveEncoderOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
@@ -29,7 +29,7 @@ public class PracticeTeleOp extends KOpMode {
         driveAction = new DriveAction(driveTrain);
         IMUModule imuModule = IMUModule.getInstance(opModeUtilities);
         sleep(1000);
-        Odometry odometry = Odometry.getInstance(opModeUtilities,driveTrain,imuModule);
+        DriveEncoderOdo odometry = DriveEncoderOdo.getInstance(opModeUtilities,driveTrain,imuModule);
         OpModeUtilities.runOdometryExecutorService(odoExecutorService,odometry);
         intake = new Intake(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
