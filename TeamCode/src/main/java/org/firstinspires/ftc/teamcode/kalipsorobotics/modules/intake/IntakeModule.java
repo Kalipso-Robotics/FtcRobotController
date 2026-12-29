@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;

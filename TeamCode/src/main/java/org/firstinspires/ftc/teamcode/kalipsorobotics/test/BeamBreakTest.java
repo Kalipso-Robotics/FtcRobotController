@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.BeamBreakCountAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BeamBreakConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakArray;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakSensor;

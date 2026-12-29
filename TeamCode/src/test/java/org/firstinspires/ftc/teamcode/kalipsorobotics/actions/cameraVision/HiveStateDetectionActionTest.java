@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig.*;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.AprilTagConfig.*;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;

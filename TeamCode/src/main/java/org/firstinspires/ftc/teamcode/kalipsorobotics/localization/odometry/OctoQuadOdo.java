@@ -6,8 +6,8 @@ import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.HeadingSelectorConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.HeadingSelectorConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
@@ -25,8 +25,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import java.util.HashMap;
 import java.util.Locale;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaLinear;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaTheta;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig.alphaLinear;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig.alphaTheta;
 
 /**
  * Drop-in for {@link DriveEncoderOdo} that takes its motion from the OctoQuad's on-board localizer.

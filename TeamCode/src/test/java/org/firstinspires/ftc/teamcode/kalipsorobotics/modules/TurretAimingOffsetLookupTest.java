@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules;
 import static org.junit.Assert.assertEquals;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.junit.After;

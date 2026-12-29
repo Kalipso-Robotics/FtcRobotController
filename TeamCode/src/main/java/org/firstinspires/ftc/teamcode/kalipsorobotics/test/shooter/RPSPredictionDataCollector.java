@@ -74,7 +74,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
@@ -85,12 +85,12 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;

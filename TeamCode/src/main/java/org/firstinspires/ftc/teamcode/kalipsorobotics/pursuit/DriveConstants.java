@@ -4,7 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive.PurePursuitConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.FollowerConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.MecanumConfig;

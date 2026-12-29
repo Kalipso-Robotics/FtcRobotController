@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BeamBreakConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeLoadSampler;

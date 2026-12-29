@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.localization;
 
 import static org.junit.Assert.assertEquals;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
 import org.junit.Test;
 
 /** OctoTune's spin step must use the counts/mm it just measured, not the static seeds. */

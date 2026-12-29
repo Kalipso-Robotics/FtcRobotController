@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.CalculateTickPer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import com.qualcomm.robotcore.hardware.DcMotor;

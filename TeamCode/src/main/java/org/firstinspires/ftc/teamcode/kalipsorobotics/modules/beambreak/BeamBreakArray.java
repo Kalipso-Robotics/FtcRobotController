@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BeamBreakConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;

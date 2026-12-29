@@ -2,10 +2,10 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import static org.junit.Assert.assertEquals;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.junit.After;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.junit.Test;
 
 public class ShooterPowerTest {

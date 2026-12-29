@@ -5,12 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.RezeroDecision;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.RezeroDecision.RezeroResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.junit.Test;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.AprilTagConfig;
 import static org.junit.Assert.assertSame;
 
 public class RezeroDecisionTest {

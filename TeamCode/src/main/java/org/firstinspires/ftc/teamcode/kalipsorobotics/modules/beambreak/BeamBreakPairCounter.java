@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BeamBreakConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
 
 /**
  * Counts the balls held from two beam breaks per intake (V2 robot: one pair in each intake's side walls), by treating

@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.SHOOTER_READY_TIMEOUT_MS;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.SHOOTER_READY_TIMEOUT_MS;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;

@@ -10,13 +10,13 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Driv
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryLogger;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.HeadingSelectorConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.HeadingSelectorConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 
 import com.qualcomm.hardware.lynx.LynxModule;

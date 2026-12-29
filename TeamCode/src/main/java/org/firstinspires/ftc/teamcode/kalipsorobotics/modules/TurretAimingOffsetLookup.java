@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig.ENABLED;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig.bearingOffsetData;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig.ENABLED;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig.bearingOffsetData;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 

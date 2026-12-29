@@ -1,10 +1,10 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.OUT_OF_RANGE_THRESHOLD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.hoodFlipDirection;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.OUT_OF_RANGE_THRESHOLD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.hoodFlipDirection;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;

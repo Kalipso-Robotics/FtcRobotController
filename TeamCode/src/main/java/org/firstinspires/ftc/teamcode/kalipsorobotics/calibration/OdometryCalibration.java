@@ -10,8 +10,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryCalibr
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryCalibrationMath.Move;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryCalibrationMath.Sample;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.OdometryCalibrationMath.Step;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.HeadingSelectorConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.HeadingSelectorConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.HeadingSelector;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;

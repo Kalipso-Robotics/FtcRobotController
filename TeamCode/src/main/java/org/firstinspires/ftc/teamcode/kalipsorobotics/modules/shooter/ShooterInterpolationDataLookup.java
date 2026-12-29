@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.MAX_HOOD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.MIN_HOOD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.*;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.MAX_HOOD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.MIN_HOOD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig.*;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;

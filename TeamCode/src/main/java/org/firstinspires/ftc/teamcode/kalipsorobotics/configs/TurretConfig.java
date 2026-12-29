@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.configs;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 

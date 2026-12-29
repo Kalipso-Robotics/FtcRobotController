@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BeamBreakConfig;
 
 /**
  * Balls held, as a Bayes filter: a probability for each count, moved by every piece of evidence. getCount() is the likeliest one.

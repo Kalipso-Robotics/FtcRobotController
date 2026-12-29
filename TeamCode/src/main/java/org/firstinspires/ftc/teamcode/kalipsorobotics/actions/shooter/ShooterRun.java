@@ -1,16 +1,16 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.MAX_HOOD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.MIN_HOOD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.shouldBangBangCompensate;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.*;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.MAX_HOOD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.MIN_HOOD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.shouldBangBangCompensate;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig.*;
 
 import android.annotation.SuppressLint;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;

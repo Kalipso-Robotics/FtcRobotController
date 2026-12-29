@@ -1,8 +1,8 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.configs;
 
 
 import com.acmerobotics.dashboard.config.Config;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
+
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;

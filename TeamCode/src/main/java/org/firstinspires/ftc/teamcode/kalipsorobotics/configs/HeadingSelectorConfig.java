@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs;
+package org.firstinspires.ftc.teamcode.kalipsorobotics.configs;
 
 import com.acmerobotics.dashboard.config.Config;
 
@@ -26,7 +26,7 @@ public class HeadingSelectorConfig {
      * Two known limits: a pod that stops counting makes the pods overrule a good gyro, and x/y still
      * take the few mm the board moves its tracking centre by during a spike (see OctoQuadOdo.updateAll).
      */
-    public static Mode MODE = Mode.LOG_ONLY;
+    public static Mode MODE = Mode.CONTROL;
 
     /** A gyro is in range when it is within K sigma of the pods. */
     public static double K = 5;
