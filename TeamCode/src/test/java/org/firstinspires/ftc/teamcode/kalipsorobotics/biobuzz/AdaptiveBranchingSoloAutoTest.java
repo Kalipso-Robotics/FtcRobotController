@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.RobotFootprint;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.DriveConstants;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.path.Heading;
@@ -294,7 +295,7 @@ public class AdaptiveBranchingSoloAutoTest {
         AdaptiveBranchingSoloAuto auto = newAuto();
         Action push = auto.addAllianceBallsPickup(auto.add(new WaitAction(0), "shot4_A"), new FollowPathAction(null));
         assertEquals("nothing to wait for after the push", "pushAllianceRobot", push.getName());
-        assertTrue(AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_TIMEOUT_MS <= 800);
+        assertTrue(AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_TIMEOUT_MS <= 1500);
         Action never = new WaitAction(0);
         child(auto.auto, "goToAllianceBalls").setDependentActions(never);
         frontRps[0] = 0; // the stuck nectar
@@ -313,14 +314,14 @@ public class AdaptiveBranchingSoloAutoTest {
         assertEquals("off before shot 5", 0, back.getPower(), 0);
     }
 
-    /** The curve to the alliance balls: one drive without a stop, ends where it was drawn, faces the park zone before the push, and stays off Flower 2. */
+    /** The curve to the alliance balls: one drive without a stop, ends where the push starts, faces the park zone before the push, and stays off Flower 2. */
     @Test
     public void curveToAllianceBalls() {
         for (double headingDeg : new double[]{180, -180, 175, -175}) {
             Path path = AdaptiveBranchingSoloAuto.curveToBalls(KalipsoFrame.toPedro(787, 3300, Math.toRadians(headingDeg)));
             assertEquals(2, path.segments().size());
             assertFalse("no stop between the two curves", path.segments().get(1).fromRest);
-            for (Pose2d pose : path.segments().get(1).poses) assertEquals(-1, Math.sin(KalipsoFrame.toKalipso(pose).getTheta()), 1e-9);
+            for (Pose2d pose : path.segments().get(1).poses) assertEquals(-1, Math.sin(KalipsoFrame.toKalipso(pose).getTheta()), 0.005);
             for (Pose2d pose : path.segments().get(0).poses) assertTrue("turns the short way", Math.cos(KalipsoFrame.toKalipso(pose).getTheta()) < 0.01);
             double half = FieldConfig.FLOWER_SIZE_MM / 2, flowerY = FieldConfig.FLOWER_2_POINT.getY();
             double[] flower2 = {0, flowerY - half, 2 * half, flowerY + half};
@@ -331,8 +332,50 @@ public class AdaptiveBranchingSoloAutoTest {
                 }
             }
             Position end = KalipsoFrame.toKalipso(path.end());
-            assertEquals(246.8, end.getX(), 1e-6);
-            assertEquals(1748.4, end.getY(), 1e-6);
+            assertEquals(AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_START_POS.getX(), end.getX(), 1e-6);
+            assertEquals(AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_START_POS.getY(), end.getY(), 1e-6);
+        }
+    }
+
+    /** After the push: from every shooting spot the park route stays off the teammate's robot, the Hive leg, the walls and Flower 1, and ends partly in the park zone. */
+    @Test
+    public void parkGoesAroundTheAllianceRobot() {
+        double[] pushedRobot = {0, 799, 675, 1400}; // the farthest it got in any run of the contact model
+        for (Position from : new Position[]{AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS}) {
+            assertDriveClear("park from " + from, from, 0, new double[][]{pushedRobot}, AdaptiveBranchingSoloAuto.parkPoints(from));
+        }
+        double inZone = RobotFootprint.fractionInside(AdaptiveBranchingSoloAuto.PARK_POS.toPoint(), AdaptiveBranchingSoloAuto.PARK_POS.getTheta(),
+                new double[]{0, 610, 305, 1219});
+        assertTrue("part of the robot in the park zone: " + inZone, inZone > 0.2);
+    }
+
+    /** Leaving the push for shot 5, to either Cell. The first 150 mm are skipped: there it still touches the teammate's robot. */
+    @Test
+    public void leavingThePushGoesAroundTheAllianceRobot() {
+        double[][] pushedRobot = {{0, 799, 675, 1400}};
+        Position from = AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS;
+        assertDriveClear("to A", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_BACK_OUT, AdaptiveBranchingSoloAuto.BESIDE_ALLIANCE_BALLS, AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS);
+        assertDriveClear("to B", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_BACK_OUT, AdaptiveBranchingSoloAuto.PAST_ALLIANCE_START, AdaptiveBranchingSoloAuto.PAST_ALLIANCE_END,
+                AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS);
+        assertDriveClear("forced park", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.parkPoints(from));
+    }
+
+    private static void assertDriveClear(String name, Position from, double skipMM, double[][] boxes, Position... points) {
+        Pose2d[] poses = Arrays.stream(points).map(KalipsoFrame::toPedro).toArray(Pose2d[]::new);
+        Path path = Path.from(KalipsoFrame.toPedro(from)).waypoints(DriveConstants.FOLLOWER.lookahead, poses);
+        double half = FieldConfig.FLOWER_SIZE_MM / 2, flowerX = FieldConfig.FLOWER_1_POINT.getX();
+        double[] flower1 = {flowerX - half, 0, flowerX + half, 2 * half};
+        for (Path.Segment segment : path.segments()) {
+            for (Pose2d pose : segment.poses) {
+                Position robot = KalipsoFrame.toKalipso(pose);
+                if (robot.toPoint().distanceTo(from.toPoint()) < skipMM) continue;
+                for (double[] box : boxes) assertFalse(name + " hits the teammate's robot at " + robot, RobotFootprint.overlaps(robot.toPoint(), robot.getTheta(), box, 20));
+                assertFalse(name + " hits the Hive leg at " + robot, RobotFootprint.overlaps(robot.toPoint(), robot.getTheta(), FieldConfig.HIVE_LEG_LOW_X, 20));
+                assertFalse(name + " hits Flower 1 at " + robot, RobotFootprint.overlaps(robot.toPoint(), robot.getTheta(), flower1, 0));
+                for (double[] corner : RobotFootprint.corners(robot.toPoint(), robot.getTheta())) {
+                    assertTrue(name + " hits a wall at " + robot, corner[0] > 0 && corner[1] > 0);
+                }
+            }
         }
     }
 
@@ -525,7 +568,6 @@ public class AdaptiveBranchingSoloAutoTest {
         };
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
         for (Action last : auto.lastShots) assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
-        assertTrue(auto.lastShots.contains(auto.shotBeforeCurvedPark));
         stopperServo.setPosition(ModuleConfig.STOPPER_SERVO_OPEN_POS);
         auto.stopEverythingButDrive();
         assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 0);
