@@ -31,7 +31,7 @@ public class FlowerMech {
 //    private boolean isMoving = false; // a timed lower/raise is running
 //    private boolean isBlocked = false;
 
-    public static final double UP_POS = 0.76;
+    public static final double UP_POS = 0.69;
     public static final double HOVER_POS = 0.27;
     public static final double DOWN_POS = 0.26;
 
@@ -133,14 +133,19 @@ public class FlowerMech {
 //        return true;
 //    }
 //
+    /** Not ==: the hub can give the position back a bit rounded. */
+    private boolean isAt(double position) {
+        return Math.abs(servo.getPosition() - position) < 0.001;
+    }
+
     /** True once commanded down and FLOWER_LOWER_MS has passed. */
     public boolean isDown() {
-        return servo.getPosition() == DOWN_POS;
+        return isAt(DOWN_POS);
     }
 
     /** True once commanded up and FLOWER_RAISE_MS has passed. */
     public boolean isUp() {
-        return servo.getPosition() == UP_POS;
+        return isAt(UP_POS);
     }
 //
 //    /** Last commanded power (after flip), for telemetry. */

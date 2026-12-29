@@ -60,7 +60,9 @@ public class TurretTest {
             assertEquals(pos1, Turret.servoPosFromTurretDeg(deg), 1e-9);
             assertEquals(pos2, Turret.servo2PosFromTurretDeg(deg), 1e-9);
             assertEquals(deg, TurretConfig.servo1Deg(pos1), 1e-9);
-            assertTrue("deg=" + deg, pos1 >= TurretConfig.TUNER_MIN - 1e-9 && pos1 <= TurretConfig.TUNER_MAX + 1e-9 && pos2 >= TurretConfig.TUNER_MIN - 1e-9 && pos2 <= TurretConfig.TUNER_MAX + 1e-9);
+            assertTrue("deg=" + deg, pos1 >= TurretConfig.TUNER_MIN - 1e-9 && pos1 <= TurretConfig.TUNER_MAX + 1e-9);
+            assertEquals("turret2 at the same turret angle, deg=" + deg, deg, TurretConfig.servo2Deg(pos2), 1e-9);
+            assertTrue("turret2 inside the servo's range, deg=" + deg, pos2 >= 0 && pos2 <= 1);
         }
     }
 

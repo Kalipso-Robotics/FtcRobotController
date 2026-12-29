@@ -35,8 +35,8 @@ public class TurretConfig {
     // follows Dashboard edits of the zeros right away; Turret only uses the numbers in this file.
     public static final boolean SERVO_1_TUNER_REVERSED = false;
     public static final boolean SERVO_2_TUNER_REVERSED = false;
-    // MIN / MAX: the two ends, the same for both servos. Neither servo goes past them. Found by hand on turret1
-    // 2026-12-26.
+    // MIN / MAX: the two ends, in turret1's numbers. Found by hand on turret1 2026-12-26. turret2 stops at the same turret
+    // angle, so its own numbers there are different when the zeros are: MIN 0.26 on turret1 = 0.25 on turret2.
     public static final double TUNER_MIN = 0.26;
     public static final double TUNER_MAX = 0.93;
     // ZERO: both servos with the turret pointing straight ahead (0 deg = the robot's heading = the odometry side): halfway
@@ -58,12 +58,10 @@ public class TurretConfig {
     public static final int SERVO_2_DIRECTION = SERVO_2_TUNER_REVERSED ? 1 : -1;
     private static final int TUNER_DIRECTION = -1; // the same, in ServoPosTuner's numbers
 
-    // Reachable turret angles, worked out from TUNER_MIN / MAX: about -177 to 177. A target crossing straight behind
+    // Reachable turret angles, worked out from TUNER_MIN / MAX on turret1: about -185 to 169. A target crossing straight behind
     // the robot swings the turret all the way round.
-    public static final double MIN_TURRET_DEG = USE_SERVO_2
-            ? Math.max(servo1Deg(TUNER_MAX), servo2Deg(TUNER_MAX)) : servo1Deg(TUNER_MAX); // furthest left
-    public static final double MAX_TURRET_DEG = USE_SERVO_2
-            ? Math.min(servo1Deg(TUNER_MIN), servo2Deg(TUNER_MIN)) : servo1Deg(TUNER_MIN); // furthest right
+    public static final double MIN_TURRET_DEG = servo1Deg(TUNER_MAX); // furthest left
+    public static final double MAX_TURRET_DEG = servo1Deg(TUNER_MIN); // furthest right
 
     /** Turret angle when turret1 is at this ServoPosTuner number. */
     public static double servo1Deg(double tunerPos) {
