@@ -22,15 +22,6 @@ public class SOTMConfig {
      *  Turn on once the RPS LUT and PIDF are tuned. Off = shots while driving toward / away from the goal go long / short. */
     public static boolean adjustShooterRPS = false;
 
-    // ---- Tuned: shot timing (SOTM shots only, TeleOp; Auto never has a fresh solution) ----
-
-    /** Shooter counts as ready once RPS has been in tolerance this long (instead of ShooterConfig.timeToStabilize). */
-    public static double SHOT_STABILIZE_MS = 40;
-    /** From LB: if RPS is still not ready by now, the shot fires anyway. The turret is never waited for. */
-    public static double SHOT_MAX_WAIT_MS = 250;
-    /** ...but never while RPS is further off than this (flywheel still spinning up). */
-    public static double SHOT_FORCE_MAX_RPS_ERROR = 3; // TODO-measure
-
     // ---- Measured (physical constants, not Dashboard-tuned) ----
 
     /** Goal points in our alliance's own frame (no mirroring, see FieldConfig). Index 0 = Hive Cell A, 1 = Cell B (same points as SharedData.getTargetPoint()). */

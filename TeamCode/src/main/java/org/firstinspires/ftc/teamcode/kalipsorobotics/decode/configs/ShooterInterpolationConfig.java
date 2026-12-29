@@ -54,18 +54,16 @@ public class ShooterInterpolationConfig {
 
     // Distance, ShooterRPS, HoodPos, TimeOfFlightMS (launch to Cell, read by SOTM). All 4 in every row: a missing one shifts
     // every row after it. The feed is not in the table: it runs at IntakeConfig.SHOT_FEED_POWER at every distance.
-    // tof: Kalipsim LUT 2026-12-20 (launch to aim point, no feed latency: SOTMConfig.K absorbs it), interpolated
-    // onto these rows. Video check 2026-12-19 agrees within ~30 ms except 851 mm (+76): 0.649/0.608/0.621/0.569/0.590 s
-    // at 851/1040/1243/1436/1629 mm.
+    // tof: 852, 1471 and 2269 from video 2026-12-28 (hood to Cell opening, +-50 ms), the rest estimated between them.
     public static double[] shooterData = {
             // 2026-12-28, two motors. Shot and marked, except 1554.
-            852, 51.3 + adjustShooterRPS, 0.2183 + adjustHoodPos, 400, // CLOSEST
-            1116, 52.5 + adjustShooterRPS, 0.1782 + adjustHoodPos, 500,
-            1303, 53.0 + adjustShooterRPS, 0.1643 + adjustHoodPos, 550,
-            1471, 55.67 + adjustShooterRPS, 0.1523 + adjustHoodPos, 550, // TWO TIP STARTING SPOT (INNIT)
-            1554, 56.4 + adjustShooterRPS, 0.1418 + adjustHoodPos, 600,
-            1716, 57.7 + adjustShooterRPS, 0.1213 + adjustHoodPos, 700, // close corner spot
-            2269, 61.45 + adjustShooterRPS, 0.1154 + adjustHoodPos, 770,
+            852, 51.3 + adjustShooterRPS, 0.2183 + adjustHoodPos, 575, // CLOSEST
+            1116, 52.5 + adjustShooterRPS, 0.1782 + adjustHoodPos, 570,
+            1303, 53.0 + adjustShooterRPS, 0.1643 + adjustHoodPos, 570,
+            1471, 55.67 + adjustShooterRPS, 0.1523 + adjustHoodPos, 566, // TWO TIP STARTING SPOT (INNIT)
+            1554, 56.4 + adjustShooterRPS, 0.1418 + adjustHoodPos, 580,
+            1716, 57.7 + adjustShooterRPS, 0.1213 + adjustHoodPos, 610, // close corner spot
+            2269, 61.45 + adjustShooterRPS, 0.1154 + adjustHoodPos, 700,
     };
 //    // NEW SHOOTER, NOT MEASURED: Kalipsim V2 simulation, a starting point only.
 //    // Hood degrees: 0 = up (steepest), 19.5 = fully lowered. Columns match shooterData (tof in ms, no feed latency).

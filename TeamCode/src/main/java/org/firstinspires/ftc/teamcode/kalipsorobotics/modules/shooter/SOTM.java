@@ -97,11 +97,10 @@ public class SOTM {
 
     /** Every setting that changes a moving shot, for the logs. */
     private static String configText() {
-        return String.format("K=%.3f adjustRPS=%b fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f stabilizeMs=%.0f maxWaitMs=%.0f"
-                        + " forceMaxRpsErr=%.2f turretTolDeg=%.2f turretOffsetDeg=%.1f",
+        return String.format("K=%.3f adjustRPS=%b fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f"
+                        + " turretTolDeg=%.2f turretOffsetDeg=%.1f",
                 SOTMConfig.K, SOTMConfig.adjustShooterRPS, SOTMConfig.MOTION_FIT_WINDOW_MS, SOTMConfig.MAX_ITERATIONS,
-                SOTMConfig.MAX_SOLUTION_AGE_MS, SOTMConfig.SHOT_STABILIZE_MS, SOTMConfig.SHOT_MAX_WAIT_MS,
-                SOTMConfig.SHOT_FORCE_MAX_RPS_ERROR, TurretConfig.TELEOP_TOLERANCE_DEG, TurretConfig.TURRET_OFFSET_DEG);
+                SOTMConfig.MAX_SOLUTION_AGE_MS, TurretConfig.TELEOP_TOLERANCE_DEG, TurretConfig.TURRET_OFFSET_DEG);
     }
 
     /** Field position of the goal, in our alliance's own frame (same numbers for both alliances). */

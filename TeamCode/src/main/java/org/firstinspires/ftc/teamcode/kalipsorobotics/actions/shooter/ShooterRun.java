@@ -95,11 +95,6 @@ public class ShooterRun extends Action {
         this.distanceMM = -1;
     }
 
-    /** How long RPS has been in tolerance without a break, ms; 0 if it is out now. SOTM shots use it for a shorter stabilize hold. */
-    public double getInRangeMs() {
-        return atTargetRPS && rpsInRangeTimer != null ? rpsInRangeTimer.milliseconds() : 0;
-    }
-
     public boolean isWithinRange() {
         if (KLog.isDebug()) {
             KLog.d(TAG, () -> "event=isWithinRange power=" + shooter.getShooterMotor().getPower() + " currentRps=" + currentRPS +

@@ -27,18 +27,17 @@ The ball keeps the robot's speed while it flies, so the robot aims at a "virtual
 In `SOTMConfig.java` set `aimTurret = true` and `adjustShooterRPS = true`. Both default to false; the test OpMode
 turns them on only for itself. Only TeleOp uses it, never the autos.
 
+LB fires right away with shoot-on-the-move on: it waits for neither the shooter nor the turret. Let the flywheel spin up
+before the first shot, or it falls short.
+
 ## The other values (`SOTMConfig`): only touch one if you see its symptom
 
 | Value | Default | Raise it when | Lower it when |
 |---|---|---|---|
 | `MOTION_FIT_WINDOW_MS` | 60 | the turret jitters while driving | the aim is late when you speed up or brake |
-| `SHOT_MAX_WAIT_MS` | 250 | shots fire before the shooter settles (the turret is never waited for) | LB feels slow |
-| `SHOT_STABILIZE_MS` | 40 | RPS is still bouncing when it fires | LB feels slow |
-| `SHOT_FORCE_MAX_RPS_ERROR` | 3 | shots wait too long after the 250 ms | the first ball falls short |
 | `MAX_SOLUTION_AGE_MS` | 100 | the screen says NO SOLUTION while driving | never |
 | `MAX_ITERATIONS` | 6 | never, it settles in 3 or 4 | never |
 | `TEST_DRIVE_POWER` | 1 | | you want slower, repeatable passes |
-| `TurretConfig.TELEOP_TOLERANCE_DEG` | 2 | LB waits on the turret | it fires while aimed slightly off |
 
 ## Logs
 
