@@ -83,10 +83,6 @@ public class ShooterConfig {
     /** TeleOp's auto-rezero toggle (GP2 right-stick click) starts here: true = re-zero x/y to the Limelight after each shot. Autos never rezero. */
     public static boolean TELEOP_AUTO_REZERO_DEFAULT = false;
 
-    // Weak pass shot, GP1 Y. Placeholders below the shortest distance-table shot.
-    public static double PASS_RPS = 25; // TODO-measure
-    public static double PASS_HOOD = 0.0832; // TODO-measure
-
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
     // Measure: the power that holds one RPS on a full and a weaker battery (FlywheelTuner shows it): ln(P2/P1) / ln(V1/V2).
     // Not ln(RPS1/RPS2): with ks above 0 that reads about 25% too high. Then rerun FlywheelTuner. Does nothing at full power.

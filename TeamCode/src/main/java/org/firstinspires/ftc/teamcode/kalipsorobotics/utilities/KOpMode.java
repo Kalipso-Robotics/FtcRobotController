@@ -54,7 +54,7 @@ public abstract class KOpMode extends LinearOpMode {
         // Statics survive between OpMode runs, so drop any AdaptivePurePursuitActions left over
         // from a previous run before this run registers its own.
         AdaptivePurePursuitAction.clearInstanceRegistry();
-        // Same for the goal state: a stale up Cell from an earlier auto made every TeleOp LB a pass.
+        // Same for the goal state: the up Cell from an earlier auto may be stale.
         SharedData.resetHiveState();
 
         KLog.resetDebug(); // a test that turned logging on must not leave it on for the next OpMode

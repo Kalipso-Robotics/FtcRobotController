@@ -26,7 +26,7 @@ Everything here was read from the code on 2026-12-20 (master `6b6c770a` plus loc
 
 **Field frame.** Each alliance has **its own frame**, and the two frames are rotated 180 degrees from each other (`K/configs/FieldConfig.java:10`):
 - (0,0) is the corner of that alliance's own loading zone. RED: top-left of the manual's top view, +x right, +y down. BLUE: bottom-right, +x left, +y up.
-- The field is symmetric under that 180-degree rotation, so **the same numbers are correct for both alliances**. The BIOBUZZ code has no alliance flip (`FieldConfig`, `ShooterConfig`, `SharedData` target picking and `passTarget` take numbers as they are), so a Blue auto would use the same coordinates with `allianceColor = BLUE`. That only changes the vision AprilTag IDs and the tag field map (Cell A tags 34–37 for RED, 42–45 for BLUE). No Blue BIOBUZZ auto exists yet: all 9 hard-code RED, so this is untested on the robot. (The old DECODE autos in `decode/auto/blueAuto` did mirror y; don't copy that.)
+- The field is symmetric under that 180-degree rotation, so **the same numbers are correct for both alliances**. The BIOBUZZ code has no alliance flip (`FieldConfig`, `ShooterConfig`, and `SharedData` target picking take numbers as they are), so a Blue auto would use the same coordinates with `allianceColor = BLUE`. That only changes the vision AprilTag IDs and the tag field map (Cell A tags 34–37 for RED, 42–45 for BLUE). No Blue BIOBUZZ auto exists yet: all 9 hard-code RED, so this is untested on the robot. (The old DECODE autos in `decode/auto/blueAuto` did mirror y; don't copy that.)
 - `FIELD_MM = 142 * 25.4 = 3606.8` (a team choice; the official CAD is 3585.7, and the manual says about 144 in). Inside wall to inside wall.
 
 **Heading.** A robot at heading θ faces the field direction (cos θ, sin θ). +θ turns from +x toward +y. `AprilTagConfig` describes this as "clockwise seen from above" because the Red frame has +y pointing down in the top view. Heading 0 = facing +x.
@@ -142,7 +142,6 @@ Source: `K/configs/FieldConfig.java`, `K/decode/configs/ShooterConfig.java`, `K/
 | Flower 3, 4 | (0, 0) | **PLACEHOLDER**: not measured. Manual: rotate 1/2 by 180° about the centre. |
 | Flower footprint | 127 mm square centred on the point | obstacle |
 | Garden | `gardenPoint` (220, 3531.8) | ball pile by the high-y wall |
-| Pass target | `FieldConfig.passTarget(robot)` | low flat shot under the Hive to the other half |
 
 Start and zero poses (robot centre, facing +x):
 

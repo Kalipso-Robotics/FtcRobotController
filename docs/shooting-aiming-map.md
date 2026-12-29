@@ -68,12 +68,11 @@ Traced from code on master @ 6868412f (2026-12-04). Read-only audit, no code cha
 | Hood RPS-compensation | yes (±0.005) | yes (±0.005), same ShooterRun |
 | Ready timeouts | fire off-speed after 1 s / unaligned after 3 s | same; ShotLog has `ShooterTimedOut`, **LUTRows / RPSPredictionData do not** |
 | Limelight rezero | off (`USE_LIMELIGHT = false`) | never |
-| Pass / Cell-down | LB passes if our Cell is confirmed down; GP1 Y = pass (25 RPS / 0.2 hood, placeholders) | none |
 | Logged bearing | `hiveBearingDeg(cell, robot centre)` | `hiveBearingDeg(cell, pivot)` (5.6 mm diff, negligible) |
 
 ## 3. Aim points
 
-There are **2 shooting aim points** (one per Cell of our Hive) plus 1 dynamic pass point. Neither alliance mirrors anything: both use the same numbers.
+There are **2 shooting aim points** (one per Cell of our Hive). Neither alliance mirrors anything: both use the same numbers.
 
 | Point | Formula (code) | Value (mm) | Used by |
 |---|---|---|---|
@@ -81,7 +80,6 @@ There are **2 shooting aim points** (one per Cell of our Hive) plus 1 dynamic pa
 | Cell B, `TARGET_POINT_2` | (FIELD/2 − 323.6, FIELD/2 − 350) | **(1479.8, 1453.4)** | robot y < 1653.4 |
 | `TARGET_POINT` (DECODE) | = TARGET_POINT_1 | | old decode/ autos only |
 | `SOTMConfig.GOALS[0/1]` | {TP1, TP2} | same | SOTM (off) |
-| Pass | `FieldConfig.passTarget(robot)` | y = 1000 or 2606.8, x clamped [900, 2706.8] | TeleOp pass only |
 
 FIELD_MM = 142 in = 3606.8 mm, so centre = 1803.4.
 
@@ -112,7 +110,6 @@ Aim-point history (`git log -L`):
 | Corner zeros (278, 188) / (3315, 193) | Measured | Define the odometry origin |
 | Hive footprint, deadzones | Nominal (manual), centred on the field | Path planning only |
 | LUT rows | Measured (collector sessions) | See §6 |
-| PASS_RPS / PASS_HOOD | Placeholders | |
 | Aim height z 1512.2 | Comment only | Not used in any calculation |
 
 ## 5. Problems found, ranked by how likely they skew shots
