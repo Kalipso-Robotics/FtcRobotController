@@ -105,6 +105,8 @@ public class TurretConfig {
 
     /** TeleOp: the turret counts as aligned within this, degrees. Raise = fires sooner, lower = aims tighter. */
     public static double TELEOP_TOLERANCE_DEG = 2;
+    /** TeleOp shots fire after waiting this long for the turret, aligned or not. Autos wait 3 s (TurretReady). */
+    public static double TELEOP_READY_TIMEOUT_MS = 1000;
 
     // Driver turret offset added to every aim angle, degrees. TeleOp gamepad 2 dpad left/right changes it.
     public static double TURRET_OFFSET_DEG = 0;

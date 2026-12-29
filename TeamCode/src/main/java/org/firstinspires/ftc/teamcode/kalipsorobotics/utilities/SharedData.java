@@ -390,7 +390,7 @@ public class SharedData {
         odometryWheelIMUVelocity.reset(new Velocity(0, 0, 0));
     }
 
-    private static double voltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
+    private static volatile double voltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
     public static double getVoltage() {
         return voltage;
     }

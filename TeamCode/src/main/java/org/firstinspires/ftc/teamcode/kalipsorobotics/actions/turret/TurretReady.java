@@ -13,14 +13,18 @@ public class TurretReady extends Action {
     private static final double TURRET_TIMEOUT_MS = 3000; // TODO-measure
 
     private final TurretAutoAlign turretAutoAlign;
-    private final double timeoutMS;
+    private double timeoutMS;
     private final ElapsedTime timer = new ElapsedTime();
     private boolean timedOut = false;
 
-    /** Auto gate: done when aligned, or after 3 s regardless. */
+    /** Done when aligned, or after 3 s regardless (setTimeOutMs changes it; TeleOp uses TurretConfig.TELEOP_READY_TIMEOUT_MS). */
     public TurretReady(TurretAutoAlign turretAutoAlign) {
         this.turretAutoAlign = turretAutoAlign;
         this.timeoutMS = TURRET_TIMEOUT_MS;
+    }
+
+    public void setTimeOutMs(double ms) {
+        this.timeoutMS = ms;
     }
 
     public boolean timedOut() {

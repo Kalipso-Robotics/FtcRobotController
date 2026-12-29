@@ -164,7 +164,6 @@ public class TeleOpRed extends KOpMode {
             OpModeUtilities.runAprilTagExecutorService(aprilTagExecutorService, aprilTagDetectionAction, hiveStateDetectionAction);
         }
         sotm = new SOTM(opModeUtilities);
-        if (SOTMConfig.aimTurret) OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
         driveAction = USE_FIELD_ORIENTED_DRIVE
                 ? new FieldOrientedDriveAction(driveTrain, imuModule)
                 : new DriveAction(driveTrain);
@@ -175,6 +174,9 @@ public class TeleOpRed extends KOpMode {
         turretAutoAlignTeleOp.setTurretRunMode(TurretRunMode.STOP); // handleTurret() turns it on with the align toggle
         turretAutoAlignTeleOp.setTargetPoint(hiveTarget);
         SharedData.setSOTMActiveGoal(hiveTarget == TARGET_POINT_1 ? 0 : 1);
+        // Last, once everything it uses is built. From here on only this thread updates the turret and shooter.
+        aimOnSotmThread = true;
+        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm, turretAutoAlignTeleOp, shooterRun);
 
         // =========================================
 
@@ -212,8 +214,6 @@ public class TeleOpRed extends KOpMode {
         intake.lower(); // starts down; GP2 left stick up / down raises / lowers both sides
         KLog.d("TeleOp_IntakePivot", "event=init build=pivotDebug1"); // debug: proves this build is on the robot
         while (opModeIsActive()) {
-            // Dashboard may flip SOTM on mid-match; the thread exits itself when it's turned off.
-            if (SOTMConfig.aimTurret && !sotm.isRunning()) OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
             opModeUtilities.clearBulkCache();
             lastLoopTime = loopTimer.milliseconds();
             loopTimer.reset();
@@ -640,6 +640,7 @@ public class TeleOpRed extends KOpMode {
 
                 intake.lower(); // shoot with both sides down
                 shootAllAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
+                shootAllAction.setTurretReadyTimeoutMs(TurretConfig.TELEOP_READY_TIMEOUT_MS);
                 shootAllAction.setEnableLimelightZeroing(USE_LIMELIGHT && autoReZeroEnabled);
                 setLastShooterAction(shootAllAction);
                 setLastStopperAction(null);  // Clear stopper - shoot action controls it
@@ -746,7 +747,6 @@ public class TeleOpRed extends KOpMode {
                 // Skips on its own with no detection or a moving turret, so it never snaps odometry to the origin.
                 resetToLimelight = new ResetOdometryToLimelight(turret, true, "teleop");
                 setLastZeroAction(resetToLimelight);
-                forceUpdateShootingActions();
                 KLog.d("TeleOp_Zeroing", () -> "Limelight zero requested - Odometry Position: " + SharedData.getOdometryWheelIMUPosition() +
                         " Limelight Pos: " + SharedData.getLimelightGlobalPosition());
             }
@@ -770,10 +770,5 @@ public class TeleOpRed extends KOpMode {
                 KLog.d("TeleOp_Zeroing", () -> "Corner zero started - Position: " + SharedData.getOdometryWheelIMUPosition());
             }
         }
-    }
-
-    public void forceUpdateShootingActions() {
-        turretAutoAlignTeleOp.updateCheckDone();
-        shooterRun.updateCheckDone();
     }
 }

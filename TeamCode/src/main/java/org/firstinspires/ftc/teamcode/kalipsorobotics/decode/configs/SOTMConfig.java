@@ -56,7 +56,7 @@ public class SOTMConfig {
     /** Passes of "distance -> flight time -> distance". It settles in 3 or 4, so raising it changes nothing; 0 = no lead at all. */
     public static int MAX_ITERATIONS = 6;
     /** An older solution is ignored and the aim falls back to no lead. Raise only if the test says NO SOLUTION while driving. */
-    public static double MAX_SOLUTION_AGE_MS = 50;
+    public static double MAX_SOLUTION_AGE_MS = 100; // the turret and shooter writes run between two solutions
 
     // ---- "Shoot On The Move Test" OpMode only ----
 

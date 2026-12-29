@@ -23,7 +23,7 @@ import java.lang.reflect.Proxy;
 public class ShooterTwoMotorsTest {
 
     private static final class FakeMotor {
-        double power, ticksPerSec;
+        volatile double power, ticksPerSec;
         DcMotorSimple.Direction direction;
         DcMotor.RunMode mode;
         DcMotor.ZeroPowerBehavior zeroPower;
@@ -128,6 +128,29 @@ public class ShooterTwoMotorsTest {
         run.updateCheckDone();
         assertEquals(0, one.power, 0);
         assertEquals(0, two.power, 0);
+    }
+
+    /** TeleOp: the SOTM thread updates the flywheel while the main loop stops and starts it. A stop must win at once and stay. */
+    @Test
+    public void stopFromTheMainLoopBeatsTheSotmThread() throws Exception {
+        ShooterRun run = new ShooterRun(utilities, shooter, ShooterConfig.TARGET_POINT_1, new Point(400, 2100));
+        Thread aim = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) run.updateCheckDone();
+        });
+        aim.start();
+        try {
+            for (int i = 0; i < 2000; i++) {
+                run.setShooterRunMode(ShooterRunMode.SHOOT_USING_CURRENT_POINT);
+                run.setShooterRunMode(ShooterRunMode.STOP);
+                for (int j = 0; j < 20; j++) {
+                    assertEquals("stop " + i, 0, one.power, 0);
+                    assertEquals("stop " + i, 0, two.power, 0);
+                }
+            }
+        } finally {
+            aim.interrupt();
+            aim.join(1000);
+        }
     }
 
     /** One motor alone would drag the other, so a missing one must stop init, as any missing device does. */

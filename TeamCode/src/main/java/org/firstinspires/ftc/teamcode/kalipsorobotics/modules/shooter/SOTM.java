@@ -61,19 +61,9 @@ public class SOTM {
     static ShooterInterpolationDataLookup lut = new ShooterInterpolationDataLookup();
 
     private final OpModeUtilities opModeUtilities;
-    private volatile long lastSampleNanos = 0;
-    private volatile boolean running = false;
     private static final long LOG_EVERY_MS = 100;
     private long lastLogNanos = 0;
     private String lastConfig = "";
-
-    public boolean isRunning() {
-        return running;
-    }
-
-    public void setRunning(boolean running) {
-        this.running = running;
-    }
 
     public SOTM(OpModeUtilities opModeUtilities) {
         this.opModeUtilities = opModeUtilities;
@@ -84,15 +74,10 @@ public class SOTM {
         return opModeUtilities;
     }
 
-    public long getLastSampleNanos() {
-        return lastSampleNanos;
-    }
-
     /** One tick: latest pose + velocity, solve for the active goal, publish. */
     public void update() {
         PositionHistory.Motion motion = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
         if (motion == null) return;
-        lastSampleNanos = motion.sampleNanos;
         int goalIndex = SharedData.getSOTMActiveGoal();
         Point goal = goal(goalIndex);
         Solution s = solve(goal.getX(), goal.getY(), goalIndex, motion);

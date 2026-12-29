@@ -219,34 +219,30 @@ public class OpModeUtilities {
     }
 
     /**
-     * Runs SOTM on its own thread, one solve per new odometry sample (blocks on the sample, no sleeps).
-     * The thread exits when SOTMConfig.aimTurret goes false; the caller restarts it (see SOTM.isRunning).
+     * SOTM thread: solves the moving-shot aim while SOTMConfig.aimTurret is on, then updates each of alsoRun, with SOTM on or
+     * off (TeleOp: the turret and the shooter, so they never wait for the main loop's drive writes). The main loop must not
+     * update those too: KOpMode.aimOnSotmThread.
      */
-    public static void runSOTMExecutorService(ExecutorService executorService, SOTM sotm) {
-        sotm.setRunning(true);
+    public static void runSOTMExecutorService(ExecutorService executorService, SOTM sotm, Action... alsoRun) {
         executorService.submit(() -> {
+            KLog.d("ExecutorService_Run", () -> "SOTM executor task started / running");
             Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-            long lastSample = 0;
-            try {
-                while (!Thread.currentThread().isInterrupted() && SOTMConfig.aimTurret) {
-                    try {
-                        if (SharedData.awaitOdometrySampleAfter(lastSample, 50)) {
-                            if (sotm.getOpModeUtilities().getOpMode().opModeIsActive()) {
-                                sotm.update();
-                                lastSample = sotm.getLastSampleNanos();
-                            } else {
-                                lastSample = System.nanoTime(); // idle: don't spin on old samples
-                            }
-                        }
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    } catch (Exception e) {
-                        KLog.e("ExecutorService_Run", "Exception in SOTM update loop", e);
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    if (sotm.getOpModeUtilities().getOpMode().opModeIsActive()) {
+                        if (SOTMConfig.aimTurret) sotm.update();
+                        if (alsoRun.length > 0) sotm.getOpModeUtilities().clearBulkCache(); // fresh flywheel speed
+                        for (Action action : alsoRun) action.updateCheckDone();
                     }
+                    Thread.sleep(10); // leaves the hub link free for the other threads
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    KLog.e("ExecutorService_Run", "Exception in SOTM update loop", e);
+                    // Continue running despite errors in individual updates
                 }
-            } finally {
-                sotm.setRunning(false);
             }
+            KLog.d("ExecutorService_Run", "SOTM thread exiting");
         });
     }
 

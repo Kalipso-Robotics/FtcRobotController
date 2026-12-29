@@ -28,10 +28,11 @@ public class Turret {
     private KServo turretServo;
     private KServo turret2Servo; // null = turret2 is not used
 
-    private double commandedDeg = 0;
-    private boolean isClamped = false;
+    // volatile: the SOTM thread moves the turret, the main loop and the vision thread read these
+    private volatile double commandedDeg = 0;
+    private volatile boolean isClamped = false;
     // KServo restarts its estimate on every re-target, so a tiny re-target would hide a big swing still in progress.
-    private double busyUntilMs = 0;
+    private volatile double busyUntilMs = 0;
 
     private Turret(OpModeUtilities opModeUtilities) {
         resetHardwareMap(opModeUtilities, this);

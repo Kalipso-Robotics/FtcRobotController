@@ -372,6 +372,7 @@ public class RPSPredictionDataCollector extends KOpMode {
         boolean sotmAimAtStart = SOTMConfig.aimTurret, sotmRpsAtStart = SOTMConfig.adjustShooterRPS; // put back at Stop
         SOTMConfig.aimTurret = SOTMConfig.adjustShooterRPS = false; // until the loop switches it on
         SOTM sotm = new SOTM(opModeUtilities);
+        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm); // solves only while SOTMConfig.aimTurret is on
         Shot configAtStart = new Shot(); // the robot's own values, put back at Stop
         double feedPowerAtStart = IntakeConfig.SHOT_FEED_POWER; // apply() clamps, so this one is put back as it was
         SHOT.apply();
@@ -457,9 +458,6 @@ public class RPSPredictionDataCollector extends KOpMode {
             hiveTarget = SharedData.getTargetPoint();
             SharedData.setSOTMActiveGoal(hiveTarget == ShooterConfig.TARGET_POINT_1 ? 0 : 1);
             SOTMConfig.aimTurret = SOTMConfig.adjustShooterRPS = SOTM_ON;
-            if (SOTMConfig.aimTurret && !sotm.isRunning()) { // same as TeleOp: the thread ends itself when switched off
-                OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm);
-            }
             double distanceMM = ShooterRun.getDistanceToTargetFromCurrentPos(hiveTarget); // turret pivot to Cell, same call that reads the table
             turretAutoAlignTeleOp.setTargetPoint(hiveTarget); // the Cell center: TurretAutoAlign aims at it + trim
             boolean ltHeld = gamepad1.left_trigger > TRIGGER_THRESHOLD;

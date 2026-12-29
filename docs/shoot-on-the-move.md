@@ -35,7 +35,7 @@ turns them on only for itself. Only TeleOp uses it, never the autos.
 | `SHOT_MAX_WAIT_MS` | 250 | shots fire before the shooter settles (the turret is never waited for) | LB feels slow |
 | `SHOT_STABILIZE_MS` | 40 | RPS is still bouncing when it fires | LB feels slow |
 | `SHOT_FORCE_MAX_RPS_ERROR` | 3 | shots wait too long after the 250 ms | the first ball falls short |
-| `MAX_SOLUTION_AGE_MS` | 50 | the screen says NO SOLUTION while driving | never |
+| `MAX_SOLUTION_AGE_MS` | 100 | the screen says NO SOLUTION while driving | never |
 | `MAX_ITERATIONS` | 6 | never, it settles in 3 or 4 | never |
 | `TEST_DRIVE_POWER` | 1 | | you want slower, repeatable passes |
 | `TurretConfig.TELEOP_TOLERANCE_DEG` | 2 | LB waits on the turret | it fires while aimed slightly off |

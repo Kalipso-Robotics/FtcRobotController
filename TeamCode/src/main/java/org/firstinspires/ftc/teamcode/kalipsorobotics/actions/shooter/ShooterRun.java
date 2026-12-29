@@ -25,6 +25,11 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+/**
+ * update(), setShooterRunMode() and stop() command the flywheel and hood, so they share this object's lock: in TeleOp the
+ * SOTM thread updates it (OpModeUtilities.runSOTMExecutorService) while the main loop changes modes. The fields the other
+ * thread reads are volatile, so getters never wait for a motor write.
+ */
 @Config
 public class ShooterRun extends Action {
     public static final String TAG = "Shooting_ShooterRun";
@@ -33,25 +38,25 @@ public class ShooterRun extends Action {
     public static double MIDDLE_TOLERANCE = 0.75; // TODO-measure
     public static double NEAR_TOLERANCE = 0.60; // TODO-measure; RPS reads in 0.714 steps (20 ticks/s, 28 CPR)
     private final OpModeUtilities opModeUtilities;
-    private ShooterRunMode shooterRunMode = ShooterRunMode.SHOOT_USING_CURRENT_POINT;
+    private volatile ShooterRunMode shooterRunMode = ShooterRunMode.SHOOT_USING_CURRENT_POINT;
     private final Shooter shooter;
-    private Point targetPoint;
+    private volatile Point targetPoint;
     private Point launchPoint;
-    private ElapsedTime rpsInRangeTimer;
+    private volatile ElapsedTime rpsInRangeTimer;
     private ElapsedTime rampUpTimeTimer;
 
 
     // For direct RPS mode
-    private double targetRPS = 0;
-    private double targetHoodPosition = 0;
-    private double distanceMM = -1;
+    private volatile double targetRPS = 0;
+    private volatile double targetHoodPosition = 0;
+    private volatile double distanceMM = -1;
     ElapsedTime elapsedTime;
 
     private boolean useOdometry = true;
-    private boolean isWithinRange = false;
-    private boolean atTargetRPS = false; // RPS in tolerance on the last update (before the stabilize hold)
+    private volatile boolean isWithinRange = false;
+    private volatile boolean atTargetRPS = false; // RPS in tolerance on the last update (before the stabilize hold)
 
-    private double currentRPS = 0;
+    private volatile double currentRPS = 0;
 
     private DcMotor.ZeroPowerBehavior prevMode;
 
@@ -105,7 +110,7 @@ public class ShooterRun extends Action {
 
     @SuppressLint("DefaultLocale")
     @Override
-    public void update() {
+    public synchronized void update() {
         currentRPS = shooter.getRPS();
         if (!hasStarted) {
             shooter.getShooterMotor().resetPID();
@@ -299,7 +304,7 @@ public class ShooterRun extends Action {
         return shooter;
     }
 
-    public void stop() {
+    public synchronized void stop() {
         setShooterRunMode(ShooterRunMode.STOP);
         shooter.stop();
         KLog.d("ShooterRun_Stop", "ShooterRun Stop");
@@ -309,7 +314,7 @@ public class ShooterRun extends Action {
         this.targetHoodPosition = targetHoodPosition;
     }
 
-    public void setShooterRunMode(ShooterRunMode shooterRunMode) {
+    public synchronized void setShooterRunMode(ShooterRunMode shooterRunMode) {
         this.shooterRunMode = shooterRunMode;
         KLog.d("ShooterRun_Set_Mode", () -> "Mode Change -> Force Update. New Mode: " + shooterRunMode);
         this.update();

@@ -26,12 +26,13 @@ public class TurretAutoAlign extends Action {
 
     private final OpModeUtilities opModeUtilities;
     private final Turret turret;
-    private TurretRunMode turretRunMode = TurretRunMode.RUN_USING_ODOMETRY;
-    private Point targetPoint; // null = follow SharedData.getTargetPoint()
-    private double targetAngleRad = 0;
-    private double toleranceDeg = 1.5; // TODO-measure
-    private boolean isWithinRange = false;
-    private double deltaAngleDeg;
+    // volatile: in TeleOp the SOTM thread updates this while the main loop reads and sets it
+    private volatile TurretRunMode turretRunMode = TurretRunMode.RUN_USING_ODOMETRY;
+    private volatile Point targetPoint; // null = follow SharedData.getTargetPoint()
+    private volatile double targetAngleRad = 0;
+    private volatile double toleranceDeg = 1.5; // TODO-measure
+    private volatile boolean isWithinRange = false;
+    private volatile double deltaAngleDeg;
 
     /** Aims at SharedData.getTargetPoint(), the Hive Cell on the robot's end of the Hive. */
     public TurretAutoAlign(OpModeUtilities opModeUtilities, Turret turret) {
@@ -58,7 +59,8 @@ public class TurretAutoAlign extends Action {
 
     /** The point aimed at right now. */
     public Point getTargetPoint() {
-        return targetPoint != null ? targetPoint : SharedData.getTargetPoint();
+        Point fixed = targetPoint;
+        return fixed != null ? fixed : SharedData.getTargetPoint();
     }
 
     /** STOP: always true. RUN_USING_ODOMETRY: servo finished its estimated travel last loop, and the new target is within tolerance of where it is. */
@@ -76,9 +78,12 @@ public class TurretAutoAlign extends Action {
     }
 
     public void setTurretRunMode(TurretRunMode turretRunMode) {
-        TurretRunMode prevMode = this.turretRunMode;
-        this.turretRunMode = turretRunMode;
-        if (prevMode != turretRunMode) {
+        if (this.turretRunMode == turretRunMode) {
+            return; // TeleOp calls this every loop: don't wait for the SOTM thread's servo write
+        }
+        synchronized (this) {
+            TurretRunMode prevMode = this.turretRunMode;
+            this.turretRunMode = turretRunMode;
             KLog.d(TAG, () -> "event=mode from=" + prevMode + " to=" + turretRunMode);
             update();
         }
@@ -89,7 +94,7 @@ public class TurretAutoAlign extends Action {
     }
 
     @Override
-    protected void update() {
+    protected synchronized void update() {
         if (!opModeUtilities.getOpMode().opModeIsActive() && !opModeUtilities.getOpMode().opModeInInit()) {
             turret.stop();
             return;

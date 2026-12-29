@@ -51,7 +51,7 @@ public class Shooter {
     private double lastClampedRequest = Double.NaN;
     private final TargetRate targetRate = new TargetRate();
     private double kaOverride = Double.NaN;
-    private double feedBoostRPS = 0;
+    private volatile double feedBoostRPS = 0; // set by the main loop, read by the SOTM thread
 
     public Shooter(OpModeUtilities opModeUtilities) {
 
