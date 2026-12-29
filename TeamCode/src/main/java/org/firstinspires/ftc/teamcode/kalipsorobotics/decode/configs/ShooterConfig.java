@@ -36,21 +36,21 @@ public class ShooterConfig {
     public static double kp_rampDown = 0.085; // 0.003
     public static double ki = 0;
     public static double kd = 0;
-    // TODO-measure: ks, kV, kp and kA below were measured with ONE flywheel motor. With two, less power holds an RPS and the
-    // same kP pushes about twice as hard. Run FlywheelTuner as a new flywheel (A alone, not fine tune) and paste its 4 lines.
+    // ks, kV, kp and kA: FlywheelTuner 2026-12-28 14:47, two motors, no balls, 49 to 55.6 RPS. Measure all four again after
+    // adding or removing a motor or changing the wheel. One motor was 0.196855, 0.013431, 0.288487, 0.026551.
     // kV = steady power / steady RPS at about 0.8 power on a full battery, measured with MotorPowerRPSDataCollector.
-    public static double kV = 0.013431; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
+    public static double kV = 0.011237; // 2026-11-27 logs: 0.01828 held every target +0.65 RPS fast (steady power/RPS = 0.0152-0.0160), so ShooterReady missed tolerance and timed out
 
     /**
      * Power that overcomes friction, added whenever the target is above 0. Set it together with kV, from FlywheelTuner: with
      * ks above 0, kV no longer means power / RPS, so do not mix it with a kV from KfSweep or MotorPowerRPSDataCollector.
      */
-    public static double ks = 0.196855;
+    public static double ks = 0.138573;
 
-    public static double kp = 1; // 2026-12-26: simulated on the measured wheel. 1 and up wobbles and settles low, and a ball dip recovers no faster. Was 0.288487
+    public static double kp = 0.213259; // up to 0.477 was also calm and just as accurate without balls. Test higher with real balls. 1 made the power jump 4 times as much for no gain
 
     /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */
-    public static double kA = 0.026551;
+    public static double kA = 0.0057;
     /** Target changes faster than this (RPS per second) are jumps, such as switching goals: kA ignores them. */
     public static double KA_MAX_RATE = 40; // TODO-measure
     /**
@@ -67,15 +67,15 @@ public class ShooterConfig {
     public static double BANG_POWER_NEAR = 0.7; // TODO-measure
     public static boolean hoodFlipDirection = true;
     // The only hood limits (raw servo pos): the table, the OpModes and the servo itself (KServo) all clamp to these.
-    public final static double MIN_HOOD = 0.28; // TODO-measure //0.72 old hood
-    public final static double MAX_HOOD = 0.6; // slot ends at 0.4
-    /** Direction of the first flywheel motor, "shooter". Shooter, MotorPowerRPSDataCollector and SpeedController use both directions. */
+    public final static double MIN_HOOD = 0.08; // TODO-measure //0.72 old hood
+    public final static double MAX_HOOD = 0.27; // slot ends at 0.22 (upadated as of 12/28)
+    /** Direction of the first flywheel motor, "shooter1". Shooter, MotorPowerRPSDataCollector and SpeedController use both directions. */
     public static DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD; // TODO-measure
     /**
      * The second flywheel motor, "shooter2". Must turn the shaft the same way as the first motor, or the two fight and overheat. FlywheelTuner checks this first,
-     * with one motor at a time. Opposite is a guess: right if the motors face each other, wrong if they face the same way.
+     * with one motor at a time. FlywheelTuner confirmed REVERSE on 2026-12-28.
      */
-    public static DcMotorSimple.Direction SHOOTER_MOTOR_2_DIRECTION = DcMotorSimple.Direction.REVERSE; // TODO-measure
+    public static DcMotorSimple.Direction SHOOTER_MOTOR_2_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
     public static double SHOOTER_READY_TIMEOUT_MS = 1000; // TODO-measure
     // TeleOp never fires on timeout: RPS or turret not ready by then aborts the shot (flywheel keeps spinning).
@@ -85,7 +85,7 @@ public class ShooterConfig {
 
     // Weak pass shot, GP1 Y. Placeholders below the shortest distance-table shot.
     public static double PASS_RPS = 25; // TODO-measure
-    public static double PASS_HOOD = 0.2832; // TODO-measure
+    public static double PASS_HOOD = 0.0832; // TODO-measure
 
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
     // Measure: the power that holds one RPS on a full and a weaker battery (FlywheelTuner shows it): ln(P2/P1) / ln(V1/V2).

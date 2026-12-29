@@ -22,17 +22,14 @@ public class TurretAimingOffsetConfig {
     // Robot 2026-12-24, Cell A only, best guess from few shots.
     // bearingDeg, extraBearingDeg. Keep TURRET_OFFSET_DEG = 0 while testing.
     public static double[] bearingOffsetData = {
-            -60, -4.5,   // sim only
-            -50, -3.5,   // sim only
             -43, -2.0,   // your value: made 4 of 4 twice
             -34, -2.0,   // your value: made 3, 3, 4 of 4
             -28,  0.0,   // your value: made 3, 4, 4 of 4
             -5, -0.5,   // logged: made 4 of 4 five times
-            0, -0.5,   // sim barely cares
+            0,  0.0,   // straight out: no offset
             20,  0.0,   // sim barely cares
             40,  1.0,   // sim only, small effect
-            56,  1.0,   // the big one: far corner
-            60,  1.5,   // sim only
+            56,  2.0,   // far corner, 2269 mm: made 16 of 16 on 2026-12-28
     };
     // Sim 2026-12-20. Comment = make rate without -> with the offset. "flag" = one distance's own best differs
     // (range shown) and it loses N pp with this averaged value. Tune in TeleOp (aimTrace: bearingDeg, bearingOffsetDeg).

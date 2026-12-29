@@ -1,6 +1,19 @@
 # Proposed shooter LUT
 
-**Hood values here are from when MIN_HOOD was 0.23.** It became 0.28 on 2026-12-27: add 0.05 to each before using it.
+**Hood values here are from when MIN_HOOD was 0.23.** It became 0.28 on 2026-12-27 and 0.08 on 2026-12-28: subtract 0.15 from each, then add the 0.028 below.
+**The table below is for one flywheel motor.** Two motors, runs of 2026-12-28 16:11 to 16:24 (current hood scale, Cell A, marked shots only):
+
+```java
+ 852, 51.3, 0.2183, 400,   // 14/16
+1116, 52.5, 0.1782, 500,   // 13/16
+1303, 53.0, 0.1643, 550,   // 8/12: weakest, shoot again
+1471, 55.67, 0.1523, 550,  // 16/20
+1554, 56.4, 0.1418, 600,   // not shot: straight line between 1471 and 1716
+1716, 57.7, 0.1213, 700,   // 8/8 at turret offset -1.
+2269, 61.45, 0.1154, 770,  // 16/16
+```
+
+One-motor table, old hood scale:
 
 Updated 2026-12-26 from the runs up to 18:28. The same lines are `// proposed:` comments in `ShooterInterpolationConfig.shooterData`.
 Refresh the numbers: `python3 docs/lut/lut_evidence.py --pull` (robot connected).

@@ -109,7 +109,7 @@ Decisions made during execution (owner answers and orchestrator rulings).
 - Intake overrides: gamepad 2 right trigger = stop, right bumper = reverse. Nothing else.
 - Flower is on side A (front). Gamepad 2 B toggles it.
 - Turret servo travel: 355 deg placeholder (`TODO-measure`). The turret target clamps to ±180 deg.
-- Device names: motors `shooter`, `shooter2` (added 2026-12-27), `intakeA`, `intakeB`; servos `intakePivotA`, `intakePivotB`, `turret`, `flowerMech`. `stopper`, `hood`, drive, `limelight`, `octoquad` are unchanged.
+- Device names: motors `shooter1`, `shooter2` (added 2026-12-27), `intakeA`, `intakeB`; servos `intakePivotA`, `intakePivotB`, `turret`, `flowerMech`. `stopper`, `hood`, drive, `limelight`, `octoquad` are unchanged.
 
 **Orchestrator rulings (milestone 1)**
 - `Turret` keeps its `getInstance` / `setInstanceNull` shell so about 20 callers do not change. `getAngleRad()` returns the last commanded angle; `isMoving()` is the `KServo` travel-time estimate.
