@@ -103,6 +103,20 @@ public final class WheelAndHeadingVote {
         return move(dRight, dLeft, dBack, dTheta);
     }
 
+    /**
+     * Pod velocities the board measured itself (counts per VELOCITY_INTERVAL_MS) -> {forward, right, turn} in the robot
+     * frame, mm/ms and rad/ms, clockwise positive. Does not depend on how often the board is read.
+     */
+    public static double[] velocity(int right, int back, int left) {
+        double dRight = right / (double) OctoConfig.COUNTS_PER_MM_X;
+        double dLeft = left / (double) OctoConfig.COUNTS_PER_MM_X2;
+        double dBack = SIGN * back / (double) OctoConfig.COUNTS_PER_MM_Y;
+        double dTheta = (dLeft - dRight) / TRACK;
+        double[] move = move(dRight, dLeft, dBack, dTheta);
+        double ms = OctoConfig.VELOCITY_INTERVAL_MS;
+        return new double[]{move[0] / ms, move[1] / ms, dTheta / ms};
+    }
+
     /** Pod distances in mm -> {forward, right} mm. Last year's arc math (DriveEncoderOdo). */
     public static double[] move(double dRight, double dLeft, double dBack, double dTheta) {
         // Forward motion of the tracking centre: each pod weighted by its distance from the other.

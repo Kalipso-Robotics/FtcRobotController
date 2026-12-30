@@ -13,15 +13,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
  */
 @Config
 public class SOTMConfig {
-    // ---- Switch ----
-
-    /** Dashboard kill switch: runs the SOTM thread and aims the turret at the virtual goal (and keeps it tracking
-     *  during a shot). At standstill the lead is zero, so it aims like the static aim. */
-    public static boolean aimTurret = false;
-    /** Shooter RPS looks up the virtual-goal distance instead of the real one. Only applies while aimTurret is on.
-     *  Turn on once the RPS LUT and PIDF are tuned. Off = shots while driving toward / away from the goal go long / short. */
-    public static boolean adjustShooterRPS = false;
-
     // ---- Measured (physical constants, not Dashboard-tuned) ----
 
     /** Goal points in our alliance's own frame (no mirroring, see FieldConfig). Index 0 = Hive Cell A, 1 = Cell B (same points as SharedData.getTargetPoint()). */
@@ -31,23 +22,40 @@ public class SOTMConfig {
 
     // ---- Tuned: shot model ----
 
-    /** Lead scale t' = K * t: the virtual goal leads by robot velocity * K * LUT time of flight. ~1
+    /** 0 = SOTM off: normal aim, and LB waits for the turret and shooter. Anything else = on, and LB fires right away.
+     *  Lead scale t' = K * t: the virtual goal leads by robot velocity * K * LUT time of flight. ~1
      *  (a bit above 1 covers feed/release latency). The ball keeps the robot's speed, so too little lead lands
      *  it AHEAD, the way the robot is driving: raise K. Lands behind (lagging the robot): lower K. */
-    public static double K = 1.0;
+    public static double K = 1.3;
 
     // ---- Tuned: motion estimate ----
 
-    /** Velocity is fitted over this much odometry history. Raise if the turret jitters while driving, lower if it is late
+    /** Only without the OctoQuad, which measures velocity itself (OctoConfig.VELOCITY_INTERVAL_MS).
+     *  Velocity is fitted over this much odometry history. Raise if the turret jitters while driving, lower if it is late
      *  when the robot speeds up or brakes. Leave it alone if neither happens. */
-    public static double MOTION_FIT_WINDOW_MS = 60;
+    public static double MOTION_FIT_WINDOW_MS = 200; // odometry samples are ~77 ms apart, up to ~220 (log 2026-12-29)
 
     // ---- Solver limits ----
 
     /** Passes of "distance -> flight time -> distance". It settles in 3 or 4, so raising it changes nothing; 0 = no lead at all. */
     public static int MAX_ITERATIONS = 6;
     /** An older solution is ignored and the aim falls back to no lead. Raise only if the test says NO SOLUTION while driving. */
-    public static double MAX_SOLUTION_AGE_MS = 100; // the turret and shooter writes run between two solutions
+    public static double MAX_SOLUTION_AGE_MS = 300; // longer than the slowest odometry gap plus one turret and shooter update
+
+    // ---- Shot guard (SotmGuard): keeps GP1 LB shots from spraying while SOTM is on (K is not 0) ----
+    // One rule, before and during the shot: the turret is on its target and not about to hit an end of its travel.
+    // Then LB fires right away. Mid-swing, LB fires when the swing ends; a swing during the feed shuts the stopper.
+
+    /** true = no balls leave while the turret swings. false = LB always fires right away and nothing cuts the shot off. */
+    public static boolean stopSpray = false;
+    /** The turret is swinging when it is further than this from its target. Normal tracking stays well under it. */
+    public static double GUARD_MAX_ERROR_DEG = 10; // TODO-measure
+    /** Closer than this to an end of its travel (or there within the time a cut-off takes), the turret is about to swing round. */
+    public static double GUARD_WRAP_MARGIN_DEG = 10; // TODO-measure
+    /** Real turret speed under load. There is no encoder: how far the turret is behind is worked out from this. Lower = more careful. */
+    public static double GUARD_TURRET_SPEED_DEG_S = 400; // TODO-measure: the servo's rated 400 deg/s would be 595 at the turret
+    /** LB pressed mid-swing is forgotten after this long. A full swing takes about 0.9 s. */
+    public static double GUARD_MAX_WAIT_MS = 1000; // TODO-measure
 
     // ---- "Shoot On The Move Test" OpMode only ----
 

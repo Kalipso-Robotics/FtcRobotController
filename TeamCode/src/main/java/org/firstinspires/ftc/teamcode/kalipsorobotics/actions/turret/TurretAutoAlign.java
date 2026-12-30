@@ -33,6 +33,7 @@ public class TurretAutoAlign extends Action {
     private volatile double toleranceDeg = 1.5; // TODO-measure
     private volatile boolean isWithinRange = false;
     private volatile double deltaAngleDeg;
+    private volatile double maxJumpDeg = Double.POSITIVE_INFINITY; // see setMaxJumpDeg
 
     /** Aims at SharedData.getTargetPoint(), the Hive Cell on the robot's end of the Hive. */
     public TurretAutoAlign(OpModeUtilities opModeUtilities, Turret turret) {
@@ -137,7 +138,9 @@ public class TurretAutoAlign extends Action {
         // No encoder: the turret is where we last commanded it once its estimated travel is over.
         boolean wasMoving = turret.isMoving();
         deltaAngleDeg = Math.toDegrees(targetAngleRad) - turret.getAngleDeg();
-        turret.setAngleRad(targetAngleRad);
+        if (Math.abs(deltaAngleDeg) <= maxJumpDeg) {
+            turret.setAngleRad(targetAngleRad);
+        }
 
         boolean wasWithinRange = isWithinRange;
         isWithinRange = !wasMoving && Math.abs(deltaAngleDeg) < Math.abs(toleranceDeg);
@@ -240,6 +243,14 @@ public class TurretAutoAlign extends Action {
 
     public void setToleranceDeg(double newToleranceDeg) {
         toleranceDeg = newToleranceDeg;
+    }
+
+    /**
+     * A target further than this from the turret's angle is not followed: the turret stays put and getDeltaAngleDeg() shows
+     * the gap. For while balls feed, since a swing cannot be called back once the servo has it. Infinity = always follow.
+     */
+    public void setMaxJumpDeg(double maxJumpDeg) {
+        this.maxJumpDeg = maxJumpDeg;
     }
 
     /** Target angle minus where the turret was last commanded (includes any clamp shortfall). */

@@ -97,7 +97,7 @@ public class RobotFootprint {
     }
 
     /** Keeps the part of the polygon where p[axis] >= limit (keepAbove) or p[axis] <= limit. */
-    private static double[][] clip(double[][] poly, int axis, double limit, boolean keepAbove) {
+    public static double[][] clip(double[][] poly, int axis, double limit, boolean keepAbove) {
         java.util.List<double[]> out = new java.util.ArrayList<>();
         for (int i = 0; i < poly.length; i++) {
             double[] a = poly[i];

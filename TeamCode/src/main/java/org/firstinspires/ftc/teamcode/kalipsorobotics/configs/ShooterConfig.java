@@ -48,9 +48,9 @@ public class ShooterConfig {
 
     public static double kp = 0.213259; // up to 0.477 was also calm and just as accurate without balls. Test higher with real balls. 1 made the power jump 4 times as much for no gain
 
-    /** Extra power per RPS/s while the target RPS is changing (driving). 0 = off. FlywheelTuner says if it helps. */
+    /** Extra power per RPS/s of target acceleration (Shooter.getTargetAcceleration while driving). 0 = off. FlywheelTuner says if it helps. */
     public static double kA = 0.0057;
-    /** Target changes faster than this (RPS per second) are jumps, such as switching goals: kA ignores them. */
+    /** Target changes faster than this (RPS per second) are jumps, such as an odometry reset: kA ignores them. */
     public static double KA_MAX_RATE = 40; // TODO-measure
     /**
      * RPS added to the target from when the stopper starts opening until it closes, so the motor is already at full power when

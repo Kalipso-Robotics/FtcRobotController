@@ -15,7 +15,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -217,20 +216,38 @@ public class OpModeUtilities {
     }
 
     /**
-     * SOTM thread: solves the moving-shot aim while SOTMConfig.aimTurret is on, then updates each of alsoRun, with SOTM on or
-     * off (TeleOp: the turret and the shooter, so they never wait for the main loop's drive writes). The main loop must not
-     * update those too: KOpMode.aimOnSotmThread.
+     * SOTM thread: solves the moving-shot aim while SOTMConfig.K is not 0, then updates each of alsoRun, with SOTM on or
+     * off (TeleOp: the turret, so it never waits for the main loop's drive writes). The main loop must not update those
+     * too: KOpMode.aimOnSotmThread. Not the shooter: its hub writes took over half of every turret update (log
+     * 2026-12-29), so it has its own thread, runShooterExecutorService. KLog Aim_Loop = time between two turret updates.
      */
     public static void runSOTMExecutorService(ExecutorService executorService, SOTM sotm, Action... alsoRun) {
         executorService.submit(() -> {
             KLog.d("ExecutorService_Run", () -> "SOTM executor task started / running");
             Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
+            final int LOG_EVERY = 50;
+            long lastNanos = 0, startNanos = 0, worstNanos = 0;
+            int count = 0;
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     if (sotm.getOpModeUtilities().getOpMode().opModeIsActive()) {
-                        if (SOTMConfig.aimTurret) sotm.update();
-                        if (alsoRun.length > 0) sotm.getOpModeUtilities().clearBulkCache(); // fresh flywheel speed
+                        if (SOTM.isEnabled()) sotm.update();
                         for (Action action : alsoRun) action.updateCheckDone();
+
+                        long now = System.nanoTime();
+                        if (lastNanos == 0) {
+                            startNanos = now;
+                        } else {
+                            worstNanos = Math.max(worstNanos, now - lastNanos);
+                            if (++count == LOG_EVERY) {
+                                double avgMs = (now - startNanos) / 1e6 / LOG_EVERY, worstMs = worstNanos / 1e6;
+                                KLog.d("Aim_Loop", () -> String.format("avgMs=%.1f worstMs=%.1f", avgMs, worstMs));
+                                startNanos = now;
+                                worstNanos = 0;
+                                count = 0;
+                            }
+                        }
+                        lastNanos = now;
                     }
                     Thread.sleep(10); // leaves the hub link free for the other threads
                 } catch (InterruptedException e) {
@@ -241,6 +258,28 @@ public class OpModeUtilities {
                 }
             }
             KLog.d("ExecutorService_Run", "SOTM thread exiting");
+        });
+    }
+
+    /** Updates the shooter on its own thread, so neither the turret nor the main loop waits for its hub writes. The main loop must not update it too. */
+    public static void runShooterExecutorService(ExecutorService executorService, OpModeUtilities opModeUtilities, Action shooterRun) {
+        executorService.submit(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    if (opModeUtilities.getOpMode().opModeIsActive()) {
+                        opModeUtilities.clearBulkCache(); // fresh flywheel speed
+                        shooterRun.updateCheckDone();
+                    }
+                    Thread.sleep(10); // leaves the hub link free for the other threads
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    KLog.e("ExecutorService_Run", "Exception in shooter update loop", e);
+                    // Continue running despite errors in individual updates
+                }
+            }
+            KLog.d("ExecutorService_Run", "Shooter thread exiting");
         });
     }
 

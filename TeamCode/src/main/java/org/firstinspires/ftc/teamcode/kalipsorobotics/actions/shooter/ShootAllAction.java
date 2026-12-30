@@ -81,6 +81,7 @@ public class ShootAllAction extends KActionSet {
     // SOTM shot: the stopper opens right away, no wait for shooter or turret (both keep tracking).
     private boolean sotmShot = false;
     private boolean fireLogged = false;
+    private boolean lockTurret = false; // see setLockTurret
     private static final double FEED_LOG_MS = 50;
     private double lastFeedLogMs = 0;
     private final ElapsedTime sotmShotTimer = new ElapsedTime();
@@ -189,6 +190,31 @@ public class ShootAllAction extends KActionSet {
         super.setIsDone(isDone);
     }
 
+    /**
+     * Cancel like setIsDone(true), but leave the turret in STOP: setIsDone aims it again at once, while the stopper is
+     * still closing, and a ball on its way out would be sprayed. The caller turns the turret back on.
+     */
+    public void abortWithTurretStopped() {
+        turretAutoAlign.stop();
+        turretRestored = true;
+        setIsDone(true);
+    }
+
+    /**
+     * For auto fire: the turret is locked from the moment the stopper starts to open until it is closed, also while SOTM is on, and the
+     * shot waits for shooter and turret as long as it takes (no firing on a timeout). Call before the action starts.
+     */
+    public void setLockTurret() {
+        lockTurret = true;
+        shooterReady.setTimeOutMs(Double.MAX_VALUE);
+        turretReady.setTimeOutMs(Double.MAX_VALUE);
+    }
+
+    /** Driver's SOTM shot in TeleOp: fire right away even if there is no fresh SOTM solution at this moment. Autos must not call it. */
+    public void setMovingShot() {
+        sotmShot = true;
+    }
+
     public void setShooterReadyTimeoutMs(double ms) {
         shooterReady.setTimeOutMs(ms);
     }
@@ -289,7 +315,7 @@ public class ShootAllAction extends KActionSet {
         }
 
         // Checked until the stopper opens, so one stale solution at the LB press does not bring the waits back.
-        if (!openStopper.getHasStarted() && SOTM.isActive()) {
+        if (!lockTurret && !openStopper.getHasStarted() && (sotmShot || SOTM.isActive())) {
             sotmShot = true;
             turretReady.setIsDone(true);
             shooterReady.setIsDone(true);
@@ -326,8 +352,10 @@ public class ShootAllAction extends KActionSet {
             intakeNeverReady = true;
             intakeReady.setIsDone(true); // the feed is over: don't hold the shot open for it
         }
-        if (openStopper.getIsDone() && !closeStopper.getIsDone()) {
-            if (!SOTM.isActive()) {
+        if (lockTurret && openStopper.getHasStarted() && !closeStopper.getIsDone()) {
+            turretAutoAlign.stop();
+        } else if (openStopper.getIsDone() && !closeStopper.getIsDone()) {
+            if (!sotmShot) { // not isActive(): one stale solution would freeze the turret for the rest of the feed
                 turretAutoAlign.stop(); // hold still while the balls feed
             }
         }
@@ -345,7 +373,7 @@ public class ShootAllAction extends KActionSet {
         lastFeedLogMs = sotmShotTimer.milliseconds();
         SOTM.Solution s = SOTM.usableSolution();
         Position pose = SharedData.getOdometryWheelIMUPosition();
-        PositionHistory.Motion m = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
+        PositionHistory.Motion m = SharedData.getShotMotion();
         Point target = turretAutoAlign.getTargetPoint();
         Point pivot = Turret.launcherPoint(pose);
         double staticDeg = Math.toDegrees(Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX()));
@@ -353,11 +381,11 @@ public class ShootAllAction extends KActionSet {
         // Robot velocity split relative to the goal line: radial (+ = toward goal) and sideways (+ = to the right looking at goal: +y is right of +x here).
         double ux = Math.cos(Math.toRadians(staticDeg)), uy = Math.sin(Math.toRadians(staticDeg));
         KLog.d(tag, String.format(
-                "event=" + event + " shot=" + getName() + " sotmShot=%b sotmNow=%b K=%.2f adjustRPS=%b waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
+                "event=" + event + " shot=" + getName() + " sotmShot=%b sotmNow=%b K=%.2f waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
                         + " vx=%.2f vy=%.2f vTowardGoal=%.2f vRight=%.2f realDist=%.0f shotDist=%.0f leadMs=%.0f"
                         + " staticDeg=%.2f sotmAimDeg=%.2f leadDeg=%.2f turretDeltaDeg=%.2f turretWithinRange=%b"
                         + " targetRps=%.2f rps=%.2f hood=%.3f omegaDegS=%.0f volts=%.2f",
-                sotmShot, s != null, SOTMConfig.K, SOTMConfig.adjustShooterRPS, sotmShotTimer.milliseconds(),
+                sotmShot, s != null, SOTMConfig.K, sotmShotTimer.milliseconds(),
                 pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                 vx, vy, vx * ux + vy * uy, -vx * uy + vy * ux, pivot.distanceTo(target),
                 s != null ? s.shotDistanceMM : Double.NaN, s != null ? s.flightTimeMS : Double.NaN,

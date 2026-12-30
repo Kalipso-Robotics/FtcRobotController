@@ -7,6 +7,7 @@ import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
@@ -289,6 +290,7 @@ public class OctoQuadOdo {
         wheelIMUSnapshot.setCurrentVelocity(relDelta, timeElapsedMS);
 
         SharedData.setOdometryWheelIMUPosition(pos, sampleNanos);
+        publishShotMotion(pos, sampleNanos);
         lastWritten = pos;
         SharedData.setOdometryPositionMap(odometrySnapshotMap);
         SharedData.setUnhealthyCounter(unhealthyCounter);
@@ -301,6 +303,15 @@ public class OctoQuadOdo {
                     boardPose.x, boardPose.y, pos, intervalMs, readMs);
         }
         return odometrySnapshotMap;
+    }
+
+    /** This read's pose with the velocity the board measured, turned into the field frame, for aiming while driving. */
+    private void publishShotMotion(Position pos, long sampleNanos) {
+        double[] v = WheelAndHeadingVote.velocity(encoderData.velocities[OctoConfig.CH_X],
+                encoderData.velocities[OctoConfig.CH_Y], encoderData.velocities[OctoConfig.CH_X2]);
+        double sin = Math.sin(pos.getTheta()), cos = Math.cos(pos.getTheta());
+        SharedData.setShotMotion(new PositionHistory.Motion(sampleNanos, pos.getX(), pos.getY(), pos.getTheta(),
+                v[0] * cos - v[1] * sin, v[1] * cos + v[0] * sin, v[2], 0, 0, 0));
     }
 
     /** Every change of the heading source, and the hub IMU coming or going (it can die mid-run). */

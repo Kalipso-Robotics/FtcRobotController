@@ -4,7 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.junit.Test;
 
 public class TurretTest {
@@ -12,6 +15,17 @@ public class TurretTest {
     @Test
     public void gearRatio_matchesCad() {
         assertEquals(1.4881, TurretConfig.TURRET_DEG_PER_SERVO_DEG, 1e-4);
+    }
+
+    @Test
+    public void lag_countsDownAtTheTurretsSpeed() {
+        Turret turret = new Turret(new KServo(FlowerMechInterlockTest.fakeServo(), 400, TurretConfig.SERVO_RANGE_DEG, 0, false));
+        turret.setAngleDeg(100);
+        long now = System.nanoTime();
+        assertEquals(100, turret.lagDegAt(now), 5);
+        double atNow = turret.lagDegAt(now);
+        assertEquals(atNow - 0.1 * SOTMConfig.GUARD_TURRET_SPEED_DEG_S, turret.lagDegAt(now + 100_000_000L), 1e-6);
+        assertEquals(0, turret.lagDegAt(now + 2_000_000_000L), 1e-9);
     }
 
     @Test

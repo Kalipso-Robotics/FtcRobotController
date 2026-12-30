@@ -32,7 +32,6 @@ public class SOTMClosedLoopTest {
         savedLut = SOTM.lut;
         SOTM.lut = SOTMTest.linearTofLut();
         SOTMConfig.K = 1;
-        SOTMConfig.aimTurret = true;
         SOTMConfig.MAX_ITERATIONS = 6;
     }
 
@@ -60,7 +59,7 @@ public class SOTMClosedLoopTest {
             double t = -5.0 * k;
             history.record(LAST_SAMPLE + (long) (t * MS), new Position(d.x(t), d.y(t), d.th0));
         }
-        PositionHistory.Motion m = history.fit((long) (SOTMConfig.MOTION_FIT_WINDOW_MS * MS));
+        PositionHistory.Motion m = history.fitVelocity((long) (SOTMConfig.MOTION_FIT_WINDOW_MS * MS));
         SOTM.Solution s = SOTM.solve(goal.getX(), goal.getY(), 0, m);
 
         double turretRad, shotDistance;

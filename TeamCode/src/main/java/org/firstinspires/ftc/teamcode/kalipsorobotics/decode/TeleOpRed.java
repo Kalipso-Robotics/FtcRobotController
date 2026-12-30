@@ -8,23 +8,30 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KServoAutoAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.autoActionsPath.AutoToBallsPathingAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.CollisionAvoid;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.DriveDirectionIntakeController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.AutoFireGate;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.SotmGuard;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToPos;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.AutoFireConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.CollisionAvoidConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
@@ -37,6 +44,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 
 import java.util.Locale;
+import java.util.function.DoubleUnaryOperator;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
@@ -114,9 +122,25 @@ public class TeleOpRed extends KOpMode {
     private boolean wallSquareEnabled = WallSquareGuide.ENABLED_DEFAULT; // GP1 B toggles
     private boolean toggleWallSquarePressed;
     private String wallSquareText = "on";
+    private final CollisionAvoid collisionAvoid = new CollisionAvoid(); // pushes the robot off the Hive feet along field x
+    private boolean collisionAvoidEnabled = CollisionAvoidConfig.ENABLED_DEFAULT; // GP1 right-stick click toggles
+    private boolean toggleCollisionAvoidPressed;
+    private String collisionAvoidText = "";
     // GP2 right-stick click: re-zero x/y to the Limelight after every shot. Manual rezero (GP2 left-stick click) works either way.
     private boolean autoReZeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
     private boolean toggleAutoReZeroPressed = false;
+
+    // Auto fire (GP1 Y toggles): shoots by itself when AutoFireGate allows it, see updateAutoFire()
+    private boolean autoFireEnabled = AutoFireConfig.ENABLED_DEFAULT;
+    private boolean toggleAutoFirePressed = false;
+    private boolean autoShotRunning = false; // the current shootAllAction was started by auto fire
+    private boolean autoFireSpent = false;   // without a ball count: one shot, then the intake must run before the next
+    private String autoFireText = "";
+    private final ElapsedTime autoFireGoodTimer = new ElapsedTime(); // since the last loop that blocked a start
+    // SOTM shot guard, see updateDriverShot()
+    private ElapsedTime driverShotWaitTimer = null; // since LB, while its shot waits for a safe start; null = none waiting
+    protected String sotmGuardText = "";
+    private ElapsedTime shotCancelTimer = null; // since the last cancelled shot; null = none yet
 
     private Point hiveTarget = null; // the Hive Cell we aim at, see updateHiveTarget()
     private int shootCount = 0;
@@ -177,9 +201,10 @@ public class TeleOpRed extends KOpMode {
         turretAutoAlignTeleOp.setTurretRunMode(TurretRunMode.STOP); // handleTurret() turns it on with the align toggle
         turretAutoAlignTeleOp.setTargetPoint(hiveTarget);
         SharedData.setSOTMActiveGoal(hiveTarget == TARGET_POINT_1 ? 0 : 1);
-        // Last, once everything it uses is built. From here on only this thread updates the turret and shooter.
+        // Last, once everything it uses is built. From here on only these two threads update the turret and shooter.
         aimOnSotmThread = true;
-        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm, turretAutoAlignTeleOp, shooterRun);
+        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm, turretAutoAlignTeleOp);
+        OpModeUtilities.runShooterExecutorService(sotmExecutorService, opModeUtilities, shooterRun);
 
         // =========================================
 
@@ -239,6 +264,8 @@ public class TeleOpRed extends KOpMode {
             shootAllActionPressed = kGamePad1.isLeftBumperFirstPressed();
             // Not with Start: Start+B pairs a controller.
             toggleWallSquarePressed = kGamePad1.isButtonBFirstPressed() && !kGamePad1.isStartButtonPressed();
+            toggleCollisionAvoidPressed = kGamePad1.isRightStickButtonFirstPressed();
+            toggleAutoFirePressed = kGamePad1.isButtonYFirstPressed();
             stopShooterPressed = kGamePad1.isLeftTriggerFirstPressed();
             flowerDownToggle = kGamePad1.isToggleDpadDown();
             // Driver marks a bad shot; grep logcat for KLog_BadShot when reviewing shooter tuning.
@@ -280,7 +307,7 @@ public class TeleOpRed extends KOpMode {
             intakeRunHeld = kGamePad1.isRightTriggerPressed() || kGamePad2.isRightTriggerPressed(); // either driver, hold to run
             intakeReversePressed = (kGamePad2.isRightBumperPressed() && !kGamePad2.isLeftBumperPressed()) || (kGamePad1.isRightBumperPressed());
 
-            releaseStopperPressed = kGamePad2.isYPressed();
+            releaseStopperPressed = kGamePad2.isYPressed() | kGamePad1.isToggleDpadRight(); // GP2 Y hold, GP1 dpad right toggle (| so the toggle is read every loop)
 
             toggleTurretAlign = !kGamePad2.isToggleX();
             KLog.d("TeleOp_Button", () -> "toggleTurretAlign: " + toggleTurretAlign);
@@ -348,10 +375,13 @@ public class TeleOpRed extends KOpMode {
     /** The driver's screen, once per loop. Test OpModes override it with a shorter one. */
     protected void showTelemetry() {
         telemetry.addData("Wall square ", wallSquareText);
+        telemetry.addData("Hive avoid ", collisionAvoidText);
         telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());
         telemetry.addData("Shot: ", shootCount);
         telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
         telemetry.addData("Corner zero off", lastCornerZeroText);
+        telemetry.addData("AUTO FIRE", autoFireText);
+        telemetry.addData("SOTM guard", sotmGuardText);
         telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
         telemetry.addData("Intake running", intakeRunHeld);
         telemetry.addData("Balls ", ballCountAction.getTelemetryLine());
@@ -396,8 +426,10 @@ public class TeleOpRed extends KOpMode {
         wallSquareText = !wallSquareEnabled ? "OFF (GP1 B)"
                 : squareTarget == null ? "on" : String.format("SQUARING -> %.0f deg", Math.toDegrees(squareTarget));
 
-        if (squareTarget != null) {
-            ((FieldOrientedDriveAction) driveAction).move(gamepad1, stick -> WallSquareGuide.turn(stick, pos));
+        double avoidX = updateCollisionAvoid(pos);
+        if (squareTarget != null || avoidX != 0) { // both are field-oriented only
+            DoubleUnaryOperator turn = squareTarget != null ? stick -> WallSquareGuide.turn(stick, pos) : DoubleUnaryOperator.identity();
+            ((FieldOrientedDriveAction) driveAction).move(gamepad1, turn, avoidX);
         } else if (drivingSticksActive) {
             driveAction.move(gamepad1);
         }
@@ -425,6 +457,24 @@ public class TeleOpRed extends KOpMode {
 
     }
 
+    /** Field x power that keeps the robot off the Hive feet. 0 when off, clear, or the driver is not driving. */
+    private double updateCollisionAvoid(Position pos) {
+        if (toggleCollisionAvoidPressed) {
+            collisionAvoidEnabled = !collisionAvoidEnabled;
+            KLog.d("TeleOp_CollisionAvoid", () -> "event=toggle on=" + collisionAvoidEnabled);
+        }
+        double vy = SharedData.peekOdometryWheelIMUVelocity().getY(); // mm/ms, field frame
+        double power = collisionAvoidEnabled && drivingSticksActive && driveAction instanceof FieldOrientedDriveAction
+                ? collisionAvoid.xPower(pos, vy) : 0;
+        collisionAvoidText = !collisionAvoidEnabled ? "OFF (GP1 R-stick click)"
+                : power == 0 ? "on" : String.format(Locale.US, "PUSHING x %+.2f", power);
+        if (power != 0) {
+            KLog.d("TeleOp_CollisionAvoid", () -> String.format(Locale.US, "event=push power=%.2f vyMmS=%.0f pose=%s",
+                    power, vy * 1000, pos.toCompactString()));
+        }
+        return power;
+    }
+
     private void endFlowerAssist() {
         intake.lower(); // the assist raises the other side
         flowerAssist = null;
@@ -433,6 +483,12 @@ public class TeleOpRed extends KOpMode {
     }
     private void handleTurret() {
         if (isPending(shootAllAction)) {
+            return;
+        }
+
+        // A cancelled shot's stopper is still closing: a swing now would spray the last ball
+        if (shotCancelTimer != null && shotCancelTimer.milliseconds() < AutoFireConfig.CANCEL_TURRET_HOLD_MS) {
+            turretAutoAlignTeleOp.stop();
             return;
         }
 
@@ -573,6 +629,7 @@ public class TeleOpRed extends KOpMode {
     private void handleStopper() {
         // PRIORITY 1: If shooting, don't interfere (shoot action controls intake)
         if (isPending(shootAllAction) || shootAllActionPressed) {
+            kGamePad1.setToggleDpadRight(false); // stay closed after the shot
             return;  // Exit early - shoot has control
         }
 
@@ -587,7 +644,7 @@ public class TeleOpRed extends KOpMode {
             return;
         }
 
-        // Not shooting and not Y (both returned above): keep the stopper closed
+        // Not shooting and not opened by a driver (both returned above): keep the stopper closed
         if (!isPending(closeStopper)) {
             KLog.d("TeleOp_Stopper", "Close Stopper");
             closeStopper = new KServoAutoAction(stopper.getStopper(), ModuleConfig.STOPPER_SERVO_CLOSED_POS);
@@ -627,16 +684,17 @@ public class TeleOpRed extends KOpMode {
 
         // Priority 1- Stop shooter
         if (stopShooterPressed) {
-            if (shootAllAction != null) {
-                shootAllAction.setIsDone(true);
-            }
-            shootAllAction = null;
+            cancelShot();
+            driverShotWaitTimer = null;
             shooterRun.stop();
             setLastShooterAction(null);
 
             KLog.d("TeleOp_Shooting", "Shooter stop");
             return;
         }
+
+        boolean autoFireNow = updateAutoFire();
+        boolean driverShotNow = updateDriverShot();
 
         //Shooting Running, or the flower assist owns the intake/stopper --> return;
         if (isPending(shootAllAction) || isPending(flowerAssist)) {
@@ -645,7 +703,7 @@ public class TeleOpRed extends KOpMode {
         }
 
         // Priority 2- Execute shoot sequence
-        if (shootAllActionPressed) {
+        if (driverShotNow || autoFireNow) {
             if (!isPending(shootAllAction)) {
                 if (toggleTurretAlign) {
                     turnOnTurret();
@@ -654,6 +712,12 @@ public class TeleOpRed extends KOpMode {
                 intake.lower(); // shoot with both sides down
                 shootAllAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
                 shootAllAction.setTurretReadyTimeoutMs(TurretConfig.TELEOP_READY_TIMEOUT_MS);
+                autoShotRunning = !driverShotNow;
+                if (autoShotRunning) {
+                    shootAllAction.setLockTurret();
+                } else if (SOTM.isEnabled()) {
+                    shootAllAction.setMovingShot();
+                }
                 shootAllAction.setEnableLimelightZeroing(USE_LIMELIGHT && autoReZeroEnabled);
                 setLastShooterAction(shootAllAction);
                 setLastStopperAction(null);  // Clear stopper - shoot action controls it
@@ -662,6 +726,7 @@ public class TeleOpRed extends KOpMode {
                 lastShotSnapshot = shotDataText(); // eager: the pose/aim at the moment the shot starts
                 lastShotSnapshotNumber = shootCount;
                 KLog.d("Teleop_Shooting", () -> "Shot_" + shootCount + " -" +
+                        " auto=" + autoShotRunning +
                         " Delta RPS: " + (shooter.getRPS() - shootAllAction.getShooterRun().getTargetRPS())  +
                         " Distance: " + shooterRun.getDistanceMM() +
                         " Turret Delta Angle: " + turretAutoAlignTeleOp.getDeltaAngleDeg() +
@@ -670,6 +735,145 @@ public class TeleOpRed extends KOpMode {
                 );
             }
         }
+    }
+
+    /** Closes the stopper, stops the feed and keeps the turret still until the stopper is shut (handleTurret). */
+    private void cancelShot() {
+        if (isPending(shootAllAction)) {
+            shootAllAction.abortWithTurretStopped();
+            shotCancelTimer = new ElapsedTime();
+        }
+        shootAllAction = null;
+        autoShotRunning = false;
+    }
+
+    /**
+     * True = start the driver's shot (GP1 LB) now. While SOTM aims the turret, SotmGuard decides: LB fires right away unless
+     * the turret is swinging, then as soon as it is there. A swing during the feed shuts the stopper. SOTMConfig.stopSpray = false turns it off.
+     */
+    private boolean updateDriverShot() {
+        boolean guarded = SOTM.isEnabled() && SOTMConfig.stopSpray && toggleTurretAlign;
+        // Until the feed is over. Then the stopper closes anyway
+        boolean driverFeed = isPending(shootAllAction) && !autoShotRunning && !shootAllAction.getFeedTime().getIsDone();
+        // The servo cannot be called back from a swing, so while balls feed it does not get one
+        turretAutoAlignTeleOp.setMaxJumpDeg(guarded && driverFeed ? SOTMConfig.GUARD_MAX_ERROR_DEG : Double.POSITIVE_INFINITY);
+        if (!guarded) {
+            driverShotWaitTimer = null;
+            sotmGuardText = "off";
+            return shootAllActionPressed;
+        }
+
+        String risk = sotmSprayRisk();
+        if (isPending(shootAllAction)) {
+            driverShotWaitTimer = null;
+            if (driverFeed && risk != null) {
+                sotmGuardText = "CUT OFF: " + risk;
+                KLog.d("TeleOp_SotmGuard", () -> "event=cutOff reason=" + risk);
+                cancelShot();
+            }
+            return false;
+        }
+
+        if (shootAllActionPressed) {
+            driverShotWaitTimer = new ElapsedTime();
+        }
+        if (driverShotWaitTimer == null) {
+            return false; // keeps the last text on the screen
+        }
+        if (risk == null) {
+            driverShotWaitTimer = null;
+            sotmGuardText = "ok";
+            turretAutoAlignTeleOp.setMaxJumpDeg(SOTMConfig.GUARD_MAX_ERROR_DEG); // before the stopper opens
+            return true;
+        }
+        sotmGuardText = "wait: " + risk;
+        if (driverShotWaitTimer.milliseconds() > SOTMConfig.GUARD_MAX_WAIT_MS) {
+            driverShotWaitTimer = null;
+            sotmGuardText = "NOT FIRED: " + risk;
+            KLog.d("TeleOp_SotmGuard", () -> "event=notFired reason=" + risk);
+        }
+        return false;
+    }
+
+    /** SotmGuard on the robot's state now. */
+    private String sotmSprayRisk() {
+        PositionHistory.Motion m = freshMotion();
+        // Odometry stopped: the aim does not move either, so rate 0 and the driver can still shoot
+        double rateDegS = m == null ? 0 : SotmGuard.turretRateDegS(new Position(SharedData.getOdometryWheelIMUPosition()), hiveTarget, m.vx, m.vy, m.omega);
+        double turretDeg = turret.getAngleDeg(), lagDeg = turret.getLagDeg(), deltaDeg = turretAutoAlignTeleOp.getDeltaAngleDeg();
+        KLog.d("TeleOp_SotmGuard", () -> String.format(Locale.US, "turretDeg=%.1f rateDegS=%.0f lagDeg=%.1f deltaDeg=%.1f", turretDeg, rateDegS, lagDeg, deltaDeg));
+        return SotmGuard.sprayRisk(turretDeg, rateDegS, lagDeg, deltaDeg, AutoFireConfig.CANCEL_TURRET_HOLD_MS);
+    }
+
+    /** Robot velocity, or null without odometry or when it stopped updating. */
+    private static PositionHistory.Motion freshMotion() {
+        PositionHistory.Motion motion = SharedData.getShotMotion();
+        return motion != null && (System.nanoTime() - motion.sampleNanos) / 1e6 < AutoFireConfig.MAX_ODOMETRY_AGE_MS ? motion : null;
+    }
+
+    /**
+     * True = start a shot now. Also cuts off a running auto shot when the robot moves, turns or leaves the zone.
+     * Shots the driver started (GP1 LB) are never cut off here. GP1 LT stops the shooter, so auto fire stays off until the next LB.
+     */
+    private boolean updateAutoFire() {
+        if (toggleAutoFirePressed) {
+            autoFireEnabled = !autoFireEnabled;
+            KLog.d("TeleOp_AutoFire", () -> "event=toggle on=" + autoFireEnabled);
+        }
+        if (intakeRunHeld) {
+            autoFireSpent = false; // new balls
+        }
+        if (autoShotRunning && !isPending(shootAllAction)) {
+            autoShotRunning = false;
+            autoFireSpent = true; // fed to the end; a cut-off shot may try again
+        }
+
+        Position pose = new Position(SharedData.getOdometryWheelIMUPosition());
+        PositionHistory.Motion motion = freshMotion();
+        boolean fresh = motion != null; // else NaN, which blocks both gates
+        double speedMmS = fresh ? Math.hypot(motion.vx, motion.vy) * 1000 : Double.NaN;
+        double spinDegS = fresh ? Math.toDegrees(motion.omega) * 1000 : Double.NaN;
+
+        if (autoShotRunning) {
+            // Once the feed is over the stopper closes anyway, and a rezero may then move the pose: not a cut-off
+            String block = shootAllAction.getFeedTime().getIsDone() ? null
+                    : !autoFireEnabled ? "switched off"
+                    : AutoFireGate.continueBlock(pose, hiveTarget, speedMmS, spinDegS, turret.getAngleDeg());
+            if (block != null) {
+                KLog.d("TeleOp_AutoFire", () -> String.format(Locale.US, "event=cutOff reason=%s speedMmS=%.0f spinDegS=%.0f pose=%s",
+                        block, speedMmS, spinDegS, pose.toCompactString()));
+                cancelShot();
+            }
+            autoFireText = block == null ? "FIRING" : "CUT OFF: " + block;
+            autoFireGoodTimer.reset();
+            return false;
+        }
+
+        String block = autoFireBlock(pose, speedMmS, spinDegS);
+        if (block != null) {
+            autoFireGoodTimer.reset();
+        }
+        String text = !autoFireEnabled ? "OFF (GP1 Y)" : block == null ? "READY" : "wait: " + block;
+        if (!text.equals(autoFireText)) {
+            KLog.d("TeleOp_AutoFire", () -> "event=state " + text);
+        }
+        autoFireText = text;
+        return block == null && autoFireGoodTimer.milliseconds() >= AutoFireConfig.START_HOLD_MS;
+    }
+
+    /** Null = nothing stops an auto shot from starting. */
+    private String autoFireBlock(Position pose, double speedMmS, double spinDegS) {
+        if (!autoFireEnabled) return "off";
+        if (isPending(shootAllAction) || isPending(flowerAssist)) return "busy";
+        if (intakeRunHeld || intakeReversePressed || releaseStopperPressed) return "driver using intake";
+        if (ballCountAction.isCountReliable() ? ballCountAction.getCount() <= 0 : autoFireSpent) return "no balls";
+        if (SharedData.isHiveTipping()) return "Hive tipping";
+        // In STOP mode the turret always counts as aligned
+        boolean turretAligned = turretAutoAlignTeleOp.getTurretRunMode() == TurretRunMode.RUN_USING_ODOMETRY
+                && turretAutoAlignTeleOp.isWithinRange();
+        // After GP1 LT the target is 0 and isWithinRange() keeps its last value
+        boolean flywheelReady = shooterRun.getTargetRPS() > 0 && shooterRun.isWithinRange();
+        return AutoFireGate.startBlock(pose, hiveTarget, speedMmS, spinDegS, turret.getAngleDeg(), turretAligned, flywheelReady);
     }
 
     /**

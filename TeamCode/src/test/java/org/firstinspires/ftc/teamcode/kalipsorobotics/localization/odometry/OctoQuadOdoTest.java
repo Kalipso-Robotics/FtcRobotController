@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -22,6 +23,7 @@ public class OctoQuadOdoTest {
 
     private double forwardMm, headingDeg;
     private boolean podsOk = true;
+    private double rightMmS, leftMmS, backMmS; // pod velocities
 
     private final OctoQuad board = (OctoQuad) Proxy.newProxyInstance(OctoQuad.class.getClassLoader(),
             new Class<?>[]{OctoQuad.class}, (proxy, method, args) -> {
@@ -38,6 +40,10 @@ public class OctoQuadOdoTest {
                         e.crcOk = podsOk;
                         e.positions[OctoConfig.CH_X] = (int) Math.round(forwardMm * OctoConfig.COUNTS_PER_MM_X);
                         e.positions[OctoConfig.CH_X2] = (int) Math.round(forwardMm * OctoConfig.COUNTS_PER_MM_X2);
+                        double s = OctoConfig.VELOCITY_INTERVAL_MS / 1000.0;
+                        e.velocities[OctoConfig.CH_X] = (short) Math.round(rightMmS * s * OctoConfig.COUNTS_PER_MM_X);
+                        e.velocities[OctoConfig.CH_X2] = (short) Math.round(leftMmS * s * OctoConfig.COUNTS_PER_MM_X2);
+                        e.velocities[OctoConfig.CH_Y] = (short) Math.round(SIGN * backMmS * s * OctoConfig.COUNTS_PER_MM_Y);
                         return null;
                     default: return null;
                 }
@@ -97,6 +103,28 @@ public class OctoQuadOdoTest {
         odo.updateAll();
         assertShared(1000, 650, 90); // and catches up
         assertEquals(RawSensors.HubImu.EMPTY, SharedData.getHubImu());
+    }
+
+    /** The board's pod velocities, in the field frame: right from the first step, and a rezero is not driving. */
+    @Test
+    public void shotMotionIsTheBoardsVelocityInTheFieldFrame() throws Exception {
+        OctoQuadOdo odo = start(new Position(1000, 500, Math.toRadians(90))); // facing +y, so right is -x
+        rightMmS = leftMmS = 800;
+        backMmS = 300;
+        odo.updateAll();
+        SharedData.setOdometryWheelIMUPosition(new Position(0, 0, Math.toRadians(90)));
+        odo.updateAll();
+        PositionHistory.Motion m = SharedData.getShotMotion();
+        assertEquals(-0.3, m.vx, 0.005);
+        assertEquals(0.8, m.vy, 0.005);
+        assertEquals(0, m.omega, 1e-5);
+        assertEquals(0, m.x, 0.1);
+
+        leftMmS = 100; // turning clockwise in place: left forward, right back
+        rightMmS = -100;
+        backMmS = 0;
+        odo.updateAll();
+        assertEquals(0.2 / OctoConfig.TRACK_WIDTH_MM, SharedData.getShotMotion().omega, 5e-5);
     }
 
     @Test

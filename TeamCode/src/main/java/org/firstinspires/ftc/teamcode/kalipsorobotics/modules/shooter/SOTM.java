@@ -36,8 +36,7 @@ public class SOTM {
         }
 
         public boolean isUsable() {
-            return SOTMConfig.aimTurret
-                    && (System.nanoTime() - sampleNanos) / 1e6 <= SOTMConfig.MAX_SOLUTION_AGE_MS;
+            return (System.nanoTime() - sampleNanos) / 1e6 <= SOTMConfig.MAX_SOLUTION_AGE_MS;
         }
 
         /** Turret angle relative to the robot at release (before the driver turret offset). */
@@ -50,9 +49,14 @@ public class SOTM {
         return usableSolution() != null;
     }
 
-    /** The published solution if it is enabled and fresh, else null. */
+    /** SOTM is on unless K is 0. */
+    public static boolean isEnabled() {
+        return SOTMConfig.K != 0;
+    }
+
+    /** The published solution if SOTM is on and it is fresh, else null. */
     public static Solution usableSolution() {
-        if (!SOTMConfig.aimTurret) return null;
+        if (!isEnabled()) return null;
         Solution s = SharedData.getSOTMSolution();
         return s != null && s.isUsable() ? s : null;
     }
@@ -76,7 +80,7 @@ public class SOTM {
 
     /** One tick: latest pose + velocity, solve for the active goal, publish. */
     public void update() {
-        PositionHistory.Motion motion = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
+        PositionHistory.Motion motion = SharedData.getShotMotion();
         if (motion == null) return;
         int goalIndex = SharedData.getSOTMActiveGoal();
         Point goal = goal(goalIndex);
@@ -84,10 +88,12 @@ public class SOTM {
         SharedData.setSOTMSolution(s);
         if (s.sampleNanos - lastLogNanos < LOG_EVERY_MS * 1_000_000L) return; // every sample would push older logs out
         lastLogNanos = s.sampleNanos;
+        PositionHistory.Motion fitted = SharedData.getFittedShotMotion(); // should agree with vx / vy at a steady speed
         KLog.d("SOTM", () -> String.format(
-                "event=solve goal=%d aimDeg=%.1f headingDeg=%.1f shotDist=%.0f leadMs=%.0f vx=%.2f vy=%.2f",
+                "event=solve goal=%d aimDeg=%.1f headingDeg=%.1f shotDist=%.0f leadMs=%.0f vx=%.2f vy=%.2f fitVx=%.2f fitVy=%.2f",
                 s.goalIndex, Math.toDegrees(s.aimHeadingRad), Math.toDegrees(s.releaseHeadingRad),
-                s.shotDistanceMM, s.flightTimeMS, motion.vx, motion.vy));
+                s.shotDistanceMM, s.flightTimeMS, motion.vx, motion.vy,
+                fitted == null ? Double.NaN : fitted.vx, fitted == null ? Double.NaN : fitted.vy));
         String config = configText();
         if (!config.equals(lastConfig)) { // at the start and on every Dashboard edit
             lastConfig = config;
@@ -97,9 +103,9 @@ public class SOTM {
 
     /** Every setting that changes a moving shot, for the logs. */
     private static String configText() {
-        return String.format("K=%.3f adjustRPS=%b fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f"
+        return String.format("K=%.3f fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f"
                         + " turretTolDeg=%.2f turretOffsetDeg=%.1f",
-                SOTMConfig.K, SOTMConfig.adjustShooterRPS, SOTMConfig.MOTION_FIT_WINDOW_MS, SOTMConfig.MAX_ITERATIONS,
+                SOTMConfig.K, SOTMConfig.MOTION_FIT_WINDOW_MS, SOTMConfig.MAX_ITERATIONS,
                 SOTMConfig.MAX_SOLUTION_AGE_MS, TurretConfig.TELEOP_TOLERANCE_DEG, TurretConfig.TURRET_OFFSET_DEG);
     }
 

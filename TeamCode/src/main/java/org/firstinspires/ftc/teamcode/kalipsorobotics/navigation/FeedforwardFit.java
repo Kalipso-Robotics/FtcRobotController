@@ -189,7 +189,7 @@ public class FeedforwardFit {
     }
 
     /** Solves the 3x3 system a * x = b. Null if it has no single answer. */
-    private static double[] solve3(double[][] a, double[] b) {
+    public static double[] solve3(double[][] a, double[] b) {
         // Scale each row and column by its diagonal first: an unsolvable system then shows up as
         // a determinant near 0 no matter what units the numbers are in.
         double[] scale = new double[3];

@@ -158,4 +158,17 @@ public class ShooterInterpolationDataLookupTest {
         ShooterInterpolationDataLookup second = new ShooterInterpolationDataLookup();
         assertEquals(2, second.getDataPointCount());
     }
+
+    @Test
+    public void rpsPerMM_isTheSlopeOfTheQuadratic_andZeroOutsideTheTable() {
+        // rps = 40 + 5m + 2m^2
+        ShooterInterpolationDataLookup lookup = lookupFor(
+                1000, 47, HOOD_A, 500, 1500, 52, HOOD_A, 500, 2000, 58, HOOD_A, 500, 3000, 73, HOOD_A, 500);
+        assertEquals(0.009, lookup.rpsPerMM(1000), TOL);
+        assertEquals(0.015, lookup.rpsPerMM(2500), TOL);
+        assertEquals(0, lookup.rpsPerMM(999), 0);
+        assertEquals(0, lookup.rpsPerMM(3001), 0);
+        assertEquals("two rows: no quadratic", 0, lookupFor(1000, 47, HOOD_A, 500, 2000, 58, HOOD_A, 500).rpsPerMM(1500), 0);
+        assertEquals("empty", 0, lookupFor().rpsPerMM(1500), 0);
+    }
 }

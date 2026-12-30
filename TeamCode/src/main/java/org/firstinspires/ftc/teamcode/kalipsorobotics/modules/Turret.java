@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
@@ -33,6 +34,10 @@ public class Turret {
     private volatile boolean isClamped = false;
     // KServo restarts its estimate on every re-target, so a tiny re-target would hide a big swing still in progress.
     private volatile double busyUntilMs = 0;
+    // Where the turret should really be: it follows commandedDeg at SOTMConfig.GUARD_TURRET_SPEED_DEG_S. Guarded by lagLock.
+    private final Object lagLock = new Object();
+    private double estimatedDeg = 0;
+    private long estimatedNanos = System.nanoTime();
 
     private Turret(OpModeUtilities opModeUtilities) {
         resetHardwareMap(opModeUtilities, this);
@@ -108,7 +113,10 @@ public class Turret {
         } else if (!isClamped && wasClamped) {
             KLog.d(TAG, () -> String.format("event=inRange targetDeg=%.1f", clampedDeg));
         }
-        commandedDeg = clampedDeg;
+        synchronized (lagLock) {
+            advanceEstimate(System.nanoTime()); // up to now it followed the old command
+            commandedDeg = clampedDeg;
+        }
         double servoPos = servoPosFromTurretDeg(clampedDeg);
         boolean changed = Math.abs(servoPos - turretServo.getPosition()) > 1e-6;
         busyUntilMs = Math.max(busyUntilMs, System.currentTimeMillis() + turretServo.estimateFinishTimeMs(turretServo.getPosition(), servoPos));
@@ -151,6 +159,24 @@ public class Turret {
     /** True while the servo is still within its estimated travel time, covering every target since it last settled. */
     public boolean isMoving() {
         return System.currentTimeMillis() < busyUntilMs;
+    }
+
+    /** How far the turret is behind its commanded angle, degrees. An estimate (no encoder): a slipping turret does not show. */
+    public double getLagDeg() {
+        return lagDegAt(System.nanoTime());
+    }
+
+    double lagDegAt(long nanos) {
+        synchronized (lagLock) {
+            advanceEstimate(nanos);
+            return Math.abs(commandedDeg - estimatedDeg);
+        }
+    }
+
+    private void advanceEstimate(long nanos) {
+        double maxStepDeg = SOTMConfig.GUARD_TURRET_SPEED_DEG_S * Math.max(0, nanos - estimatedNanos) / 1e9;
+        estimatedDeg += MathFunctions.clamp(commandedDeg - estimatedDeg, -maxStepDeg, maxStepDeg);
+        estimatedNanos = nanos;
     }
 
     /** A servo holds its last position; nothing to do. */

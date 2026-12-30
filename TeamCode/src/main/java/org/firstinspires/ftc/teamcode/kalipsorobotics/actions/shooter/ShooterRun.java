@@ -10,7 +10,6 @@ import android.annotation.SuppressLint;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
@@ -27,7 +26,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
  * update(), setShooterRunMode() and stop() command the flywheel and hood, so they share this object's lock: in TeleOp the
- * SOTM thread updates it (OpModeUtilities.runSOTMExecutorService) while the main loop changes modes. The fields the other
+ * shooter thread updates it (OpModeUtilities.runShooterExecutorService) while the main loop changes modes. The fields the other
  * thread reads are volatile, so getters never wait for a motor write.
  */
 @Config
@@ -53,6 +52,7 @@ public class ShooterRun extends Action {
     ElapsedTime elapsedTime;
 
     private boolean useOdometry = true;
+    private static final double HOOD_SERVO_STEP = 0.0005;
     private volatile boolean isWithinRange = false;
     private volatile boolean atTargetRPS = false; // RPS in tolerance on the last update (before the stabilize hold)
 
@@ -212,7 +212,11 @@ public class ShooterRun extends Action {
                 shooter.getShooterMotor().setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
                 prevMode = DcMotor.ZeroPowerBehavior.FLOAT;
             }
-            shooter.goToRPS(targetRPS);
+            if (shooterRunMode == ShooterRunMode.SHOOT_USING_CURRENT_POINT && distanceMM != -1) {
+                shooter.goToRPS(targetRPS, shooter.getTargetAcceleration(distanceMM, targetPoint));
+            } else {
+                shooter.goToRPS(targetRPS);
+            }
             KLog.d("ShooterRun_BangControl", () -> String.format("PID CONTROL: deltaRPS = %.2f", deltaRPS));
         }
 
@@ -221,7 +225,8 @@ public class ShooterRun extends Action {
         logPowerIfZero();
 
         // Update hood position
-        shooter.getHood().setPosition(effectiveTargetHood);
+        // The hub sends whole microseconds, so smaller changes only repeat the same pulse and cost a hub write.
+        shooter.getHood().setPosition(Math.round(effectiveTargetHood / HOOD_SERVO_STEP) * HOOD_SERVO_STEP);
 
         KLog.d("shooter_ready", () -> String.format(
             "Target: %.2f RPS, Hood: %.3f",
@@ -325,7 +330,7 @@ public class ShooterRun extends Action {
     }
 
     public static double getDistanceToTargetFromCurrentPos(Point targetPoint) {
-        SOTM.Solution sotm = SOTMConfig.adjustShooterRPS ? SOTM.usableSolution() : null;
+        SOTM.Solution sotm = SOTM.usableSolution();
         if (sotm != null) {
             return sotm.shotDistanceMM;
         }
