@@ -42,6 +42,9 @@ public class BallCountAction extends Action {
     private final BallCountTracker tracker;
     private final BeamBreakPairReader reader; // null = not available
     private final String unavailableReason;
+    private volatile boolean pausesWhenIdle = false;
+    private volatile boolean paused = false;
+    private long lastMoveNanos = System.nanoTime();
 
     /** Goes on from the last OpMode's count if it is recent (BallCountConfig.CARRY_OVER_MS), else starts at 0. */
     public BallCountAction(OpModeUtilities opModeUtilities, Intake intake, Stopper stopper) {
@@ -87,8 +90,26 @@ public class BallCountAction extends Action {
     protected void update() {
         if (reader != null) {
             hasStarted = true;
-            reader.update();
+            // Before START people load balls by hand, so never pause then. A failed read never counts as a good count to hold.
+            if (reader.canBallsMove() || !opModeUtilities.getOpMode().isStarted() || !SharedData.getBeamBreakData().isFresh(WaitForBallCountAction.MAX_DATA_AGE_MS)) {
+                lastMoveNanos = System.nanoTime();
+            }
+            boolean pause = pausesWhenIdle && System.nanoTime() - lastMoveNanos > BallCountConfig.PAUSE_AFTER_MS * 1e6;
+            if (pause != paused) {
+                paused = pause;
+                KLog.d(TAG, () -> "event=" + (pause ? "paused" : "resumed") + " count=" + getCount());
+            }
+            if (paused) {
+                reader.hold();
+            } else {
+                reader.update();
+            }
         }
+    }
+
+    /** Stop reading the beams while no ball can move (BallCountConfig.PAUSE_AFTER_MS). Off by default: tests push balls through by hand. */
+    public void setPausesWhenIdle(boolean pausesWhenIdle) {
+        this.pausesWhenIdle = pausesWhenIdle;
     }
 
     /** False = no sensors (or switched off): the count stays unknown and this action does nothing. */
@@ -131,8 +152,8 @@ public class BallCountAction extends Action {
             return "no count: " + unavailableReason;
         }
         BeamBreakData data = SharedData.getBeamBreakData();
-        return String.format(Locale.US, "%s%d/%d %s  read every %.1f ms%s%s", isEstimated() ? "~" : "", getCount(), data.getCapacity(),
-                data.getOccupancyString(), reader.getReadPeriodMs(), tracker.isReliable() ? "" : "  BEAM STUCK",
+        return String.format(Locale.US, "%s%d/%d %s  %s%s%s", isEstimated() ? "~" : "", getCount(), data.getCapacity(),
+                data.getOccupancyString(), paused ? "paused (intake off)" : String.format(Locale.US, "read every %.1f ms", reader.getReadPeriodMs()), tracker.isReliable() ? "" : "  BEAM STUCK",
                 data.isFresh(WaitForBallCountAction.MAX_DATA_AGE_MS) ? "" : "  NOT READING");
     }
 }

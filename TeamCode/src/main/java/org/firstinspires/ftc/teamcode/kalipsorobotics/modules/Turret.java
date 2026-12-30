@@ -5,6 +5,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
@@ -114,7 +115,8 @@ public class Turret {
             KLog.d(TAG, () -> String.format("event=inRange targetDeg=%.1f", clampedDeg));
         }
         synchronized (lagLock) {
-            advanceEstimate(System.nanoTime()); // up to now it followed the old command
+            // Up to now it followed the old command. Only the shot guard reads it; turned on later, it starts at the command
+            if (SOTMConfig.stopSpray && SOTM.isEnabled()) advanceEstimate(System.nanoTime());
             commandedDeg = clampedDeg;
         }
         double servoPos = servoPosFromTurretDeg(clampedDeg);

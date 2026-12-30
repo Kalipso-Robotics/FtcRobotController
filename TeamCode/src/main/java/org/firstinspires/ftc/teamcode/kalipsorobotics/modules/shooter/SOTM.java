@@ -21,7 +21,7 @@ public class SOTM {
         public final int goalIndex;
         public final double aimHeadingRad;      // field heading from launcher to virtual goal
         public final double releaseHeadingRad;  // robot heading at the odometry sample
-        public final double shotDistanceMM;     // launcher to virtual goal, for the RPS lookup
+        public final double shotDistanceMM;     // launcher to the flywheel's virtual goal (K_FLYWHEEL), for the RPS and hood lookup
         public final double flightTimeMS;       // lead time actually used: K * LUT time of flight
         public final long sampleNanos;
 
@@ -35,8 +35,13 @@ public class SOTM {
             this.sampleNanos = sampleNanos;
         }
 
+        /** Since the odometry sample it is based on. */
+        public double ageMs() {
+            return (System.nanoTime() - sampleNanos) / 1e6;
+        }
+
         public boolean isUsable() {
-            return (System.nanoTime() - sampleNanos) / 1e6 <= SOTMConfig.MAX_SOLUTION_AGE_MS;
+            return ageMs() <= SOTMConfig.MAX_SOLUTION_AGE_MS;
         }
 
         /** Turret angle relative to the robot at release (before the driver turret offset). */
@@ -49,9 +54,9 @@ public class SOTM {
         return usableSolution() != null;
     }
 
-    /** SOTM is on unless K is 0. */
+    /** The one check for on or off: SOTMConfig.ENABLED, and a lead to aim with (K not 0). */
     public static boolean isEnabled() {
-        return SOTMConfig.K != 0;
+        return SOTMConfig.ENABLED && SOTMConfig.K != 0;
     }
 
     /** The published solution if SOTM is on and it is fresh, else null. */
@@ -78,34 +83,57 @@ public class SOTM {
         return opModeUtilities;
     }
 
-    /** One tick: latest pose + velocity, solve for the active goal, publish. */
+    /** One tick: latest pose + velocity, solve for the active goal, publish. Does nothing while SOTM is off. */
     public void update() {
+        if (!isEnabled()) {
+            if (!lastConfig.equals("off")) {
+                lastConfig = "off";
+                KLog.d("SOTM_Config", () -> "event=config on=false " + configText());
+            }
+            return;
+        }
         PositionHistory.Motion motion = SharedData.getShotMotion();
+        boolean logNow = (System.nanoTime() - lastLogNanos) / 1e6 >= LOG_EVERY_MS; // every tick would push older logs out
+        if (logNow) {
+            lastLogNanos = System.nanoTime();
+            logChanges(motion != null);
+        }
         if (motion == null) return;
         int goalIndex = SharedData.getSOTMActiveGoal();
         Point goal = goal(goalIndex);
         Solution s = solve(goal.getX(), goal.getY(), goalIndex, motion);
         SharedData.setSOTMSolution(s);
-        if (s.sampleNanos - lastLogNanos < LOG_EVERY_MS * 1_000_000L) return; // every sample would push older logs out
-        lastLogNanos = s.sampleNanos;
+        if (!logNow) return;
         PositionHistory.Motion fitted = SharedData.getFittedShotMotion(); // should agree with vx / vy at a steady speed
         KLog.d("SOTM", () -> String.format(
-                "event=solve goal=%d aimDeg=%.1f headingDeg=%.1f shotDist=%.0f leadMs=%.0f vx=%.2f vy=%.2f fitVx=%.2f fitVy=%.2f",
+                "event=solve goal=%d aimDeg=%.1f headingDeg=%.1f shotDist=%.0f leadMs=%.0f vx=%.2f vy=%.2f fitVx=%.2f fitVy=%.2f ageMs=%.0f",
                 s.goalIndex, Math.toDegrees(s.aimHeadingRad), Math.toDegrees(s.releaseHeadingRad),
                 s.shotDistanceMM, s.flightTimeMS, motion.vx, motion.vy,
-                fitted == null ? Double.NaN : fitted.vx, fitted == null ? Double.NaN : fitted.vy));
-        String config = configText();
-        if (!config.equals(lastConfig)) { // at the start and on every Dashboard edit
-            lastConfig = config;
-            KLog.d("SOTM_Config", () -> "event=config " + config);
-        }
+                fitted == null ? Double.NaN : fitted.vx, fitted == null ? Double.NaN : fitted.vy, s.ageMs()));
+    }
+
+    /** At the start, on every Dashboard edit (update() logs off), and when the robot speed comes or goes. */
+    private void logChanges(boolean hasMotion) {
+        String config = "on=true hasMotion=" + hasMotion + " " + configText();
+        if (config.equals(lastConfig)) return;
+        lastConfig = config;
+        KLog.d("SOTM_Config", () -> "event=config " + config);
+    }
+
+    /** For the driver station: is the turret leading, and if not, why. */
+    public static String statusText() {
+        if (!isEnabled()) return SOTMConfig.ENABLED ? "OFF (K = 0)" : "OFF (SOTMConfig.ENABLED)";
+        Solution s = SharedData.getSOTMSolution();
+        if (s == null) return "NOT LEADING: no solution yet";
+        return String.format("%s K=%.2f flywheel=%.2f, data %.0f ms old", s.isUsable() ? "ON" : "NOT LEADING: too old,",
+                SOTMConfig.K, SOTMConfig.K_FLYWHEEL, s.ageMs());
     }
 
     /** Every setting that changes a moving shot, for the logs. */
     private static String configText() {
-        return String.format("K=%.3f fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f"
+        return String.format("K=%.3f kFlywheel=%.3f fitWindowMs=%.0f iterations=%d maxAgeMs=%.0f"
                         + " turretTolDeg=%.2f turretOffsetDeg=%.1f",
-                SOTMConfig.K, SOTMConfig.MOTION_FIT_WINDOW_MS, SOTMConfig.MAX_ITERATIONS,
+                SOTMConfig.K, SOTMConfig.K_FLYWHEEL, SOTMConfig.MOTION_FIT_WINDOW_MS, SOTMConfig.MAX_ITERATIONS,
                 SOTMConfig.MAX_SOLUTION_AGE_MS, TurretConfig.TELEOP_TOLERANCE_DEG, TurretConfig.TURRET_OFFSET_DEG);
     }
 
@@ -142,7 +170,9 @@ public class SOTM {
         // Virtual goal G' = G - v * t', t' = K * tof
         double lead = SOTMConfig.K * tof;
         double vgx = gx - m.vx * lead, vgy = gy - m.vy * lead;
-        double d = Math.sqrt((vgx - lx) * (vgx - lx) + (vgy - ly) * (vgy - ly));
+        // The flywheel and hood get their own lead
+        double flywheelLead = SOTMConfig.K_FLYWHEEL * tof;
+        double d = Math.hypot(gx - m.vx * flywheelLead - lx, gy - m.vy * flywheelLead - ly);
         return new Solution(goalIndex, Math.atan2(vgy - ly, vgx - lx), m.theta, d, lead, m.sampleNanos);
     }
 }

@@ -92,6 +92,18 @@ public class BeamBreakPairReader {
         };
     }
 
+    /** A ball can move past the beams or into the shooter: an intake is on or the stopper is open. No hub traffic. */
+    public boolean canBallsMove() {
+        return front.getPower() != 0 || back.getPower() != 0 || isStopperOpen();
+    }
+
+    /** Instead of update() while no ball can move: the last count still holds, so it stays fresh. No hub traffic. */
+    public void hold() {
+        lastUpdateMs = Double.NaN; // a pause is not a slow read
+        lastReadMs = System.nanoTime() / 1e6; // same for gap= in the raw lines
+        SharedData.setBeamBreakData(tracker.snapshot(System.currentTimeMillis()));
+    }
+
     public void update() {
         double startMs = System.nanoTime() / 1e6;
         if (!Double.isNaN(lastUpdateMs)) {

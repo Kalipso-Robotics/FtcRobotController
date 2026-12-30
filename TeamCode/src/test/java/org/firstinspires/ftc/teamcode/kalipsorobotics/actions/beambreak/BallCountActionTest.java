@@ -42,6 +42,8 @@ import java.util.concurrent.Executors;
 public class BallCountActionTest {
     private final boolean[] blocked = new boolean[4];
     private volatile boolean readsFail = false;
+    private volatile int reads = 0; // hub reads
+    private final double savedPauseMs = BallCountConfig.PAUSE_AFTER_MS;
 
     private final Map<String, DigitalChannel> sensors = new HashMap<>();
     private Intake intake;
@@ -85,6 +87,12 @@ public class BallCountActionTest {
         public void runOpMode() {
         }
 
+        void pressStart() throws ReflectiveOperationException {
+            Field isStarted = LinearOpMode.class.getSuperclass().getSuperclass().getDeclaredField("isStarted");
+            isStarted.setAccessible(true);
+            isStarted.set(this, true);
+        }
+
         /** What STOP does: isStopRequested() is final and reads this SDK field. */
         void pressStop() throws ReflectiveOperationException {
             Field stopRequested = LinearOpMode.class.getSuperclass().getSuperclass().getDeclaredField("stopRequested");
@@ -110,12 +118,13 @@ public class BallCountActionTest {
         for (int i = 0; i < 4; i++) {
             channels[i] = sensors.get(BallCountConfig.DEVICE_NAMES[i]);
         }
-        return new BeamBreakPairReader(channels, () -> !readsFail, intake, stopper, tracker);
+        return new BeamBreakPairReader(channels, () -> { reads++; return !readsFail; }, intake, stopper, tracker);
     }
 
     @After
     public void stopThread() {
         executorService.shutdownNow();
+        BallCountConfig.PAUSE_AFTER_MS = savedPauseMs;
         SharedData.resetBeamBreakData();
     }
 
@@ -184,6 +193,60 @@ public class BallCountActionTest {
         Thread.sleep(400);
         assertEquals(1, count.getCount());
         assertFalse(SharedData.getBeamBreakData().isFresh(WaitForBallCountAction.MAX_DATA_AGE_MS));
+    }
+
+    private int readsIn(long ms) throws InterruptedException {
+        int before = reads;
+        Thread.sleep(ms);
+        return reads - before;
+    }
+
+    @Test
+    public void pausesWhileNoBallCanMove_keepsTheCount_andWakesForTheNextBall() throws Exception {
+        BallCountConfig.PAUSE_AFTER_MS = 200;
+        startCount(1);
+        count.setPausesWhenIdle(true);
+        Thread.sleep(300);
+        assertTrue("before START balls are loaded by hand: keep reading", readsIn(100) > 5);
+
+        opMode.pressStart();
+        Thread.sleep(350);
+        assertEquals("no hub reads while the intake is off", 0, readsIn(400));
+        assertEquals(1, SharedData.getBallCount());
+        assertTrue("the count still holds", SharedData.getBeamBreakData().isFresh(WaitForBallCountAction.MAX_DATA_AGE_MS));
+
+        intake.run(1);
+        pass(true); // right after the intake starts
+        assertEquals(2, SharedData.getBallCount());
+        intake.stop();
+        assertTrue("keeps reading for a moment after the intake stops", readsIn(100) > 5);
+        Thread.sleep(250);
+        assertEquals(0, readsIn(100));
+
+        shoot(650);
+        for (int i = 0; i < 100 && SharedData.getBallCount() != 0; i++) Thread.sleep(10); // a loaded computer reads late
+        assertEquals("a shot after a pause still empties it", 0, SharedData.getBallCount());
+    }
+
+    @Test
+    public void failedReadsKeepTryingInsteadOfPausing() throws Exception {
+        BallCountConfig.PAUSE_AFTER_MS = 400;
+        startCount(1);
+        count.setPausesWhenIdle(true);
+        opMode.pressStart();
+        readsFail = true;
+        Thread.sleep(900);
+        assertTrue("an old count must not be held as a fresh one", readsIn(100) > 5);
+        assertFalse(SharedData.getBeamBreakData().isFresh(WaitForBallCountAction.MAX_DATA_AGE_MS));
+    }
+
+    @Test
+    public void neverPausesUnlessAskedTo() throws Exception {
+        BallCountConfig.PAUSE_AFTER_MS = 50;
+        startCount(0);
+        opMode.pressStart();
+        Thread.sleep(150);
+        assertTrue(readsIn(100) > 5);
     }
 
     @Test

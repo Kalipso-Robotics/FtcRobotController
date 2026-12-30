@@ -14,6 +14,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -238,5 +240,25 @@ public class ShooterTwoMotorsTest {
         HardwareMap onlyOne = new HardwareMap(null, null);
         onlyOne.dcMotor.put("shooter1", one.motor);
         new Shooter(new OpModeUtilities(onlyOne, utilities.getOpMode(), null));
+    }
+
+    @Test
+    public void kaZero_neverWorksOutTheVelocity() {
+        int[] reads = {0};
+        SharedData.setShotMotion(() -> {
+            reads[0]++;
+            return new PositionHistory.Motion(1, 0, 0, 0, 1, 0, 0, 0, 0, 0);
+        });
+        try {
+            Point goal = new Point(1500, 0);
+            shooter.setKa(0);
+            assertEquals(0, shooter.getTargetAcceleration(1500, goal), 0);
+            assertEquals(0, reads[0]);
+            shooter.setKa(0.005);
+            shooter.getTargetAcceleration(1500, goal);
+            assertEquals(1, reads[0]);
+        } finally {
+            SharedData.setShotMotion(null);
+        }
     }
 }

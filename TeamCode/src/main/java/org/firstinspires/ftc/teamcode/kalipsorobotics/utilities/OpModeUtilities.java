@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ThreadConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -23,9 +24,11 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongUnaryOperator;
 
 public class OpModeUtilities {
     private final HardwareMap hardwareMap;
@@ -76,21 +79,13 @@ public class OpModeUtilities {
     }
 
     /**
-     * Runs the odometry in a separate thread <p>
-     * Executor Service Parameter -> ExecutorService executorService = Executors.newSingleThreadExecutor(); <p>
-     * Run shutdown after opMode ends
-     * @param executorService
-     * @param odometry
-     */
-    /**
      * Starts odometry from the source OdometryConfig.USE_OCTOQUAD picks (OctoQuad pods or drive-port encoders) and runs it
      * on the executor. Both publish to SharedData.setOdometryWheelIMUPosition, so readers do not change.
      * start != null: a fresh instance at that pose (both singletons are cleared first).
      * start == null: reuse the instance the last OpMode left (auto -> TeleOp pose carry-over), or FieldConfig.CORNER_ZERO_POSE if none.
      * The OctoQuad calibrates its IMU the first time (up to 15 s, keep the robot still) and throws if "octoquad" is not in the config.
      * Raw sensor slots are reset first, every start, fresh or reuse (spec 005); the OctoQuad path then
-     * refills them each tick after Start. The hub IMU is read every tick, for the heading vote
-     * (WheelAndHeadingVote); imuModule = null runs it without the hub.
+     * refills them each tick after Start. The hub IMU is read only with OdometryConfig.USE_HUB_IMU or compare.
      * Pattern source: the DriveEncoderOdo.getInstance + runOdometryExecutorService pairs this replaces.
      */
     public static void startOdometry(OpModeUtilities opModeUtilities, ExecutorService executorService,
@@ -120,6 +115,7 @@ public class OpModeUtilities {
         Position fresh = (start == null) ? new Position(FieldConfig.CORNER_ZERO_POSITION) : start;
         boolean octo = OdometryConfig.USE_OCTOQUAD;
         OdometryComparer comparer = null;
+        boolean readsHubImu = !octo;
         if (octo) {
             OctoQuadOdo octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities, fresh);
             if (compare) {
@@ -130,7 +126,8 @@ public class OpModeUtilities {
                 comparer = new OdometryComparer(opModeUtilities, SharedData.getOdometryWheelIMUPosition());
             }
             octoQuadOdo.setComparer(comparer);
-            octoQuadOdo.setHubImu(imuModule);
+            readsHubImu = imuModule != null && (compare || OdometryConfig.USE_HUB_IMU);
+            octoQuadOdo.setHubImu(readsHubImu ? imuModule : null);
             runOdometryExecutorService(executorService, octoQuadOdo);
         } else {
             if (compare) {
@@ -138,50 +135,22 @@ public class OpModeUtilities {
             }
             runOdometryExecutorService(executorService, DriveEncoderOdo.getInstance(opModeUtilities, driveTrain, imuModule, fresh));
         }
+        boolean hubImu = readsHubImu;
         KLog.d("Robot_Odometry", () -> "event=start source=" + (octo ? "octo" : "wheel") + " start=" + start
-                + " compare=" + compare);
+                + " compare=" + compare + " hubImu=" + hubImu);
         return comparer;
     }
 
+    /** Drive-port encoder odometry on its own thread. */
     public static void runOdometryExecutorService(ExecutorService executorService, DriveEncoderOdo odometry) {
-        KLog.d("ExecutorService_Run", () -> "runOdometryExecutorService called");
-        KLog.d("ExecutorService_Run", () -> "odometry instance: " + odometry);
-        KLog.d("ExecutorService_Run", () -> "odometry.getOpModeUtilities(): " + odometry.getOpModeUtilities());
-
-        OdometryLogger odometryLogger = new OdometryLogger("OdometryDataCollector", odometry.getOpModeUtilities());
-        KLog.d("ExecutorService_Run", () -> "OdometryLogger created successfully");
-
-        executorService.submit(() -> {
-            try {
-                KLog.d("ExecutorService_Run", () -> "Executor task started");
-                Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-                KLog.d("ExecutorService_Run", () -> "About to check while condition - opModeUtilities=" + odometry.getOpModeUtilities());
-                KLog.d("ExecutorService_Run", () -> "opModeUtilities.getOpMode()=" + odometry.getOpModeUtilities().getOpMode().opModeIsActive());
-                KLog.d("ExecutorService_Run", () -> "opModeUtilities.getOpMode()=" + odometry.getOpModeUtilities().getOpMode().getClass().getSimpleName());
-                while (!Thread.currentThread().isInterrupted()) {
-                    try {
-                        KLog.d("ExecutorService_Run", () -> "Odometry Thread is running. OpMode.isActive: " + odometry.getOpModeUtilities().getOpMode().opModeIsActive());
-                        if (odometry.getOpModeUtilities().getOpMode().opModeIsActive()) {
-                            KLog.d("ExecutorService_Run", () -> "Odometry OpModeIsActive. Running");
-                            odometry.getOpModeUtilities().clearBulkCache();
-                            odometry.updateAll();
-                            odometryLogger.log(SharedData.getOdometryPositionMap());
-                        }
-                    } catch (Exception e) {
-                        KLog.e("ExecutorService_Run", "Exception in odometry update loop", e);
-                        // Continue running despite errors in individual updates
-                    }
-                }
-                KLog.d("ExecutorService_Run", () -> "Odometry thread exiting - interrupted=" +
-                    Thread.currentThread().isInterrupted() + ", opModeActive=" +
-                    odometry.getOpModeUtilities().getOpMode().opModeIsActive());
-            } finally {
-                // CRITICAL: This always executes, even if thread is interrupted or exception occurs
-                KLog.d("ExecutorService_Run", () -> "Finally. Closing odometry logger");
-                odometryLogger.close();
-                KLog.d("ExecutorService_Run", () -> "Odometry logger closed successfully");
-            }
-        });
+        OpModeUtilities utilities = odometry.getOpModeUtilities();
+        OdometryLogger odometryLogger = new OdometryLogger("OdometryDataCollector", utilities);
+        runLoop(executorService, utilities.getOpMode(), false, "Odometry", ThreadConfig.ODOMETRY_PRIORITY, passMs -> ThreadConfig.ODOMETRY_NAP_MS,
+                odometryLogger::close, () -> {
+                    utilities.clearBulkCache();
+                    odometry.updateAll();
+                    odometryLogger.log(SharedData.getOdometryPositionMap());
+                });
     }
 
     /**
@@ -191,165 +160,98 @@ public class OpModeUtilities {
      * tick and only spammed KLog. Use OctoQuadOdo.getLastTick() for per-tick diagnostics.
      */
     public static void runOdometryExecutorService(ExecutorService executorService, OctoQuadOdo octoQuadOdo) {
-        KLog.d("ExecutorService_Run", () -> "runOdometryExecutorService(OctoQuadOdo) called");
-        // Captured now, not read in finally: a slow-exiting thread must close only its own OpMode's file.
+        // Captured now, not read at the end: a slow-exiting thread must close only its own OpMode's file.
         OdometryComparer comparer = octoQuadOdo.getComparer();
-
-        executorService.submit(() -> {
-            try {
-                Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-                while (!Thread.currentThread().isInterrupted()) {
-                    try {
-                        if (octoQuadOdo.getOpModeUtilities().getOpMode().opModeIsActive()) {
-                            octoQuadOdo.updateAll();
-                        }
-                    } catch (Exception e) {
-                        KLog.e("ExecutorService_Run", "Exception in octoquad update loop", e);
-                        // Continue running despite errors in individual updates
-                    }
-                }
-            } finally {
-                if (comparer != null) comparer.close();
-                KLog.d("ExecutorService_Run", () -> "Octoquad executor finished");
-            }
-        });
+        OpModeUtilities utilities = octoQuadOdo.getOpModeUtilities();
+        runLoop(executorService, utilities.getOpMode(), false, "Odometry", ThreadConfig.ODOMETRY_PRIORITY, passMs -> ThreadConfig.ODOMETRY_NAP_MS,
+                () -> {
+                    if (comparer != null) comparer.close();
+                }, octoQuadOdo::updateAll);
     }
 
     /**
-     * SOTM thread: solves the moving-shot aim while SOTMConfig.K is not 0, then updates each of alsoRun, with SOTM on or
-     * off (TeleOp: the turret, so it never waits for the main loop's drive writes). The main loop must not update those
-     * too: KOpMode.aimOnSotmThread. Not the shooter: its hub writes took over half of every turret update (log
-     * 2026-12-29), so it has its own thread, runShooterExecutorService. KLog Aim_Loop = time between two turret updates.
+     * Aim thread: solves the moving-shot aim while SOTM is on, then updates each of alsoRun, with SOTM on or
+     * off (TeleOp: the turret and the shooter, so they never wait for the main loop's drive writes). The main loop must not
+     * update those too: KOpMode.aimOnSotmThread.
      */
     public static void runSOTMExecutorService(ExecutorService executorService, SOTM sotm, Action... alsoRun) {
-        executorService.submit(() -> {
-            KLog.d("ExecutorService_Run", () -> "SOTM executor task started / running");
-            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-            final int LOG_EVERY = 50;
-            long lastNanos = 0, startNanos = 0, worstNanos = 0;
-            int count = 0;
-            while (!Thread.currentThread().isInterrupted()) {
-                try {
-                    if (sotm.getOpModeUtilities().getOpMode().opModeIsActive()) {
-                        if (SOTM.isEnabled()) sotm.update();
-                        for (Action action : alsoRun) action.updateCheckDone();
-
-                        long now = System.nanoTime();
-                        if (lastNanos == 0) {
-                            startNanos = now;
-                        } else {
-                            worstNanos = Math.max(worstNanos, now - lastNanos);
-                            if (++count == LOG_EVERY) {
-                                double avgMs = (now - startNanos) / 1e6 / LOG_EVERY, worstMs = worstNanos / 1e6;
-                                KLog.d("Aim_Loop", () -> String.format("avgMs=%.1f worstMs=%.1f", avgMs, worstMs));
-                                startNanos = now;
-                                worstNanos = 0;
-                                count = 0;
-                            }
-                        }
-                        lastNanos = now;
-                    }
-                    Thread.sleep(10); // leaves the hub link free for the other threads
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } catch (Exception e) {
-                    KLog.e("ExecutorService_Run", "Exception in SOTM update loop", e);
-                    // Continue running despite errors in individual updates
-                }
-            }
-            KLog.d("ExecutorService_Run", "SOTM thread exiting");
-        });
-    }
-
-    /** Updates the shooter on its own thread, so neither the turret nor the main loop waits for its hub writes. The main loop must not update it too. */
-    public static void runShooterExecutorService(ExecutorService executorService, OpModeUtilities opModeUtilities, Action shooterRun) {
-        executorService.submit(() -> {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-            while (!Thread.currentThread().isInterrupted()) {
-                try {
-                    if (opModeUtilities.getOpMode().opModeIsActive()) {
-                        opModeUtilities.clearBulkCache(); // fresh flywheel speed
-                        shooterRun.updateCheckDone();
-                    }
-                    Thread.sleep(10); // leaves the hub link free for the other threads
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } catch (Exception e) {
-                    KLog.e("ExecutorService_Run", "Exception in shooter update loop", e);
-                    // Continue running despite errors in individual updates
-                }
-            }
-            KLog.d("ExecutorService_Run", "Shooter thread exiting");
-        });
+        OpModeUtilities utilities = sotm.getOpModeUtilities();
+        List<Runnable> steps = new ArrayList<>();
+        if (alsoRun.length > 0) steps.add(utilities::clearBulkCache); // fresh flywheel speed
+        steps.add(sotm::update);
+        for (Action action : alsoRun) steps.add(action::updateCheckDone);
+        runLoop(executorService, utilities.getOpMode(), false, "Aim", ThreadConfig.AIM_PRIORITY, passMs -> ThreadConfig.AIM_NAP_MS,
+                () -> { }, steps.toArray(new Runnable[0]));
     }
 
     /**
      * Runs the ball counter on its own thread, every BallCountConfig.READ_PERIOD_MS, during init too. Does nothing when
-     * the beam breaks are not in the robot configuration. Ends with the OpMode, so it can't publish into the next one.
+     * the beam breaks are not in the robot configuration.
      */
     public static void runBallCountExecutorService(ExecutorService executorService, BallCountAction ballCountAction) {
         if (!ballCountAction.isAvailable()) {
             return;
         }
-        executorService.submit(() -> {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-            while (!Thread.currentThread().isInterrupted() && !ballCountAction.getOpModeUtilities().getOpMode().isStopRequested()) {
-                long startNs = System.nanoTime();
-                try {
-                    ballCountAction.updateCheckDone();
-                } catch (Exception e) {
-                    KLog.e("ExecutorService_Run", "Exception in ball count update loop", e);
-                    // Continue running: the snapshot goes stale, which isFresh() shows
-                }
-                long sleepMs = BallCountConfig.READ_PERIOD_MS - (System.nanoTime() - startNs) / 1_000_000;
-                try {
-                    Thread.sleep(Math.max(1, sleepMs));
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }
-            KLog.d("ExecutorService_Run", "Ball count thread exiting");
-        });
+        // If an update fails, the snapshot goes stale, which isFresh() shows.
+        runLoop(executorService, ballCountAction.getOpModeUtilities().getOpMode(), true, "BallCount", ThreadConfig.BALL_COUNT_PRIORITY, passMs -> BallCountConfig.READ_PERIOD_MS - passMs,
+                () -> { }, ballCountAction::updateCheckDone);
     }
 
     /** Vision thread: AprilTagDetectionAction (tags), then each of alsoRun (e.g. HiveStateDetectionAction, which reads those tags). */
     public static void runAprilTagExecutorService(ExecutorService executorService, AprilTagDetectionAction aprilTagDetectionAction,
                                                   Action... alsoRun) {
+        if (aprilTagDetectionAction == null) {
+            KLog.e("ExecutorService_Run", "aprilTagDetectionAction is null, not starting executor");
+            return;
+        }
+        List<Runnable> steps = new ArrayList<>();
+        steps.add(aprilTagDetectionAction::updateCheckDone);
+        for (Action action : alsoRun) steps.add(action::updateCheckDone);
+        // During init too (not just after START), so tags and the Hive state can be checked before the match.
+        runLoop(executorService, aprilTagDetectionAction.getOpModeUtilities().getOpMode(), true, "AprilTag", ThreadConfig.APRIL_TAG_PRIORITY, passMs -> ThreadConfig.APRIL_TAG_NAP_MS,
+                () -> { }, steps.toArray(new Runnable[0]));
+    }
+
+    /**
+     * The one loop every thread runs, until Stop or shutdownExecutorService (see ThreadConfig for who runs when).
+     * LoopMonitor logs its speed and errors.
+     * @param runsInInit false = the first pass is after START
+     * @param napMs from how long the pass took (ms) to how long to nap after it; at least 1 ms, so no loop can eat a core
+     * @param onExit always runs once at the end
+     * @param steps one pass, in order. One that throws does not stop the others: a SOTM error must not stop the flywheel
+     */
+    private static void runLoop(ExecutorService executorService, LinearOpMode opMode, boolean runsInInit, String name,
+                                int priority, LongUnaryOperator napMs, Runnable onExit, Runnable... steps) {
+        LoopMonitor monitor = new LoopMonitor(name);
         executorService.submit(() -> {
             try {
-                KLog.d("ExecutorService", "Executor is running");
-                if (aprilTagDetectionAction == null) {
-                    KLog.e("ExecutorService_Run", "aprilTagDetectionAction is null, not starting executor");
-                    return;
-                }
-
-
-                KLog.d("ExecutorService_Run", () -> "April tag executor task started / running");
-                Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-
-                while (!Thread.currentThread().isInterrupted()) {
-                    try {
-                        // During init too (not just after START), so tags and the Hive state can be checked before the match.
-                        if (!aprilTagDetectionAction.getOpModeUtilities().getOpMode().isStopRequested()) {
-                            aprilTagDetectionAction.updateCheckDone();
-                            for (Action action : alsoRun) action.updateCheckDone();
+                KLog.d("ExecutorService_Run", () -> "event=started thread=" + name);
+                Process.setThreadPriority(priority);
+                while (!Thread.currentThread().isInterrupted() && !opMode.isStopRequested()) {
+                    long startNanos = System.nanoTime();
+                    if (runsInInit || opMode.isStarted()) {
+                        for (Runnable step : steps) {
+                            try {
+                                step.run();
+                            } catch (Exception e) {
+                                monitor.failed(e);
+                            }
                         }
-                        // ponytail: fixed nap instead of busy-spinning on the same frame (Limelight <= 90 fps ~ 11 ms);
-                        // it used to burn a core the main loop needs. Wait on the frame timestamp if this ever lags.
-                        Thread.sleep(10);
+                        monitor.passDone();
+                    }
+                    try {
+                        Thread.sleep(Math.max(1, napMs.applyAsLong((System.nanoTime() - startNanos) / 1_000_000)));
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
-                    } catch (Exception e) {
-                        KLog.e("ExecutorService_Run", "Exception in AprilTag update loop", e);
-                        // Continue running despite errors in individual updates
                     }
                 }
-                KLog.d("ExecutorService_Run", () -> "AprilTag thread exiting - interrupted=" +
-                        Thread.currentThread().isInterrupted() + ", opModeActive=" +
-                        aprilTagDetectionAction.getOpModeUtilities().getOpMode().opModeIsActive());
+            } catch (Throwable t) {
+                monitor.died(t);
+                throw t;
             } finally {
-                // CRITICAL: This always executes, even if thread is interrupted or exception occurs
-                KLog.d("ExecutorService_Run", () -> "Closing April Tag Executor Service");
+                monitor.stopped();
+                onExit.run();
+                KLog.d("ExecutorService_Run", () -> "event=exiting thread=" + name);
             }
         });
     }

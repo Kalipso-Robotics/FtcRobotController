@@ -19,12 +19,13 @@ The ball keeps the robot's speed while it flies, so the robot aims at a "virtual
    or type `SOTMConfig.K` in Dashboard. A 100 mm miss at 1 m/s is about 0.15 K.
 4. Do passes in **both** directions. If both miss to the same side, it is a turret offset, not K: fix it standing still
    (GP2 dpad left / right).
-5. Then drive toward and away from the Hive, then go faster.
-6. Copy the final K into `SOTMConfig.java`: Dashboard values are lost when the app restarts.
+5. Then drive straight toward and away from the Hive and tune `SOTMConfig.K_FLYWHEEL` in Dashboard. Toward it: balls go
+   **long** = raise it, **short** = lower it. Away from it is the other way round. Then go faster.
+6. Copy the final `K` and `K_FLYWHEEL` into `SOTMConfig.java`: Dashboard values are lost when the app restarts.
 
 ## Turn it on or off
 
-It is on whenever `SOTMConfig.K` is not 0. **`K = 0` turns it off**: normal aim, and LB waits for the turret and shooter.
+**`SOTMConfig.ENABLED = false` turns it off** and keeps `K`: normal aim, and LB waits for the turret and shooter. `K = 0` is off too.
 Only TeleOp uses it, never the autos.
 
 LB fires right away with shoot-on-the-move on: it waits for neither the shooter nor the turret. Let the flywheel spin up

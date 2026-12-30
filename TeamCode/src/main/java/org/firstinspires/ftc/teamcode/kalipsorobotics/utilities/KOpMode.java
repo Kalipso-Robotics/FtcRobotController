@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
+import android.os.Process;
+
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ThreadConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.BallCountAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
@@ -29,7 +32,7 @@ public abstract class KOpMode extends LinearOpMode {
     protected ExecutorService odoExecutorService;
     protected ExecutorService aprilTagExecutorService;
     protected ExecutorService sotmExecutorService;
-    /** true = the SOTM and shooter threads update turretAutoAlignTeleOp and shooterRun, so updateActions() leaves them alone. */
+    /** true = the SOTM thread updates turretAutoAlignTeleOp and shooterRun, so updateActions() leaves them alone. */
     protected boolean aimOnSotmThread = false;
     protected ExecutorService ballCountExecutorService;
     protected KGamePad kGamePad1;
@@ -53,6 +56,7 @@ public abstract class KOpMode extends LinearOpMode {
      * This is called automatically - override to add custom initialization after calling super.initializeRobot()
      */
     protected void initializeRobot() {
+        Process.setThreadPriority(ThreadConfig.MAIN_LOOP_PRIORITY);
         // Statics survive between OpMode runs, so drop any AdaptivePurePursuitActions left over
         // from a previous run before this run registers its own.
         AdaptivePurePursuitAction.clearInstanceRegistry();
@@ -71,7 +75,7 @@ public abstract class KOpMode extends LinearOpMode {
 
         odoExecutorService = Executors.newSingleThreadExecutor();
         aprilTagExecutorService = Executors.newSingleThreadExecutor();
-        sotmExecutorService = Executors.newFixedThreadPool(2); // aim (SOTM + turret) and shooter
+        sotmExecutorService = Executors.newSingleThreadExecutor();
         ballCountExecutorService = Executors.newSingleThreadExecutor();
 
         kGamePad1 = new KGamePad(gamepad1);

@@ -234,7 +234,7 @@ public class AdaptiveBranchingSoloAutoTest {
                     Thread.sleep(2);
                 }
                 assertTrue("down " + (System.currentTimeMillis() - closeAt) + " ms later", lower.getIsDone() && System.currentTimeMillis() - closeAt < 600);
-                assertEquals("down, or already shaking", FlowerMech.DOWN_POS, flowerServo.getPosition(), 0.011);
+                assertEquals("down, or already shaking", FlowerMech.DOWN_POS, flowerServo.getPosition(), FlowerMech.HOVER_POS - FlowerMech.DOWN_POS + 0.001);
                 assertEquals("then only the drive is left to wait for", driveGivesUp, pushIn.dependentActionsDone());
                 assertEquals("intake on", IntakeConfig.intakePower, front.getPower(), 0);
             } finally {

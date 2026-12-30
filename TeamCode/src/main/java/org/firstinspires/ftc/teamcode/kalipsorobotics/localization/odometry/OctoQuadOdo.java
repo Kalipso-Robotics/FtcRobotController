@@ -28,7 +28,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryCon
 
 /**
  * Drop-in for {@link DriveEncoderOdo} that reads the pods and gyro through the OctoQuad and moves the pose with
- * {@link WheelAndHeadingVote}: x/y from the pods, heading from a vote with the hub IMU.
+ * {@link WheelAndHeadingVote}: x/y from the pods, heading from the OctoQuad gyro (a vote with the hub IMU if one is set).
  * Same shape: singleton, {@code updateAll()}/{@code update()}, publishes to the WHEEL_IMU
  * SharedData slot, so every consumer (DriveAction, PurePursuit, turret, resets) is unchanged.
  * Switching an OpMode is {@code DriveEncoderOdo -> OctoQuadOdo}; {@code OpModeUtilities
@@ -307,11 +307,16 @@ public class OctoQuadOdo {
 
     /** This read's pose with the velocity the board measured, turned into the field frame, for aiming while driving. */
     private void publishShotMotion(Position pos, long sampleNanos) {
-        double[] v = WheelAndHeadingVote.velocity(encoderData.velocities[OctoConfig.CH_X],
-                encoderData.velocities[OctoConfig.CH_Y], encoderData.velocities[OctoConfig.CH_X2]);
-        double sin = Math.sin(pos.getTheta()), cos = Math.cos(pos.getTheta());
-        SharedData.setShotMotion(new PositionHistory.Motion(sampleNanos, pos.getX(), pos.getY(), pos.getTheta(),
-                v[0] * cos - v[1] * sin, v[1] * cos + v[0] * sin, v[2], 0, 0, 0));
+        // Copies: the next read overwrites encoderData
+        int right = encoderData.velocities[OctoConfig.CH_X], back = encoderData.velocities[OctoConfig.CH_Y],
+                left = encoderData.velocities[OctoConfig.CH_X2];
+        double x = pos.getX(), y = pos.getY(), theta = pos.getTheta();
+        SharedData.setShotMotion(() -> {
+            double[] v = WheelAndHeadingVote.velocity(right, back, left);
+            double sin = Math.sin(theta), cos = Math.cos(theta);
+            return new PositionHistory.Motion(sampleNanos, x, y, theta,
+                    v[0] * cos - v[1] * sin, v[1] * cos + v[0] * sin, v[2], 0, 0, 0);
+        });
     }
 
     /** Every change of the heading source, and the hub IMU coming or going (it can die mid-run). */

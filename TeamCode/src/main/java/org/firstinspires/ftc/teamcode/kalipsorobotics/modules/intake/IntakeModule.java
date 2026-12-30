@@ -21,6 +21,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
  *
  * Flower interlock: if the Flower is on this side, raise() raises the flower first and leaves the
  * pivot down until the flower is up. The pending raise then finishes on a later raise() or update().
+ * While that flower is down or hovering, lower() goes to getFlowerLiftPos() instead of the normal down position.
  *
  * Down rests on a hard stop, so update() turns the pivot servo off once it is there; the next move powers it again.
  */
@@ -36,7 +37,7 @@ public class IntakeModule {
     private boolean isCommandedDown = false;
     private boolean isRaisePending = false;
     private boolean isLockedUp = false;
-    private double power = 0;
+    private volatile double power = 0; // the ball count thread reads it
     private final PIDFController feedController;
 
     public IntakeModule(OpModeUtilities opModeUtilities, IntakeSide side, IntakeModuleConfig intakeModuleConfig) {
@@ -92,8 +93,9 @@ public class IntakeModule {
             return;
         }
         isCommandedDown = true;
-        pivot.setTargetPosition(intakeModuleConfig.pivotDownPos);
-        KLog.d(TAG, () -> "side=" + side + " event=lower");
+        double position = isFlowerLowered() ? getFlowerLiftPos() : intakeModuleConfig.pivotDownPos;
+        pivot.setTargetPosition(position);
+        KLog.d(TAG, () -> "side=" + side + " event=lower pos=" + position);
     }
 
     /** Raises the side. If this side's flower is not up, raises the flower first and finishes later. */
@@ -103,7 +105,8 @@ public class IntakeModule {
         }
         // No "already up" early return: from the init position the side is not commanded down, but still has to go to pivotUpPos.
         // KServo skips a target it is already at, so calling this every loop is fine.
-        if (isCommandedDown && flowerMech != null && !isFlowerUp()) {
+        if ((isCommandedDown && flowerMech != null && !isFlowerUp()) || isFlowerLowered()) {
+            isCommandedDown = true; // FlowerMoveAction does not set it; without it the next call would not wait for the flower
             if (!isRaisePending) {
                 isRaisePending = true;
                 KLog.e(TAG, "side=" + side + " event=raiseDeferred reason=flowerNotUp");
@@ -118,6 +121,20 @@ public class IntakeModule {
         if (isMoving) {
             KLog.d(TAG, () -> "side=" + side + " event=raise");
         }
+    }
+
+    /** This side has the flower, and it was last sent down or to hover. */
+    private boolean isFlowerLowered() {
+        if (flowerMech == null) {
+            return false;
+        }
+        double target = flowerMech.getServo().getTargetPosition();
+        return target == FlowerMech.DOWN_POS || target == FlowerMech.HOVER_POS;
+    }
+
+    /** Where this side's pivot belongs while the flower is down or hovering. Read live, so Dashboard edits apply. */
+    public double getFlowerLiftPos() {
+        return side == IntakeSide.FRONT ? IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_FRONT : IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_BACK;
     }
 
     /** Flower commanded up and its KServo travel estimate is over, so the pivot may leave down. */

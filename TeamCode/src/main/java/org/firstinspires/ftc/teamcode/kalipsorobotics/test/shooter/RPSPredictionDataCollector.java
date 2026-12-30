@@ -52,7 +52,7 @@
  *                             copy into IntakeConfig.SHOT_FEED_POWER by hand)
  *    shoot time + waits,      Dashboard: SHOT (SHOOTER_KP, VOLTAGE_EXPONENT, DEFAULT_VOLTAGE, ...; copy good ones into ShooterConfig by hand;
  *    shooter kP, volt. exp.   back to the robot's own values at Stop)
- *    shoot on the move        Dashboard: SOTMConfig.K (0 = off, set at the start; 1 = full lead). Distance = the led distance while on
+ *    shoot on the move        Dashboard: SOTMConfig.ENABLED (off at the start), then K. Distance = the led distance while on
  *    LT + L-stick click       flower down / up (hold RT first);  GP2 left stick: flower like TeleOp
  *
  *  OUTPUT (adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/)
@@ -367,11 +367,11 @@ public class RPSPredictionDataCollector extends KOpMode {
         if (ShooterInterpolationConfig.DEFAULT_VOLTAGE != lastConfigDefaultVoltage) {
             SHOT.DEFAULT_VOLTAGE = lastConfigDefaultVoltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
         }
-        double sotmKAtStart = SOTMConfig.K; // put back at Stop
-        SOTMConfig.K = 0; // SOTM off until K is raised in Dashboard
+        boolean sotmAtStart = SOTMConfig.ENABLED; // put back at Stop
+        SOTMConfig.ENABLED = false; // SOTM off until it is turned on in Dashboard
         FtcDashboard.getInstance().updateConfig();
         SOTM sotm = new SOTM(opModeUtilities);
-        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm); // solves only while SOTMConfig.K is not 0
+        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm); // solves only while SOTM is on
         Shot configAtStart = new Shot(); // the robot's own values, put back at Stop
         double feedPowerAtStart = IntakeConfig.SHOT_FEED_POWER; // apply() clamps, so this one is put back as it was
         SHOT.apply();
@@ -952,7 +952,7 @@ public class RPSPredictionDataCollector extends KOpMode {
 
         TurretConfig.TURRET_OFFSET_DEG = 0; // static: don't leak the trim (or the shot settings) into TeleOp
         configAtStart.apply();
-        SOTMConfig.K = sotmKAtStart;
+        SOTMConfig.ENABLED = sotmAtStart;
         IntakeConfig.SHOT_FEED_POWER = feedPowerAtStart;
         dashboard.updateConfig(); // show the restored values
         if (isPending(shot)) {

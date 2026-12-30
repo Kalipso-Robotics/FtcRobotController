@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollectio
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.LoopMonitor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import java.util.Locale;
@@ -23,15 +24,15 @@ import java.util.Locale;
  *
  *  GP1 dpad left           K down
  *  GP1 left stick click    K up (dpad right is TeleOp's stopper)
- *  GP1 Back                SOTM off (K = 0) / back on, to compare
+ *  Dashboard K_FLYWHEEL    the flywheel and hood lead, separate from K (turret)
+ *  GP1 Back                SOTM off / back on (SOTMConfig.ENABLED), to compare; K stays
  *
- * K stays until the app restarts: copy the final value into SOTMConfig.
+ * Both stay until the app restarts: copy the final value into SOTMConfig.
  */
 @TeleOp(name = "Shoot On The Move Test", group = "Tune")
 public class ShootOnTheMoveTest extends TeleOpRed {
     private static final double K_STEP = 0.05;
 
-    private double kWhenOn = 1; // what GP1 Back puts back
     private ShootAllAction firedShot = null; // the last shot whose stopper opened
     private String lastFireText = "none";
 
@@ -56,13 +57,8 @@ public class ShootOnTheMoveTest extends TeleOpRed {
         if (raise) SOTMConfig.K += K_STEP;
         boolean toggle = kGamePad1.isBackButtonFirstPressed();
         if (toggle) {
-            if (SOTM.isEnabled()) {
-                kWhenOn = SOTMConfig.K;
-                SOTMConfig.K = 0;
-            } else {
-                SOTMConfig.K = kWhenOn;
-            }
-            KLog.d("SOTM_Config", () -> "event=switch K=" + SOTMConfig.K);
+            SOTMConfig.ENABLED = !SOTMConfig.ENABLED;
+            KLog.d("SOTM_Config", () -> "event=switch enabled=" + SOTMConfig.ENABLED + " K=" + SOTMConfig.K);
         }
         if (lower || raise || toggle) FtcDashboard.getInstance().updateConfig(); // the Dashboard box shows it
     }
@@ -79,8 +75,10 @@ public class ShootOnTheMoveTest extends TeleOpRed {
                     s == null ? ", SOTM off" : "");
         }
 
-        telemetry.addData("SOTM", !SOTM.isEnabled() ? "OFF" : s == null ? "NO SOLUTION" : "ON");
+        telemetry.addData("SOTM", SOTM.statusText());
+        telemetry.addData("Threads", LoopMonitor.statusLine());
         number("K", "%.2f", SOTMConfig.K);
+        number("K flywheel", "%.2f", SOTMConfig.K_FLYWHEEL);
         telemetry.addData("Ready", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
         number("Speed m/s", "%.2f", speed);
         number("Lead mm", "%.0f", s == null ? 0 : speed * s.flightTimeMS);

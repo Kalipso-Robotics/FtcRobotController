@@ -52,7 +52,7 @@ public class Shooter {
     private double lastClampedRequest = Double.NaN;
     private final TargetRate targetRate = new TargetRate();
     private double kaOverride = Double.NaN;
-    private volatile double feedBoostRPS = 0; // set by the main loop, read by the shooter thread
+    private volatile double feedBoostRPS = 0; // set by the main loop, read by the SOTM thread
 
     public Shooter(OpModeUtilities opModeUtilities) {
 
@@ -167,7 +167,7 @@ public class Shooter {
 
     /** goToRPS for a target that does not follow the robot's distance: kA uses how fast the target itself changes. */
     public void goToRPS(double targetRPS) {
-        goToRPS(targetRPS, targetRate.update(System.nanoTime(), clampRPS(targetRPS)));
+        goToRPS(targetRPS, kaGain() == 0 ? 0 : targetRate.update(System.nanoTime(), clampRPS(targetRPS)));
     }
 
     /**
@@ -180,8 +180,7 @@ public class Shooter {
     public void goToRPS(double targetRPS, double targetAcceleration) {
         this.targetRPS = clampRPS(targetRPS);
         SharedData.refreshVoltage(opModeUtilities.getHardwareMap()); // autos never call KOpMode.updateActions
-        double gain = Double.isNaN(kaOverride) ? ShooterConfig.kA : kaOverride;
-        currentRPS = shooterMotor.goToRPS(boostedTarget(this.targetRPS, feedBoostRPS), gain * targetAcceleration);
+        currentRPS = shooterMotor.goToRPS(boostedTarget(this.targetRPS, feedBoostRPS), kaGain() * targetAcceleration);
         shotLog.record(this.targetRPS, currentRPS, shooterMotor.getLastRawPower(), shooterMotor.getLastPower(), SharedData.getVoltage());
         if (KLog.isDebug()) {
             KLog.d(TAG, () -> "event=goToRps targetRps=" + this.targetRPS + " currentRps=" + currentRPS
@@ -189,15 +188,20 @@ public class Shooter {
         }
     }
 
+    private double kaGain() {
+        return Double.isNaN(kaOverride) ? ShooterConfig.kA : kaOverride;
+    }
+
     /**
      * Flywheel acceleration needed to keep up with the robot, in RPS per second. Chain rule:
      * d(rps)/dt = d(rps)/d(distance) * d(distance)/dt, from the distance table's fitted slope and the robot's velocity.
+     * 0 without any math while kA is 0.
      *
      * @param distanceMM the distance the target RPS was looked up at
      * @param target     the goal
      */
     public double getTargetAcceleration(double distanceMM, Point target) {
-        PositionHistory.Motion motion = SharedData.getShotMotion();
+        PositionHistory.Motion motion = kaGain() == 0 ? null : SharedData.getShotMotion();
         if (motion == null) {
             return 0;
         }

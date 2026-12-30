@@ -24,6 +24,10 @@ public class BallCountConfig {
     /** Keep at 3-5 ms: the simulated count drops from ~97% right to ~92% at 8 ms. Raise only if the main loop suffers. */
     public static int READ_PERIOD_MS = 4;
 
+    /** TeleOp stops reading the beams this long after the last intake or open stopper, so the hub is free for driving and aiming.
+     *  It reads again within READ_PERIOD_MS of the next one. A ball pushed in by hand during a pause is not counted. */
+    public static double PAUSE_AFTER_MS = 2000;
+
     /**
      * THE TUNING KNOB (dashboard, live). If both beams look clear for less than this many ms, it was a hole or a flicker,
      * not a gap between balls. Useful range 0-20; 5-14 all score about the same in the sim.

@@ -40,7 +40,8 @@ public class FlowerMechInterlockTest {
         motorA = fakeMotor();
         sideA = new IntakeModule(IntakeSide.FRONT, motorA, new KServo(pivotServoA, FAST_DEG_PER_SEC, 255, 0, false), IntakeConfig.SIDE_FRONT);
         flowerMech = new FlowerMech(new KServo(flowerServo, FLOWER_DEG_PER_SEC, 255, 0, false), sideA);
-        waitUntil(flowerMech::isUp);
+        flowerMech.getServo().setTargetPosition(FlowerMech.UP_POS); // init does not move the arm; TeleOp's first loop does
+        waitUntil(() -> flowerMech.isUp() && flowerMech.getServo().isDone());
     }
 
     private void lowerSideThenFlower() throws InterruptedException {
@@ -61,6 +62,34 @@ public class FlowerMechInterlockTest {
         assertEquals("still travelling: pivot still down", IntakeConfig.SIDE_FRONT.pivotDownPos, pivotServoA.getPosition(), 1e-9);
 
         // No further raise() from the caller: update() alone finishes the raise once the flower is up.
+        waitUntil(() -> {
+            sideA.update();
+            return pivotServoA.getPosition() == IntakeConfig.SIDE_FRONT.pivotUpPos;
+        });
+        assertTrue(flowerMech.isUp());
+    }
+
+    @Test
+    public void lowerWithFlowerDown_goesToFlowerPosition() {
+        double saved = IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_FRONT;
+        IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_FRONT = 0.45; // differs from down, so the two can be told apart
+        try {
+            flowerMech.getServo().setTargetPosition(FlowerMech.DOWN_POS);
+            sideA.lower();
+            assertEquals(0.45, pivotServoA.getPosition(), 1e-9);
+        } finally {
+            IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_FRONT = saved;
+        }
+    }
+
+    @Test
+    public void raiseWithFlowerDown_waitsForFlower_evenIfSideWasNeverLowered() throws InterruptedException {
+        double before = pivotServoA.getPosition();
+        flowerMech.getServo().setTargetPosition(FlowerMech.DOWN_POS); // like FlowerMoveAction: lower() was never called
+        waitUntil(flowerMech.getServo()::isDone);
+        sideA.raise();
+        sideA.update();
+        assertEquals("pivot waits for the flower's travel", before, pivotServoA.getPosition(), 1e-9);
         waitUntil(() -> {
             sideA.update();
             return pivotServoA.getPosition() == IntakeConfig.SIDE_FRONT.pivotUpPos;

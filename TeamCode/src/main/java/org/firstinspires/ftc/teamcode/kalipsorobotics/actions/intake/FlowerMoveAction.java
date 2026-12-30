@@ -29,7 +29,7 @@ public class FlowerMoveAction extends KActionSet {
     public FlowerMoveAction(Intake intake, double waitBeforeMoveMS, double armPos) {
         boolean flowerLowering = (armPos == FlowerMech.DOWN_POS) || (armPos == FlowerMech.HOVER_POS);
         boolean onFront = ModuleConfig.FLOWER_SIDE == IntakeSide.FRONT;
-        double liftPos = onFront ? IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_FRONT : IntakeConfig.INTAKE_FLOWER_LIFT_SIDE_BACK;
+        double liftPos = intake.getModule(ModuleConfig.FLOWER_SIDE).getFlowerLiftPos();
         double downPos = onFront ? IntakeConfig.PIVOT_DOWN_POS_SIDE_FRONT : IntakeConfig.PIVOT_DOWN_POS_SIDE_BACK;
         double intakePos = flowerLowering ? liftPos : downPos;
 

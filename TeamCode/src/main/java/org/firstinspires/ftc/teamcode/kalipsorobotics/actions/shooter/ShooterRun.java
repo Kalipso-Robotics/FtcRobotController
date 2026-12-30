@@ -26,7 +26,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
  * update(), setShooterRunMode() and stop() command the flywheel and hood, so they share this object's lock: in TeleOp the
- * shooter thread updates it (OpModeUtilities.runShooterExecutorService) while the main loop changes modes. The fields the other
+ * SOTM thread updates it (OpModeUtilities.runSOTMExecutorService) while the main loop changes modes. The fields the other
  * thread reads are volatile, so getters never wait for a motor write.
  */
 @Config

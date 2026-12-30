@@ -52,6 +52,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.LoopMonitor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KOpMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
@@ -177,6 +178,7 @@ public class TeleOpRed extends KOpMode {
 
         // ============== LONG RUNNING ACTIONS =================
         startBallCount(intake, stopper); // does nothing until the beam breaks are in the robot configuration
+        ballCountAction.setPausesWhenIdle(true);
         // Keeps the pose from the auto (or the last OpMode). With none, starts where TwoTipSoloAuto does.
         octoQuadOdo = OctoQuadOdo.getInstance(opModeUtilities, new Position(TwoTipSoloAuto.ROBOT_START_POS));
         OpModeUtilities.startOdometry(opModeUtilities, odoExecutorService, driveTrain, imuModule, null);
@@ -197,10 +199,9 @@ public class TeleOpRed extends KOpMode {
         turretAutoAlignTeleOp.setTurretRunMode(TurretRunMode.STOP); // handleTurret() turns it on with the align toggle
         turretAutoAlignTeleOp.setTargetPoint(hiveTarget);
         SharedData.setSOTMActiveGoal(hiveTarget == TARGET_POINT_1 ? 0 : 1);
-        // Last, once everything it uses is built. From here on only these two threads update the turret and shooter.
+        // Last, once everything it uses is built. From here on only this thread updates the turret and shooter.
         aimOnSotmThread = true;
-        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm, turretAutoAlignTeleOp);
-        OpModeUtilities.runShooterExecutorService(sotmExecutorService, opModeUtilities, shooterRun);
+        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm, turretAutoAlignTeleOp, shooterRun);
 
         // =========================================
 
@@ -235,6 +236,8 @@ public class TeleOpRed extends KOpMode {
 
         KLog.d("TeleOp_Run", "closeStopper created successfully");
 
+        intake.getFlower().getServo().setPosition(FlowerMech.UP_POS);
+        intake.getFlower().getServo().hold(); // left up by the auto = the line above is never sent, and the arm is limp
         intake.lower(); // starts down; GP2 left stick up / down raises / lowers both sides
         KLog.d("TeleOp_IntakePivot", "event=init build=pivotDebug1"); // debug: proves this build is on the robot
         while (opModeIsActive()) {
@@ -377,7 +380,9 @@ public class TeleOpRed extends KOpMode {
         telemetry.addData("Last miss (GP2 R-stick)", lastMissText);
         telemetry.addData("Corner zero off", lastCornerZeroText);
         telemetry.addData("AUTO FIRE", autoFireText);
+        telemetry.addData("SOTM", SOTM.statusText());
         telemetry.addData("SOTM guard", sotmGuardText);
+        telemetry.addData("Threads", LoopMonitor.statusLine());
         telemetry.addData("READY", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
         telemetry.addData("Intake running", intakeRunHeld);
         telemetry.addData("Balls ", ballCountAction.getTelemetryLine());
@@ -416,13 +421,13 @@ public class TeleOpRed extends KOpMode {
             wallSquareEnabled = !wallSquareEnabled;
         }
         // Squares to the nearest wall even with idle sticks: drive to a wall, let go, it turns square.
-        Position pos = SharedData.getOdometryWheelIMUPosition();
+        Position pos = wallSquareEnabled ? SharedData.getOdometryWheelIMUPosition() : null;
         Double squareTarget = wallSquareEnabled && driveAction instanceof FieldOrientedDriveAction && !isPending(flowerAssist)
                 ? WallSquareGuide.targetHeading(pos) : null;
         wallSquareText = !wallSquareEnabled ? "OFF (GP1 B)"
                 : squareTarget == null ? "on" : String.format("SQUARING -> %.0f deg", Math.toDegrees(squareTarget));
 
-        double avoidX = updateCollisionAvoid(pos);
+        double avoidX = updateCollisionAvoid();
         if (squareTarget != null || avoidX != 0) { // both are field-oriented only
             DoubleUnaryOperator turn = squareTarget != null ? stick -> WallSquareGuide.turn(stick, pos) : DoubleUnaryOperator.identity();
             ((FieldOrientedDriveAction) driveAction).move(gamepad1, turn, avoidX);
@@ -454,16 +459,20 @@ public class TeleOpRed extends KOpMode {
     }
 
     /** Field x power that keeps the robot off the Hive feet. 0 when off, clear, or the driver is not driving. */
-    private double updateCollisionAvoid(Position pos) {
+    private double updateCollisionAvoid() {
         if (toggleCollisionAvoidPressed) {
             collisionAvoidEnabled = !collisionAvoidEnabled;
             KLog.d("TeleOp_CollisionAvoid", () -> "event=toggle on=" + collisionAvoidEnabled);
         }
+        if (!collisionAvoidEnabled) {
+            collisionAvoidText = "OFF (GP1 R-stick click)";
+            return 0;
+        }
+        Position pos = SharedData.getOdometryWheelIMUPosition();
         double vy = SharedData.peekOdometryWheelIMUVelocity().getY(); // mm/ms, field frame
-        double power = collisionAvoidEnabled && drivingSticksActive && driveAction instanceof FieldOrientedDriveAction
+        double power = drivingSticksActive && driveAction instanceof FieldOrientedDriveAction
                 ? collisionAvoid.xPower(pos, vy) : 0;
-        collisionAvoidText = !collisionAvoidEnabled ? "OFF (GP1 R-stick click)"
-                : power == 0 ? "on" : String.format(Locale.US, "PUSHING x %+.2f", power);
+        collisionAvoidText = power == 0 ? "on" : String.format(Locale.US, "PUSHING x %+.2f", power);
         if (power != 0) {
             KLog.d("TeleOp_CollisionAvoid", () -> String.format(Locale.US, "event=push power=%.2f vyMmS=%.0f pose=%s",
                     power, vy * 1000, pos.toCompactString()));
@@ -589,7 +598,7 @@ public class TeleOpRed extends KOpMode {
 
     /**
      * GP1 dpad down toggles the flower down and back up with FlowerMoveAction, the same action the autos use:
-     * down = arm DOWN_POS + back intake lifted to INTAKE_FLOWER_LIFT_SIDE_BACK; up = arm UP_POS + back intake down.
+     * down = arm DOWN_POS + side A (front) to INTAKE_FLOWER_LIFT_SIDE_FRONT; up = arm UP_POS + side A down.
      * A new FlowerMoveAction is made only when the toggle changes; it is updated every loop until it is done.
      */
     private void handleFlower() {
@@ -804,6 +813,7 @@ public class TeleOpRed extends KOpMode {
     private boolean updateAutoFire() {
         if (toggleAutoFirePressed) {
             autoFireEnabled = !autoFireEnabled;
+            autoFireGoodTimer.reset();
             KLog.d("TeleOp_AutoFire", () -> "event=toggle on=" + autoFireEnabled);
         }
         if (intakeRunHeld) {
@@ -812,6 +822,11 @@ public class TeleOpRed extends KOpMode {
         if (autoShotRunning && !isPending(shootAllAction)) {
             autoShotRunning = false;
             autoFireSpent = true; // fed to the end; a cut-off shot may try again
+        }
+
+        if (!autoFireEnabled && !autoShotRunning) { // off costs nothing; a running auto shot is still cut off below
+            autoFireText = "OFF (GP1 Y)";
+            return false;
         }
 
         Position pose = new Position(SharedData.getOdometryWheelIMUPosition());
@@ -839,7 +854,7 @@ public class TeleOpRed extends KOpMode {
         if (block != null) {
             autoFireGoodTimer.reset();
         }
-        String text = !autoFireEnabled ? "OFF (GP1 Y)" : block == null ? "READY" : "wait: " + block;
+        String text = block == null ? "READY" : "wait: " + block;
         if (!text.equals(autoFireText)) {
             KLog.d("TeleOp_AutoFire", () -> "event=state " + text);
         }
@@ -849,7 +864,6 @@ public class TeleOpRed extends KOpMode {
 
     /** Null = nothing stops an auto shot from starting. */
     private String autoFireBlock(Position pose, double speedMmS, double spinDegS) {
-        if (!autoFireEnabled) return "off";
         if (isPending(shootAllAction) || isPending(flowerAssist)) return "busy";
         if (intakeRunHeld || intakeReversePressed || releaseStopperPressed) return "driver using intake";
         if (ballCountAction.isCountReliable() ? ballCountAction.getCount() <= 0 : autoFireSpent) return "no balls";

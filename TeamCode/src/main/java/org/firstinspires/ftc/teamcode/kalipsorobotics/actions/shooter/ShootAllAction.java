@@ -381,11 +381,11 @@ public class ShootAllAction extends KActionSet {
         // Robot velocity split relative to the goal line: radial (+ = toward goal) and sideways (+ = to the right looking at goal: +y is right of +x here).
         double ux = Math.cos(Math.toRadians(staticDeg)), uy = Math.sin(Math.toRadians(staticDeg));
         KLog.d(tag, String.format(
-                "event=" + event + " shot=" + getName() + " sotmShot=%b sotmNow=%b K=%.2f waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
+                "event=" + event + " shot=" + getName() + " sotmShot=%b sotmNow=%b K=%.2f kFlywheel=%.2f waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
                         + " vx=%.2f vy=%.2f vTowardGoal=%.2f vRight=%.2f realDist=%.0f shotDist=%.0f leadMs=%.0f"
                         + " staticDeg=%.2f sotmAimDeg=%.2f leadDeg=%.2f turretDeltaDeg=%.2f turretWithinRange=%b"
                         + " targetRps=%.2f rps=%.2f hood=%.3f omegaDegS=%.0f volts=%.2f",
-                sotmShot, s != null, SOTMConfig.K, sotmShotTimer.milliseconds(),
+                sotmShot, s != null, SOTMConfig.K, SOTMConfig.K_FLYWHEEL, sotmShotTimer.milliseconds(),
                 pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                 vx, vy, vx * ux + vy * uy, -vx * uy + vy * ux, pivot.distanceTo(target),
                 s != null ? s.shotDistanceMM : Double.NaN, s != null ? s.flightTimeMS : Double.NaN,

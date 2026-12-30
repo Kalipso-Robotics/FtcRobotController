@@ -25,7 +25,7 @@ public class IntakeConfig {
 
     // Where the Flower's intake side goes while the arm is down.
     public static double INTAKE_FLOWER_LIFT_SIDE_BACK = 0.03;
-    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = PIVOT_DOWN_POS_SIDE_FRONT; // TODO-measure: same as down for now, so the intake does not lift
+    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = 0.48; // TODO-measure: first try, a small lift (down is 0.495, up is 0.39)
     public static double intakeBallTimeMS = 5250; // TODO-measure
     public static double intakePower = 1; // TODO-measure: picking balls up
     public static double intakeFromRampTime = 2300; // TODO-measure

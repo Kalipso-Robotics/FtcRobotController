@@ -31,7 +31,7 @@ public class FlowerMech {
 //    private boolean isMoving = false; // a timed lower/raise is running
 //    private boolean isBlocked = false;
 
-    public static final double UP_POS = 0.69;
+    public static final double UP_POS = 0.61;
     public static final double HOVER_POS = 0.25;
     public static final double DOWN_POS = 0.15;
 

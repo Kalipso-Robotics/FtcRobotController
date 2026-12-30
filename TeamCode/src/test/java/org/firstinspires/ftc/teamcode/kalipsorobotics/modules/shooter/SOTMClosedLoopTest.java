@@ -32,6 +32,7 @@ public class SOTMClosedLoopTest {
         savedLut = SOTM.lut;
         SOTM.lut = SOTMTest.linearTofLut();
         SOTMConfig.K = 1;
+        SOTMConfig.K_FLYWHEEL = 1;
         SOTMConfig.MAX_ITERATIONS = 6;
     }
 

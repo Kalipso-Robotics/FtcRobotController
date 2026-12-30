@@ -5,6 +5,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Do
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
@@ -211,6 +212,7 @@ public class TurretAutoAlign extends Action {
      * Moving the robot +1 deg of bearing turns the field aim -1 deg on Cell A's face and +1 deg on Cell B's.
      */
     public static double bearingTurretOffsetDeg(Point target, Point robot) {
+        if (!TurretAimingOffsetConfig.ENABLED) return 0;
         boolean isCell = false;
         for (Point goal : SOTMConfig.GOALS) isCell |= MathFunctions.distance(target, goal) < 1;
         if (!isCell) return 0;

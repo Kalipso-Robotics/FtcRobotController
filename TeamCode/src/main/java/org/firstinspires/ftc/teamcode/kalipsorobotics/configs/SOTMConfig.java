@@ -13,6 +13,12 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
  */
 @Config
 public class SOTMConfig {
+    // ---- Switch ----
+
+    /** false = SOTM off (dashboard, live), K keeps its value: normal aim, and LB waits for the turret and shooter. true = on,
+     *  and LB fires right away. K = 0 is off too. */
+    public static boolean ENABLED = false;
+
     // ---- Measured (physical constants, not Dashboard-tuned) ----
 
     /** Goal points in our alliance's own frame (no mirroring, see FieldConfig). Index 0 = Hive Cell A, 1 = Cell B (same points as SharedData.getTargetPoint()). */
@@ -22,11 +28,14 @@ public class SOTMConfig {
 
     // ---- Tuned: shot model ----
 
-    /** 0 = SOTM off: normal aim, and LB waits for the turret and shooter. Anything else = on, and LB fires right away.
-     *  Lead scale t' = K * t: the virtual goal leads by robot velocity * K * LUT time of flight. ~1
+    /** Turret only (flywheel and hood: K_FLYWHEEL). Lead scale t' = K * t: the virtual goal leads by robot velocity * K * LUT time of flight. ~1
      *  (a bit above 1 covers feed/release latency). The ball keeps the robot's speed, so too little lead lands
      *  it AHEAD, the way the robot is driving: raise K. Lands behind (lagging the robot): lower K. */
     public static double K = 1.3;
+    /** The same lead for the flywheel and hood: they look up the distance to a goal led by velocity * K_FLYWHEEL * time of
+     *  flight. Tune it driving straight at and away from the goal, after K. Driving at the goal: shots long = raise it,
+     *  short = lower it. 0 = they use the real distance. Does nothing while SOTM is off. */
+    public static double K_FLYWHEEL = 1.3;
 
     // ---- Tuned: motion estimate ----
 
@@ -42,7 +51,7 @@ public class SOTMConfig {
     /** An older solution is ignored and the aim falls back to no lead. Raise only if the test says NO SOLUTION while driving. */
     public static double MAX_SOLUTION_AGE_MS = 300; // longer than the slowest odometry gap plus one turret and shooter update
 
-    // ---- Shot guard (SotmGuard): keeps GP1 LB shots from spraying while SOTM is on (K is not 0) ----
+    // ---- Shot guard (SotmGuard): keeps GP1 LB shots from spraying while SOTM is on ----
     // One rule, before and during the shot: the turret is on its target and not about to hit an end of its travel.
     // Then LB fires right away. Mid-swing, LB fires when the swing ends; a swing during the feed shuts the stopper.
 

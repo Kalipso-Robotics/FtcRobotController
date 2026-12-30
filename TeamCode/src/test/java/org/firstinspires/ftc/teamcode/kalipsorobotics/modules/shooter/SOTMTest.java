@@ -37,12 +37,14 @@ public class SOTMTest {
         savedLut = SOTM.lut;
         SOTM.lut = linearTofLut();
         SOTMConfig.K = 1;
+        SOTMConfig.K_FLYWHEEL = 1;
         SOTMConfig.MAX_ITERATIONS = 6;
     }
 
     @After
     public void restore() {
         SOTM.lut = savedLut;
+        SOTMConfig.ENABLED = true;
         SOTMConfig.K = 1;
     }
 
@@ -97,9 +99,13 @@ public class SOTMTest {
 
     /** K = 0 is the off switch: even a fresh solution is not used, so turret, RPS and LB all act as without SOTM. */
     @Test
-    public void kZero_turnsSotmOff() {
+    public void enabledFalseOrKZero_turnsSotmOff() {
         SharedData.setSOTMSolution(new SOTM.Solution(0, 0, 0, 1500, 600, System.nanoTime()));
         try {
+            assertTrue(SOTM.isActive());
+            SOTMConfig.ENABLED = false;
+            assertFalse(SOTM.isActive());
+            SOTMConfig.ENABLED = true;
             assertTrue(SOTM.isActive());
             SOTMConfig.K = 0;
             assertFalse(SOTM.isActive());
@@ -110,11 +116,27 @@ public class SOTMTest {
 
     @Test
     public void kZero_equalsStaticAim() {
-        SOTMConfig.K = 0;
+        SOTMConfig.K = SOTMConfig.K_FLYWHEEL = 0;
         SOTM.Solution s = solve(motion(0, 0, 0, 0, 1.0, 0));
         assertEquals(0, s.aimHeadingRad, 1e-12);
         assertEquals(GX, s.shotDistanceMM, 1e-9);
         assertEquals(0, s.flightTimeMS, 1e-12);
+    }
+
+    /** Driving diagonally: K moves only the aim, K_FLYWHEEL only the distance the RPS and hood use. */
+    @Test
+    public void turretAndFlywheelLeadsAreSeparate() {
+        PositionHistory.Motion m = motion(0, 0, 0, 0.7, 0.9, 0);
+        SOTM.Solution both = solve(m);
+        SOTMConfig.K = 1.5;
+        SOTM.Solution turret = solve(m);
+        assertTrue("aims further back", turret.aimHeadingRad < both.aimHeadingRad - 0.01);
+        assertEquals(both.shotDistanceMM, turret.shotDistanceMM, 1e-9);
+        SOTMConfig.K = 1;
+        SOTMConfig.K_FLYWHEEL = 0;
+        SOTM.Solution flywheel = solve(m);
+        assertEquals(both.aimHeadingRad, flywheel.aimHeadingRad, 1e-12);
+        assertEquals("the real distance", GX, flywheel.shotDistanceMM, 1e-9);
     }
 
     @Test
@@ -129,4 +151,26 @@ public class SOTMTest {
         assertEquals(2 * k1.flightTimeMS, s.flightTimeMS, 1e-9);
     }
 
+    /** The robot velocity is only worked out when something asks for it, once per odometry read. */
+    @Test
+    public void off_neverWorksOutTheVelocity() {
+        int[] reads = {0};
+        SOTM sotm = new SOTM(null);
+        SharedData.setShotMotion(() -> {
+            reads[0]++;
+            return motion(0, 0, 0, 0, 1, 0);
+        });
+        try {
+            SOTMConfig.K = 0;
+            sotm.update();
+            assertEquals(0, reads[0]);
+            SOTMConfig.K = 1;
+            sotm.update();
+            sotm.update();
+            assertEquals(1, reads[0]);
+        } finally {
+            SharedData.setShotMotion(null);
+            SharedData.setSOTMSolution(null);
+        }
+    }
 }

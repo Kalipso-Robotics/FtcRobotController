@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 public class SharedData {
 
@@ -98,11 +99,27 @@ public class SharedData {
         return odometryWheelIMUPositionHistory.fit(windowMs * 1_000_000L);
     }
 
-    private static volatile PositionHistory.Motion shotMotion = null;
+    /** Worked out on the first get, so it costs nothing while SOTM, kA and auto fire are all off. */
+    private static class LazyMotion {
+        private final Supplier<PositionHistory.Motion> source;
+        private volatile PositionHistory.Motion motion = null;
 
-    /** Pose and board-measured velocity of one OctoQuad read. */
-    public static void setShotMotion(PositionHistory.Motion motion) {
-        shotMotion = motion;
+        LazyMotion(Supplier<PositionHistory.Motion> source) {
+            this.source = source;
+        }
+
+        PositionHistory.Motion get() {
+            PositionHistory.Motion m = motion;
+            if (m == null) motion = m = source.get(); // two threads at once both get the same answer
+            return m;
+        }
+    }
+
+    private static volatile LazyMotion shotMotion = null;
+
+    /** Pose and board-measured velocity of one OctoQuad read. source must only use values captured at that read. */
+    public static void setShotMotion(Supplier<PositionHistory.Motion> source) {
+        shotMotion = source == null ? null : new LazyMotion(source);
     }
 
     /**
@@ -110,8 +127,8 @@ public class SharedData {
      * OctoQuad a fit over the pose history. Null if no samples yet.
      */
     public static PositionHistory.Motion getShotMotion() {
-        PositionHistory.Motion board = shotMotion;
-        return board != null ? board : getFittedShotMotion();
+        LazyMotion board = shotMotion;
+        return board != null ? board.get() : getFittedShotMotion();
     }
 
     /** Velocity from the change in pose. Also logged next to the board's, to check one with the other. */

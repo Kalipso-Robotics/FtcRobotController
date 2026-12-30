@@ -19,14 +19,14 @@ Traced from code on master @ 6868412f (2026-12-04). Read-only audit, no code cha
    │
    ├──► TURRET  TurretAutoAlign.alignToTarget()            actions/turret/TurretAutoAlign.java:112
    │      fieldAim = atan2(cell − pivot)
-   │      turretDeg = wrap(fieldAim − heading + TURRET_OFFSET_DEG)   (SOTM replaces this if SOTMConfig.K is not 0)
+   │      turretDeg = wrap(fieldAim − heading + TURRET_OFFSET_DEG)   (SOTM replaces this while SOTM is on)
    │      clamp to [MIN_TURRET_DEG, MAX_TURRET_DEG] = [-180, +180]  (servo ends ≈ -233 / +195)
    │      servoPos = zeroPos − turretDeg / 1.4881 / 355       (no encoder)
    │      isWithinRange = servo travel-time estimate over && |Δ| < tolerance (2° in both OpModes)
    │
    └──► DISTANCE  ShooterRun.getDistanceToTargetFromCurrentPos(cell)   actions/shooter/ShooterRun.java:314
           = |pivot − cell|, 2-D horizontal only (z / aim height not used)
-          (SOTM shotDistance instead if SOTMConfig.K is not 0)
+          (SOTM shotDistance instead while SOTM is on)
           │
           ▼
         Shooter.getPrediction(d)                           modules/shooter/Shooter.java:110
