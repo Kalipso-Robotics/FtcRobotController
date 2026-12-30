@@ -131,12 +131,12 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double SHOT_1_FEED_MS = 650;       // video 2026-12-28: the balls are out after 0.5 s
 
     // ---------- Garden ----------
-    static final Position GARDEN_POS = at(240, 3378, 0); // it touches the Garden at about x 252. At x 210 it always waited for the timeout
+    static final Position GARDEN_POS = at(200, 3378, 0); // it touches the Garden at about x 252. At x 210 it always waited for the timeout
     static final double GARDEN_SPEED_SCALE = 0.3;        // 0.3 = 30% of the usual speed
     static final double GARDEN_TIMEOUT_MS = 1800;        // the drive takes about 1.4 s
 
     // Then it backs out to here and looks at Cell A. If that is still up, shot 2 is from here too.
-    static final Position GARDEN_SHOOT_POS = at(887, 3417.5, 180);
+    static final Position GARDEN_SHOOT_POS = at(887, 3417.5, 0);
     static final double GARDEN_SHOOT_TIMEOUT_MS = 1500;
     static final double GARDEN_TIP_WAIT_MS = 500;        // give the Hive time to start tipping before we look
     static final double GARDEN_INTAKE_AFTER_MS = 1500;   // only without USE_HIVE_DETECTION: intake on this long while leaving
@@ -214,7 +214,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // When every shot goes in, another way: beside the balls, sideways to the wall, then backward along the wall. That takes the
     // balls and pushes the teammate's robot in one go. Shot 5 is then from A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straight ahead.
     static final Position[] BALLS_SIDEWAYS_FROM_A = {at(771.5, 1895.3, 90), at(208.8, 1977, 90), at(208.8, 1429.6, 90)};
-    static final double ALLIANCE_SIDEWAYS_TIMEOUT_MS = 4500; // reaching the wall alone took 3 s
+    static final double ALLIANCE_SIDEWAYS_TIMEOUT_MS = 5500; // reaching the wall alone took 3 s
     static final Position A_SHOOT_AFTER_SIDEWAYS_PUSH_POS = at(660.9, 3184.9, 76);
 
     // ---------- Park ----------
