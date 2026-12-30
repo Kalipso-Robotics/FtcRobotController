@@ -131,7 +131,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ---------- Garden ----------
     static final Position GARDEN_POS = at(28  , 3378, 0); // it touches the Garden at about x 252. At x 210 it always waited for the timeout
     static final double GARDEN_SPEED_SCALE = 0.3;        // 0.3 = 30% of the usual speed
-    static final double GARDEN_TIMEOUT_MS = 1800;        // the drive takes about 1.4 s
+    static final double GARDEN_TIMEOUT_MS = 1100;        // it touched the Garden after 1.1 s, so it leaves right away (2026-12-29)
 
     static final double GARDEN_INTAKE_AFTER_MS = 1500;   // intake on this long while leaving
 
@@ -141,6 +141,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // One curve from the Garden to here, straight in front of Flower 1. Here it looks at Cell B: up = shot 2 from here,
     // not up = back to Cell A for shot 2.
     static final Position B_SHOOT_FROM_GARDEN_POS = at(1202.3, 480, -90);
+    static final double GARDEN_TO_B_TIMEOUT_MS = 3500;   // it is there after 3.3 s. With 5000 it wiggled on the spot for 1.7 s more (2026-12-29)
     static final double GARDEN_LOWER_ARM_MS = 500;       // lower the Flower arm this long into the drive
 
     // ---------- Flower 1 ----------
@@ -154,7 +155,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // Shooting inside Flower 1: push in with the intake on for PUSH_IN_MS, then shoot. The robot was in after 0.6 s, and the
     // balls came in 1.1 to 1.8 s after it started to drive.
     static final double FLOWER_1_SHOT_PUSH_IN_MS = 1300;
-    static final double FLOWER_1_SHOT_FEED_MS = 1200;    // TODO-check on the robot: the wheel had recovered after 0.9 s
+    static final double FLOWER_1_SHOT_FEED_MS = 900;     // TODO-check on the robot: do all balls get out? The last one left 0.5 s into the feed (video 2026-12-29)
     static final Position IN_FLOWER_1_POS = at(1185, 365, -90); // where it really stands then (measured). Only sets the shooter speed
 
     // From the two shooting spots at Cell B straight in, just as deep as from FLOWER_1_POS. Worked out.
@@ -187,7 +188,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // ---------- Shot 4: looking whether it tipped ----------
     static final double SHOT_TIP_WAIT_MS = 500;          // give the Hive time to start tipping before we look
-    static final double CHECK_HIVE_TIMEOUT_MS = 1000;    // every look at the Hive: at most this long
+    static final double CHECK_HIVE_TIMEOUT_MS = 650;     // every look at the Hive: at most this long
 
     // ---------- Alliance balls ----------
     static final Position ALLIANCE_BALLS_POS = at(203.2, 1955.8, -90); // x 8 in, y 77 in
@@ -198,7 +199,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // would leave it there. Harder: lower the END's y, or turn its heading toward -50 (that also pushes it closer to PARK_POS).
     static final Position ALLIANCE_PUSH_START_POS = at(215, 1800, -85); // TODO-tune on the robot
     static final Position ALLIANCE_PUSH_END_POS = at(400, 1540, -10);   // TODO-tune on the robot
-    static final double ALLIANCE_PUSH_TIMEOUT_MS = 1500; // TODO-measure: don't keep pushing if that robot does not move
+    static final double ALLIANCE_PUSH_TIMEOUT_MS = 500; // that robot did not move in 1.5 s of pushing (2026-12-29)
 
     // When every shot goes in, another way: beside the balls, sideways to the wall, then backward along the wall. That takes the
     // balls and pushes the teammate's robot in one go. Shot 5 is then from A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straight ahead.
@@ -907,7 +908,8 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private KActionSet newGoToBFromGarden() {
         // Drives forward, so it reaches B facing Flower 1. Backward, the turret swung all the way round on the way.
         // Right from the Garden: straight back off the wall first, then around Flower 2 and the Hive leg.
-        FollowPathAction path = newCurveTo(Heading.tangent(), GARDEN_TO_B[3], GARDEN_TO_B[0], GARDEN_TO_B[1], GARDEN_TO_B[2]);
+        FollowPathAction path = newCurveTo(Heading.tangent(), GARDEN_TO_B[3], GARDEN_TO_B[0], GARDEN_TO_B[1], GARDEN_TO_B[2])
+                .setTimeoutMs(GARDEN_TO_B_TIMEOUT_MS);
         KActionSet goToB = goToBWithArmDown(path);
         addTo(goToB, newSpinUp(Cell.B, B_SHOOT_FROM_GARDEN_POS), "spinUp");
         return goToB;

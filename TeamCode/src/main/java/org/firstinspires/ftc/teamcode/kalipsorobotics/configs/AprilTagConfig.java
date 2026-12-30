@@ -177,7 +177,7 @@ public class AprilTagConfig {
      * During a look (SharedData.startHiveLook), frames with none of our tags for this long, with the turret still and
      * the Hive not tipping, mean the looked-at Cell is down: a down Cell's tags turn almost edge-on to the camera.
      */
-    public static double HIVE_NO_TAGS_MS = 1000; // TODO-measure
+    public static double HIVE_NO_TAGS_MS = 500; // TODO-measure
     /**
      * "No tags = down" only counts with the robot this close to the looked-at Cell (ShooterConfig TARGET_POINT_1/2).
      * Further out the Limelight misses the tags even when the Cell is up. 2026-12-06 TwoTipSoloAuto logs, Cell A up:

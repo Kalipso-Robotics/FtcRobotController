@@ -176,7 +176,7 @@ public class AdaptiveBranchingSoloAutoTest {
         double openAfterInMs = openAt - start - AdaptiveBranchingSoloAuto.FLOWER_1_SHOT_PUSH_IN_MS;
         assertTrue("stopper opens " + openAfterInMs + " ms after the push", openAfterInMs >= 0 && openAfterInMs < 700);
         // 100 ms for the stopper to open, then the feed
-        assertEquals("stopper open this long", 100 + 1200, closedAt - openAt, 100);
+        assertEquals("stopper open this long", 100 + AdaptiveBranchingSoloAuto.FLOWER_1_SHOT_FEED_MS, closedAt - openAt, 100);
         assertTrue("intake off for " + offMs + " ms", offMs < 30); // one loop
         assertEquals("intake off after the shot", 0, front.getPower(), 0);
     }

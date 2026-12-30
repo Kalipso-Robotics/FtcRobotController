@@ -35,7 +35,7 @@ public class DriveConstants {
         FOLLOWER.positionTolerance = 50 / 25.4;
         FOLLOWER.headingToleranceDegrees = 5;
         FOLLOWER.timeoutSeconds = 15;
-        FOLLOWER.velocityKp = 0.008 * 25.4;
+        FOLLOWER.velocityKp = 0.005 * 25.4;
         FOLLOWER.positionKp = 5;
         FOLLOWER.headingKp = 5;
         FOLLOWER.speedFraction = 0.8;

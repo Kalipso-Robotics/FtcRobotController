@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveAc
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.DriveController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.WallSquareGuide;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.DriveDirectionIntakeController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.FlowerMoveAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Velocity;
@@ -72,7 +71,6 @@ public class TeleOpRed extends KOpMode {
 
     private Shooter shooter = null;
     private Intake intake = null;
-    private DriveDirectionIntakeController intakeByDirection = null; // lowers the side we drive toward, raises the other
     private Turret turret = null;
     private Stopper stopper = null;
     private SOTM sotm = null;
@@ -168,8 +166,6 @@ public class TeleOpRed extends KOpMode {
         driveTrain.setZeroPowerBehavior(DrivetrainConfig.TELEOP_ZERO_POWER_BEHAVIOR);
         turret = Turret.getInstance(opModeUtilities);
         intake = new Intake(opModeUtilities);
-        intakeByDirection = new DriveDirectionIntakeController(intake);
-        intakeByDirection.setRunIdleSide(true); // both sides keep spinning
         AutoToBallsPathingAction.checkFlowerClearance();
         shooter = new Shooter(opModeUtilities);
         stopper = new Stopper(opModeUtilities);
@@ -544,22 +540,12 @@ public class TeleOpRed extends KOpMode {
 
     /**
      * Intake sides start down and are lowered on every shot and after the flower assist; GP2 left stick can raise them.
-     * Priority: shot / flower assist own the motors > GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
-     * While RT is held, the side we drive toward is down and the other one up. Standing still or driving sideways keeps the last side.
+     * Priority: shot / flower assist own the motors > GP1 or GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
         if (isPending(shootAllAction) || shootAllActionPressed || isPending(flowerAssist)) {
             intakePowerSent = Double.NaN; // re-command when they let go
             return;  // shoot or the flower assist has control
-        }
-
-        if (intakeRunHeld && !intakeReversePressed) {
-            // The Flower side stays down until the arm is all the way up: raising it would pull the arm up
-            boolean flowerNotUp = flowerDownToggle || isPending(flowerMove);
-            intakeByDirection.setForcedSide(flowerNotUp ? ModuleConfig.FLOWER_SIDE : null);
-            intakeByDirection.update();
-            intakePowerSent = Double.NaN; // so letting go sends the stop
-            return;
         }
 
         double power = intakeReversePressed ? -1 : intakeRunHeld ? IntakeConfig.intakePower : 0;
