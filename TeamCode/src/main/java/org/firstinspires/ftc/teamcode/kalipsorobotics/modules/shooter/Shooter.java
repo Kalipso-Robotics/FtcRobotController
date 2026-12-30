@@ -35,7 +35,7 @@ public class Shooter {
 
     private final OpModeUtilities opModeUtilities;
 
-    /** Both flywheel motors: one loop on the first one's encoder, the same power to both. */
+    /** Both flywheel motors: one loop on the first one's encoder (the second one's if that breaks, see KMotor.getRPS), the same power to both. */
     private final KMotor shooterMotor;
 
     private final KServo hood;
@@ -56,7 +56,7 @@ public class Shooter {
     public Shooter(OpModeUtilities opModeUtilities) {
 
         this.opModeUtilities = opModeUtilities;
-        DcMotor motor1 = opModeUtilities.getHardwareMap().dcMotor.get("shooter1"); // its encoder is the one used for RPS
+        DcMotor motor1 = opModeUtilities.getHardwareMap().dcMotor.get("shooter1"); // its encoder is the one used for RPS, shooter2's is the backup
         DcMotor motor2 = opModeUtilities.getHardwareMap().dcMotor.get("shooter2");
         motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
         motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);
@@ -109,7 +109,7 @@ public class Shooter {
         return hood;
     }
 
-    /** Both motors: every power command goes to both, RPS and counts come from the first. */
+    /** Both motors: every power command goes to both, RPS comes from the first (the second if its encoder breaks), counts always from the first. */
     public KMotor getShooterMotor() {
         return shooterMotor;
     }

@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
@@ -90,12 +91,91 @@ public class ShooterTwoMotorsTest {
         assertTrue("both push", two.power > 0);
     }
 
-    /** The speed comes from shooter1 only, so shooter2 works without an encoder cable. */
+    private void rps(double shooter1, double shooter2) {
+        one.ticksPerSec = 28 * shooter1;
+        two.ticksPerSec = 28 * shooter2;
+    }
+
+    /** Both encoders fine: always shooter1, the one everything was tuned with, also when shooter2 reads a little more. */
     @Test
-    public void shooter2sEncoderIsNotUsed() {
-        one.ticksPerSec = 28 * 40;
-        two.ticksPerSec = -28 * 5;
-        assertEquals(40, shooter.getRPS(), 1e-9);
+    public void shooter1sEncoderIsUsedWhileBothWork() {
+        rps(50, 50.71);
+        assertEquals(50, shooter.getRPS(), 1e-9);
+        rps(50, 49.29);
+        assertEquals(50, shooter.getRPS(), 1e-9);
+        rps(0, 0.71);
+        assertEquals(0, shooter.getRPS(), 1e-9);
+    }
+
+    /** An unplugged encoder reads 0 or one count of noise (0.71 RPS either way). */
+    @Test
+    public void shooter2sEncoderTakesOverWhenShooter1sIsDead() {
+        for (double dead : new double[]{0, -0.71, 0.71}) {
+            rps(dead, 50);
+            assertEquals(50, shooter.getRPS(), 1e-9);
+        }
+    }
+
+    @Test
+    public void aDeadShooter2EncoderChangesNothing() {
+        for (double dead : new double[]{0, -0.71, 0.71, -50}) {
+            rps(50, dead);
+            assertEquals(50, shooter.getRPS(), 1e-9);
+        }
+    }
+
+    @Test
+    public void shooter1IsUsedAgainAfterItIsBack() {
+        rps(50, 50.71);
+        assertEquals(50, shooter.getRPS(), 1e-9);
+        rps(0, 50.71);
+        assertEquals(50.71, shooter.getRPS(), 1e-9);
+        rps(50, 50.71);
+        assertEquals(50, shooter.getRPS(), 1e-9);
+    }
+
+    /** The PID and the ready check must see the working encoder too, not only telemetry. */
+    @Test
+    public void pidAndReadyCheckSurviveADeadShooter1Encoder() {
+        rps(50, 50);
+        shooter.goToRPS(50);
+        double healthyPower = one.power;
+        assertTrue("holds below full power", healthyPower < 1);
+        rps(-0.71, 50);
+        shooter.goToRPS(50);
+        assertEquals(healthyPower, one.power, 1e-9);
+        assertEquals(healthyPower, two.power, 1e-9);
+        assertTrue("ready", shooter.isAtTargetRPS(1));
+    }
+
+    @Test
+    public void theDriverStationNamesTheBadEncoderOnce() throws Exception {
+        RobotLog.clearGlobalWarningMsg();
+        rps(50, 50);
+        shooter.getRPS();
+        rps(0, 50);
+        shooter.getRPS();
+        assertEquals("not for one bad reading", "", RobotLog.getGlobalWarningMessage().message);
+        Thread.sleep(300);
+        shooter.getRPS();
+        shooter.getRPS();
+        String warning = RobotLog.getGlobalWarningMessage().message;
+        assertTrue(warning, warning.contains("shooter1"));
+        assertEquals("once", warning.indexOf("ENCODER"), warning.lastIndexOf("ENCODER"));
+        RobotLog.clearGlobalWarningMsg();
+    }
+
+    /** Then there is no backup any more, so the drivers must know. */
+    @Test
+    public void theDriverStationAlsoNamesABadShooter2Encoder() throws Exception {
+        RobotLog.clearGlobalWarningMsg();
+        rps(50, 0);
+        shooter.getRPS();
+        Thread.sleep(300);
+        shooter.getRPS();
+        String warning = RobotLog.getGlobalWarningMessage().message;
+        assertTrue(warning, warning.contains("shooter2"));
+        RobotLog.clearGlobalWarningMsg();
     }
 
     @Test
