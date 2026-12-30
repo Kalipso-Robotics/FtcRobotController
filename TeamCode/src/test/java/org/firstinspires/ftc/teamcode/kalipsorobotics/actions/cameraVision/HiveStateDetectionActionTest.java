@@ -223,4 +223,37 @@ public class HiveStateDetectionActionTest {
         }
         assertEquals(HiveStateDetectionAction.Cell.A, HiveStateDetectionAction.vote(list).upCell);
     }
+
+    // ---- Which Cell is up: ANY of the four tags of the Cell we look at, at any distance ----
+
+    private static List<TagObservation> oneTag(int id, double distMm) {
+        List<TagObservation> list = new ArrayList<>();
+        list.add(new TagObservation(id, new Position(0, 0, 0), 0, 0, 0, distMm));
+        return list;
+    }
+
+    private static void assertAnyTagMeansUp(HiveStateDetectionAction.Cell cell, AllianceColor alliance, int... ids) {
+        for (int id : ids) {
+            for (double distMm : new double[]{900, 1500}) {
+                assertEquals("tag " + id + " at " + distMm, cell, HiveStateDetectionAction.upVote(oneTag(id, distMm), cell, alliance));
+            }
+        }
+    }
+
+    @Test
+    public void anyOneTagOfTheLookedAtCell_meansItIsUp() {
+        assertAnyTagMeansUp(HiveStateDetectionAction.Cell.A, AllianceColor.RED, 34, 35, 36, 37);
+        assertAnyTagMeansUp(HiveStateDetectionAction.Cell.B, AllianceColor.RED, 30, 31, 32, 33);
+        assertAnyTagMeansUp(HiveStateDetectionAction.Cell.A, AllianceColor.BLUE, 42, 43, 44, 45);
+        assertAnyTagMeansUp(HiveStateDetectionAction.Cell.B, AllianceColor.BLUE, 38, 39, 40, 41);
+    }
+
+    @Test
+    public void noTagOfTheLookedAtCell_meansTheOtherCellIsUp() {
+        HiveStateDetectionAction.Cell a = HiveStateDetectionAction.Cell.A, b = HiveStateDetectionAction.Cell.B;
+        assertEquals(b, HiveStateDetectionAction.upVote(new ArrayList<>(), a, AllianceColor.RED));
+        assertEquals(b, HiveStateDetectionAction.upVote(oneTag(30, 1500), a, AllianceColor.RED));  // our other Cell
+        assertEquals(b, HiveStateDetectionAction.upVote(oneTag(42, 1500), a, AllianceColor.RED));  // the opponent's Cell
+        assertEquals(a, HiveStateDetectionAction.upVote(oneTag(38, 1500), b, AllianceColor.RED));
+    }
 }

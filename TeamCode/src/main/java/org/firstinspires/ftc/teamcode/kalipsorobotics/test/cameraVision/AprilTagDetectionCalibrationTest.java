@@ -293,9 +293,9 @@ public class AprilTagDetectionCalibrationTest extends KOpMode {
             if (kGamePad2.isButtonBFirstPressed()) { allianceColor = AllianceColor.RED;  pickedCell = HiveStateDetectionAction.Cell.B; }
             if (kGamePad2.isButtonXFirstPressed()) { allianceColor = AllianceColor.BLUE; pickedCell = HiveStateDetectionAction.Cell.A; }
             if (kGamePad2.isButtonAFirstPressed()) { allianceColor = AllianceColor.BLUE; pickedCell = HiveStateDetectionAction.Cell.B; }
-            // The Cell's target tag (the one the Hive up check uses): red A 34, red B 33, blue A 42, blue B 41.
+            // The Cell's target tag (its outermost one): red A 34, red B 33, blue A 42, blue B 41.
             // The calibration's goal: this tag is seen.
-            int targetTagId = HiveStateDetectionAction.upCheckTagId(pickedCell, allianceColor);
+            int targetTagId = HiveStateDetectionAction.outermostTagId(pickedCell, allianceColor);
             // Constant exposure tuning: AprilTagCalibrationAction runs again as soon as the last run ends
             // until one sees all four tags steady (that run saves a file on the hub). A stops / restarts it.
             if (kGamePad1.isButtonAFirstPressed()) {

@@ -144,7 +144,7 @@ public class AdaptiveHiveSoloAuto extends KOpMode {
             // All 8 of our tags count: a good frame is ANY 3 of them, so the other Cell's flickering tags can only help
             // (they no longer reset the count), and it works from any spot, whichever Cell the camera faces.
             // Calibrate on the outermost tag of the Cell on the robot's half (high-y half = Cell A: red 34 / blue 42,
-            // low-y half = Cell B: red 33 / blue 41), the same tag the Hive up check uses.
+            // low-y half = Cell B: red 33 / blue 41).
             HiveStateDetectionAction.Cell calibrationCell = HiveStateDetectionAction.Cell.B;
             if (ROBOT_START_POS.getY() >= FieldConfig.FIELD_MM / 2) calibrationCell = HiveStateDetectionAction.Cell.A;
             exposureCalibration = new AprilTagCalibrationAction(hardwareMap.get(Limelight3A.class, "limelight"), allianceColor, calibrationCell);

@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.ActionResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
@@ -36,6 +37,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DecideBranchAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.WaitAction;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.CheckHiveStateAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun;
@@ -75,9 +77,9 @@ public class AdaptiveBranchingSoloAutoTest {
         });
     }
 
-    /** The arm goes down 1 s after the Garden, once its own intake side is down. */
+    /** The arm goes down 0.5 s after the Garden, once its own intake side is down. */
     @Test
-    public void armGoesDownOneSecondAfterTheGarden() throws Exception {
+    public void armGoesDownHalfASecondAfterTheGarden() throws Exception {
         AdaptiveBranchingSoloAuto auto = newAuto();
         flowerServo.setPosition(FlowerMech.UP_POS);
         KActionSet goToB = auto.goToBWithArmDown(new FollowPathAction(null));
@@ -92,7 +94,7 @@ public class AdaptiveBranchingSoloAutoTest {
             assertEquals("side A does not run", 0, front.getPower(), 0);
             Thread.sleep(2);
         }
-        assertEquals(1000, armMovedAt, 100);
+        assertEquals(500, armMovedAt, 100);
         assertEquals(FlowerMech.DOWN_POS, flowerServo.getPosition(), 1e-9);
     }
 
@@ -104,7 +106,7 @@ public class AdaptiveBranchingSoloAutoTest {
         for (Object action : children(child(auto.auto, "flower1"))) assertFalse(action instanceof FollowPathAction);
 
         Position shot = AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS, before = AdaptiveBranchingSoloAuto.FLOWER_1_POS;
-        double push = AdaptiveBranchingSoloAuto.B_SHOOT_TO_FLOWER_1_MM + AdaptiveBranchingSoloAuto.FLOWER_PUSH_IN_MM;
+        double push = AdaptiveBranchingSoloAuto.B_SHOOT_PUSH_IN_MM;
         double cos = Math.cos(shot.getTheta()), sin = Math.sin(shot.getTheta());
         assertEquals("100 mm lower than the 651 it was", 551.3, shot.getY(), 0.5);
         Position gardenEnd = KalipsoFrame.toKalipso(gardenCurve(265, 3388, 0).end());
@@ -238,6 +240,29 @@ public class AdaptiveBranchingSoloAutoTest {
             } finally {
                 SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
             }
+        }
+    }
+
+    /** Log 2026-12-29 21:48: from Flower 2 to the shot at B the arm went up and stayed up, so it hit Flower 1 in the push after that shot. */
+    @Test
+    public void armIsDownAgainBeforeTheShotAtFlower1() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        try {
+            flowerServo.setPosition(FlowerMech.DOWN_POS);
+            SharedData.setOdometryWheelIMUPosition(AdaptiveBranchingSoloAuto.FLOWER_2_POS);
+            Position spot = AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS;
+            KActionSet goToB = auto.add(auto.newGoToShootArmDown(HiveStateDetectionAction.Cell.B, spot), "goToShot3_B", new WaitAction(0) {{ isDone = true; }});
+            child(goToB, "goTo").setDependentActions(new WaitAction(0)); // never runs: no drivetrain here
+            runFor(auto.auto, 1700, () -> { });
+            assertEquals("up on the way", FlowerMech.UP_POS, flowerServo.getPosition(), 0);
+            SharedData.setOdometryWheelIMUPosition(new Position(spot.getX(), spot.getY() + 650, 0));
+            runFor(auto.auto, 100, () -> { });
+            assertEquals("down before the drive ends", FlowerMech.DOWN_POS, flowerServo.getPosition(), 0);
+            assertFalse(goToB.getIsDone());
+            markDone(child(goToB, "goTo"));
+            runFor(auto.auto, 300, () -> assertEquals("stays down for the shot", FlowerMech.DOWN_POS, flowerServo.getPosition(), 0));
+        } finally {
+            SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
         }
     }
 
@@ -498,6 +523,19 @@ public class AdaptiveBranchingSoloAutoTest {
     /** The whole chart: on the route where every shot goes in, each step waits for the right one, and nothing is left waiting forever. */
     @Test
     public void hitRouteRunsInOrder() throws Exception {
+        assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1", "shot3_B", "flower2", "goToShot4_A",
+                "shot4_A", "goToAllianceBalls", "goToShot5_A", "shot5_A"), routeOrder(""));
+    }
+
+    /** Shot 1 missed: it finds out in front of Flower 1, and drives back to Cell A for shot 2. */
+    @Test
+    public void goesBackToAWhenShot1Missed() throws Exception {
+        assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "goToShot2_A", "shot2_A", "flower2"),
+                routeOrder("decideShot2_check").subList(0, 6));
+    }
+
+    /** Runs the whole chart. Every look at the Hive finds the Cell it looks at up, except the one named lookFindsItDown. */
+    private List<String> routeOrder(String lookFindsItDown) throws Exception {
         AdaptiveBranchingSoloAuto auto = newAuto();
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
         List<String> order = new ArrayList<>();
@@ -512,11 +550,11 @@ public class AdaptiveBranchingSoloAutoTest {
                     continue;
                 }
                 markDone(action);
+                if (action.getName().equals(lookFindsItDown)) answer(action, false);
                 if (action.getName().matches("shot.*|flower[12]|goTo.*|push.*")) order.add(action.getName());
             }
         }
-        assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1", "shot3_B", "flower2", "goToShot4_A",
-                "shot4_A", "goToAllianceBalls", "goToShot5_A", "shot5_A"), order);
+        return order;
     }
 
     /** After every shot the shooter already gets ready for the next one, with the speed for the spot it will shoot from. */
@@ -951,6 +989,16 @@ public class AdaptiveBranchingSoloAutoTest {
         Field isDone = Action.class.getDeclaredField("isDone");
         isDone.setAccessible(true);
         isDone.set(action, true);
+        if (action instanceof CheckHiveStateAction) answer(action, true);
+    }
+
+    /** What a look at the Hive found: the Cell it looks at is up, or the other one is. */
+    private static void answer(Action check, boolean lookCellIsUp) throws Exception {
+        Field look = CheckHiveStateAction.class.getDeclaredField("lookCell"), result = Action.class.getDeclaredField("actionResult");
+        look.setAccessible(true);
+        result.setAccessible(true);
+        boolean aIsUp = (look.get(check) == HiveStateDetectionAction.Cell.A) == lookCellIsUp;
+        result.set(check, new ActionResult<>(aIsUp ? HiveStateDetectionAction.Cell.A : HiveStateDetectionAction.Cell.B));
     }
 
     private static List<?> children(Action set) throws Exception {

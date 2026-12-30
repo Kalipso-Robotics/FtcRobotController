@@ -32,8 +32,8 @@ public class FlowerMech {
 //    private boolean isBlocked = false;
 
     public static final double UP_POS = 0.69;
-    public static final double HOVER_POS = 0.27;
-    public static final double DOWN_POS = 0.26;
+    public static final double HOVER_POS = 0.25;
+    public static final double DOWN_POS = 0.15;
 
     public FlowerMech(OpModeUtilities opModeUtilities, IntakeModule side) {
         this(new KServo(opModeUtilities.getHardwareMap().servo.get("flowerPivot")), side);
