@@ -4,7 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.DrivetrainConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.archive.PurePursuitConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.FollowerConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.drive.MecanumConfig;
@@ -35,7 +35,7 @@ public class DriveConstants {
         FOLLOWER.positionTolerance = 50 / 25.4;
         FOLLOWER.headingToleranceDegrees = 5;
         FOLLOWER.timeoutSeconds = 15;
-        FOLLOWER.velocityKp = 0.008 * 25.4;
+        FOLLOWER.velocityKp = 0.005 * 25.4;
         FOLLOWER.positionKp = 5;
         FOLLOWER.headingKp = 5;
         FOLLOWER.speedFraction = 0.8;

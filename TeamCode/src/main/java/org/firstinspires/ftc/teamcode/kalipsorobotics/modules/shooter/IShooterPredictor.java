@@ -31,4 +31,7 @@ public interface IShooterPredictor {
      * @return Shooter parameters (RPS and hood position)
      */
     ShooterParams predict(double distanceMM);
+
+    /** Slope of RPS over distance, in RPS per mm. 0 where predict() holds its value (outside the table). */
+    double rpsPerMM(double distanceMM);
 }

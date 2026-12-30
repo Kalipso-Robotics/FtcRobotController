@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig.*;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaLinear;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaTheta;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.DrivetrainConfig.*;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig.alphaLinear;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig.alphaTheta;
 
 import android.os.SystemClock;
 

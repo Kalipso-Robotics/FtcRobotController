@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.sim;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 

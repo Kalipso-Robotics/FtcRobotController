@@ -6,9 +6,9 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.TeleOpRed;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
@@ -18,43 +18,30 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import java.util.Locale;
 
 /**
- * Tunes SOTMConfig.K. The normal Red TeleOp (same buttons) with shoot-on-the-move switched on and a short
+ * Tunes SOTMConfig.K. The normal Red TeleOp (same buttons) with a short K tuning
  * screen, also sent to FtcDashboard. How to use it: docs/shoot-on-the-move.md.
  *
- *  GP1 dpad left / right   K down / up
- *  GP1 Back                SOTM off / on, to compare
+ *  GP1 dpad left           K down
+ *  GP1 left stick click    K up (dpad right is TeleOp's stopper)
+ *  GP1 Back                SOTM off (K = 0) / back on, to compare
  *
- * SOTM goes back to how it was when this ends. K stays until the app restarts: copy the final value into SOTMConfig.
+ * K stays until the app restarts: copy the final value into SOTMConfig.
  */
 @TeleOp(name = "Shoot On The Move Test", group = "Tune")
 public class ShootOnTheMoveTest extends TeleOpRed {
     private static final double K_STEP = 0.05;
 
+    private double kWhenOn = 1; // what GP1 Back puts back
     private ShootAllAction firedShot = null; // the last shot whose stopper opened
     private String lastFireText = "none";
 
     @Override
     public void runOpMode() throws InterruptedException {
-        boolean aimBefore = SOTMConfig.aimTurret, rpsBefore = SOTMConfig.adjustShooterRPS;
-        setSotm(true);
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        telemetry.addLine("K: GP1 dpad left / right.  SOTM off / on: GP1 Back");
+        telemetry.addLine("K down: GP1 dpad left. K up: GP1 left stick click.  SOTM off / on: GP1 Back");
         telemetry.addData("LUT", tableProblem(ShooterInterpolationConfig.shooterData));
         telemetry.update();
-        try {
-            super.runOpMode();
-        } finally {
-            SOTMConfig.aimTurret = aimBefore;
-            SOTMConfig.adjustShooterRPS = rpsBefore;
-            FtcDashboard.getInstance().updateConfig();
-        }
-    }
-
-    /** Both switches together; updateConfig makes the Dashboard boxes show it. */
-    private static void setSotm(boolean on) {
-        SOTMConfig.aimTurret = on;
-        SOTMConfig.adjustShooterRPS = on;
-        FtcDashboard.getInstance().updateConfig();
+        super.runOpMode();
     }
 
     @Override
@@ -64,20 +51,26 @@ public class ShootOnTheMoveTest extends TeleOpRed {
 
     @Override
     protected void onLoop() {
-        boolean lower = kGamePad1.isDpadLeftFirstPressed(), raise = kGamePad1.isDpadRightFirstPressed();
+        boolean lower = kGamePad1.isDpadLeftFirstPressed(), raise = kGamePad1.isLeftStickButtonFirstPressed();
         if (lower) SOTMConfig.K = Math.max(0, SOTMConfig.K - K_STEP);
         if (raise) SOTMConfig.K += K_STEP;
-        if (lower || raise) FtcDashboard.getInstance().updateConfig();
-        if (kGamePad1.isBackButtonFirstPressed()) {
-            setSotm(!SOTMConfig.aimTurret);
-            KLog.d("SOTM_Config", () -> "event=switch sotm=" + SOTMConfig.aimTurret);
+        boolean toggle = kGamePad1.isBackButtonFirstPressed();
+        if (toggle) {
+            if (SOTM.isEnabled()) {
+                kWhenOn = SOTMConfig.K;
+                SOTMConfig.K = 0;
+            } else {
+                SOTMConfig.K = kWhenOn;
+            }
+            KLog.d("SOTM_Config", () -> "event=switch K=" + SOTMConfig.K);
         }
+        if (lower || raise || toggle) FtcDashboard.getInstance().updateConfig(); // the Dashboard box shows it
     }
 
     /** Plain numbers with the unit in the name, so Dashboard can graph every one. Problems show only when there are any. */
     @Override
     protected void showTelemetry() {
-        PositionHistory.Motion m = SharedData.getOdometryWheelIMUMotion((long) SOTMConfig.MOTION_FIT_WINDOW_MS);
+        PositionHistory.Motion m = SharedData.getShotMotion();
         double speed = m == null ? 0 : Math.hypot(m.vx, m.vy); // mm/ms = m/s
         SOTM.Solution s = SOTM.usableSolution();
         if (shootAllAction != null && shootAllAction != firedShot && shootAllAction.getOpenStopper().getHasStarted()) {
@@ -86,7 +79,7 @@ public class ShootOnTheMoveTest extends TeleOpRed {
                     s == null ? ", SOTM off" : "");
         }
 
-        telemetry.addData("SOTM", !SOTMConfig.aimTurret ? "OFF" : s == null ? "NO SOLUTION" : "ON");
+        telemetry.addData("SOTM", !SOTM.isEnabled() ? "OFF" : s == null ? "NO SOLUTION" : "ON");
         number("K", "%.2f", SOTMConfig.K);
         telemetry.addData("Ready", shooterRun.isWithinRange() && turretAutoAlignTeleOp.isWithinRange());
         number("Speed m/s", "%.2f", speed);
@@ -95,6 +88,7 @@ public class ShootOnTheMoveTest extends TeleOpRed {
         number("RPS", "%.1f", shooterRun.getCurrentRPS());
         number("RPS target", "%.1f", shooterRun.getTargetRPS());
         number("Turret error deg", "%.1f", turretAutoAlignTeleOp.getDeltaAngleDeg());
+        telemetry.addData("SOTM guard", sotmGuardText);
         telemetry.addData("Last shot", lastFireText);
         telemetry.addData("Odometry", SharedData.getOdometryWheelIMUPosition().toCompactString());
         String lut = tableProblem(ShooterInterpolationConfig.shooterData);

@@ -4,7 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.junit.Test;
 
 public class TurretTest {
@@ -12,6 +15,17 @@ public class TurretTest {
     @Test
     public void gearRatio_matchesCad() {
         assertEquals(1.4881, TurretConfig.TURRET_DEG_PER_SERVO_DEG, 1e-4);
+    }
+
+    @Test
+    public void lag_countsDownAtTheTurretsSpeed() {
+        Turret turret = new Turret(new KServo(FlowerMechInterlockTest.fakeServo(), 400, TurretConfig.SERVO_RANGE_DEG, 0, false));
+        turret.setAngleDeg(100);
+        long now = System.nanoTime();
+        assertEquals(100, turret.lagDegAt(now), 5);
+        double atNow = turret.lagDegAt(now);
+        assertEquals(atNow - 0.1 * SOTMConfig.GUARD_TURRET_SPEED_DEG_S, turret.lagDegAt(now + 100_000_000L), 1e-6);
+        assertEquals(0, turret.lagDegAt(now + 2_000_000_000L), 1e-9);
     }
 
     @Test
@@ -60,7 +74,9 @@ public class TurretTest {
             assertEquals(pos1, Turret.servoPosFromTurretDeg(deg), 1e-9);
             assertEquals(pos2, Turret.servo2PosFromTurretDeg(deg), 1e-9);
             assertEquals(deg, TurretConfig.servo1Deg(pos1), 1e-9);
-            assertTrue("deg=" + deg, pos1 >= TurretConfig.TUNER_MIN - 1e-9 && pos1 <= TurretConfig.TUNER_MAX + 1e-9 && pos2 >= TurretConfig.TUNER_MIN - 1e-9 && pos2 <= TurretConfig.TUNER_MAX + 1e-9);
+            assertTrue("deg=" + deg, pos1 >= TurretConfig.TUNER_MIN - 1e-9 && pos1 <= TurretConfig.TUNER_MAX + 1e-9);
+            assertEquals("turret2 at the same turret angle, deg=" + deg, deg, TurretConfig.servo2Deg(pos2), 1e-9);
+            assertTrue("turret2 inside the servo's range, deg=" + deg, pos2 >= 0 && pos2 <= 1);
         }
     }
 

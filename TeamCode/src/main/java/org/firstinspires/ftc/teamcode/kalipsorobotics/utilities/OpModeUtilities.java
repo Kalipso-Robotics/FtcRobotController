@@ -10,13 +10,11 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.Driv
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.odometry.OctoQuadOdo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryLogger;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.HeadingSelectorConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -91,8 +89,8 @@ public class OpModeUtilities {
      * start == null: reuse the instance the last OpMode left (auto -> TeleOp pose carry-over), or FieldConfig.CORNER_ZERO_POSE if none.
      * The OctoQuad calibrates its IMU the first time (up to 15 s, keep the robot still) and throws if "octoquad" is not in the config.
      * Raw sensor slots are reset first, every start, fresh or reuse (spec 005); the OctoQuad path then
-     * refills them each tick after Start. The hub IMU is read only when the OpMode opts into the
-     * comparison (the 6-argument overload with compare = true) or HeadingSelectorConfig.HUB_ENABLED is on.
+     * refills them each tick after Start. The hub IMU is read every tick, for the heading vote
+     * (WheelAndHeadingVote); imuModule = null runs it without the hub.
      * Pattern source: the DriveEncoderOdo.getInstance + runOdometryExecutorService pairs this replaces.
      */
     public static void startOdometry(OpModeUtilities opModeUtilities, ExecutorService executorService,
@@ -103,8 +101,7 @@ public class OpModeUtilities {
     /**
      * Same as the 5-argument startOdometry, plus the spec 008 odometry comparison when compare is true:
      * an OdometryComparer starting at the resolved start pose (fresh, or the carried-over match pose),
-     * the hub IMU read every tick, RobotLogs/OdoCompare_*.csv and OdoCompare logcat lines. Costs a hub
-     * I2C read per tick, so match OpModes leave it off.
+     * RobotLogs/OdoCompare_*.csv and OdoCompare logcat lines. Match OpModes leave it off.
      * Both the comparer and the hub IMU are set on every call (null when off), so the opt-in can't carry
      * over from a test OpMode into the next TeleOp through the reused OctoQuadOdo.
      * T009 (2026-12-20): all existing callers use the 5-argument form (compare = false); only
@@ -133,7 +130,7 @@ public class OpModeUtilities {
                 comparer = new OdometryComparer(opModeUtilities, SharedData.getOdometryWheelIMUPosition());
             }
             octoQuadOdo.setComparer(comparer);
-            octoQuadOdo.setHubImu(compare || HeadingSelectorConfig.HUB_ENABLED ? imuModule : null);
+            octoQuadOdo.setHubImu(imuModule);
             runOdometryExecutorService(executorService, octoQuadOdo);
         } else {
             if (compare) {
@@ -219,20 +216,38 @@ public class OpModeUtilities {
     }
 
     /**
-     * SOTM thread: solves the moving-shot aim while SOTMConfig.aimTurret is on, then updates each of alsoRun, with SOTM on or
-     * off (TeleOp: the turret and the shooter, so they never wait for the main loop's drive writes). The main loop must not
-     * update those too: KOpMode.aimOnSotmThread.
+     * SOTM thread: solves the moving-shot aim while SOTMConfig.K is not 0, then updates each of alsoRun, with SOTM on or
+     * off (TeleOp: the turret, so it never waits for the main loop's drive writes). The main loop must not update those
+     * too: KOpMode.aimOnSotmThread. Not the shooter: its hub writes took over half of every turret update (log
+     * 2026-12-29), so it has its own thread, runShooterExecutorService. KLog Aim_Loop = time between two turret updates.
      */
     public static void runSOTMExecutorService(ExecutorService executorService, SOTM sotm, Action... alsoRun) {
         executorService.submit(() -> {
             KLog.d("ExecutorService_Run", () -> "SOTM executor task started / running");
             Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
+            final int LOG_EVERY = 50;
+            long lastNanos = 0, startNanos = 0, worstNanos = 0;
+            int count = 0;
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     if (sotm.getOpModeUtilities().getOpMode().opModeIsActive()) {
-                        if (SOTMConfig.aimTurret) sotm.update();
-                        if (alsoRun.length > 0) sotm.getOpModeUtilities().clearBulkCache(); // fresh flywheel speed
+                        if (SOTM.isEnabled()) sotm.update();
                         for (Action action : alsoRun) action.updateCheckDone();
+
+                        long now = System.nanoTime();
+                        if (lastNanos == 0) {
+                            startNanos = now;
+                        } else {
+                            worstNanos = Math.max(worstNanos, now - lastNanos);
+                            if (++count == LOG_EVERY) {
+                                double avgMs = (now - startNanos) / 1e6 / LOG_EVERY, worstMs = worstNanos / 1e6;
+                                KLog.d("Aim_Loop", () -> String.format("avgMs=%.1f worstMs=%.1f", avgMs, worstMs));
+                                startNanos = now;
+                                worstNanos = 0;
+                                count = 0;
+                            }
+                        }
+                        lastNanos = now;
                     }
                     Thread.sleep(10); // leaves the hub link free for the other threads
                 } catch (InterruptedException e) {
@@ -243,6 +258,28 @@ public class OpModeUtilities {
                 }
             }
             KLog.d("ExecutorService_Run", "SOTM thread exiting");
+        });
+    }
+
+    /** Updates the shooter on its own thread, so neither the turret nor the main loop waits for its hub writes. The main loop must not update it too. */
+    public static void runShooterExecutorService(ExecutorService executorService, OpModeUtilities opModeUtilities, Action shooterRun) {
+        executorService.submit(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    if (opModeUtilities.getOpMode().opModeIsActive()) {
+                        opModeUtilities.clearBulkCache(); // fresh flywheel speed
+                        shooterRun.updateCheckDone();
+                    }
+                    Thread.sleep(10); // leaves the hub link free for the other threads
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    KLog.e("ExecutorService_Run", "Exception in shooter update loop", e);
+                    // Continue running despite errors in individual updates
+                }
+            }
+            KLog.d("ExecutorService_Run", "Shooter thread exiting");
         });
     }
 

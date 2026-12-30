@@ -6,13 +6,12 @@ import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.HeadingSelectorConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometryComparer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.ExponentialVelocityFiltering;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.HeadingSelector;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.OdometrySnapshot;
@@ -23,13 +22,13 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.OpModeUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 
 import java.util.HashMap;
-import java.util.Locale;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaLinear;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig.alphaTheta;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig.alphaLinear;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig.alphaTheta;
 
 /**
- * Drop-in for {@link DriveEncoderOdo} that takes its motion from the OctoQuad's on-board localizer.
+ * Drop-in for {@link DriveEncoderOdo} that reads the pods and gyro through the OctoQuad and moves the pose with
+ * {@link WheelAndHeadingVote}: x/y from the pods, heading from a vote with the hub IMU.
  * Same shape: singleton, {@code updateAll()}/{@code update()}, publishes to the WHEEL_IMU
  * SharedData slot, so every consumer (DriveAction, PurePursuit, turret, resets) is unchanged.
  * Switching an OpMode is {@code DriveEncoderOdo -> OctoQuadOdo}; {@code OpModeUtilities
@@ -37,11 +36,7 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.Odom
  *
  * Like DriveEncoderOdo, each tick starts from the previous pose in SharedData and adds a delta, so
  * ResetOdometryToPos / ResetOdometryToLimelight and the auto start pose work without ever
- * writing to the board. The delta is the change in the board's own pose, rotated by the constant
- * offset between the board's heading and ours.
- *
- * The heading change goes through {@link HeadingSelector}, which can swap a spiking gyro for the pods
- * (HeadingSelectorConfig.MODE; by default it only logs).
+ * writing to the board. The board's own x/y is only published raw and compared, never driven with.
  *
  * The board is configured and its IMU calibrated only on a FRESH instance (robot must be still).
  * A reused instance (Auto -> TeleOp) leaves the board alone so its heading carries over.
@@ -64,8 +59,6 @@ public class OctoQuadOdo {
     private final ExponentialVelocityFiltering emaWheelIMU =
             new ExponentialVelocityFiltering(alphaLinear, alphaTheta);
 
-    // Board pose (robot convention) at the last valid read.
-    private double prevBoardX, prevBoardY, prevBoardThetaRad;
     private long prevTime;
     private long unhealthyCounter = 0;
 
@@ -73,13 +66,12 @@ public class OctoQuadOdo {
     // counting across an auto -> TeleOp reuse. The hub gyro has its own seq.
     private long rawSeq, hubSeq;
     private volatile IMUModule hubImu;
-    // Spec 008: optional side-by-side comparison; null in match OpModes (no hub read, no math, no I/O).
+    // Spec 008: optional side-by-side comparison; null in match OpModes (no extra math, no I/O).
     private volatile OdometryComparer comparer;
-    private static final String HEADING_TAG = "Robot_HeadingSelector";
-    private static final long HEADING_SUMMARY_NS = 10_000_000_000L;
-    private final HeadingSelector headingSelector = new HeadingSelector();
-    private long headingLoops, headingOutOfRange, headingUnchecked, headingSlowSpikes, lastHeadingSummaryNanos;
-    private boolean inSlowSpike;
+    private static final String VOTE_TAG = "Robot_HeadingVote";
+    private final WheelAndHeadingVote method = new WheelAndHeadingVote();
+    private char lastSource = 'o';
+    private boolean lastHubValid;
 
     /** The pose this class last wrote, to spot other writers (rezeroes) for the comparer. */
     private Position lastWritten;
@@ -90,7 +82,7 @@ public class OctoQuadOdo {
         public final long count;
         public final Position pose;
         /** Time since the previous valid tick started, and time spent in the combined board read
-         *  only (the optional hub gyro read comes after and is not included). */
+         *  only (the hub gyro read comes after and is not included). */
         public final double intervalMs, readMs;
 
         Tick(long count, Position pose, double intervalMs, double readMs) {
@@ -117,9 +109,14 @@ public class OctoQuadOdo {
         SharedData.setOdometryPositionMap(odometrySnapshotMap);
         SharedData.setOdometryWheelIMUPosition(wheelIMUSnapshot.getCurrentPosition());
 
-        if (!readBoard()) {
-            throw new IllegalStateException("OctoQuad returned invalid localizer data right after calibration");
+        boolean ok = readBoard();
+        for (int i = 0; i < 4 && !ok; i++) ok = readBoard(); // one bad read must not fail the init
+        if (!ok) {
+            throw new IllegalStateException("OctoQuad returned invalid data right after calibration");
         }
+        // Seeded here, so a nudge between init and the first tick still counts.
+        method.update(RawSensors.PodCounts.from(encoderData, 0, System.nanoTime()),
+                RawSensors.OctoImu.from(localizerData, 0, System.nanoTime()), RawSensors.HubImu.EMPTY);
         prevTime = SystemClock.elapsedRealtime();
     }
 
@@ -167,21 +164,18 @@ public class OctoQuadOdo {
         }
     }
 
-    /** One combined read (localizer + all encoders) into prevBoard*; false (and a counted failure)
-     *  if the localizer block is invalid. Encoder validity never affects the pose. Doesn't publish. */
+    /** One combined read (localizer + all encoders). False (and a counted failure) if either block is
+     *  invalid: the pose needs the pods and the gyro of the same read. Doesn't publish. */
     private boolean readBoard() {
         board.readLocalizerDataAndAllEncoderData(localizerData, encoderData);
-        if (!localizerData.isDataValid()) {
+        if (!localizerData.isDataValid() || !encoderData.isDataValid()) {
             unhealthyCounter++;
             SharedData.setUnhealthyCounter(unhealthyCounter);
-            KLog.d("Octoquad_Update", () -> "invalid localizer data, crcOk=" + localizerData.crcOk
+            KLog.d("Octoquad_Update", () -> "invalid board data, encodersOk=" + encoderData.isDataValid() + " crcOk=" + localizerData.crcOk
                     + " status=" + localizerData.localizerStatus);
             return false;
         }
         OctoConfig.toRobotFrame(localizerData, boardPose);
-        prevBoardX = boardPose.x;
-        prevBoardY = boardPose.y;
-        prevBoardThetaRad = Math.toRadians(boardPose.headingDeg);
         return true;
     }
 
@@ -196,8 +190,7 @@ public class OctoQuadOdo {
         SharedData.setOctoLocalizer(loc);
     }
 
-    /** Hub gyro into its raw slot when an IMUModule was handed over (only OpModes that opt into the
-     *  spec 008 comparison do). A failed read publishes an invalid sample and never disturbs the
+    /** Hub gyro into its raw slot when an IMUModule was handed over. A failed read publishes an invalid sample and never disturbs the
      *  board read or the pose. */
     private void publishHub() {
         IMUModule module = hubImu;
@@ -223,15 +216,15 @@ public class OctoQuadOdo {
      *  startOdometry, before the thread starts, so it can't carry over from the last OpMode. */
     public void setHubImu(IMUModule hubImu) {
         this.hubImu = hubImu;
+        method.restartHub(); // its yaw may have been reset since the last OpMode
+        lastSource = method.source();
+        lastHubValid = false;
     }
 
     /** Spec 008 comparison for this OpMode, or null. Set on every startOdometry (no carry-over). */
     public void setComparer(OdometryComparer comparer) {
         this.lastWritten = null; // a pose from the last OpMode is not a rezero
         this.comparer = comparer;
-        headingSelector.reset(); // the robot may have been carried since the last OpMode
-        headingLoops = headingOutOfRange = headingUnchecked = headingSlowSpikes = lastHeadingSummaryNanos = 0;
-        inSlowSpike = false;
     }
 
     public OdometryComparer getComparer() {
@@ -255,13 +248,12 @@ public class OctoQuadOdo {
         long sampleNanos = System.nanoTime();
         long currentTime = SystemClock.elapsedRealtime();
         double timeElapsedMS = currentTime - prevTime;
-        double lastBoardX = prevBoardX, lastBoardY = prevBoardY, lastBoardTheta = prevBoardThetaRad;
         boolean boardOk = readBoard();
         double readMs = (System.nanoTime() - sampleNanos) / 1e6;
         publishBoard(sampleNanos); // every read, valid or not
+        publishHub(); // before the pose: the vote needs this tick's hub heading
         OdometryComparer cmp = comparer;
         if (!boardOk) {
-            publishHub();
             if (cmp != null) {
                 cmp.update(SharedData.getPodCounts(), SharedData.getOctoImu(), SharedData.getHubImu(),
                         boardPose.x, boardPose.y, SharedData.getOdometryWheelIMUPosition(), Double.NaN, readMs);
@@ -269,30 +261,19 @@ public class OctoQuadOdo {
             return odometrySnapshotMap; // hold last pose, failure already counted
         }
         prevTime = currentTime;
-        // As second choice the hub has to be read before the pick. Otherwise it waits until the pose is out.
-        boolean hubFirst = HeadingSelectorConfig.HUB_ENABLED;
-        if (hubFirst) {
-            publishHub();
-        }
-
         // Re-read each tick so resets written to SharedData (ResetOdometryToPos etc.) take effect.
         Position prev = SharedData.getOdometryWheelIMUPosition();
         if (cmp != null && lastWritten != null && !OdometryComparer.samePose(prev, lastWritten)) {
             cmp.matchPoseChanged(prev); // someone else rewrote the pose: logged, estimators untouched
         }
 
-        // Board field delta -> our field frame: constant rotation by (our heading - board heading).
-        // Same rotation matrix as DriveEncoderOdo.rotate().
-        double offset = prev.getTheta() - lastBoardTheta;
-        double dx = prevBoardX - lastBoardX;
-        double dy = prevBoardY - lastBoardY;
-        double sin = Math.sin(offset), cos = Math.cos(offset);
-        double fieldDx = dx * cos - dy * sin;
-        double fieldDy = dy * cos + dx * sin;
-        // During a spike x/y also pick up the board's own swing of its tracking centre, about
-        // |TCP offset| * spike (17 mm for 12 deg). The next loop re-aligns the direction, not that offset.
-        double dTheta = selectHeading(MathFunctions.angleWrapRad(prevBoardThetaRad - lastBoardTheta),
-                sampleNanos, hubFirst);
+        boolean moved = method.update(SharedData.getPodCounts(), SharedData.getOctoImu(), SharedData.getHubImu());
+        logVote();
+        double dTheta = moved ? method.dTheta() : 0;
+        double[] move = moved ? method.move(dTheta) : new double[2]; // robot frame: forward, right
+        double sin = Math.sin(prev.getTheta()), cos = Math.cos(prev.getTheta());
+        double fieldDx = move[0] * cos - move[1] * sin;
+        double fieldDy = move[1] * cos + move[0] * sin;
 
         Position pos = prev.add(new Velocity(fieldDx, fieldDy, dTheta));
 
@@ -303,14 +284,13 @@ public class OctoQuadOdo {
         }
 
         // Robot-relative delta, for OdometrySnapshot's relative velocity (same as DriveEncoderOdo).
-        double sinP = Math.sin(prev.getTheta()), cosP = Math.cos(prev.getTheta());
-        Velocity relDelta = new Velocity(fieldDx * cosP + fieldDy * sinP,
-                fieldDy * cosP - fieldDx * sinP, dTheta);
+        Velocity relDelta = new Velocity(move[0], move[1], dTheta);
 
         wheelIMUSnapshot.setCurrentPosition(pos);
         wheelIMUSnapshot.setCurrentVelocity(relDelta, timeElapsedMS);
 
         SharedData.setOdometryWheelIMUPosition(pos, sampleNanos);
+        publishShotMotion(pos, sampleNanos);
         lastWritten = pos;
         SharedData.setOdometryPositionMap(odometrySnapshotMap);
         SharedData.setUnhealthyCounter(unhealthyCounter);
@@ -318,9 +298,6 @@ public class OctoQuadOdo {
         double intervalMs = lastTickNanos == 0 ? 0 : (sampleNanos - lastTickNanos) / 1e6;
         lastTickNanos = sampleNanos;
         lastTick = new Tick(++tickCount, pos, intervalMs, readMs);
-        if (!hubFirst) {
-            publishHub();
-        }
         if (cmp != null) {
             cmp.update(SharedData.getPodCounts(), SharedData.getOctoImu(), SharedData.getHubImu(),
                     boardPose.x, boardPose.y, pos, intervalMs, readMs);
@@ -328,40 +305,27 @@ public class OctoQuadOdo {
         return odometrySnapshotMap;
     }
 
-    /** This loop's heading change: the OctoQuad's own, or in CONTROL mode HeadingSelector's pick. */
-    private double selectHeading(double octoStep, long tNanos, boolean hubRead) {
-        HeadingSelectorConfig.Mode mode = HeadingSelectorConfig.MODE;
-        if (mode == HeadingSelectorConfig.Mode.OFF) {
-            headingSelector.reset(); // turned back on later, it must not judge the time it was off
-            return octoStep;
-        }
-        HeadingSelector.Pick pick = headingSelector.update(octoStep, SharedData.getPodCounts(),
-                hubRead ? SharedData.getHubImu() : RawSensors.HubImu.EMPTY, HeadingSelectorConfig.limits());
-        logHeading(pick, mode, tNanos);
-        return mode == HeadingSelectorConfig.Mode.CONTROL ? pick.dTheta : octoStep;
+    /** This read's pose with the velocity the board measured, turned into the field frame, for aiming while driving. */
+    private void publishShotMotion(Position pos, long sampleNanos) {
+        double[] v = WheelAndHeadingVote.velocity(encoderData.velocities[OctoConfig.CH_X],
+                encoderData.velocities[OctoConfig.CH_Y], encoderData.velocities[OctoConfig.CH_X2]);
+        double sin = Math.sin(pos.getTheta()), cos = Math.cos(pos.getTheta());
+        SharedData.setShotMotion(new PositionHistory.Motion(sampleNanos, pos.getX(), pos.getY(), pos.getTheta(),
+                v[0] * cos - v[1] * sin, v[1] * cos + v[0] * sin, v[2], 0, 0, 0));
     }
 
-    /** Every out-of-range loop, the start of every slow spike, and the totals every 10 s. */
-    private void logHeading(HeadingSelector.Pick pick, HeadingSelectorConfig.Mode mode, long tNanos) {
-        headingLoops++;
-        if (pick.source == HeadingSelector.Source.UNCHECKED) headingUnchecked++;
-        if (pick.octoOutOfRange()) {
-            headingOutOfRange++;
-            KLog.d(HEADING_TAG, () -> String.format(Locale.US,
-                    "event=outOfRange mode=%s pick=%s octoGapDeg=%.3f rangeDeg=%.3f podTurnDeg=%.3f hubGapDeg=%.3f windowGapDeg=%.3f loop=%d",
-                    mode, pick.source, Math.toDegrees(pick.octoGap), Math.toDegrees(pick.octoRange),
-                    Math.toDegrees(pick.podTurn), Math.toDegrees(pick.hubGap), Math.toDegrees(pick.windowGapRad), headingLoops));
+    /** Every change of the heading source, and the hub IMU coming or going (it can die mid-run). */
+    private void logVote() {
+        char source = method.source();
+        if (source != lastSource) {
+            char from = lastSource;
+            KLog.d(VOTE_TAG, () -> "event=source from=" + from + " to=" + source);
+            lastSource = source;
         }
-        if (pick.slowSpike && !inSlowSpike) {
-            headingSlowSpikes++;
-            KLog.d(HEADING_TAG, () -> String.format(Locale.US, "event=slowSpike mode=%s windowGapDeg=%.3f windowMs=%d loop=%d",
-                    mode, Math.toDegrees(pick.windowGapRad), HeadingSelector.WINDOW_MS, headingLoops));
-        }
-        inSlowSpike = pick.slowSpike;
-        if (tNanos - lastHeadingSummaryNanos >= HEADING_SUMMARY_NS) {
-            lastHeadingSummaryNanos = tNanos;
-            KLog.d(HEADING_TAG, () -> String.format(Locale.US, "event=summary mode=%s loops=%d outOfRange=%d slowSpikes=%d unchecked=%d",
-                    mode, headingLoops, headingOutOfRange, headingSlowSpikes, headingUnchecked));
+        boolean hubValid = SharedData.getHubImu().valid;
+        if (hubValid != lastHubValid) {
+            KLog.d(VOTE_TAG, () -> "event=hub valid=" + hubValid);
+            lastHubValid = hubValid;
         }
     }
 

@@ -2,10 +2,12 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import static org.junit.Assert.assertEquals;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import org.junit.After;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.junit.Test;
 
 public class ShooterPowerTest {
@@ -96,6 +98,21 @@ public class ShooterPowerTest {
         assertEquals(0, r.update(120 * MS, 31), 0);
         rateOf(r, t -> 30, 20, 100);
         assertEquals(0, r.update(1100 * MS, 45), 0); // 1 s without a call: not a 15 RPS/s ramp
+    }
+
+    /** 3-4-5 triangle: the robot is at (300, 400) from the goal. */
+    @Test
+    public void distanceRateIsTheSpeedAwayFromTheGoal() {
+        Point goal = new Point(1000, 2000);
+        assertEquals("straight away", 1000, Shooter.distanceRate(driving(0.6, 0.8), goal), 1e-6);
+        assertEquals("straight at it", -1000, Shooter.distanceRate(driving(-0.6, -0.8), goal), 1e-6);
+        assertEquals("sideways", 0, Shooter.distanceRate(driving(-0.8, 0.6), goal), 1e-6);
+        assertEquals("along x only", 600, Shooter.distanceRate(driving(1, 0), goal), 1e-6);
+    }
+
+    /** At (1300, 2400), velocity in mm per ms. */
+    private static PositionHistory.Motion driving(double vx, double vy) {
+        return new PositionHistory.Motion(0, 1300, 2400, 0, vx, vy, 0, 0, 0, 0);
     }
 
     @Test

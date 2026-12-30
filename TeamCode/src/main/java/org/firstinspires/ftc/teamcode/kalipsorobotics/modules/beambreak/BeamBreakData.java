@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BeamBreakConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BeamBreakConfig;
 
 /**
  * An immutable snapshot of what the beam breaks saw on one update, published to SharedData so

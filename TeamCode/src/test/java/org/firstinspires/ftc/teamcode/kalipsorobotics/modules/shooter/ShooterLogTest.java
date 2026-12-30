@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter.FlywheelTuning;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.test.shooter.FlywheelTuningTest.SimRig;
 import org.junit.After;

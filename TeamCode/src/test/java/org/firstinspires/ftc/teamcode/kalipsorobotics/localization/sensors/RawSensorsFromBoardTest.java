@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSe
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoImu;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.OctoLocalizer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors.PodCounts;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
 import org.junit.Test;
 
 /** Spec 005: board blocks -> raw samples. Raw means raw; validity per block; ports from OctoConfig. */

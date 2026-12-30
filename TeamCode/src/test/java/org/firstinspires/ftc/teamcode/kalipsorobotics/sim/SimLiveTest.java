@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.robotcore.hardware.Gamepad;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
@@ -90,12 +91,12 @@ public class SimLiveTest {
 
     @Test
     public void setChangesADashboardConfigAndRefusesAnythingElse() throws Exception {
-        double old = org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.K;
+        double old = SOTMConfig.K;
         try {
             assertEquals("SOTMConfig.K 75.0", SimLive.setConfig("SOTMConfig.K", "75"));
-            assertEquals(75, org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.K, 0);
+            assertEquals(75, SOTMConfig.K, 0);
         } finally {
-            org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig.K = old;
+            SOTMConfig.K = old;
         }
         for (String bad : new String[]{"ModuleConfig.STOPPER_SERVO_OPEN_POS", "java.lang.System.out", "SOTMConfig.GOALS", "NoSuch.X"}) {
             try {

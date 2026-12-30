@@ -25,11 +25,11 @@ TILE_CORNER = FIELD / 2 - 2 * 609.6    # first tile seam crossing; 4 tiles on is
 PARK_MM = 10                           # hand-parking tolerance: closer than this is a tie
 MIN_LAP_MM = 1000                      # shorter than this is a stationary button press
 
-# key, name, what it is, CSV columns (v2, v1), E-row error prefix (v2, v1)
+# key, name, what it is, CSV columns (v3, v1), E-row error prefix (v3, v1)
 ALGOS = [
     ("octo", "OctoQuad", "The board's own localizer", "board", "board"),
     ("whub", "Pods + hub IMU", "3 wheel pods, Control Hub heading", "whub", "whub"),
-    ("fused", "Fused", "3 wheel pods, 2-of-3 heading vote", "wfused", "wocto"),
+    ("fused", "Wheel + heading vote", "3 wheel pods, 2-of-3 heading vote", "wvote", "wocto"),
 ]
 NAME = {a[0]: a[1] for a in ALGOS}
 V1_THIRD = ("Pods + OctoQuad", "3 wheel pods, OctoQuad heading")   # v1 logs had no 2-of-3 vote
@@ -82,9 +82,9 @@ def parse(path):
                     kv = dict(p.split("=") for p in line.split()[2:])
                     run["start"] = tuple(float(kv[k]) for k in ("x", "y", "th"))
                 elif line.startswith("# E rows:"):
-                    err_cols = line.split(": ", 1)[1].split(",")
+                    err_cols = line.split(": ", 1)[1].replace("wfused_", "wvote_").split(",")
             elif r[0] == "type":
-                cols = r
+                cols = [c.replace("wfused_", "wvote_").replace("fused_src", "vote_src") for c in r]   # v2 names
             elif r[0] == "T" and cols and len(r) == len(cols):   # a cut-off last line is dropped
                 lap["rows"].append(dict(zip(cols, r)))
             elif r[0] == "E" and err_cols and len(r) == len(err_cols):
@@ -192,7 +192,7 @@ def analyse_lap(lap, run, put, parked):
                    "mm": math.hypot(p[-1][0] - truth[0], p[-1][1] - truth[1]),
                    "deg": math.degrees(math.remainder(p[-1][2] - run["start"][2], 2 * math.pi))} for k, p in raw.items()}
     dead = hub_dead(rows)
-    src = [r.get("fused_src", "o") for r in rows]
+    src = [r.get("vote_src", "o") for r in rows]
 
     heads = {k: [num(r["head_" + k]) for r in rows] for k in ("octo", "hub", "pod")}
 
@@ -331,8 +331,8 @@ def synth(path, seed=7):
 
     cols = ("type,seq,t_ns,board_valid,hub_valid,raw_x,raw_y,raw_x2,octo_h,octo_w,hub_yaw,hub_w,board_x,board_y,head_octo,head_hub,head_pod,"
             "board_x_f,board_y_f,board_th,match_x,match_y,match_th,wheel_x,wheel_y,wheel_th,whub_x,whub_y,whub_th,"
-            "wfused_x,wfused_y,wfused_th,fused_src,interval_ms,read_ms")
-    poses, heads = ("board", "match", "wheel", "whub", "wfused"), ("head_octo", "head_hub", "head_pod")
+            "wvote_x,wvote_y,wvote_th,vote_src,interval_ms,read_ms")
+    poses, heads = ("board", "match", "wheel", "whub", "wvote"), ("head_octo", "head_hub", "head_pod")
     err_cols = "type,seq,t_ns,kind,truth_x,truth_y,truth_th," + ",".join(f"err_{p}_{c}" for p in poses for c in ("x", "y", "th")) + "," + ",".join("err_" + h for h in heads)
     out = ["# OdoCompare v2  heading=CW+ rad  units=mm  poses=field frame", "# SYNTHETIC: made by odo_viz.py --demo, not a robot run",
            "# start x=0.0 y=0.0 th=0.0", "# E rows: " + err_cols, cols]
@@ -359,7 +359,7 @@ def synth(path, seed=7):
             bx, by = (dx * c + dy * k) * 1.003, (-dx * k + dy * c) * 1.0015   # shared pod scale error
             if moving:
                 bx, by = bx + rnd.gauss(0, .25), by + rnd.gauss(0, .25)
-            use = {"board": "head_octo", "match": "head_hub", "wheel": "head_pod", "whub": "head_hub", "wfused": {"o": "head_octo", "h": "head_hub"}[src]}
+            use = {"board": "head_octo", "match": "head_hub", "wheel": "head_pod", "whub": "head_hub", "wvote": {"o": "head_octo", "h": "head_hub"}[src]}
             for p in poses:
                 own = P[p] + [0.0] if len(P[p]) == 2 else P[p]
                 h = own[2] + d[use[p]] / 2
@@ -401,7 +401,7 @@ def selftest():
         assert abs(c[0] - 1000) < 1e-6 and abs(c[1] - 2938) < 1e-6
         # ties are not called as wins, and a lap without A is not scored unless --parked
         l = dict(b, end={k: {"mm": m} for k, m in zip(NAME, (20, 90, 14))})
-        assert verdict(l)[0].startswith("Fused and OctoQuad tied")
+        assert verdict(l)[0].startswith("Wheel + heading vote and OctoQuad tied")
         p.write_text("".join(x for x in p.open() if ",TRIAL," not in x)[:-40])   # also cuts the last line short
         assert [l["end"] for l in build(p)["laps"]] == [None, None]
         assert build(p, parked=True)["scored"] == 2

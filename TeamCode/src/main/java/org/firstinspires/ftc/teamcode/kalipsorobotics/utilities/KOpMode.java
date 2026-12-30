@@ -29,7 +29,7 @@ public abstract class KOpMode extends LinearOpMode {
     protected ExecutorService odoExecutorService;
     protected ExecutorService aprilTagExecutorService;
     protected ExecutorService sotmExecutorService;
-    /** true = the SOTM thread updates shooterRun and turretAutoAlignTeleOp, so updateActions() leaves them alone. */
+    /** true = the SOTM and shooter threads update turretAutoAlignTeleOp and shooterRun, so updateActions() leaves them alone. */
     protected boolean aimOnSotmThread = false;
     protected ExecutorService ballCountExecutorService;
     protected KGamePad kGamePad1;
@@ -71,7 +71,7 @@ public abstract class KOpMode extends LinearOpMode {
 
         odoExecutorService = Executors.newSingleThreadExecutor();
         aprilTagExecutorService = Executors.newSingleThreadExecutor();
-        sotmExecutorService = Executors.newSingleThreadExecutor();
+        sotmExecutorService = Executors.newFixedThreadPool(2); // aim (SOTM + turret) and shooter
         ballCountExecutorService = Executors.newSingleThreadExecutor();
 
         kGamePad1 = new KGamePad(gamepad1);

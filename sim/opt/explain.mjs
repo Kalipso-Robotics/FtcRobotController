@@ -11,19 +11,32 @@ import { analyse, annotateShots } from '../app/web/stats.js';
 export function javaWaits(shot, logs) {
   const from = (shot.waitStart ?? shot.t - 0.3) - 0.05;
   const waits = new Map();
+  const open = new Map(); // action -> { key, since }: a KActionSet logs a wait once, and it lasts until that action's next line
+  const close = (action, t) => {
+    const o = open.get(action);
+    open.delete(action);
+    if (!o || t < from) return;
+    const w = waits.get(o.key) || { first: o.since, ms: 0 };
+    w.ms += (Math.min(t, shot.t) - Math.max(o.since, from)) * 1000;
+    waits.set(o.key, w);
+  };
   for (const l of logs || []) {
-    if (l.t < from || l.t > shot.t + 0.05) continue;
-    let m = /^\[([^\]]*)\] (?:STILL )?BLOCKED(?: for ([\d.]+)s)? - Waiting on: \[(.*)\]/.exec(l.msg);
-    let skip = false;
-    if (!m) { m = /^\[([^\]]*)\] Skipping action \[([^\]]*)\] - blocked by: \[(.*)\]/.exec(l.msg); skip = !!m; }
+    if (l.t > shot.t + 0.05) continue;
+    const set = /^\[[^\]]*\] (?:Skipping action|Executing action:) \[([^\]]*)\](?: - blocked by: \[(.*)\])?/.exec(l.msg);
+    if (set) {
+      close(set[1], l.t);
+      if (set[2] != null) open.set(set[1], { key: `${set[1]} blocked by ${set[2]}`, since: l.t });
+      continue;
+    }
+    if (l.t < from) continue;
+    const m = /^\[([^\]]*)\] (?:STILL )?BLOCKED(?: for ([\d.]+)s)? - Waiting on: \[(.*)\]/.exec(l.msg);
     if (!m) continue;
-    const key = skip ? `${m[2]} blocked by ${m[3]}` : `${m[1]} waiting on ${m[3]}`;
+    const key = `${m[1]} waiting on ${m[3]}`;
     const w = waits.get(key) || { first: l.t, ms: 0 };
-    // Skipping lines are throttled (~250 ms), so span first..last seen
-    w.ms = Math.max(w.ms, skip ? (l.t - w.first) * 1000 : m[2] ? Number(m[2]) * 1000 : (shot.t - w.first) * 1000);
+    w.ms = Math.max(w.ms, m[2] ? Number(m[2]) * 1000 : (shot.t - w.first) * 1000);
     waits.set(key, w);
   }
-  // a Skipping line seen once (0 ms) is just the ActionSet's static dependency order, not a wait
+  // a wait that never ended before the shot is just the ActionSet's static dependency order
   return [...waits].filter(([what, w]) => !/ blocked by /.test(what) || w.ms >= 1).map(([what, w]) => `${what} ${Math.round(Math.max(0, w.ms))} ms`);
 }
 

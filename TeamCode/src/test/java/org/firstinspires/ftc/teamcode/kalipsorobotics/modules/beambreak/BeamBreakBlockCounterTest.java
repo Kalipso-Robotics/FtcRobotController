@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak;
 
 import static org.junit.Assert.assertEquals;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.BallCountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.BallCountConfig;
 import org.junit.Test;
 
 /** Beam timings recorded on the robot, 2026-12-24 (BallCountTest). X. = outer blocked, .X = inner, .. = clear, then ms. */

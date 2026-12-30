@@ -77,6 +77,16 @@ public class PositionHistoryTest {
         assertNotSame(h.at(100), h.at(100));
     }
 
+    /** Slow loops: samples further apart than the window must not read as standing still. */
+    @Test
+    public void fitVelocity_samplesFurtherApartThanTheWindow() {
+        PositionHistory h = new PositionHistory(8);
+        for (int k = 0; k < 4; k++) h.record(1_000_000_000L + k * 150_000_000L, new Position(k * 75, 0, 0)); // 0.5 m/s
+        assertEquals(0, h.fit(60_000_000L).vx, TOL);
+        assertEquals(0.5, h.fitVelocity(60_000_000L).vx, 1e-6);
+        assertEquals(0.5, h.fitVelocity(400_000_000L).vx, 1e-6);
+    }
+
     @Test
     public void fit_recoversVelocityAndAcceleration() {
         PositionHistory h = new PositionHistory(32);

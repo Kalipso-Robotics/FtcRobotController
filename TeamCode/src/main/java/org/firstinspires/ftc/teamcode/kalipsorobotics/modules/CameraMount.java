@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.CameraMountConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.CameraMountConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;

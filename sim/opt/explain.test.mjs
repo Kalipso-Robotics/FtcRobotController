@@ -12,7 +12,7 @@ export const FIXTURE = [
   '#log 12.2|ActionBlocking|[PushBall] STILL BLOCKED for 0.6s - Waiting on: [TurretReadyAuto]',
   '#log 11.9|KLog_ActionLifecycle|[driveToLaunchB] COMPLETED after 1.3s (130 updates)',
   '#log 11.95|KLog_ActionSet|[shootB] Skipping action [shoot] - blocked by: [turretReady]',
-  '#log 12.25|KLog_ActionSet|[shootB] Skipping action [shoot] - blocked by: [turretReady]',
+  '#log 12.25|KLog_ActionSet|[shootB] Executing action: [shoot]',
   '#shot 12.4|{"n":3,"waitStart":11.56,"gateMs":{"rps":230,"stopper":0},"lastGate":"rps","aimed":"red-up","aimedUp":true}',
   '#shotresult 12.9|{"n":3,"in":false,"long":74,"left":-12,"dist":2100,"speed":0}',
 ].join('\n');
@@ -31,6 +31,15 @@ test('old runs explain gracefully', () => {
 
 test('javaWaits ignores lines outside the shot window', () => {
   assert.deepEqual(javaWaits({ t: 5, waitStart: 4 }, [{ t: 1, msg: '[A] BLOCKED - Waiting on: [B]' }]), []);
+});
+
+test('a wait is logged once: it starts at the window if it began before, and ends when the blockers change', () => {
+  const logs = [
+    { t: 1, msg: '[s] Skipping action [shoot] - blocked by: [a, b]' },
+    { t: 4.4, msg: '[s] Skipping action [shoot] - blocked by: [b]' },
+    { t: 4.9, msg: '[s] Executing action: [shoot]' },
+  ];
+  assert.deepEqual(javaWaits({ t: 5, waitStart: 4.05 }, logs), ['shoot blocked by a, b 400 ms', 'shoot blocked by b 500 ms']);
 });
 
 test('delay counts from the drive finishing; a second shot of a burst has none', () => {

@@ -88,3 +88,6 @@ graphify-out/
 .specify/
 .claude/skills/speckit-*/
 specs/
+
+# Research and slides: kept on each computer, not in the repo
+/docs/research/

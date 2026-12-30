@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.calibration.CalibrationFlow.Button;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;

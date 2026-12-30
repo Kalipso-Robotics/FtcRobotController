@@ -1,10 +1,11 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.OUT_OF_RANGE_THRESHOLD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.hoodFlipDirection;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.OUT_OF_RANGE_THRESHOLD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.hoodFlipDirection;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -35,7 +36,7 @@ public class Shooter {
 
     private final OpModeUtilities opModeUtilities;
 
-    /** Both flywheel motors: one loop on the first one's encoder, the same power to both. */
+    /** Both flywheel motors: one loop on the first one's encoder (the second one's if that breaks, see KMotor.getRPS), the same power to both. */
     private final KMotor shooterMotor;
 
     private final KServo hood;
@@ -51,12 +52,12 @@ public class Shooter {
     private double lastClampedRequest = Double.NaN;
     private final TargetRate targetRate = new TargetRate();
     private double kaOverride = Double.NaN;
-    private volatile double feedBoostRPS = 0; // set by the main loop, read by the SOTM thread
+    private volatile double feedBoostRPS = 0; // set by the main loop, read by the shooter thread
 
     public Shooter(OpModeUtilities opModeUtilities) {
 
         this.opModeUtilities = opModeUtilities;
-        DcMotor motor1 = opModeUtilities.getHardwareMap().dcMotor.get("shooter1"); // its encoder is the one used for RPS
+        DcMotor motor1 = opModeUtilities.getHardwareMap().dcMotor.get("shooter1"); // its encoder is the one used for RPS, shooter2's is the backup
         DcMotor motor2 = opModeUtilities.getHardwareMap().dcMotor.get("shooter2");
         motor1.setDirection(ShooterConfig.SHOOTER_MOTOR_DIRECTION);
         motor2.setDirection(ShooterConfig.SHOOTER_MOTOR_2_DIRECTION);
@@ -109,7 +110,7 @@ public class Shooter {
         return hood;
     }
 
-    /** Both motors: every power command goes to both, RPS and counts come from the first. */
+    /** Both motors: every power command goes to both, RPS comes from the first (the second if its encoder breaks), counts always from the first. */
     public KMotor getShooterMotor() {
         return shooterMotor;
     }
@@ -164,22 +165,53 @@ public class Shooter {
         shooterMotor.setPower(power);
     }
 
+    /** goToRPS for a target that does not follow the robot's distance: kA uses how fast the target itself changes. */
+    public void goToRPS(double targetRPS) {
+        goToRPS(targetRPS, targetRate.update(System.nanoTime(), clampRPS(targetRPS)));
+    }
+
     /**
      * Set target RPS using PID control. Every RPS command to the motor goes through here,
      * so the MAX_RPS clamp lives here.
      *
      * @param targetRPS desired rotations per second
+     * @param targetAcceleration how fast targetRPS is changing, in RPS per second, for kA (see getTargetAcceleration)
      */
-    public void goToRPS(double targetRPS) {
+    public void goToRPS(double targetRPS, double targetAcceleration) {
         this.targetRPS = clampRPS(targetRPS);
         SharedData.refreshVoltage(opModeUtilities.getHardwareMap()); // autos never call KOpMode.updateActions
-        double rate = targetRate.update(System.nanoTime(), this.targetRPS);
         double gain = Double.isNaN(kaOverride) ? ShooterConfig.kA : kaOverride;
-        currentRPS = shooterMotor.goToRPS(boostedTarget(this.targetRPS, feedBoostRPS), gain * rate);
+        currentRPS = shooterMotor.goToRPS(boostedTarget(this.targetRPS, feedBoostRPS), gain * targetAcceleration);
         shotLog.record(this.targetRPS, currentRPS, shooterMotor.getLastRawPower(), shooterMotor.getLastPower(), SharedData.getVoltage());
         if (KLog.isDebug()) {
-            KLog.d(TAG, () -> "event=goToRps targetRps=" + this.targetRPS + " currentRps=" + currentRPS);
+            KLog.d(TAG, () -> "event=goToRps targetRps=" + this.targetRPS + " currentRps=" + currentRPS
+                    + " targetAccel=" + targetAcceleration);
         }
+    }
+
+    /**
+     * Flywheel acceleration needed to keep up with the robot, in RPS per second. Chain rule:
+     * d(rps)/dt = d(rps)/d(distance) * d(distance)/dt, from the distance table's fitted slope and the robot's velocity.
+     *
+     * @param distanceMM the distance the target RPS was looked up at
+     * @param target     the goal
+     */
+    public double getTargetAcceleration(double distanceMM, Point target) {
+        PositionHistory.Motion motion = SharedData.getShotMotion();
+        if (motion == null) {
+            return 0;
+        }
+        // ponytail: with SOTM on, distanceMM is to the virtual goal but the rate is still to the real one
+        double acceleration = predictor.rpsPerMM(distanceMM) * distanceRate(motion, target);
+        return Math.abs(acceleration) > ShooterConfig.KA_MAX_RATE ? 0 : acceleration; // an odometry reset, not driving
+    }
+
+    /** How fast the robot moves away from target, in mm per second: (x' * dx + y' * dy) / distance. */
+    static double distanceRate(PositionHistory.Motion motion, Point target) {
+        double dx = motion.x - target.getX();
+        double dy = motion.y - target.getY();
+        double distance = Math.sqrt(dx * dx + dy * dy);
+        return distance < 1 ? 0 : (motion.vx * dx + motion.vy * dy) / distance * 1000; // motion is in mm per ms
     }
 
     /**
@@ -281,7 +313,7 @@ public class Shooter {
     }
 
     /**
-     * How fast the target RPS is changing, for kA. Measured against the target at least WINDOW_NS ago, so a second call in
+     * How fast the target RPS is changing, for kA when the target is not from the robot's distance (FlywheelTuner). Measured against the target at least WINDOW_NS ago, so a second call in
      * the same cycle (holdTargetRPS + ShooterRun) gives the same answer. Jumps (switching goals, spin-up) count as 0.
      */
     public static class TargetRate {

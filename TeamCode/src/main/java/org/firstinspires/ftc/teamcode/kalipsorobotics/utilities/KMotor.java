@@ -1,14 +1,15 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.CalculateTickPer;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,8 +21,19 @@ import java.util.List;
 public class KMotor {
     private static final String TAG = "Robot_KMotor";
     private final DcMotorEx motor;
-    /** More motors on the same shaft: always the same power as motor, whose encoder is the only one used. */
+    /** More motors on the same shaft: always the same power as motor. Their encoders are the backup for its encoder, see getRPS. */
     private final List<DcMotorEx> followers = new ArrayList<>();
+
+    /**
+     * Encoders on one shaft that differ by more than this: the slow one is broken. An unplugged encoder reads 0 or one count
+     * of noise (0.71 RPS). Working ones differ by a count or two.
+     */
+    private static final double ENCODER_MISMATCH_RPS = 3;
+    /** The Driver Station warning waits this long, so one odd reading does not raise it. Switching encoders does not wait. */
+    private static final long ENCODER_WARNING_NS = 250_000_000L;
+    private long mismatchSinceNs = 0;
+    private boolean mismatch = false;
+    private boolean encoderWarned = false;
 
     // RPS tracking
     private double prevTicks = 0;
@@ -71,7 +83,8 @@ public class KMotor {
     }
 
     /**
-     * Calculate current RPS of the motor
+     * Calculate current RPS of the motor. If a follower on the same shaft reads clearly faster, this motor's encoder is
+     * broken or unplugged, and the follower's RPS is returned instead.
      * @return current rotations per second
      */
     public double getRPS() {/*
@@ -105,9 +118,43 @@ public class KMotor {
         prevTimeMS = currentTimeMS;
         prevRPS = rps;
         return rps;*/
-        double rps = CalculateTickPer.ticksToRotation6000RPM(motor.getVelocity());
-        KLog.d("KMotor", () -> "getRPS: " + rps);
+        double mainRPS = CalculateTickPer.ticksToRotation6000RPM(motor.getVelocity());
+        double fastest = mainRPS;
+        DcMotorEx slow = null; // the motor whose encoder is broken
+        for (DcMotorEx follower : followers) {
+            double followerRPS = CalculateTickPer.ticksToRotation6000RPM(follower.getVelocity());
+            if (followerRPS - mainRPS > ENCODER_MISMATCH_RPS) {
+                slow = motor;
+                fastest = Math.max(fastest, followerRPS);
+            } else if (mainRPS - followerRPS > ENCODER_MISMATCH_RPS && slow == null) {
+                slow = follower;
+            }
+        }
+        warnAboutEncoder(slow);
+        double rps = fastest;
+        KLog.d("KMotor", () -> "getRPS: " + rps + " main=" + mainRPS);
         return rps;
+    }
+
+    /** Names the broken encoder on the Driver Station, once per OpMode. Synchronized: TeleOp reads RPS from two threads. */
+    private synchronized void warnAboutEncoder(DcMotorEx broken) {
+        if (encoderWarned) {
+            return;
+        }
+        if (broken == null) {
+            mismatch = false;
+            return;
+        }
+        long now = System.nanoTime();
+        if (!mismatch) {
+            mismatch = true;
+            mismatchSinceNs = now;
+        } else if (now - mismatchSinceNs > ENCODER_WARNING_NS) {
+            encoderWarned = true;
+            // Only the flywheel has followers. The SDK does not give a motor its config name, so: shooter1 = motor, shooter2 = first follower.
+            RobotLog.addGlobalWarningMessage("BAD ENCODER: shooter" + (followers.indexOf(broken) + 2)
+                    + ". Check its cable. RPS now comes from the other one.");
+        }
     }
 
     /**

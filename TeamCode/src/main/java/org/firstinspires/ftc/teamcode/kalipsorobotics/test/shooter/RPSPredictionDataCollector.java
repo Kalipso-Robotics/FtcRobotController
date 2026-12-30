@@ -52,7 +52,7 @@
  *                             copy into IntakeConfig.SHOT_FEED_POWER by hand)
  *    shoot time + waits,      Dashboard: SHOT (SHOOTER_KP, VOLTAGE_EXPONENT, DEFAULT_VOLTAGE, ...; copy good ones into ShooterConfig by hand;
  *    shooter kP, volt. exp.   back to the robot's own values at Stop)
- *    shoot on the move        Dashboard: SOTM_ON (off by default; tune the lead with SOTMConfig.K). Distance = the led distance while on
+ *    shoot on the move        Dashboard: SOTMConfig.K (0 = off, set at the start; 1 = full lead). Distance = the led distance while on
  *    LT + L-stick click       flower down / up (hold RT first);  GP2 left stick: flower like TeleOp
  *
  *  OUTPUT (adb pull /sdcard/Android/data/com.qualcomm.ftcrobotcontroller/files/RobotLogs/)
@@ -74,7 +74,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.PID.PIDFController;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.FieldOrientedDriveAction;
@@ -85,12 +85,12 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoA
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz.TwoTipSoloAuto;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretAimingOffsetConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.TurretConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToPos;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
@@ -173,8 +173,6 @@ public class RPSPredictionDataCollector extends KOpMode {
     public static double TURRET_OFFSET_DEG = 0;
     public static boolean TURRET_MOVES = true; // true = auto-aims at the Hive; false = turret holds still and counts as aligned
     public static double TURRET_TOLERANCE_DEG = 2;
-    /** Shoot on the move: turret and table distance lead by the robot's speed. Replaces SOTMConfig.aimTurret / adjustShooterRPS while this runs. */
-    public static boolean SOTM_ON = false;
     // Typed target: used at the distance you are standing at, live, in either mode. 0 = off (table / manual).
     // The normal RPS / hood buttons step it while it is set; L-stick click or R-stick click clears both back to 0.
     public static double TYPED_RPS = 0;
@@ -369,10 +367,11 @@ public class RPSPredictionDataCollector extends KOpMode {
         if (ShooterInterpolationConfig.DEFAULT_VOLTAGE != lastConfigDefaultVoltage) {
             SHOT.DEFAULT_VOLTAGE = lastConfigDefaultVoltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
         }
-        boolean sotmAimAtStart = SOTMConfig.aimTurret, sotmRpsAtStart = SOTMConfig.adjustShooterRPS; // put back at Stop
-        SOTMConfig.aimTurret = SOTMConfig.adjustShooterRPS = false; // until the loop switches it on
+        double sotmKAtStart = SOTMConfig.K; // put back at Stop
+        SOTMConfig.K = 0; // SOTM off until K is raised in Dashboard
+        FtcDashboard.getInstance().updateConfig();
         SOTM sotm = new SOTM(opModeUtilities);
-        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm); // solves only while SOTMConfig.aimTurret is on
+        OpModeUtilities.runSOTMExecutorService(sotmExecutorService, sotm); // solves only while SOTMConfig.K is not 0
         Shot configAtStart = new Shot(); // the robot's own values, put back at Stop
         double feedPowerAtStart = IntakeConfig.SHOT_FEED_POWER; // apply() clamps, so this one is put back as it was
         SHOT.apply();
@@ -457,7 +456,6 @@ public class RPSPredictionDataCollector extends KOpMode {
             opModeUtilities.clearBulkCache();
             hiveTarget = SharedData.getTargetPoint();
             SharedData.setSOTMActiveGoal(hiveTarget == ShooterConfig.TARGET_POINT_1 ? 0 : 1);
-            SOTMConfig.aimTurret = SOTMConfig.adjustShooterRPS = SOTM_ON;
             double distanceMM = ShooterRun.getDistanceToTargetFromCurrentPos(hiveTarget); // turret pivot to Cell, same call that reads the table
             turretAutoAlignTeleOp.setTargetPoint(hiveTarget); // the Cell center: TurretAutoAlign aims at it + trim
             boolean ltHeld = gamepad1.left_trigger > TRIGGER_THRESHOLD;
@@ -830,7 +828,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             }
 
             // FtcDashboard graph: plain numbers only (text can't be plotted). targetRPS = what the flywheel is chasing now:
-            // 0 when off, locked at the LB value during a shot (not with SOTM_ON).
+            // 0 when off, locked at the LB value during a shot (not with SOTM on).
             packet = new TelemetryPacket();
             graph("currentRPS", shooter.getRPS());
             graph("targetRPS", rpsLoop.getTargetRPS());
@@ -910,7 +908,7 @@ public class RPSPredictionDataCollector extends KOpMode {
             boolean hasShot = lastShot != null;
             data("Shot", "%s", shotState);
             data("Mode", "%-6s  shooter %-3s  %s", lutMode ? "LUT" : "MANUAL", shooterOn ? "ON" : "OFF",
-                    !SOTM_ON ? "" : SOTM.isActive() ? "SOTM" : "SOTM wait"); // wait = no fresh odometry solution
+                    !SOTM.isEnabled() ? "" : SOTM.isActive() ? "SOTM" : "SOTM wait"); // wait = no fresh odometry solution
             data("RPS", "%s / %s  %-3s  %s", fixed("%5.1f", shooter.getRPS()), fixed("%5.2f", targetRPS),
                     rpsLoop.isWithinRange() ? "OK" : "out", typedRps > 0 ? "TYPED" : "");
             data("Power", "%s = kS+kV %s, kP %s", fixed("%4.2f", shooter.getShooterMotor().getPower()), fixed("%4.2f", powerFromKsKv), fixed("%+5.2f", kpGot));
@@ -954,8 +952,7 @@ public class RPSPredictionDataCollector extends KOpMode {
 
         TurretConfig.TURRET_OFFSET_DEG = 0; // static: don't leak the trim (or the shot settings) into TeleOp
         configAtStart.apply();
-        SOTMConfig.aimTurret = sotmAimAtStart;
-        SOTMConfig.adjustShooterRPS = sotmRpsAtStart;
+        SOTMConfig.K = sotmKAtStart;
         IntakeConfig.SHOT_FEED_POWER = feedPowerAtStart;
         dashboard.updateConfig(); // show the restored values
         if (isPending(shot)) {

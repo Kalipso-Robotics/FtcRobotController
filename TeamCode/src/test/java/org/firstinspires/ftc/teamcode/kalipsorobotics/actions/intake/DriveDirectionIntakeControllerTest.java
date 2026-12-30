@@ -52,6 +52,7 @@ public class DriveDirectionIntakeControllerTest {
         sideA = new IntakeModule(FRONT, motorA, new KServo(pivotA, FAST, 255, 0, false), IntakeConfig.SIDE_FRONT);
         sideB = new IntakeModule(BACK, motorB, new KServo(pivotB, FAST, 255, 0, false), IntakeConfig.SIDE_BACK);
         flowerMech = new FlowerMech(new KServo(flowerServo, 1e6, 255, 0, false), sideA);
+        flowerServo.setPosition(FlowerMech.UP_POS); // the OpMode raises it
         waitUntil(flowerMech::isUp);
         detector = new ForcedDetector();
         controller = new DriveDirectionIntakeController(new Intake(sideA, sideB, flowerMech), detector);
@@ -62,6 +63,19 @@ public class DriveDirectionIntakeControllerTest {
         IntakeConfig.SIDE_SWITCH_CONFIRM_MS = savedConfirmMs;
         SharedData.resetOdometryWheelIMUVelocity();
         SharedData.setOdometryWheelIMUPosition(new Position(0, 0, 0));
+    }
+
+    /** The hub gives the arm's position back a bit rounded. In the 2026-12-28 19:02 log that kept the front intake down after the arm was up. */
+    @Test
+    public void flowerSideGoesUpWhenTheArmReadsAlmostUp() throws Exception {
+        drive(1000, 0, 0);
+        controller.update();
+        waitUntil(sideA::isDown);
+        flowerServo.setPosition(FlowerMech.UP_POS - 1e-7);
+        drive(-1000, 0, 0);
+        controller.update();
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotUpPos, pivotA.getPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotDownPos, pivotB.getPosition(), 1e-9);
     }
 
     @Test

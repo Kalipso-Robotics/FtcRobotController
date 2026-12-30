@@ -49,9 +49,14 @@ public class FieldOrientedDriveAction implements DriveController {
 
     /** turnFilter gets the shaped stick turn (cubed, times the power coefficient) and returns the turn to use. */
     public double[] calculateFieldOrientedPowerFromGamepad(Gamepad gamepad, DoubleUnaryOperator turnFilter) {
+        return calculateFieldOrientedPowerFromGamepad(gamepad, turnFilter, 0);
+    }
+
+    /** fieldXPower is added along odometry +x, wherever the driver's "stick up" points (setForwardToCurrentHeading). */
+    public double[] calculateFieldOrientedPowerFromGamepad(Gamepad gamepad, DoubleUnaryOperator turnFilter, double fieldXPower) {
         return calculateFieldOrientedPower(
-                -cube(gamepad.left_stick_y) * powerCoefficient,
-                cube(gamepad.left_stick_x) * powerCoefficient,
+                -cube(gamepad.left_stick_y) * powerCoefficient + fieldXPower * Math.cos(forwardHeadingRad),
+                cube(gamepad.left_stick_x) * powerCoefficient + fieldXPower * Math.sin(forwardHeadingRad),
                 turnFilter.applyAsDouble(cube(gamepad.right_stick_x) * powerCoefficient));
     }
 
@@ -114,6 +119,11 @@ public class FieldOrientedDriveAction implements DriveController {
     /** Drives from the sticks but lets turnFilter replace the turn (e.g. WallSquareGuide). */
     public void move(Gamepad gamepad, DoubleUnaryOperator turnFilter) {
         setPowers(calculateFieldOrientedPowerFromGamepad(gamepad, turnFilter));
+    }
+
+    /** Same, plus a push along field +x (e.g. CollisionAvoid). */
+    public void move(Gamepad gamepad, DoubleUnaryOperator turnFilter, double fieldXPower) {
+        setPowers(calculateFieldOrientedPowerFromGamepad(gamepad, turnFilter, fieldXPower));
     }
 
     public void moveFieldOriented(Gamepad gamepad) {

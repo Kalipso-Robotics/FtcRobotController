@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
@@ -8,9 +9,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.VisionRecognition;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.VisionPose;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.HiveStateDetectionAction;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
@@ -96,6 +96,27 @@ public class SharedData {
     /** Fitted v/a over the last windowMs of odometry. Null if no samples yet. */
     public static PositionHistory.Motion getOdometryWheelIMUMotion(long windowMs) {
         return odometryWheelIMUPositionHistory.fit(windowMs * 1_000_000L);
+    }
+
+    private static volatile PositionHistory.Motion shotMotion = null;
+
+    /** Pose and board-measured velocity of one OctoQuad read. */
+    public static void setShotMotion(PositionHistory.Motion motion) {
+        shotMotion = motion;
+    }
+
+    /**
+     * Robot velocity for aiming and shooting (SOTM, shooter feedforward): the OctoQuad's own pod velocities, or without an
+     * OctoQuad a fit over the pose history. Null if no samples yet.
+     */
+    public static PositionHistory.Motion getShotMotion() {
+        PositionHistory.Motion board = shotMotion;
+        return board != null ? board : getFittedShotMotion();
+    }
+
+    /** Velocity from the change in pose. Also logged next to the board's, to check one with the other. */
+    public static PositionHistory.Motion getFittedShotMotion() {
+        return odometryWheelIMUPositionHistory.fitVelocity((long) (SOTMConfig.MOTION_FIT_WINDOW_MS * 1e6));
     }
 
     /** Blocks until odometry records a sample newer than afterNanos, or timeoutMs passes. */
@@ -578,5 +599,6 @@ public class SharedData {
         octoImu = RawSensors.OctoImu.EMPTY;
         octoLocalizer = RawSensors.OctoLocalizer.EMPTY;
         hubImu = RawSensors.HubImu.EMPTY;
+        shotMotion = null;
     }
 }

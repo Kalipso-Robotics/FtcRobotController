@@ -15,17 +15,17 @@ The ball keeps the robot's speed while it flies, so the robot aims at a "virtual
 1. Run **Shoot On The Move Test** (group Tune). It is the normal TeleOp with shoot-on-the-move on.
 2. Drive sideways past the Hive about 1.5 m away and press LB in the middle of the pass. Keep the same speed and
    direction, without turning, until the balls are out. Start at a medium speed.
-3. Balls land **ahead** (the way you are driving): raise K. **Behind**: lower K. GP1 dpad right / left = 0.05,
+3. Balls land **ahead** (the way you are driving): raise K. **Behind**: lower K. GP1 left stick click (up) / dpad left (down) = 0.05,
    or type `SOTMConfig.K` in Dashboard. A 100 mm miss at 1 m/s is about 0.15 K.
 4. Do passes in **both** directions. If both miss to the same side, it is a turret offset, not K: fix it standing still
    (GP2 dpad left / right).
 5. Then drive toward and away from the Hive, then go faster.
 6. Copy the final K into `SOTMConfig.java`: Dashboard values are lost when the app restarts.
 
-## Turn it on for matches
+## Turn it on or off
 
-In `SOTMConfig.java` set `aimTurret = true` and `adjustShooterRPS = true`. Both default to false; the test OpMode
-turns them on only for itself. Only TeleOp uses it, never the autos.
+It is on whenever `SOTMConfig.K` is not 0. **`K = 0` turns it off**: normal aim, and LB waits for the turret and shooter.
+Only TeleOp uses it, never the autos.
 
 LB fires right away with shoot-on-the-move on: it waits for neither the shooter nor the turret. Let the flywheel spin up
 before the first shot, or it falls short.
@@ -34,10 +34,19 @@ before the first shot, or it falls short.
 
 | Value | Default | Raise it when | Lower it when |
 |---|---|---|---|
-| `MOTION_FIT_WINDOW_MS` | 60 | the turret jitters while driving | the aim is late when you speed up or brake |
-| `MAX_SOLUTION_AGE_MS` | 100 | the screen says NO SOLUTION while driving | never |
+| `MOTION_FIT_WINDOW_MS` (no effect with the OctoQuad: use `OctoConfig.VELOCITY_INTERVAL_MS`) | 200 | the turret jitters while driving | the aim is late when you speed up or brake |
+| `MAX_SOLUTION_AGE_MS` | 300 | the screen says NO SOLUTION while driving | never |
 | `MAX_ITERATIONS` | 6 | never, it settles in 3 or 4 | never |
 | `TEST_DRIVE_POWER` | 1 | | you want slower, repeatable passes |
+
+## Shot guard (`SOTMConfig`, "Shot guard")
+
+While SOTM is on, LB fires right away as long as the turret is on its target. If it is in the middle of a swing, the shot goes when the
+swing ends. If it starts a swing while balls feed (wrap-around, Cell switch, odometry reset), the stopper shuts. The `SOTM guard` line on
+the driver's screen says why; logcat has `TeleOp_SotmGuard`.
+
+- `stopSpray = false` turns all of this off.
+- Measure `GUARD_TURRET_SPEED_DEG_S` first: there is no encoder, so "swinging" is worked out from it.
 
 ## Logs
 

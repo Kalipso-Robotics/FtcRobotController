@@ -3,7 +3,10 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 public class KActionSet extends Action {
 
@@ -13,6 +16,12 @@ public class KActionSet extends Action {
         Collections.addAll(this.actions, actions);
     }
     boolean hasInitialized = false;
+
+    // Only changes are logged: a line per action on every loop made the auto's loop slow (2026-12-29: 1100 lines per second).
+    private static final int RUNNING = 0; // else: how many actions it still waits for
+    private final Map<Action, Integer> loggedStates = new IdentityHashMap<>();
+    private int[] loggedCounts = null;
+
     public void initActions(){
 
     }
@@ -42,25 +51,21 @@ public class KActionSet extends Action {
                 } else if (a.getIsDisabled()) {
                     disabledActions++;
                 } else if (a.dependentActionsDone()) {
-                    KLog.d("ActionSet", () -> String.format("[%s] Executing action: [%s]",
-                        getName() != null ? getName() : "unnamed",
-                        a.getName() != null ? a.getName() : "unnamed"));
+                    if (stateChanged(a, RUNNING)) {
+                        KLog.d("ActionSet", () -> String.format("[%s] Executing action: [%s]",
+                            getName() != null ? getName() : "unnamed",
+                            a.getName() != null ? a.getName() : "unnamed"));
+                    }
                     a.updateCheckDone();
                     executedActions++;
                 } else {
                     blockedActions++;
-                    // Find which dependencies are blocking
-                    StringBuilder blocking = new StringBuilder();
-                    for (Action dep : a.getDependentActions()) {
-                        if (dep != null && !dep.getIsDone()) {
-                            if (blocking.length() > 0) blocking.append(", ");
-                            blocking.append(dep.getName() != null ? dep.getName() : "unnamed");
-                        }
+                    if (stateChanged(a, countBlocking(a))) {
+                        KLog.d("ActionSet", () -> String.format("[%s] Skipping action [%s] - blocked by: [%s]",
+                            getName() != null ? getName() : "unnamed",
+                            a.getName() != null ? a.getName() : "unnamed",
+                            blockingNames(a)));
                     }
-                    KLog.d("ActionSet", () -> String.format("[%s] Skipping action [%s] - blocked by: [%s]",
-                        getName() != null ? getName() : "unnamed",
-                        a.getName() != null ? a.getName() : "unnamed",
-                            blocking));
                 }
             }
         }
@@ -68,6 +73,9 @@ public class KActionSet extends Action {
         disableDependentsOfDisabled();
 
         afterUpdate();
+        int[] counts = {totalActions, completedActions, executedActions, blockedActions, disabledActions};
+        if (Arrays.equals(counts, loggedCounts)) return;
+        loggedCounts = counts;
         final int finalTotal = totalActions;
         final int finalCompleted = completedActions;
         final int finalExecuted = executedActions;
@@ -76,6 +84,31 @@ public class KActionSet extends Action {
         KLog.d("ActionSet", () -> String.format("[%s] Status: %d total, %d completed, %d executed, %d blocked, %d disabled",
             getName() != null ? getName() : "unnamed",
             finalTotal, finalCompleted, finalExecuted, finalBlocked, finalDisabled));
+    }
+
+    /** True the first time, and whenever the action's state is not the one we logged last. */
+    private boolean stateChanged(Action a, int state) {
+        Integer last = loggedStates.put(a, state);
+        return last == null || last != state;
+    }
+
+    private static int countBlocking(Action a) {
+        int count = 0;
+        for (Action dep : a.getDependentActions()) {
+            if (dep != null && !dep.getIsDone()) count++;
+        }
+        return count;
+    }
+
+    private static String blockingNames(Action a) {
+        StringBuilder blocking = new StringBuilder();
+        for (Action dep : a.getDependentActions()) {
+            if (dep != null && !dep.getIsDone()) {
+                if (blocking.length() > 0) blocking.append(", ");
+                blocking.append(dep.getName() != null ? dep.getName() : "unnamed");
+            }
+        }
+        return blocking.toString();
     }
 
     /**

@@ -8,7 +8,7 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.AprilTagConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightAprilTagCamera;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.LimelightStreamSource;
@@ -155,7 +155,7 @@ public class AprilTagCalibrationAction extends Action {
     /**
      * TARGET TAG mode: the calibration's only goal is that this one tag is seen (every frame, if possible).
      * Each setting's score = share of frames with the tag; the darkest setting that shows it about as often as the
-     * best one wins. Use HiveStateDetectionAction.upCheckTagId(cell, alliance) for the Cell's tag.
+     * best one wins. Use HiveStateDetectionAction.outermostTagId(cell, alliance) for the Cell's tag.
      */
     public AprilTagCalibrationAction(Limelight3A limelight, AllianceColor allianceColor, int targetTagId) {
         this(limelight, allianceColor);
@@ -171,11 +171,11 @@ public class AprilTagCalibrationAction extends Action {
 
     /**
      * TARGET TAG mode for one Cell: the target is that Cell's OUTERMOST tag (manual Figure 9-17, the tag nearest the
-     * alliance's own wall), the same tag the Hive up check uses:
+     * alliance's own wall):
      *   red A 34, red B 33, blue A 42, blue B 41.
      */
     public AprilTagCalibrationAction(Limelight3A limelight, AllianceColor allianceColor, HiveStateDetectionAction.Cell cell) {
-        this(limelight, allianceColor, HiveStateDetectionAction.upCheckTagId(cell, allianceColor));
+        this(limelight, allianceColor, HiveStateDetectionAction.outermostTagId(cell, allianceColor));
     }
 
     /** One line for telemetry: what it is doing right now. */

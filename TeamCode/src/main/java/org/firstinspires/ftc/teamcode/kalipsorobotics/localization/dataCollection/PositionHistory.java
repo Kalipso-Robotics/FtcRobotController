@@ -72,6 +72,18 @@ public class PositionHistory {
      * Heading is unwrapped about the newest. Null if empty. Position is the raw newest sample.
      */
     public Motion fit(long windowNanos) {
+        return fit(windowNanos, 1, true);
+    }
+
+    /**
+     * Velocity only: a straight-line fit, which jumps around less than fit() when samples are far apart. Always uses the
+     * newest 2 samples, even if they are further apart than the window, so a slow loop does not read as standing still.
+     */
+    public Motion fitVelocity(long windowNanos) {
+        return fit(windowNanos, 2, false);
+    }
+
+    private Motion fit(long windowNanos, int minSamples, boolean quadratic) {
         // Accumulate the normal equations under the lock (no allocation, ~n multiply-adds);
         // the 3x3 solve runs outside it so odometry's record() is never held up by the math.
         double s1 = 0, s2 = 0, s3 = 0, s4 = 0; // sums of s^k (basis b = {1, s, s^2/2})
@@ -86,7 +98,7 @@ public class PositionHistory {
             nx = xs[newest]; ny = ys[newest]; nt = thetas[newest];
             for (int k = 0; k < size; k++) {
                 int i = index(k);
-                if (k > 0 && newestNanos - nanos[i] > windowNanos) break;
+                if (k >= minSamples && newestNanos - nanos[i] > windowNanos) break;
                 double s = (nanos[i] - newestNanos) / 1e6, h = 0.5 * s * s;
                 double th = nt + MathFunctions.angleWrapRad(thetas[i] - nt);
                 s1 += s; s2 += s * s; s3 += s * s * s; s4 += s * s * s * s;
@@ -103,7 +115,7 @@ public class PositionHistory {
             // Gram matrix of {1, s, s^2/2}
             double[][] g = {{n, s1, 0.5 * s2}, {s1, s2, 0.5 * s3}, {0.5 * s2, 0.5 * s3, 0.25 * s4}};
             double[][] r = {rx, ry, rt};
-            double[][] f = n >= 3 ? solve(g, 3, r) : null;
+            double[][] f = quadratic && n >= 3 ? solve(g, 3, r) : null;
             if (f == null) f = solve(g, 2, r); // linear with 2 samples or a singular quadratic
             if (f == null) f = new double[][]{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
             fx = f[0]; fy = f[1]; ft = f[2];

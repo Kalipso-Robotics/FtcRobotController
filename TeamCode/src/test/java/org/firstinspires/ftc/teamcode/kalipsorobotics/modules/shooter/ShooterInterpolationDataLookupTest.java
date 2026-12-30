@@ -2,8 +2,8 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import static org.junit.Assert.assertEquals;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -157,5 +157,18 @@ public class ShooterInterpolationDataLookupTest {
         lookupFor(1000, 40, HOOD_A, 400, 2000, 50, HOOD_B, 500);
         ShooterInterpolationDataLookup second = new ShooterInterpolationDataLookup();
         assertEquals(2, second.getDataPointCount());
+    }
+
+    @Test
+    public void rpsPerMM_isTheSlopeOfTheQuadratic_andZeroOutsideTheTable() {
+        // rps = 40 + 5m + 2m^2
+        ShooterInterpolationDataLookup lookup = lookupFor(
+                1000, 47, HOOD_A, 500, 1500, 52, HOOD_A, 500, 2000, 58, HOOD_A, 500, 3000, 73, HOOD_A, 500);
+        assertEquals(0.009, lookup.rpsPerMM(1000), TOL);
+        assertEquals(0.015, lookup.rpsPerMM(2500), TOL);
+        assertEquals(0, lookup.rpsPerMM(999), 0);
+        assertEquals(0, lookup.rpsPerMM(3001), 0);
+        assertEquals("two rows: no quadratic", 0, lookupFor(1000, 47, HOOD_A, 500, 2000, 58, HOOD_A, 500).rpsPerMM(1500), 0);
+        assertEquals("empty", 0, lookupFor().rpsPerMM(1500), 0);
     }
 }

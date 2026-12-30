@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.test.cameraVision;
 import static org.junit.Assert.assertSame;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.vision.apriltag.AllianceColor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

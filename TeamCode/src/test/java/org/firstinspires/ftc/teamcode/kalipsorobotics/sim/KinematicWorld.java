@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.sim;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.DrivetrainConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.DrivetrainConfig;
 
 /**
  * The robot's body. It takes the motor powers the code set and moves the robot, then reports what

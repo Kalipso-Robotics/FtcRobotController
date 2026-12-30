@@ -12,9 +12,9 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
@@ -46,14 +46,31 @@ public class ShootAllActionTest {
     /** Same order while driving, and the turret keeps following the SOTM aim through the feed. */
     @Test
     public void movingShotKeepsAimingThroughTheFeed() throws Exception {
-        boolean aimBefore = SOTMConfig.aimTurret;
-        SOTMConfig.aimTurret = true;
+        double kBefore = SOTMConfig.K;
+        SOTMConfig.K = 1;
         try {
             runShot(true);
         } finally {
-            SOTMConfig.aimTurret = aimBefore;
+            SOTMConfig.K = kBefore;
             SharedData.setSOTMSolution(null);
         }
+    }
+
+    /** LB while SOTM has no fresh solution: fires without waiting (nothing is ready here), and the turret keeps aiming. */
+    @Test
+    public void movingShotFiresWithoutASolution() throws Exception {
+        SharedData.setSOTMSolution(null);
+        ShootAllAction shot = newShot();
+        shot.setMovingShot();
+        ready = false;
+        long start = System.currentTimeMillis();
+        while (front.getPower() == 0 && System.currentTimeMillis() < start + 3000) {
+            shot.updateCheckDone();
+            Thread.sleep(2);
+        }
+        assertTrue("fired without the ready wait", System.currentTimeMillis() - start < 600);
+        assertEquals(TurretRunMode.RUN_USING_ODOMETRY, aim.getTurretRunMode());
+        shot.setIsDone(true);
     }
 
     private static void publishSotmSolution() {
@@ -72,6 +89,55 @@ public class ShootAllActionTest {
         }
         assertEquals("feeding", ModuleConfig.STOPPER_SERVO_OPEN_POS, stopperServo.getPosition(), 1e-9);
         shot.setIsDone(true);
+        assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 1e-9);
+        assertEquals(0, front.getPower(), 0);
+    }
+
+    /** Auto fire while SOTM is on: it still waits for shooter and turret, and the turret is still whenever the stopper is not shut. */
+    @Test
+    public void lockedShotNeverMovesTheTurretWhileTheStopperIsOpen() throws Exception {
+        double kBefore = SOTMConfig.K;
+        SOTMConfig.K = 1;
+        try {
+            ShootAllAction shot = newShot();
+            shot.setLockTurret();
+            boolean opened = false;
+            long start = System.currentTimeMillis();
+            while (!shot.getIsDone() && System.currentTimeMillis() < start + 3000) {
+                publishSotmSolution();
+                ready = System.currentTimeMillis() > start + 100;
+                boolean wasReady = ready;
+                shot.updateCheckDone();
+                boolean shut = stopperServo.getPosition() == ModuleConfig.STOPPER_SERVO_CLOSED_POS;
+                if (!wasReady) assertTrue("waits until ready", shut);
+                if (!shut) assertEquals(TurretRunMode.STOP, aim.getTurretRunMode());
+                opened |= !shut;
+                Thread.sleep(2);
+            }
+            assertTrue("shot ended", shot.getIsDone());
+            assertTrue("fired", opened);
+            assertEquals("aims again afterwards", TurretRunMode.RUN_USING_ODOMETRY, aim.getTurretRunMode());
+        } finally {
+            SOTMConfig.K = kBefore;
+            SharedData.setSOTMSolution(null);
+        }
+    }
+
+    /** Cut off mid-feed: stopper and intake as in a normal cancel, but the turret must not swing back to the target yet. */
+    @Test
+    public void abortedShotLeavesTheTurretStopped() throws Exception {
+        ShootAllAction shot = newShot();
+        shot.setLockTurret();
+        ready = true;
+        long deadline = System.currentTimeMillis() + 3000;
+        while (front.getPower() == 0 && System.currentTimeMillis() < deadline) {
+            shot.updateCheckDone();
+            Thread.sleep(2);
+        }
+        assertEquals("feeding", ModuleConfig.STOPPER_SERVO_OPEN_POS, stopperServo.getPosition(), 1e-9);
+        shot.abortWithTurretStopped();
+        shot.updateCheckDone();
+        assertEquals(TurretRunMode.STOP, aim.getTurretRunMode());
         assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 1e-9);
         assertEquals(0, front.getPower(), 0);
     }

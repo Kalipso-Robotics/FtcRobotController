@@ -7,7 +7,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ModuleConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
@@ -67,7 +68,7 @@ public class PushBallTest {
         IntakeConfig.FEED_RPS_COMP_ON = true;
         IntakeConfig.FEED_RPS_COMP_GAIN = 1;
         org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData.setVoltage(
-                org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE);
+                ShooterInterpolationConfig.DEFAULT_VOLTAGE);
         double[] rpsError = {2}; // shooter 2 RPS under target -> transfer 12 RPS
         Rig rig = new Rig(() -> rpsError[0]);
 
@@ -108,7 +109,7 @@ public class PushBallTest {
         IntakeConfig.SIDE_FRONT.kP = 0;
         IntakeConfig.SIDE_BACK.kP = 0;
         org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData.setVoltage(
-                org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.DEFAULT_VOLTAGE);
+                ShooterInterpolationConfig.DEFAULT_VOLTAGE);
         Rig rig = new Rig();
 
         boolean sawFeed = false, opened = false;

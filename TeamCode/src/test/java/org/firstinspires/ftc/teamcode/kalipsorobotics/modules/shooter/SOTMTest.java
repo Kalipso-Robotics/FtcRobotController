@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.SOTMConfig;
-import org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -90,6 +92,19 @@ public class SOTMTest {
         assertTrue("has rows", rows.length >= 4);
         for (int i = 0; i + 3 < rows.length; i += 4) {
             assertEquals("tof at " + rows[i] + " mm", rows[i + 3], savedLut.timeOfFlightMS(rows[i]), 1e-9);
+        }
+    }
+
+    /** K = 0 is the off switch: even a fresh solution is not used, so turret, RPS and LB all act as without SOTM. */
+    @Test
+    public void kZero_turnsSotmOff() {
+        SharedData.setSOTMSolution(new SOTM.Solution(0, 0, 0, 1500, 600, System.nanoTime()));
+        try {
+            assertTrue(SOTM.isActive());
+            SOTMConfig.K = 0;
+            assertFalse(SOTM.isActive());
+        } finally {
+            SharedData.setSOTMSolution(null);
         }
     }
 

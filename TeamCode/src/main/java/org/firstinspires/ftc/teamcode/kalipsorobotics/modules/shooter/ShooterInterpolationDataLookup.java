@@ -1,10 +1,11 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter;
 
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.MAX_HOOD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterConfig.MIN_HOOD;
-import static org.firstinspires.ftc.teamcode.kalipsorobotics.decode.configs.ShooterInterpolationConfig.*;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.MAX_HOOD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig.MIN_HOOD;
+import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig.*;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.navigation.FeedforwardFit;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
 
 import java.util.ArrayList;
@@ -34,6 +35,8 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
     // Rebuilt by each constructor so a second lookup never duplicates rows.
     private final ArrayList<DataPoint> dataPoints = new ArrayList<>();
     private boolean emptyTableLogged = false;
+    /** rps = [0] + [1] * m + [2] * m^2, m = distance in meters. Null with fewer than 3 different distances. */
+    private final double[] rpsFit;
 
     /**
      * Default constructor - copies the rows from ShooterInterpolationConfig.shooterData.
@@ -43,6 +46,7 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
         for (int i = 0; i + 3 < shooterData.length; i += 4) {
             dataPoints.add(new DataPoint(shooterData[i], shooterData[i + 1], shooterData[i + 2], shooterData[i + 3]));
         }
+        rpsFit = fitRps();
     }
 
     /**
@@ -79,6 +83,34 @@ public class ShooterInterpolationDataLookup implements IShooterPredictor {
         DataPoint lower = dataPoints.get(i);
         DataPoint upper = dataPoints.get(Math.min(i + 1, dataPoints.size() - 1));
         return lerp(lower.tofMS, upper.tofMS, fraction(distanceMM, lower, upper));
+    }
+
+    /**
+     * Slope of a quadratic fitted to the table's RPS (for kA). The straight lines predict() draws between rows would make
+     * the slope jump at every row.
+     */
+    @Override
+    public double rpsPerMM(double distanceMM) {
+        if (rpsFit == null || distanceMM < dataPoints.get(0).distanceMM
+                || distanceMM > dataPoints.get(dataPoints.size() - 1).distanceMM) {
+            return 0;
+        }
+        return (rpsFit[1] + 2 * rpsFit[2] * distanceMM / 1000) / 1000;
+    }
+
+    /** Least squares over all rows. */
+    private double[] fitRps() {
+        double[][] a = new double[3][3];
+        double[] b = new double[3];
+        for (DataPoint p : dataPoints) {
+            double m = p.distanceMM / 1000;
+            double[] powers = {1, m, m * m};
+            for (int r = 0; r < 3; r++) {
+                for (int c = 0; c < 3; c++) a[r][c] += powers[r] * powers[c];
+                b[r] += powers[r] * p.shooterRPS;
+            }
+        }
+        return FeedforwardFit.solve3(a, b);
     }
 
     /** Index of the row at or below distanceMM (0 below the table, last row above it). Table must be non-empty. */
