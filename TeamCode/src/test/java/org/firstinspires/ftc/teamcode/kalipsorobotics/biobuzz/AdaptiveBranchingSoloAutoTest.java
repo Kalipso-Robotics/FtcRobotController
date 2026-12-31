@@ -498,16 +498,33 @@ public class AdaptiveBranchingSoloAutoTest {
         assertTrue("part of the robot in the park zone: " + inZone, inZone > 0.2);
     }
 
-    /** Leaving the push for shot 5, to either Cell. The first 150 mm are skipped: there it still touches the teammate's robot. */
+    /** On in matches, at 29 s, whatever branch it is on. Off in the NO TIMER version. */
+    @Test
+    public void forceParkIsOnAt29Seconds() {
+        assertTrue(new AdaptiveBranchingSoloAuto().forcePark());
+        assertFalse(new AdaptiveBranchingSoloAutoNoTimer().forcePark());
+        assertEquals(29000, AdaptiveBranchingSoloAuto.AUTO_LENGTH_MS - AdaptiveBranchingSoloAuto.FORCE_PARK_MS_LEFT, 0);
+    }
+
+    /** Cut off on the way between the balls and Cell B (log 2026-12-30 23:41, at 29 s): never back up the field first, and it hits nothing. */
+    @Test
+    public void forceParkBetweenTheBallsAndBGoesStraightDown() {
+        for (Position from : new Position[]{new Position(910, 1400, Math.toRadians(-90)), new Position(910, 1650, Math.toRadians(-90)),
+                new Position(778, 1301, Math.toRadians(-90)), new Position(712, 1870, Math.toRadians(-90))}) {
+            Position[] points = AdaptiveBranchingSoloAuto.parkPoints(from);
+            assertTrue(from + " goes back up", points[0].getY() <= from.getY());
+            assertDriveClear("park from " + from, from, 0, new double[][]{{0, 799, 457, 1400}}, points);
+        }
+    }
+
+    /** Leaving the push for shot 5 at Cell A, or to park. The first 150 mm are skipped: there it still touches the teammate's robot. */
     @Test
     public void leavingThePushGoesAroundTheAllianceRobot() {
         // pushed all the way, and not moved at all (log 2026-12-30 14:22: we stood at y 1857 against it). It is 18 in long
         for (Position from : new Position[]{AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS, new Position(188, 1857, Math.toRadians(-90))}) {
         double front = from.getY() - RobotFootprint.FRONT_MM;
         double[][] pushedRobot = {{0, front - 457, 457, front}};
-        assertDriveClear("to A", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_BACK_OUT, AdaptiveBranchingSoloAuto.BESIDE_ALLIANCE_BALLS, AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS);
-        assertDriveClear("to B", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_BACK_OUT, AdaptiveBranchingSoloAuto.PAST_ALLIANCE_START, AdaptiveBranchingSoloAuto.PAST_ALLIANCE_END,
-                AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS);
+        assertDriveClear("to A", from, 150, new double[][]{pushedRobot[0], flower2Box()}, AdaptiveBranchingSoloAuto.BALLS_TO_A);
         assertDriveClear("forced park", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.parkPoints(from));
         }
     }
@@ -552,18 +569,29 @@ public class AdaptiveBranchingSoloAutoTest {
                 routeOrder("decideShot2_check").subList(0, 5));
     }
 
-    /** Shot 5: from the alliance balls always to Cell B, and it looks only there. B up = shoot, B down = drive to Cell A and shoot. */
+    /** Shot 5, on every branch: from the alliance balls always to Cell A, and it looks only there. A up = shoot, A down = drive to Cell B and shoot. */
     @Test
-    public void decidesShot5AtCellBRightBeforeTheShot() throws Exception {
-        String to3B = "decideShot2_check|decideShot2_checkAgain|decideShot3_check", to4A = "decideShot2_check|decideShot2_checkAgain|decideShot4_check";
-        for (String route : new String[]{to3B, to4A, "decideShot4_check"}) {
-            String shot4 = route.equals(to4A) ? "shot4_A" : "shot4_B";
-            List<String> up = routeOrder(route), down = routeOrder(route + "|decideShot5_check|decideShot5_checkAgain");
-            List<String> toB = Arrays.asList(shot4, "goToAllianceBalls", "pushAllianceRobot", "goToShot5_B");
-            assertEquals(toB, up.subList(up.size() - 5, up.size() - 1));
-            assertEquals("shot5_B", up.get(up.size() - 1));
-            assertEquals(toB, down.subList(down.size() - 6, down.size() - 2));
-            assertEquals(Arrays.asList("goToShot5_A", "shot5_A"), down.subList(down.size() - 2, down.size()));
+    public void decidesShot5AtCellARightBeforeTheShot() throws Exception {
+        String missed1 = "decideShot2_check|decideShot2_checkAgain";
+        String[][] routes = {{"", "shot4_A"}, {"decideShot4_check", "shot4_B"}, // 1 tip after shot 1
+                {missed1, "shot4_A|shot4_B"}, {missed1 + "|decideShot3_check", "shot4_A|shot4_B"}, {missed1 + "|decideShot4_check", "shot4_A|shot4_B"}};
+        for (String[] route : routes) {
+            String notUp = route[0].isEmpty() ? "" : route[0] + "|";
+            List<String> up = routeOrder(route[0]), down = routeOrder(notUp + "decideShot5_check");
+            List<String> toA = Arrays.asList("goToAllianceBalls", "pushAllianceRobot", "goToShot5_A");
+            assertTrue(up + "", up.get(up.size() - 5).matches(route[1]));
+            assertEquals(toA, up.subList(up.size() - 4, up.size() - 1));
+            assertEquals("shot5_A", up.get(up.size() - 1));
+            assertEquals(toA, down.subList(down.size() - 5, down.size() - 2));
+            assertEquals(Arrays.asList("goToShot5_B", "shot5_B"), down.subList(down.size() - 2, down.size()));
+        }
+    }
+
+    /** Cell A was down for shot 5: from both spots at Cell A, past the pushed robot, to Cell B. */
+    @Test
+    public void shot5FromAToBHitsNothing() {
+        for (Position from : new Position[]{AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, AdaptiveBranchingSoloAuto.A_SHOOT_AFTER_SIDEWAYS_PUSH_POS}) {
+            assertDriveClear("A to B from " + from, from, 0, new double[][]{{0, 799, 675, 1400}, flower2Box()}, AdaptiveBranchingSoloAuto.A_TO_B);
         }
     }
 
@@ -763,8 +791,14 @@ public class AdaptiveBranchingSoloAutoTest {
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
         for (Action last : auto.lastShots) assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
         stopperServo.setPosition(ModuleConfig.STOPPER_SERVO_OPEN_POS);
+        run(auto).setShooterRunMode(ShooterRunMode.SHOOT_USING_FIXED_POINT); // spinning, as after a shot
+        assertTrue(run(auto).getTargetRPS() > 0);
         auto.stopEverythingButDrive();
         assertEquals(ModuleConfig.STOPPER_SERVO_CLOSED_POS, stopperServo.getPosition(), 0);
+        run(auto).updateCheckDone(); // the aim thread goes on updating it: it must not spin up again
+        assertEquals(ShooterRunMode.STOP, run(auto).getShooterRunMode());
+        assertEquals(0, run(auto).getTargetRPS(), 0);
+        assertEquals(0, auto.shooter.getShooterMotor().getPower(), 0);
     }
 
     /** A real shot sets the shooter back to the live position when its stopper closes. That must not undo the spin up for the next one. */
@@ -847,9 +881,9 @@ public class AdaptiveBranchingSoloAutoTest {
         return (List<Action>) field.get(action);
     }
 
-    /** Shots 1 and 2 were empty after 0.5 s in the video of 2026-12-28. The last ball of shot 5 needs 0.9 s. */
+    /** Shot 1's balls were out about 0.6 s into the feed (log 2026-12-30). Shot 2 was empty after 0.5 s in the video of 2026-12-28. The last ball of shot 5 needs 0.9 s. */
     @Test
-    public void onlyShots1And2FeedShorter() throws Exception {
+    public void feedTimes() throws Exception {
         AdaptiveBranchingSoloAuto auto = newAuto();
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
         Field wait = ShootAllAction.class.getDeclaredField("shootTimeWait");
@@ -858,7 +892,8 @@ public class AdaptiveBranchingSoloAutoTest {
             if (!(o instanceof ShootAllAction)) continue;
             String name = ((Action) o).getName();
             if (name.matches("shot[34]_B")) continue; // can be inside Flower 1: see flower1ShootsWhileTheBallsComeIn
-            assertEquals(name, name.matches("shot[12]_.*") ? 650 : 1000, waitTimeMs((WaitAction) wait.get(o)), 0);
+            double feedMs = name.startsWith("shot1_") ? 900 : name.startsWith("shot2_") ? 650 : 1000;
+            assertEquals(name, feedMs, waitTimeMs((WaitAction) wait.get(o)), 0);
         }
     }
 

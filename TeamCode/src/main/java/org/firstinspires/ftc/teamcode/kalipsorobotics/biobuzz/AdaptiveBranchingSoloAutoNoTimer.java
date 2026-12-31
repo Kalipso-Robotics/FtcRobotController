@@ -8,4 +8,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  */
 @TeleOp(name = "AdaptiveBranchingSoloAuto NO TIMER", group = "Auto")
 public class AdaptiveBranchingSoloAutoNoTimer extends AdaptiveBranchingSoloAuto {
+    @Override
+    boolean forcePark() {
+        return false;
+    }
 }

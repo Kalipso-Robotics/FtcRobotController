@@ -35,7 +35,9 @@ public class ShooterRun extends Action {
 
     public static double FAR_TOLERANCE = 0.60; // TODO-measure
     public static double MIDDLE_TOLERANCE = 0.60; // TODO-measure
-    public static double NEAR_TOLERANCE = 0.60; // TODO-measure; RPS reads in 0.714 steps (20 ticks/s, 28 CPR)
+    // RPS reads in 0.714 steps (20 ticks/s, 28 CPR), so keep this above one step: at 0.60 the reading just below the target was
+    // out and restarted the wait, and a shot at the right speed waited the full 1 s (log 2026-12-30 23:41, shot 4).
+    public static double NEAR_TOLERANCE = 0.72;
     private final OpModeUtilities opModeUtilities;
     private volatile ShooterRunMode shooterRunMode = ShooterRunMode.SHOOT_USING_CURRENT_POINT;
     private final Shooter shooter;

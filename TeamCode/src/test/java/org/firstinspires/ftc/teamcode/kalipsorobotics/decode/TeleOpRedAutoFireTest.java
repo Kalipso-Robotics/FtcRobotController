@@ -6,7 +6,9 @@ import static org.junit.Assert.assertFalse;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShootAllAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
@@ -91,5 +93,32 @@ public class TeleOpRedAutoFireTest {
         intake.raise(); // the driver's GP2 stick
         handleIntake.invoke(teleOp);
         assertEquals("stays up", IntakeConfig.SIDE_BACK.pivotUpPos, sideBack.getPivotPosition(), 1e-9);
+    }
+
+    /** The feed is over but the stopper is still closing: the intakes already come down. */
+    @Test
+    public void intakesComeDownWhenTheFeedEnds() throws Exception {
+        IntakeModule sideFront = new IntakeModule(IntakeSide.FRONT, FlowerMechInterlockTest.fakeMotor(), new KServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_FRONT);
+        IntakeModule sideBack = new IntakeModule(IntakeSide.BACK, FlowerMechInterlockTest.fakeMotor(), new KServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_BACK);
+        Servo arm = FlowerMechInterlockTest.fakeServo();
+        Intake intake = new Intake(sideFront, sideBack, new FlowerMech(new KServo(arm), sideFront));
+        arm.setPosition(FlowerMech.UP_POS);
+        ShootAllAction shot = new ShootAllAction(null, new Stopper(new KServo(FlowerMechInterlockTest.fakeServo())), intake, null, null, null);
+        field("intake").set(teleOp, intake);
+        field("shootAllAction").set(teleOp, shot);
+        Method handleIntake = TeleOpRed.class.getDeclaredMethod("handleIntake");
+        handleIntake.setAccessible(true);
+        intake.raise(); // as the shot does
+        field("intakeUpForShot").set(teleOp, true);
+
+        handleIntake.invoke(teleOp);
+        assertEquals("up while feeding", IntakeConfig.SIDE_FRONT.pivotUpPos, sideFront.getPivotPosition(), 1e-9);
+        assertEquals("up while feeding", IntakeConfig.SIDE_BACK.pivotUpPos, sideBack.getPivotPosition(), 1e-9);
+
+        shot.getFeedTime().setIsDone(true);
+        handleIntake.invoke(teleOp);
+        assertFalse("the shot itself is not over", shot.getIsDone());
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotDownPos, sideFront.getPivotPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotDownPos, sideBack.getPivotPosition(), 1e-9);
     }
 }

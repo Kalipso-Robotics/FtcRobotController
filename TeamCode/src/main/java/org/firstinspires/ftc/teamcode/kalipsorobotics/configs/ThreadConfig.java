@@ -10,7 +10,7 @@ import com.acmerobotics.dashboard.config.Config;
  *
  * <pre>
  *   lane 1  odometry      OctoQuad read -> pose and speed            first: aim and field-centric drive use its pose
- *   lane 2  aim           SOTM -> turret -> flywheel and hood        TeleOp only; autos aim in the main loop
+ *   lane 2  aim           SOTM -> turret -> flywheel and hood        TeleOp and AdaptiveBranchingSoloAuto; other autos aim in the main loop
  *   lane 3  main loop     gamepads, drive, intake, shot sequence
  *   lane 4  ball count    beam breaks                                last: these two share what is left
  *           AprilTags     Limelight tags -> Hive state

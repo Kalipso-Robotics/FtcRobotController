@@ -12,9 +12,9 @@ public class IntakeConfig {
     public static double PIVOT_DOWN_POS_SIDE_FRONT = 0.54;
     public static double PIVOT_DOWN_POS_SIDE_BACK = 0.55;
 
-    public static double PIVOT_UP_POS_SIDE_FRONT = 0.39;
+    public static double PIVOT_UP_POS_SIDE_FRONT = 0.44;
 
-    public static double PIVOT_UP_POS_SIDE_BACK = 0.7;
+    public static double PIVOT_UP_POS_SIDE_BACK = 0.64;
     // Per-side settings. Side A is the front (+X, odometry side), side B the back.
     // Pivot: 0.44 is all the way up for A's servo, 0.55 for B's (init limits). Feed kF / kP: see FEED_RPS below.
     public static IntakeModuleConfig SIDE_FRONT = new IntakeModuleConfig("intakeFront", "intakePivot1",

@@ -550,18 +550,20 @@ public class TeleOpRed extends KOpMode {
     }
 
     /**
-     * Intake sides start down, go up for every shot, and come down after it and after the flower assist; GP2 left stick can raise them.
+     * Intake sides start down, go up for every shot, and come down when its feed ends and after the flower assist; GP2 left stick can raise them.
      * Priority: shot / flower assist own the motors > GP1 or GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
+        // Down as soon as the feed is over (or the shot is cancelled): not after the stopper has closed and the rezero is done
+        boolean feedOver = !isPending(shootAllAction) || shootAllAction.getFeedTime().getIsDone();
+        if (intakeUpForShot && feedOver && !shootAllActionPressed && !isPending(flowerAssist)) {
+            intakeUpForShot = false;
+            intake.lower();
+        }
+
         if (isPending(shootAllAction) || shootAllActionPressed || isPending(flowerAssist)) {
             intakePowerSent = Double.NaN; // re-command when they let go
             return;  // shoot or the flower assist has control
-        }
-
-        if (intakeUpForShot) { // the shot is over or cancelled
-            intakeUpForShot = false;
-            intake.lower();
         }
 
         double power = intakeReversePressed ? -1 : intakeRunHeld ? IntakeConfig.intakePower : 0;
