@@ -142,6 +142,27 @@ public class ShootAllActionTest {
         assertEquals(0, front.getPower(), 0);
     }
 
+    /** Every shot gets its own number, and its log line can be made at any moment, also with no camera, balls or SOTM solution. */
+    @Test
+    public void everyShotCanBeLogged() throws Exception {
+        SharedData.setSOTMSolution(null);
+        ready = true;
+        int[] numbers = new int[2];
+        for (int i = 0; i < 2; i++) {
+            ShootAllAction shot = newShot();
+            shot.setName("shot" + i);
+            shot.setTargetPoint(ShooterConfig.TARGET_POINT_2);
+            shot.updateCheckDone();
+            String line = shot.shotLine("fire");
+            for (String part : new String[]{"event=fire shot=shot" + i + " ", " cell=B ", " targetRps=40.00 ", " turretTargetDeg=", " cameraOffX=", " balls=", " hoodServo="}) {
+                assertTrue(part + " in " + line, line.contains(part));
+            }
+            numbers[i] = Integer.parseInt(line.replaceAll(".* shotNum=(\\d+) .*", "$1"));
+            shot.setIsDone(true);
+        }
+        assertEquals(numbers[0] + 1, numbers[1]);
+    }
+
     private ShootAllAction newShot() throws Exception {
         IntakeModule sideFront = new IntakeModule(FRONT, front, instantServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_FRONT);
         IntakeModule sideBack = new IntakeModule(BACK, back, instantServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_BACK);

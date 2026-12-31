@@ -121,7 +121,8 @@ public class MoveStraightPIDAction extends Action {
         }
         settledCount = 0;
 
-        double powerX = pidX.getPower(xError);
+        // At most full power, so a high kP does not drown the sideways and heading corrections when it is scaled down below
+        double powerX = Math.max(-1, Math.min(1, pidX.getPower(xError)));
         double powerY = pidY.getPower(yError);
         double powerAngle = pidAngle.getPower(angleError);
 
@@ -167,6 +168,11 @@ public class MoveStraightPIDAction extends Action {
 
     public void setHeadingToleranceDeg(double deg) {
         this.headingToleranceRad = Math.toRadians(deg);
+    }
+
+    /** kP along the drive, in power per mm left. Higher keeps full power until closer to the target, for pushing something heavy. */
+    public void setDriveKp(double kP) {
+        pidX.setP(kP);
     }
 
     public void setMaxPower(double maxPower) {

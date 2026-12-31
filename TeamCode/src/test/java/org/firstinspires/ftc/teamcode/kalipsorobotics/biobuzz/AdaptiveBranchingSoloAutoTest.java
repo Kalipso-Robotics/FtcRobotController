@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.ActionResult;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.KActionSet;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.drivetrain.MoveStraightPIDAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
@@ -374,7 +375,7 @@ public class AdaptiveBranchingSoloAutoTest {
             assertClearOf("to the balls", path, FieldConfig.HIVE_LEG_LOW_X, 20);
             Position end = KalipsoFrame.toKalipso(path.end());
             assertEquals(208.8, end.getX(), 1e-6);
-            assertEquals(1429.6, end.getY(), 1e-6);
+            assertEquals("the push starts here", 1977, end.getY(), 1e-6);
             assertEquals("faces 90", 1, Math.sin(end.getTheta()), 1e-9);
         }
     }
@@ -404,14 +405,21 @@ public class AdaptiveBranchingSoloAutoTest {
 
         AdaptiveBranchingSoloAuto auto = newAuto();
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
-        int sideways = 0, pushes = 0;
+        int sideways = 0, pushes = 0, drives = 0;
         for (Object o : children(auto.auto)) {
             Action action = (Action) o;
-            if (action.getName().equals("pushAllianceRobot")) pushes++;
-            if (action.getName().equals("goToAllianceBalls") && endOf((FollowPathAction) action).getY() < 1500) sideways++;
+            if (action.getName().equals("pushAllianceRobot")) {
+                assertTrue(action instanceof MoveStraightPIDAction);
+                pushes++;
+            }
+            if (action.getName().equals("goToAllianceBalls")) {
+                drives++;
+                if (Math.abs(endOf((FollowPathAction) action).getY() - 1977) < 1) sideways++;
+            }
         }
         assertEquals("only the route where every shot goes in", 1, sideways);
-        assertTrue("the other routes keep the turning push", pushes >= 3);
+        assertEquals("every drive to the balls is followed by a straight push", drives, pushes);
+        assertTrue(pushes >= 4);
     }
 
     /** The park curve is only for the spot it was drawn from. */
@@ -493,12 +501,15 @@ public class AdaptiveBranchingSoloAutoTest {
     /** Leaving the push for shot 5, to either Cell. The first 150 mm are skipped: there it still touches the teammate's robot. */
     @Test
     public void leavingThePushGoesAroundTheAllianceRobot() {
-        double[][] pushedRobot = {{0, 799, 675, 1400}};
-        Position from = AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS;
+        // pushed all the way, and not moved at all (log 2026-12-30 14:22: we stood at y 1857 against it). It is 18 in long
+        for (Position from : new Position[]{AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS, new Position(188, 1857, Math.toRadians(-90))}) {
+        double front = from.getY() - RobotFootprint.FRONT_MM;
+        double[][] pushedRobot = {{0, front - 457, 457, front}};
         assertDriveClear("to A", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_BACK_OUT, AdaptiveBranchingSoloAuto.BESIDE_ALLIANCE_BALLS, AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS);
         assertDriveClear("to B", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_BACK_OUT, AdaptiveBranchingSoloAuto.PAST_ALLIANCE_START, AdaptiveBranchingSoloAuto.PAST_ALLIANCE_END,
                 AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS);
         assertDriveClear("forced park", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.parkPoints(from));
+        }
     }
 
     private static void assertDriveClear(String name, Position from, double skipMM, double[][] boxes, Position... points) {
@@ -524,7 +535,7 @@ public class AdaptiveBranchingSoloAutoTest {
     @Test
     public void hitRouteRunsInOrder() throws Exception {
         assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1", "shot3_B", "flower2", "goToShot4_A",
-                "shot4_A", "goToAllianceBalls", "goToShot5_A", "shot5_A"), routeOrder(""));
+                "shot4_A", "goToAllianceBalls", "pushAllianceRobot", "goToShot5_A", "shot5_A"), routeOrder(""));
     }
 
     /** Shot 1 missed: it finds out in front of Flower 1, and drives back to Cell A for shot 2. */

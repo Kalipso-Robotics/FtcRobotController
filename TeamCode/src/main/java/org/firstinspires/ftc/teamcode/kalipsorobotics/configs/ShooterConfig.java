@@ -88,5 +88,5 @@ public class ShooterConfig {
     public static double VOLTAGE_COMP_EXPONENT = 1.1; // TODO-measure
 
     /** Log every flywheel loop to RobotLogs/ShooterLog_<date>.csv and report each ball dip (modules/shooter/ShooterLog). */
-    public static boolean SHOT_LOG = false;
+    public static boolean SHOT_LOG = true; // on since 2026-12-30: finding out why shots miss
 }

@@ -51,13 +51,13 @@ public class ShooterInterpolationConfig {
     // tof: 852, 1471 and 2269 from video 2026-12-28 (hood to Cell opening, +-50 ms), the rest estimated between them.
     public static double[] shooterData = {
             // 2026-12-28, two motors. Shot and marked, except 1554.
-            852, 51.3 + adjustShooterRPS, 0.2183 + adjustHoodPos, 575, // CLOSEST
-            1116, 52.5 + adjustShooterRPS, 0.1782 + adjustHoodPos, 570,
-            1303, 53.0 + adjustShooterRPS, 0.1643 + adjustHoodPos, 570,
+            858, 51.3 + adjustShooterRPS, 0.2203 + adjustHoodPos, 575, // CLOSEST
+            1090, 51.38 + adjustShooterRPS, 0.1861 + adjustHoodPos, 570,//between midway and closest
+            1331, 52.95 + adjustShooterRPS, 0.1623 + adjustHoodPos, 570,// between near corner and closest midway near init position
             1471, 55.67 + adjustShooterRPS, 0.1523 + adjustHoodPos, 566, // TWO TIP STARTING SPOT (INNIT)
-            1554, 56.4 + adjustShooterRPS, 0.1418 + adjustHoodPos, 580,
-            1716, 57.7 + adjustShooterRPS, 0.1213 + adjustHoodPos, 610, // close corner spot
-            2269, 61.45 + adjustShooterRPS, 0.1154 + adjustHoodPos, 700,
+            1573, 55.06 + adjustShooterRPS, 0.1433 + adjustHoodPos, 580,//between bidway and near corner
+            1788, 57.7 + adjustShooterRPS, 0.1205 + adjustHoodPos, 610, // close corner spot
+            2281, 61.45 + adjustShooterRPS, 0.1184 + adjustHoodPos, 700,//farthest
     };
 //    // NEW SHOOTER, NOT MEASURED: Kalipsim V2 simulation, a starting point only.
 //    // Hood degrees: 0 = up (steepest), 19.5 = fully lowered. Columns match shooterData (tof in ms, no feed latency).

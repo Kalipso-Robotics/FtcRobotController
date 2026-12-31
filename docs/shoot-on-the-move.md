@@ -51,9 +51,22 @@ the driver's screen says why; logcat has `TeleOp_SotmGuard`.
 
 ## Logs
 
-`adb logcat -d | grep -E "SOTM_|BadShot"`
+`adb logcat -d | grep -E "SOTM_|Shot_|BadShot|event=dip"`
+
+Every shot in auto and TeleOp, moving or not. Lines of one shot have the same `shotNum`.
 
 - `SOTM_Config`: every setting, at the start and after each Dashboard edit
-- `SOTM_Fire`: one line per shot, when the stopper opens
-- `SOTM_Feed`: the same line every 50 ms while the balls feed, to see what changed between ball 1 and ball 4
+- `Shot_Start`: the shot was asked for, nothing is ready yet
+- `SOTM_Fire`: the stopper opens
+- `SOTM_Feed`: every 50 ms while the balls feed, to see what changed between ball 1 and ball 4
+- `Shot_End`: the shot is over (`event=end`) or was cancelled (`event=aborted`). Adds `rpsMin`, `worstRpsBelow` and `worstTurretDeg` over the feed
+- `event=dip`: one per flywheel dip, so about one per ball (two quick balls can be one dip). Every flywheel loop is in RobotLogs/ShooterLog_<date>.csv. `ShooterConfig.SHOT_LOG` turns both off
+
+Which field answers what:
+
+- too far or too short: `rps` against `targetRps`, `hoodServo` against `hood`, `lookupDist` against `realDist`, `volts`, `flywheelPower` (1 = no power left)
+- left or right: `turretDeg` against `turretTargetDeg`, `turretMoving`, `turretClamped`, `trimDeg`, `bearingTrimDeg`. The turret has no encoder: `turretDeg` is where it was told to go
+- the robot is not where it thinks: `cameraOffX`, `cameraOffY` (mm) and `cameraOffHeadingDeg` are camera minus odometry. Only trust them when `cameraAgeMs` is small
+- wrong Cell: `cell` against `hiveUp`
+- fired before it was ready: `shooterTimedOut`, `turretTimedOut`
 - `BadShot`: GP1 dpad up marks a bad shot

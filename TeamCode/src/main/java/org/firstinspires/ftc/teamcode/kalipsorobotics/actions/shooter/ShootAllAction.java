@@ -18,6 +18,8 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMo
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.AprilTagConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -31,7 +33,10 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KLog;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import java.util.Locale;
 
 
 public class ShootAllAction extends KActionSet {
@@ -85,6 +90,13 @@ public class ShootAllAction extends KActionSet {
     private static final double FEED_LOG_MS = 50;
     private double lastFeedLogMs = 0;
     private final ElapsedTime sotmShotTimer = new ElapsedTime();
+
+    // For the shot log only. The number goes on from auto into TeleOp, until the app restarts.
+    private static int shotsStarted = 0;
+    private int shotNumber = 0; // 0 = not started
+    private boolean endLogged = false;
+    private int ballsAtStart = 0;
+    private double firedAtMs = 0, rpsMin = Double.NaN, rpsMax = Double.NaN, worstRpsBelow = 0, worstTurretDeg = 0;
 
     private boolean enableLimelightZeroing = false; // TeleOp's auto-rezero toggle sets this; autos never rezero
 
@@ -184,6 +196,7 @@ public class ShootAllAction extends KActionSet {
             stopper.close();
         }
         if (isDone && !this.isDone) {
+            logShotEnd(!closeStopper.getIsDone());
             shooter.setFeedBoost(0);
             restoreTurretMode();
         }
@@ -312,6 +325,9 @@ public class ShootAllAction extends KActionSet {
                 resetOdometryToPosition.setIsDone(true);
             }
             sotmShotTimer.reset();
+            shotNumber = ++shotsStarted;
+            ballsAtStart = SharedData.getBallCount();
+            logShot("Shot_Start", "start");
         }
 
         // Checked until the stopper opens, so one stale solution at the LB press does not bring the waits back.
@@ -343,11 +359,21 @@ public class ShootAllAction extends KActionSet {
         shooter.setFeedBoost(openStopper.getHasStarted() && !closeStopper.getIsDone() ? ShooterConfig.FEED_BOOST_RPS : 0);
         if (openStopper.getHasStarted() && !fireLogged) {
             fireLogged = true;
-            logFire("SOTM_Fire", "fire");
-        } else if (sotmShot && openStopper.getHasStarted() && !closeStopper.getIsDone()
-                && sotmShotTimer.milliseconds() - lastFeedLogMs >= FEED_LOG_MS) {
-            logFire("SOTM_Feed", "feed"); // the balls leave over the whole feed, not only at its start
+            firedAtMs = lastFeedLogMs = sotmShotTimer.milliseconds();
+            logShot("SOTM_Fire", "fire");
         }
+        if (openStopper.getHasStarted() && !closeStopper.getIsDone()) {
+            double rps = shooter.getRPS();
+            rpsMin = Double.isNaN(rpsMin) ? rps : Math.min(rpsMin, rps);
+            rpsMax = Double.isNaN(rpsMax) ? rps : Math.max(rpsMax, rps);
+            worstRpsBelow = Math.max(worstRpsBelow, shooterRun.getTargetRPS() - rps);
+            worstTurretDeg = Math.max(worstTurretDeg, Math.abs(turretAutoAlign.getDeltaAngleDeg()));
+            if (sotmShotTimer.milliseconds() - lastFeedLogMs >= FEED_LOG_MS) {
+                lastFeedLogMs = sotmShotTimer.milliseconds();
+                logShot("SOTM_Feed", "feed"); // the balls leave over the whole feed, not only at its start
+            }
+        }
+        if (closeStopper.getIsDone()) logShotEnd(false);
         if (shootTimeWait.getIsDone() && !intakeReady.getIsDone()) {
             intakeNeverReady = true;
             intakeReady.setIsDone(true); // the feed is over: don't hold the shot open for it
@@ -365,12 +391,20 @@ public class ShootAllAction extends KActionSet {
     }
 
     /**
-     * One "fire" line per shot, when the stopper opens, then a "feed" line every FEED_LOG_MS on moving shots: everything needed to read a miss. leadDeg = SOTM aim minus the
-     * static aim (sign = which side it led); realDist vs shotDist = how much it shortened/lengthened the shot.
+     * Everything needed to read a miss, for every shot in auto and TeleOp. Lines of one shot have the same shotNum:
+     * start (asked for), fire (stopper opens), feed (every FEED_LOG_MS while the balls leave), then end or aborted.
+     * What the fields mean: docs/shoot-on-the-move.md.
      */
-    private void logFire(String tag, String event) {
+    private void logShot(String tag, String event) {
         if (!KLog.isDebug()) return;
-        lastFeedLogMs = sotmShotTimer.milliseconds();
+        try {
+            KLog.d(tag, shotLine(event));
+        } catch (RuntimeException e) {
+            KLog.e(TAG, "event=shotLogFailed", e); // a log line must never stop a shot
+        }
+    }
+
+    String shotLine(String event) {
         SOTM.Solution s = SOTM.usableSolution();
         Position pose = SharedData.getOdometryWheelIMUPosition();
         PositionHistory.Motion m = SharedData.getShotMotion();
@@ -380,7 +414,7 @@ public class ShootAllAction extends KActionSet {
         double vx = m != null ? m.vx : Double.NaN, vy = m != null ? m.vy : Double.NaN;
         // Robot velocity split relative to the goal line: radial (+ = toward goal) and sideways (+ = to the right looking at goal: +y is right of +x here).
         double ux = Math.cos(Math.toRadians(staticDeg)), uy = Math.sin(Math.toRadians(staticDeg));
-        KLog.d(tag, String.format(
+        String line = String.format(Locale.US,
                 "event=" + event + " shot=" + getName() + " sotmShot=%b sotmNow=%b K=%.2f kFlywheel=%.2f waitedMs=%.0f poseX=%.0f poseY=%.0f headingDeg=%.1f"
                         + " vx=%.2f vy=%.2f vTowardGoal=%.2f vRight=%.2f realDist=%.0f shotDist=%.0f leadMs=%.0f"
                         + " staticDeg=%.2f sotmAimDeg=%.2f leadDeg=%.2f turretDeltaDeg=%.2f turretWithinRange=%b"
@@ -393,7 +427,38 @@ public class ShootAllAction extends KActionSet {
                 s != null ? Math.toDegrees(MathFunctions.angleWrapRad(s.aimHeadingRad - Math.toRadians(staticDeg))) : Double.NaN,
                 turretAutoAlign.getDeltaAngleDeg(), turretAutoAlign.isWithinRange(),
                 shooterRun.getTargetRPS(), shooter.getRPS(), shooterRun.getTargetHoodPosition(),
-                m != null ? Math.toDegrees(m.omega) * 1000 : Double.NaN, SharedData.getVoltage()));
+                m != null ? Math.toDegrees(m.omega) * 1000 : Double.NaN, SharedData.getVoltage());
+
+        Turret t = turretAutoAlign.getTurret();
+        KMotor flywheel = shooter.getShooterMotor();
+        String cell = target.distanceTo(ShooterConfig.TARGET_POINT_1) < 1 ? "A" : target.distanceTo(ShooterConfig.TARGET_POINT_2) < 1 ? "B" : "other";
+        double[] cameraOffset = SharedData.getLimelightOffset();
+        BeamBreakData balls = SharedData.getBeamBreakData();
+        return line + String.format(Locale.US,
+                " shotNum=%d cell=%s targetX=%.0f targetY=%.0f hiveUp=%s hiveSource=%s hiveTipping=%b"
+                        + " turretDeg=%.2f turretTargetDeg=%.2f turretMoving=%b turretClamped=%b turretMode=%s trimDeg=%.2f bearingTrimDeg=%.2f"
+                        + " lookupDist=%.0f runMode=%s hoodServo=%.4f flywheelPower=%.3f"
+                        + " cameraAgeMs=%.0f cameraOffX=%.0f cameraOffY=%.0f cameraOffHeadingDeg=%.2f odoJumps=%d"
+                        + " balls=%d ballsReliable=%b shooterTimedOut=%b turretTimedOut=%b intakeFrontRps=%.1f intakeBackRps=%.1f",
+                shotNumber, cell, target.getX(), target.getY(), SharedData.getHiveUpCell(), SharedData.getHiveUpCellSource(), SharedData.isHiveTipping(),
+                t != null ? t.getAngleDeg() : Double.NaN, Math.toDegrees(turretAutoAlign.getTargetAngleRad()),
+                t != null && t.isMoving(), t != null && t.isClamped(), turretAutoAlign.getTurretRunMode(),
+                TurretConfig.TURRET_OFFSET_DEG, TurretAutoAlign.bearingTurretOffsetDeg(target, pose.toPoint()),
+                shooterRun.getDistanceMM(), shooterRun.getShooterRunMode(),
+                shooter.getHood() != null ? shooter.getHoodPosition() : Double.NaN, flywheel != null ? flywheel.getLastPower() : Double.NaN,
+                SharedData.getLimelightFixAgeMs(), cameraOffset[0], cameraOffset[1], Math.toDegrees(SharedData.getLimelightHeadingOffsetRad()),
+                SharedData.getOdometryJumpCount(),
+                balls.getCount(), balls.isReliable(), shooterReady.timedOut(), turretReady.timedOut(),
+                intake.getModule(IntakeSide.FRONT).getRPS(), intake.getModule(IntakeSide.BACK).getRPS());
+    }
+
+    /** One line when the shot is over: how the flywheel and turret did while the balls left. aborted = cancelled before the stopper closed again. */
+    private void logShotEnd(boolean aborted) {
+        if (endLogged || shotNumber == 0) return;
+        endLogged = true;
+        logShot("Shot_End", (aborted ? "aborted" : "end") + String.format(Locale.US,
+                " fired=%b feedMs=%.0f rpsMin=%.2f rpsMax=%.2f worstRpsBelow=%.2f worstTurretDeg=%.2f ballsAtStart=%d",
+                fireLogged, fireLogged ? sotmShotTimer.milliseconds() - firedAtMs : 0, rpsMin, rpsMax, worstRpsBelow, worstTurretDeg, ballsAtStart));
     }
 
     /**
