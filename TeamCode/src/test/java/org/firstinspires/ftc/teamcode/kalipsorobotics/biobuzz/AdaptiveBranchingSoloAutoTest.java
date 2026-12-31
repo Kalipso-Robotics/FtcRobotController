@@ -542,10 +542,17 @@ public class AdaptiveBranchingSoloAutoTest {
     @Test
     public void goesBackToAWhenShot1Missed() throws Exception {
         assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "goToShot2_A", "shot2_A", "flower2"),
-                routeOrder("decideShot2_check").subList(0, 6));
+                routeOrder("decideShot2_check|decideShot2_checkAgain").subList(0, 6));
     }
 
-    /** Runs the whole chart. Every look at the Hive finds the Cell it looks at up, except the one named lookFindsItDown. */
+    /** The Hive tips slowly: Cell B was not up at the first look, but it was at the second. */
+    @Test
+    public void shootsAtBWhenTheHiveIsUpAtTheSecondLook() throws Exception {
+        assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1"),
+                routeOrder("decideShot2_check").subList(0, 5));
+    }
+
+    /** Runs the whole chart. Every look at the Hive finds the Cell it looks at up, except the ones whose name matches lookFindsItDown. */
     private List<String> routeOrder(String lookFindsItDown) throws Exception {
         AdaptiveBranchingSoloAuto auto = newAuto();
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
@@ -561,7 +568,7 @@ public class AdaptiveBranchingSoloAutoTest {
                     continue;
                 }
                 markDone(action);
-                if (action.getName().equals(lookFindsItDown)) answer(action, false);
+                if (action.getName().matches(lookFindsItDown)) answer(action, false);
                 if (action.getName().matches("shot.*|flower[12]|goTo.*|push.*")) order.add(action.getName());
             }
         }

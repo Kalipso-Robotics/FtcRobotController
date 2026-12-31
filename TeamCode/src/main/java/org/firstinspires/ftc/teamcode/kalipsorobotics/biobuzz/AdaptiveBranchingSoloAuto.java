@@ -142,6 +142,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // not up = back to Cell A for shot 2.
     static final Position B_SHOOT_FROM_GARDEN_POS = at(1202.3, 480, -90);
     static final double GARDEN_TO_B_TIMEOUT_MS = 3500;   // it is there after 3.3 s. With 5000 it wiggled on the spot for 1.7 s more (2026-12-29)
+    static final double SHOT_2_CHECK_AGAIN_MS = 500;     // Cell B not up yet: keep looking at most this long, the Hive tips slowly. Up = shoot at once
     static final double GARDEN_LOWER_ARM_MS = 500;       // lower the Flower arm this long into the drive
 
     // ---------- Flower 1 ----------
@@ -474,7 +475,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         // We shot at Cell A, but Flower 1 is at Cell B's end, so look at Cell B.
         Action missed = addShot2AtA();
         Action tipped = addShot2AtB(); // 1 tip
-        addDecision("decideShot2", goToB, Cell.A, Cell.B, tipped, missed);
+        addDecision("decideShot2", goToB, Cell.A, Cell.B, tipped, missed, SHOT_2_CHECK_AGAIN_MS);
     }
 
     /** 0 tips. Back from Flower 1 with the Garden balls: shoot them at Cell A, then Flower 2. */
@@ -604,21 +605,29 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         return goToShoot;
     }
 
+    private Action addDecision(String name, Action after, Cell shotAt, Cell lookAt, Action ifTipped, Action ifMissed) {
+        return addDecision(name, after, shotAt, lookAt, ifTipped, ifMissed, 0);
+    }
+
     /**
      * Looks at the Hive, then runs ifTipped or ifMissed.
      * shotAt = the Cell we shot at. It tipped if the other Cell is up now.
      * lookAt = the Cell on the robot's side of the field: the camera can only check that one.
      *
+     * checkAgainMs = if lookAt is not up yet, keep looking this much longer. It goes on as soon as lookAt is up. 0 = look once.
+     *
      * With USE_HIVE_DETECTION off it does not look, and always runs ifTipped.
      */
-    private Action addDecision(String name, Action after, Cell shotAt, Cell lookAt, Action ifTipped, Action ifMissed) {
+    private Action addDecision(String name, Action after, Cell shotAt, Cell lookAt, Action ifTipped, Action ifMissed, double checkAgainMs) {
         boolean upMeansTipped = lookAt != shotAt; // the Cell we look at is up: good news only if it is not the one we shot at
         Action ifUp = upMeansTipped ? ifTipped : ifMissed;
         Action ifDown = upMeansTipped ? ifMissed : ifTipped;
 
         DecideBranchAction decide;
         if (USE_HIVE_DETECTION) {
-            CheckHiveStateAction checkHive = add(CheckHiveStateAction.untilKnown(lookAt, CHECK_HIVE_TIMEOUT_MS), name + "_check", after);
+            CheckHiveStateAction firstCheck = add(CheckHiveStateAction.untilKnown(lookAt, CHECK_HIVE_TIMEOUT_MS), name + "_check", after);
+            CheckHiveStateAction checkHive = checkAgainMs <= 0 ? firstCheck
+                    : add(CheckHiveStateAction.untilUp(lookAt, checkAgainMs), name + "_checkAgain", firstCheck); // already up: done at once
             decide = add(new DecideBranchAction(() -> checkHive.getActionResult().get() == lookAt, ifUp, ifDown), name, checkHive);
         } else {
             decide = add(new DecideBranchAction(() -> upMeansTipped, ifUp, ifDown), name, after);
