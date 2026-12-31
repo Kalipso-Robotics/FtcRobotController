@@ -37,13 +37,13 @@ public class TurretConfig {
     public static final boolean SERVO_2_TUNER_REVERSED = false;
     // MIN / MAX: the two ends, in turret1's numbers. Found by hand on turret1 2026-12-26. turret2 stops at the same turret
     // angle, so its own numbers there are different when the zeros are: MIN 0.26 on turret1 = 0.25 on turret2.
-    public static final double TUNER_MIN = 0.22;
-    public static final double TUNER_MAX = 0.91;
+    public static final double TUNER_MIN = 0.15;
+    public static final double TUNER_MAX = 0.84;
     // ZERO: both servos with the turret pointing straight ahead (0 deg = the robot's heading = the odometry side): halfway
     // between MIN and MAX. Lower numbers turn it clockwise: 0.42 = 90 (right), 0.77 = -90 (left), both ends = near the back.
     // Both must be the same place on the turret, or the servos fight. SERVO_2_ZERO = NaN turns turret2 off.
-    public static double SERVO_1_ZERO = 0.66;
-    public static double SERVO_2_ZERO = 0.66;
+    public static double SERVO_1_ZERO = 0.67;
+    public static double SERVO_2_ZERO = 0.67;
     // Tuner position per turret degree.
     private static final double TUNER_POS_PER_DEG = 1 / (SERVO_RANGE_DEG * TURRET_DEG_PER_SERVO_DEG);
 

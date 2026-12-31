@@ -32,7 +32,7 @@ public class FlowerMech {
 //    private boolean isBlocked = false;
 
     public static final double UP_POS = 0.61;
-    public static final double HOVER_POS = 0.15;
+    public static final double HOVER_POS = 0.25;
     public static final double DOWN_POS = 0.15;
 
     public FlowerMech(OpModeUtilities opModeUtilities, IntakeModule side) {

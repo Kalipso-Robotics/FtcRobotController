@@ -3,7 +3,16 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.decode;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
+import com.qualcomm.robotcore.hardware.Servo;
+
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMech;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.FlowerMechInterlockTest;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModule;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KServo;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.SharedData;
 import org.junit.After;
 import org.junit.Test;
@@ -53,5 +62,34 @@ public class TeleOpRedAutoFireTest {
 
         assertFalse(loop(true));
         assertEquals("OFF (GP1 Y)", field("autoFireText").get(teleOp));
+    }
+
+    /** Up for the shot, down again when it is over or cancelled, and not touched again after that. */
+    @Test
+    public void intakesComeDownAfterTheShot() throws Exception {
+        Servo front = FlowerMechInterlockTest.fakeServo(), back = FlowerMechInterlockTest.fakeServo(), arm = FlowerMechInterlockTest.fakeServo();
+        IntakeModule sideFront = new IntakeModule(IntakeSide.FRONT, FlowerMechInterlockTest.fakeMotor(), new KServo(front), IntakeConfig.SIDE_FRONT);
+        IntakeModule sideBack = new IntakeModule(IntakeSide.BACK, FlowerMechInterlockTest.fakeMotor(), new KServo(back), IntakeConfig.SIDE_BACK);
+        Intake intake = new Intake(sideFront, sideBack, new FlowerMech(new KServo(arm), sideFront));
+        arm.setPosition(FlowerMech.UP_POS);
+        field("intake").set(teleOp, intake);
+        Method handleIntake = TeleOpRed.class.getDeclaredMethod("handleIntake");
+        handleIntake.setAccessible(true);
+        intake.raise(); // as the shot does
+        field("intakeUpForShot").set(teleOp, true);
+
+        field("shootAllActionPressed").set(teleOp, true); // the shot has the intake
+        handleIntake.invoke(teleOp);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotUpPos, sideFront.getPivotPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotUpPos, sideBack.getPivotPosition(), 1e-9);
+
+        field("shootAllActionPressed").set(teleOp, false);
+        handleIntake.invoke(teleOp);
+        assertEquals(IntakeConfig.SIDE_FRONT.pivotDownPos, sideFront.getPivotPosition(), 1e-9);
+        assertEquals(IntakeConfig.SIDE_BACK.pivotDownPos, sideBack.getPivotPosition(), 1e-9);
+
+        intake.raise(); // the driver's GP2 stick
+        handleIntake.invoke(teleOp);
+        assertEquals("stays up", IntakeConfig.SIDE_BACK.pivotUpPos, sideBack.getPivotPosition(), 1e-9);
     }
 }

@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.shooter.ShooterRun
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ModuleConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
@@ -68,11 +69,11 @@ import java.util.function.Function;
  *   shot 1: A  (preload), Garden, drive to Flower 1 and look at Cell B from there
  *   |- A still up -> shot 2: back to A, Flower 2
  *   |                |- A still up -> shot 3: A, Flower 1
- *   |                |                |- A still up -> shot 4: A, decide, alliance balls -> shot 5: A or B
+ *   |                |                |- A still up -> shot 4: A, alliance balls, decide -> shot 5: A or B
  *   |                |                '- tipped     -> shot 4: B, alliance balls         -> shot 5: B
- *   |                '- tipped     -> shot 3: B, Flower 1, shot 4: B, decide, alliance balls -> shot 5: A or B
+ *   |                '- tipped     -> shot 3: B, Flower 1, shot 4: B, alliance balls, decide -> shot 5: A or B
  *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, Flower 2
- *                    |- B still up -> shot 4: B, decide, alliance balls -> shot 5: A or B
+ *                    |- B still up -> shot 4: B, alliance balls, decide -> shot 5: A or B
  *                    '- tipped     -> shot 4: A, alliance balls         -> shot 5: A
  *
  * The alliance balls are the teammate's preload, in front of the teammate's robot. We intake them and push that robot a bit.
@@ -93,7 +94,6 @@ import java.util.function.Function;
  *   it leaves the alliance balls too early      -> ALLIANCE_STAY_MS up
  *   it stops at the wrong place                 -> that stop's ..._POS
  *   it hits something on the way                -> the points in "Paths"
- *   it takes the wrong branch                   -> SHOT_TIP_WAIT_MS up (it looked before the Hive moved)
  */
 @Autonomous(name = "AdaptiveBranchingSoloAuto", group = "Auto")
 public class AdaptiveBranchingSoloAuto extends KOpMode {
@@ -154,8 +154,8 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position B_SHOOT_FACING_FLOWER_1_POS = at(1209, 551, -90);
 
     // Shooting inside Flower 1: push in with the intake on for PUSH_IN_MS, then shoot. The robot was in after 0.6 s, and the
-    // balls came in 1.1 to 1.8 s after it started to drive.
-    static final double FLOWER_1_SHOT_PUSH_IN_MS = 1300;
+    // balls came in 1.1 to 1.8 s after it started to drive. At 1300 it shot while they were still coming in (2026-12-30).
+    static final double FLOWER_1_SHOT_PUSH_IN_MS = 2400;
     static final double FLOWER_1_SHOT_FEED_MS = 900;     // TODO-check on the robot: do all balls get out? The last one left 0.5 s into the feed (video 2026-12-29)
     static final Position IN_FLOWER_1_POS = at(1185, 365, -90); // where it really stands then (measured). Only sets the shooter speed
 
@@ -187,8 +187,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position A_SHOOT_FROM_FLOWER_2_POS = at(A_SHOOT_POS.getX(), A_SHOOT_POS.getY(), 180);
     static final Position A_SHOOT_FROM_BALLS_POS = at(A_SHOOT_POS.getX(), A_SHOOT_POS.getY(), -90);
 
-    // ---------- Shot 4: looking whether it tipped ----------
-    static final double SHOT_TIP_WAIT_MS = 500;          // give the Hive time to start tipping before we look
+    // ---------- Looking at the Hive ----------
     static final double CHECK_HIVE_TIMEOUT_MS = 650;     // every look at the Hive: at most this long
 
     // ---------- Alliance balls ----------
@@ -201,7 +200,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position ALLIANCE_PUSH_END_POS = at(203.2, 1500, -90); // TODO-tune on the robot: lower y = pushes farther
     static final double ALLIANCE_PUSH_KP = 1.0 / 50;     // TODO-tune on the robot
     static final double ALLIANCE_PUSH_MAX_POWER = 1.0;
-    static final double ALLIANCE_PUSH_TIMEOUT_MS = 1500; // TODO-tune on the robot
+    static final double ALLIANCE_PUSH_TIMEOUT_MS = 800; // TODO-tune on the robot
 
     // When every shot goes in, another way: beside the balls, sideways to the wall, then the push backward along the wall.
     // Shot 5 is then from A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straight ahead.
@@ -527,7 +526,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action shot3 = add(keepFrontDown(newShot(Cell.B)), "shot3_B", goToB);
         Action shot4 = addFlower1AndShot("shot4_B", B_SHOOT_PUSH_IN_MM, shot3);
 
-        addDecisionThenBallsAndShot5(shot4, Cell.B, newGoTo(FLOWER_1_TO_BALLS));
+        addBallsThenDecisionAndShot5(shot4, Cell.B, newGoTo(FLOWER_1_TO_BALLS));
         return goToB;
     }
 
@@ -536,7 +535,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action goToA = add(newGoToShoot(Cell.A, FLOWER_1_TO_A), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
 
-        addDecisionThenBallsAndShot5(shot4, Cell.A, newGoTo(A_TO_BALLS));
+        addBallsThenDecisionAndShot5(shot4, Cell.A, newGoTo(A_TO_BALLS));
         return goToA;
     }
 
@@ -555,7 +554,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action goToB = add(newGoToShoot(Cell.B, FLOWER_2_TO_B), "goToShot4_B");
         Action shot4 = add(newShot(Cell.B), "shot4_B", goToB);
 
-        addDecisionThenBallsAndShot5(shot4, Cell.B, newGoTo(B_TO_BALLS));
+        addBallsThenDecisionAndShot5(shot4, Cell.B, newGoTo(B_TO_BALLS));
         return goToB;
     }
 
@@ -576,22 +575,32 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     }
 
     /**
-     * Looks whether shot 4 tipped its Cell, gets the alliance balls, and takes shot 5 at the Cell that is up.
-     * It looks before it leaves: at the alliance balls the robot is level with the middle of the Hive and can't check a Cell.
+     * Gets the alliance balls, looks at the Hive right after the push, and takes shot 5 at the Cell that is up. So late, because
+     * the Hive can tip more than 1 s after shot 4 (2026-12-30 log). It looks when the robot has stood still for ALLIANCE_STAY_MS.
+     * The push ends on Cell B's half of the field, so it looks at Cell B, whichever Cell shot 4 went to. The turret would still aim
+     * at Cell A there (ShooterConfig.TARGET_SWITCH_DEADBAND_MM), so it is turned to Cell B from the start of the push.
      */
-    private void addDecisionThenBallsAndShot5(Action shot4, Cell shot4Cell, FollowPathAction goToBalls) {
+    void addBallsThenDecisionAndShot5(Action shot4, Cell shot4Cell, FollowPathAction goToBalls) {
         Cell otherCell = shot4Cell == Cell.A ? Cell.B : Cell.A;
         addSpinUp("shot5", otherCell, otherCell == Cell.A ? A_SHOOT_FROM_BALLS_POS : B_SHOOT_FACING_FLOWER_1_POS, shot4);
-        Action afterShot = USE_HIVE_DETECTION ? add(new WaitAction(SHOT_TIP_WAIT_MS), "waitForShot4Tip", shot4) : shot4;
+        Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
 
         Action missed = addShot5(shot4Cell);
         Action tipped = addShot5(otherCell);
-        Action decide = addDecision("decideShot5", afterShot, shot4Cell, shot4Cell, tipped, missed);
+        add(newAim(ShooterConfig.TARGET_POINT_2), "aimAtCellB", goToBalls);
+        Action decide = addDecision("decideShot5", allianceBalls, shot4Cell, Cell.B, tipped, missed);
+        add(newAim(null), "aimAtNearCell", decide);
+    }
 
-        // The balls come between the decision and shot 5, whichever Cell it is.
-        Action allianceBalls = addAllianceBallsPickup(decide, goToBalls);
-        missed.setDependentActions(allianceBalls);
-        tipped.setDependentActions(allianceBalls);
+    /** Points the turret, and the camera on it, at this spot. null = the Cell on the robot's end of the Hive, as usual. */
+    private Action newAim(Point target) {
+        return new Action() {
+            @Override
+            protected void update() {
+                turretAutoAlign.setTargetPoint(target);
+                isDone = true;
+            }
+        };
     }
 
     /** Drives from the alliance balls to the last shot and takes it. The match loop parks when it is done. Returns the drive. */

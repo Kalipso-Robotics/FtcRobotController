@@ -48,6 +48,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.DriveTrain;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.IMUModule;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.Intake;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Turret;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
@@ -98,6 +99,7 @@ public class TeleOpRed extends KOpMode {
     private boolean shootAllActionPressed = false;
     private boolean intakeRunHeld = false;
     private double intakePowerSent = Double.NaN; // last power handleIntake wrote; NaN = something else drove the motors
+    private boolean intakeUpForShot = false;    // a shot raised the intakes: handleIntake lowers them once it is over
     private boolean intakeReversePressed = false;
     private int intakePivotStick = 0; // GP2 left stick: 1 = pushed up, -1 = pushed down, 0 = centered (edge-detected)
     private int intakePivotBand = 0; // debug: last logged GP2 left stick y, in quarter steps
@@ -548,13 +550,18 @@ public class TeleOpRed extends KOpMode {
     }
 
     /**
-     * Intake sides start down and are lowered on every shot and after the flower assist; GP2 left stick can raise them.
+     * Intake sides start down, go up for every shot, and come down after it and after the flower assist; GP2 left stick can raise them.
      * Priority: shot / flower assist own the motors > GP1 or GP2 RB reverse > GP1 or GP2 RT held = run both > stop.
      */
     private void handleIntake() {
         if (isPending(shootAllAction) || shootAllActionPressed || isPending(flowerAssist)) {
             intakePowerSent = Double.NaN; // re-command when they let go
             return;  // shoot or the flower assist has control
+        }
+
+        if (intakeUpForShot) { // the shot is over or cancelled
+            intakeUpForShot = false;
+            intake.lower();
         }
 
         double power = intakeReversePressed ? -1 : intakeRunHeld ? IntakeConfig.intakePower : 0;
@@ -704,9 +711,12 @@ public class TeleOpRed extends KOpMode {
                     turnOnTurret();
                 }
 
-                intake.lower(); // shoot with both sides down
                 shootAllAction = new ShootAllAction(turret, stopper, intake, shooter, shooterRun, turretAutoAlignTeleOp);
                 shootAllAction.setTurretReadyTimeoutMs(TurretConfig.TELEOP_READY_TIMEOUT_MS);
+                // Shoot with the intakes up. With the Flower arm down only the back: raising the front would lift the arm too.
+                if (flowerDownToggle) shootAllAction.setRaiseIntake(IntakeSide.BACK);
+                else shootAllAction.setRaiseIntake(IntakeSide.FRONT, IntakeSide.BACK);
+                intakeUpForShot = true;
                 autoShotRunning = !driverShotNow;
                 if (autoShotRunning) {
                     shootAllAction.setLockTurret();
