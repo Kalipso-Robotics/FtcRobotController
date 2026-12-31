@@ -143,7 +143,9 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // not up = back to Cell A for shot 2.
     static final Position B_SHOOT_FROM_GARDEN_POS = at(1202.3, 480, -90);
     static final double GARDEN_TO_B_TIMEOUT_MS = 3500;   // it is there after 3.3 s. With 5000 it wiggled on the spot for 1.7 s more (2026-12-29)
-    static final double SHOT_2_CHECK_AGAIN_MS = 500;     // Cell B not up yet: keep looking at most this long, the Hive tips slowly. Up = shoot at once
+    // Cell B not up yet: keep looking at most this long, the Hive tips slowly. Up = shoot at once.
+    // Log 2026-12-31 14:15: B was up and still 1.4 s into this look. At 500 it had already left for Cell A.
+    static final double SHOT_2_CHECK_AGAIN_MS = 2000;
     static final double GARDEN_LOWER_ARM_MS = 500;       // lower the Flower arm this long into the drive
 
     // ---------- Flower 1 ----------
