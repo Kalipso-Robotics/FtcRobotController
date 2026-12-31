@@ -1,0 +1,39 @@
+Wed Dec 30 16:14:08 PST 2026
+    lastUpdateTime=2026-12-30 16:09:41
+4877
+2026-12-31 00:09:51.075Z  new full install, so older bundles are dropped
+2026-12-31 00:09:51.132Z  start: current base (confirmed), unconfirmed starts 0, highest build 1798621828061
+2026-12-31 00:09:51.142Z  running the installed app
+total 83688
+-rw-rw---- 1 root sdcard_rw 12781723 2026-12-30 16:13 Match-0-_TeleOp_Red.txt
+-rw-rw---- 1 root sdcard_rw  4619283 2026-12-30 16:11 Match-0-AdaptiveBranchingSoloAuto.txt
+-rw-rw---- 1 root sdcard_rw 24514608 2026-12-30 15:27 Match-0-RPS_Prediction_Data_Collector.txt
+-rw-rw---- 1 root sdcard_rw    53788 2026-12-30 00:42 Match-0-ServoZeroPositionTuner.txt
+-rw-rw---- 1 root sdcard_rw   254852 2026-12-29 22:18 Match-0-HiveDetectionTest.txt
+-rw-rw---- 1 root sdcard_rw    20958 2026-12-29 22:17 Match-0-AprilTagDetectionCalibrationTest.txt
+-rw-rw---- 1 root sdcard_rw    11196 2026-12-29 21:27 Match-0-TurretZeroTest.txt
+total 406808
+-rw-rw---- 1 u0_a37 sdcard_rw   102249 2026-12-30 16:13 ShooterLog_2026_12_30__16_11_44_172.csv
+-rw-rw---- 1 u0_a37 sdcard_rw    34133 2026-12-30 16:11 ShooterLog_2026_12_30__16_11_06_052.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      760 2026-12-30 15:26 LUTRows_2026_12_30__15_16_58_339.csv
+-rw-rw---- 1 u0_a37 sdcard_rw     4886 2026-12-30 15:26 RPSPredictionData_2026_12_30__15_16_58_331.csv
+-rw-rw---- 1 u0_a37 sdcard_rw  2624285 2026-12-30 15:26 RPSPredictionEvents_2026_12_30__15_16_58_319.csv
+-rw-rw---- 1 u0_a37 sdcard_rw     5516 2026-12-30 15:26 ShotLog_2026_12_30__15_16_58_346.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      672 2026-12-30 15:16 RPSPredictionEvents_2026_12_30__15_16_19_891.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      184 2026-12-30 15:16 LUTRows_2026_12_30__15_16_19_922.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      540 2026-12-30 15:16 RPSPredictionData_2026_12_30__15_16_19_910.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      571 2026-12-30 15:16 ShotLog_2026_12_30__15_16_19_933.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      616 2026-12-30 15:14 LUTRows_2026_12_30__15_07_38_701.csv
+-rw-rw---- 1 u0_a37 sdcard_rw     3815 2026-12-30 15:14 RPSPredictionData_2026_12_30__15_07_38_692.csv
+-rw-rw---- 1 u0_a37 sdcard_rw  1825427 2026-12-30 15:14 RPSPredictionEvents_2026_12_30__15_07_38_681.csv
+-rw-rw---- 1 u0_a37 sdcard_rw     4293 2026-12-30 15:13 ShotLog_2026_12_30__15_07_38_711.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      672 2026-12-30 15:07 RPSPredictionEvents_2026_12_30__15_07_21_128.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      184 2026-12-30 15:07 LUTRows_2026_12_30__15_07_21_147.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      540 2026-12-30 15:07 RPSPredictionData_2026_12_30__15_07_21_139.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      571 2026-12-30 15:07 ShotLog_2026_12_30__15_07_21_154.csv
+-rw-rw---- 1 u0_a37 sdcard_rw      681 2026-12-30 15:07 LUTRows_2026_12_30__15_01_01_696.csv
+-rw-rw---- 1 root sdcard_rw 2514812 2026-12-30 16:13 /sdcard/robotControllerLog.txt
+-rw-rw---- 1 root sdcard_rw 4194389 2026-12-30 16:13 /sdcard/robotControllerLog.txt.1
+-rw-rw---- 1 root sdcard_rw 4194331 2026-12-30 16:12 /sdcard/robotControllerLog.txt.2
+-rw-rw---- 1 root sdcard_rw 4194315 2026-12-30 16:12 /sdcard/robotControllerLog.txt.3
+-rw-rw---- 1 root sdcard_rw 4194399 2026-12-30 16:11 /sdcard/robotControllerLog.txt.4

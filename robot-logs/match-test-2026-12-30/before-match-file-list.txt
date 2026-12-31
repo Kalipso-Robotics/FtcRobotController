@@ -1,0 +1,69 @@
+Wed Dec 30 16:09:48 PST 2026
+## matchlogs
+total 79512
+-rw-rw---- 1 root sdcard_rw 24514608 2026-12-30 15:27 Match-0-RPS_Prediction_Data_Collector.txt
+-rw-rw---- 1 root sdcard_rw  1220682 2026-12-30 15:16 Match-0-AdaptiveBranchingSoloAuto.txt
+-rw-rw---- 1 root sdcard_rw 14037551 2026-12-30 01:17 Match-0-_TeleOp_Red.txt
+-rw-rw---- 1 root sdcard_rw    53788 2026-12-30 00:42 Match-0-ServoZeroPositionTuner.txt
+-rw-rw---- 1 root sdcard_rw   254852 2026-12-29 22:18 Match-0-HiveDetectionTest.txt
+-rw-rw---- 1 root sdcard_rw    20958 2026-12-29 22:17 Match-0-AprilTagDetectionCalibrationTest.txt
+-rw-rw---- 1 root sdcard_rw    11196 2026-12-29 21:27 Match-0-TurretZeroTest.txt
+-rw-rw---- 1 root sdcard_rw   226947 2026-12-29 18:49 Match-0-EncoderTestHand.txt
+-rw-rw---- 1 root sdcard_rw   341296 2026-12-29 17:31 Match-0-RawEncoderTest.txt
+## limelight
+total 248
+-rw-rw---- 1 root sdcard_rw  99 2026-12-30 14:22 exposure_20261230_142215_918.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-30 13:48 exposure_20261230_134814_201.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 23:34 exposure_20261229_233403_251.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 23:14 exposure_20261229_231433_297.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 22:30 exposure_20261229_223049_864.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 22:19 exposure_20261229_221939_082.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 21:47 exposure_20261229_214716_468.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 20:39 exposure_20261229_203953_778.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 15:09 exposure_20261229_150945_730.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-29 13:33 exposure_20261229_133316_699.txt
+-rw-rw---- 1 root sdcard_rw  98 2026-12-29 13:09 exposure_20261229_130941_014.txt
+-rw-rw---- 1 root sdcard_rw  99 2026-12-21 16:33 exposure_20261221_163330_734.txt
+-rw-rw---- 1 root sdcard_rw 112 2026-12-20 16:26 exposure_20261220_162623_511.txt
+-rw-rw---- 1 root sdcard_rw 102 2026-12-20 15:12 exposure_20261220_151216_855.txt
+-rw-rw---- 1 root sdcard_rw 102 2026-12-20 15:08 exposure_20261220_150854_565.txt
+-rw-rw---- 1 root sdcard_rw 102 2026-12-20 15:06 exposure_20261220_150656_951.txt
+-rw-rw---- 1 root sdcard_rw 101 2026-12-20 14:59 exposure_20261220_145959_653.txt
+-rw-rw---- 1 root sdcard_rw 100 2026-12-20 14:50 exposure_20261220_145025_142.txt
+-rw-rw---- 1 root sdcard_rw  89 2026-12-20 13:55 exposure_20261220_135502_965.txt
+-rw-rw---- 1 root sdcard_rw  93 2026-12-20 13:52 exposure_20261220_135226_402.txt
+-rw-rw---- 1 root sdcard_rw  93 2026-12-20 13:50 exposure_20261220_135049_162.txt
+-rw-rw---- 1 root sdcard_rw  93 2026-12-20 13:26 exposure_20261220_132606_781.txt
+-rw-rw---- 1 root sdcard_rw  93 2026-12-20 13:22 exposure_20261220_132205_637.txt
+-rw-rw---- 1 root sdcard_rw  93 2026-12-20 13:20 exposure_20261220_132053_609.txt
+-rw-rw---- 1 root sdcard_rw  85 2026-12-20 13:15 exposure_20261220_131515_288.txt
+-rw-rw---- 1 root sdcard_rw  93 2026-12-20 13:04 exposure_20261220_130432_192.txt
+-rw-rw---- 1 root sdcard_rw  96 2026-12-19 14:43 exposure_20261219_144356_921.txt
+-rw-rw---- 1 root sdcard_rw  91 2026-12-19 14:39 exposure_20261219_143901_032.txt
+-rw-rw---- 1 root sdcard_rw  60 2026-12-19 14:30 exposure_20261219_143023_804.txt
+-rw-rw---- 1 root sdcard_rw  66 2026-12-19 14:18 exposure_20261219_141847_263.txt
+-rw-rw---- 1 root sdcard_rw  66 2026-12-19 14:16 exposure_20261219_141629_714.txt
+## kdash
+total 8
+-rw-rw---- 1 root sdcard_rw 36 2026-12-27 16:33 id
+## kload
+total 528
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-30 16:09 sources
+-rw-rw---- 1 root sdcard_rw  2048 2026-12-30 16:09 status
+-rw-rw---- 1 root sdcard_rw 65527 2026-12-30 16:09 log.txt
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-30 14:59 ping
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-30 14:21 answers
+-rw-rw---- 1 root sdcard_rw 95022 2026-12-30 01:12 logs-before
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-30 01:11 inbox
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-30 01:11 taken
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-30 01:11 upload
+-rw-rw---- 1 root sdcard_rw 65599 2026-12-29 15:25 log.1.txt
+## kload tree
+kload/log.txt
+kload/sources/8ddbda2a9f2bd06edcf5a8b537c9ba7218fb967c5b606eea0a8843497ffe5985
+kload/logs-before
+kload/status
+kload/log.1.txt
+-rw-rw---- 1 root sdcard_rw   41669 1969-12-31 16:00 /sdcard/UpdaterLog.txt
+-rw-rw---- 1 root sdcard_rw 1433484 2026-12-30 16:09 /sdcard/WifiLog.txt
+-rw-rw---- 1 root sdcard_rw 1828909 2026-12-30 16:09 /sdcard/robotControllerLog.txt
