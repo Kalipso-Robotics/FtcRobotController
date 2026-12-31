@@ -33,7 +33,7 @@ public class FlowerMech {
 
     public static final double UP_POS = 0.61;
     public static final double HOVER_POS = 0.25;
-    public static final double DOWN_POS = 0.15;
+    public static final double DOWN_POS = 0.14;
 
     public FlowerMech(OpModeUtilities opModeUtilities, IntakeModule side) {
         this(new KServo(opModeUtilities.getHardwareMap().servo.get("flowerPivot")), side);

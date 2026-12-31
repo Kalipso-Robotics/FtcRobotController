@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.biobuzz;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -553,43 +552,19 @@ public class AdaptiveBranchingSoloAutoTest {
                 routeOrder("decideShot2_check").subList(0, 5));
     }
 
-    /** Shot 5: looks at Cell B after the push. B up = shoot there, B down = Cell A. Also when shot 4 went to Cell A. */
+    /** Shot 5: from the alliance balls always to Cell B, and it looks only there. B up = shoot, B down = drive to Cell A and shoot. */
     @Test
-    public void decidesShot5AfterTheAlliancePush() throws Exception {
+    public void decidesShot5AtCellBRightBeforeTheShot() throws Exception {
         String to3B = "decideShot2_check|decideShot2_checkAgain|decideShot3_check", to4A = "decideShot2_check|decideShot2_checkAgain|decideShot4_check";
-        for (String shot4 : new String[]{"shot4_B", "shot4_A"}) {
-            String route = shot4.equals("shot4_B") ? to3B : to4A;
-            for (String cell : new String[]{"B", "A"}) {
-                List<String> order = routeOrder(cell.equals("B") ? route : route + "|decideShot5_check");
-                assertEquals(Arrays.asList(shot4, "goToAllianceBalls", "pushAllianceRobot", "goToShot5_" + cell, "shot5_" + cell),
-                        order.subList(order.size() - 5, order.size()));
-            }
+        for (String route : new String[]{to3B, to4A, "decideShot4_check"}) {
+            String shot4 = route.equals(to4A) ? "shot4_A" : "shot4_B";
+            List<String> up = routeOrder(route), down = routeOrder(route + "|decideShot5_check|decideShot5_checkAgain");
+            List<String> toB = Arrays.asList(shot4, "goToAllianceBalls", "pushAllianceRobot", "goToShot5_B");
+            assertEquals(toB, up.subList(up.size() - 5, up.size() - 1));
+            assertEquals("shot5_B", up.get(up.size() - 1));
+            assertEquals(toB, down.subList(down.size() - 6, down.size() - 2));
+            assertEquals(Arrays.asList("goToShot5_A", "shot5_A"), down.subList(down.size() - 2, down.size()));
         }
-    }
-
-    /** The camera looks at Cell B from the start of the push until the decision, then the turret aims as usual again. */
-    @Test
-    public void turretPointsAtCellBForTheLookAfterThePush() throws Exception {
-        AdaptiveBranchingSoloAuto auto = newAuto();
-        Action never = new WaitAction(0);
-        FollowPathAction goToBalls = new FollowPathAction(null);
-        auto.addBallsThenDecisionAndShot5(auto.add(new WaitAction(0), "shot4_B"), HiveStateDetectionAction.Cell.B, goToBalls);
-        goToBalls.setDependentActions(never);
-        for (String cell : new String[]{"A", "B"}) child((KActionSet) child(auto.auto, "goToShot5_" + cell), "goTo").setDependentActions(never);
-
-        runFor(auto.auto, 50, () -> assertNull(auto.turretAutoAlign.getFixedTargetPoint()));
-        markDone(child(auto.auto, "pushAllianceRobot"));
-        markDone(goToBalls);
-        Action decide = child(auto.auto, "decideShot5");
-        long end = System.currentTimeMillis() + 3000;
-        while (!decide.getIsDone() && System.currentTimeMillis() < end) {
-            auto.auto.updateCheckDone();
-            if (!decide.getIsDone()) assertEquals(ShooterConfig.TARGET_POINT_2, auto.turretAutoAlign.getFixedTargetPoint());
-            Thread.sleep(2);
-        }
-        assertTrue(decide.getIsDone());
-        runFor(auto.auto, 50, () -> { });
-        assertNull(auto.turretAutoAlign.getFixedTargetPoint());
     }
 
     /** Runs the whole chart. Every look at the Hive finds the Cell it looks at up, except the ones whose name matches lookFindsItDown. */

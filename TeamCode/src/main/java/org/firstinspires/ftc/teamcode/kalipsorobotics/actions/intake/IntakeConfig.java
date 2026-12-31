@@ -9,8 +9,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeModul
 @Config
 public class IntakeConfig {
 
-    public static double PIVOT_DOWN_POS_SIDE_FRONT = 0.4950;
-
+    public static double PIVOT_DOWN_POS_SIDE_FRONT = 0.54;
     public static double PIVOT_DOWN_POS_SIDE_BACK = 0.55;
 
     public static double PIVOT_UP_POS_SIDE_FRONT = 0.39;
@@ -25,7 +24,7 @@ public class IntakeConfig {
 
     // Where the Flower's intake side goes while the arm is down.
     public static double INTAKE_FLOWER_LIFT_SIDE_BACK = 0.03;
-    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = 0.49; // TODO-measure: first try, a small lift (down is 0.495, up is 0.39)
+    public static double INTAKE_FLOWER_LIFT_SIDE_FRONT = 0.54; // TODO-measure: first try, a small lift (down is 0.495, up is 0.39)
     public static double intakeBallTimeMS = 5250; // TODO-measure
     public static double intakePower = 1; // TODO-measure: picking balls up
     public static double intakeFromRampTime = 2300; // TODO-measure
