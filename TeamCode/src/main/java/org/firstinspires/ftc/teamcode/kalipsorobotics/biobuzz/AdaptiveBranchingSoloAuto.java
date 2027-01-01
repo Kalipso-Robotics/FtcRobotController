@@ -58,7 +58,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Solo auto (Red): 5 shots, always at the Cell that is up.
+ * Solo auto (Red; AdaptiveBranchingSoloAutoBlue runs the same for Blue): 5 shots, always at the Cell that is up.
  *
  *   0 tips -> shoot Cell A   (1 make tips it, it starts with 3 nectar)
  *   1 tip  -> shoot Cell B   (2 makes tip it, it starts empty)
@@ -96,7 +96,7 @@ import java.util.function.Function;
  *   it stops at the wrong place                 -> that stop's ..._POS
  *   it hits something on the way                -> the points in "Paths"
  */
-@Autonomous(name = "AdaptiveBranchingSoloAuto", group = "Auto")
+@Autonomous(name = "AdaptiveBranchingSoloAuto RED", group = "Auto")
 public class AdaptiveBranchingSoloAuto extends KOpMode {
     private static final String TAG = "AdaptiveBranchingSoloAuto";
 
