@@ -52,11 +52,11 @@ public class ShooterInterpolationConfig {
     public static double[] shooterData = {
             // 2026-12-28, two motors. Shot and marked, except 1554.
             852, 49.6 + adjustShooterRPS, 0.2265 + adjustHoodPos, 575, // CLOSEST
-            1076, 49.78 + adjustShooterRPS, 0.1990 + adjustHoodPos, 570,//between midway and closest
+            1076, 49.78 + adjustShooterRPS, 0.2051 + adjustHoodPos, 570,//between midway and closest
             1331, 52.95 + adjustShooterRPS, 0.1623 + adjustHoodPos, 570,// between near corner and closest midway near init position
             1471, 54.73 + adjustShooterRPS, 0.1523 + adjustHoodPos, 566, // TWO TIP STARTING SPOT (INNIT)
             1573, 55.06 + adjustShooterRPS, 0.1433 + adjustHoodPos, 580,//between bidway and near corner
-            1788, 57.7 + adjustShooterRPS, 0.1205 + adjustHoodPos, 610, // close corner spot
+            1779, 57.7 + adjustShooterRPS, 0.1205 + adjustHoodPos, 610, // close corner spot
             2281, 61.45 + adjustShooterRPS, 0.1184 + adjustHoodPos, 700,//farthest
     };
 //    // NEW SHOOTER, NOT MEASURED: Kalipsim V2 simulation, a starting point only.

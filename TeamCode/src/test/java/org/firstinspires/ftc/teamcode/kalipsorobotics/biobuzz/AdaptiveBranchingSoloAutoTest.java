@@ -659,12 +659,12 @@ public class AdaptiveBranchingSoloAutoTest {
         assertDriveClear("A to B for shot 4", from, 0, new double[][]{{0, front - 457, 457, front}, flower2Box()}, AdaptiveBranchingSoloAuto.A_TO_B);
     }
 
-    /** Shot 5, on every branch that has one: from the alliance balls always to Cell A, and it looks only there. A up = shoot, A down = drive to Cell B and shoot. */
+    /** Shot 5, when shot 1 tipped or shots 1 to 3 all missed: from the alliance balls to Cell A, and it looks only there. A up = shoot, A down = drive to Cell B and shoot. */
     @Test
     public void decidesShot5AtCellARightBeforeTheShot() throws Exception {
-        String missed1 = "decideShot2_check|decideShot2_checkAgain";
+        String missed3 = "decideShot2_check.*|decideShot3_check.*|decideShot4_check"; // Cell B is found down every time
         String[][] routes = {{"", "shot4_A"}, {"decideShot4_check", "shot4_A"}, // 1 tip after shot 1
-                {missed1, "shot4_A|shot4_B"}, {missed1 + "|decideShot3_check", "shot4_A|shot4_B"}, {missed1 + "|decideShot4_check", "shot4_A|shot4_B"}};
+                {missed3, "shot4_A"}};
         for (String[] route : routes) {
             String notUp = route[0].isEmpty() ? "" : route[0] + "|";
             List<String> up = routeOrder(route[0]), down = routeOrder(notUp + "decideShot5_check");
@@ -674,6 +674,61 @@ public class AdaptiveBranchingSoloAutoTest {
             assertEquals("shot5_A", up.get(up.size() - 1));
             assertEquals(toA, down.subList(down.size() - 5, down.size() - 2));
             assertEquals(Arrays.asList("goToShot5_B", "shot5_B"), down.subList(down.size() - 2, down.size()));
+        }
+    }
+
+    /** Shot 1 missed, and shot 2 or 3 tipped: from the alliance balls to Cell B, never to A. B up = shoot, B down = no shot 5, so it parks. */
+    @Test
+    public void decidesShot5AtCellBWhenShot1Missed() throws Exception {
+        String missed1 = "decideShot2_check|decideShot2_checkAgain";
+        List<String> toB = Arrays.asList("shot4_B", "goToAllianceBalls", "pushAllianceRobot", "goToShot5_B");
+        for (String route : new String[]{missed1, missed1 + "|decideShot3_check.*"}) {
+            List<String> up = routeOrder(route), down = routeOrder(route + "|decideShot5_check");
+            assertEquals("shot5_B", up.get(up.size() - 1));
+            assertEquals(toB, up.subList(up.size() - 5, up.size() - 1));
+            assertEquals(up.subList(0, up.size() - 1), down);
+        }
+    }
+
+    private static final List<String> MISSED_1_UP_TO_SHOT_3 = Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "goToShot2_A", "shot2_A",
+            "flower2", "goToShot3_B");
+
+    /** Shot 1 missed: from Flower 2 straight to Cell B, no look before it. B up at the first or at the second look = shoot there. */
+    @Test
+    public void drivesToBForShot3WhenShot1Missed() throws Exception {
+        List<String> expected = new ArrayList<>(MISSED_1_UP_TO_SHOT_3);
+        expected.addAll(Arrays.asList("shot3_B", "flower1", "shot4_B"));
+        for (String secondLook : new String[]{"", "|decideShot3_check"}) {
+            assertEquals(expected, routeOrder("decideShot2_check.*" + secondLook).subList(0, expected.size()));
+        }
+    }
+
+    /** Cell B is still down at the second look: never shoots at B, but goes back to Cell A, and on to Flower 1. */
+    @Test
+    public void goesBackToAForShot3WhenBStaysDown() throws Exception {
+        List<String> expected = new ArrayList<>(MISSED_1_UP_TO_SHOT_3);
+        expected.addAll(Arrays.asList("goToShot3_A", "shot3_A", "flower1"));
+        assertEquals(expected, routeOrder("decideShot2_check.*|decideShot3_check.*").subList(0, expected.size()));
+    }
+
+    /** Shot 3 from Flower 2 to B, back to A, and on to Flower 1. The teammate's robot is not pushed yet. */
+    @Test
+    public void shot3DrivesHitNothing() {
+        double front = 1857 - RobotFootprint.FRONT_MM; // where it stood in the log of 2026-12-30 14:22
+        double[] teammate = {0, front - 457, 457, front};
+        assertDriveClear("Flower 2 to B", AdaptiveBranchingSoloAuto.FLOWER_2_POS, 150, new double[][]{teammate}, AdaptiveBranchingSoloAuto.FLOWER_2_TO_B);
+        Position[] toA = AdaptiveBranchingSoloAuto.FLOWER_1_TO_A;
+        double[][] both = {teammate, flower2Box()};
+        assertDriveClear("B back to A", AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS, 0, both, toA);
+        assertDriveClear("A to Flower 1", toA[toA.length - 1], 0, both, AdaptiveBranchingSoloAuto.A_TO_FLOWER_1);
+    }
+
+    /** From the push to Cell B, also when the teammate's robot did not move. The first 150 mm are skipped: there it still touches it. */
+    @Test
+    public void shot5FromTheBallsToBHitsNothing() {
+        for (Position from : new Position[]{AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS, new Position(253, 1831, Math.toRadians(-92))}) {
+            double front = from.getY() - RobotFootprint.FRONT_MM;
+            assertDriveClear("balls to B", from, 150, new double[][]{{0, front - 457, 457, front}, flower2Box()}, AdaptiveBranchingSoloAuto.BALLS_TO_B);
         }
     }
 
@@ -879,12 +934,14 @@ public class AdaptiveBranchingSoloAutoTest {
             @Override protected void update() { }
         };
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
-        int withoutShot5 = 0;
+        int withoutShot5 = 0, parksInsteadOfShot5 = 0;
         for (Action last : auto.lastShots) {
             if (last.getName().equals("stayAtAllianceBalls")) withoutShot5++;
+            else if (last.getName().equals("noShot5")) parksInsteadOfShot5++;
             else assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
         }
         assertEquals("only the branch where Cell B needed a third shot has no shot 5", 1, withoutShot5);
+        assertEquals("shot 1 missed, then shot 2 or 3 tipped: parks when Cell B is down", 2, parksInsteadOfShot5);
         stopperServo.setPosition(ModuleConfig.STOPPER_SERVO_OPEN_POS);
         run(auto).setShooterRunMode(ShooterRunMode.SHOOT_USING_FIXED_POINT); // spinning, as after a shot
         assertTrue(run(auto).getTargetRPS() > 0);
