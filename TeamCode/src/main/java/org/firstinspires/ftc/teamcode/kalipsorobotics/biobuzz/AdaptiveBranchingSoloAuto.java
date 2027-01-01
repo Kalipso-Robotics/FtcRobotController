@@ -113,7 +113,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ---------- Switches ----------
     // true  = look at the Hive with the Limelight, and pick each branch by which Cell is up.
     // false = never look: act as if every shot went in. Always the same route: A, B, B, A, A.
-    static final boolean USE_HIVE_DETECTION = true;
+    static final boolean USE_HIVE_DETECTION = false;
     // true  = stop everything and park when only FORCE_PARK_MS_LEFT is left, on every branch. The NO TIMER version never does.
     // false = finish every shot, even past 30 s.
     static final boolean FORCE_PARK = true;
