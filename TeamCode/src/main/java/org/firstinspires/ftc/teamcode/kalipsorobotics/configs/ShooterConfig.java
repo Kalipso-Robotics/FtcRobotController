@@ -79,8 +79,9 @@ public class ShooterConfig {
     public static double SHOOTER_READY_TIMEOUT_MS = 1000; // TODO-measure
     // TeleOp never fires on timeout: RPS or turret not ready by then aborts the shot (flywheel keeps spinning).
     public static double SHOOT_ALL_ACTION_TIMEOUT_MS = 3000; // TODO-measure
-    /** TeleOp's auto-rezero toggle (GP2 right-stick click) starts here: true = re-zero x/y to the Limelight after each shot. Autos never rezero. */
-    public static boolean TELEOP_AUTO_REZERO_DEFAULT = true;
+    /** TeleOp's auto-rezero (no button changes it): true = re-zero x/y to the Limelight after each shot. Autos never rezero. */
+    // [2026-12-31] off: the last after-shot rezero of a match moved y +169 mm and the corner then read y 87 mm high. Manual rezeros still work.
+    public static boolean TELEOP_AUTO_REZERO_DEFAULT = false;
 
     // KMotor.goToRPS scales shooter power by (DEFAULT_VOLTAGE / battery voltage) ^ this. 0 = off, 1 = full.
     // Measure: the power that holds one RPS on a full and a weaker battery (FlywheelTuner shows it): ln(P2/P1) / ln(V1/V2).

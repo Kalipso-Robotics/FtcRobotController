@@ -127,9 +127,8 @@ public class TeleOpRed extends KOpMode {
     private boolean collisionAvoidEnabled = CollisionAvoidConfig.ENABLED_DEFAULT; // GP1 right-stick click toggles
     private boolean toggleCollisionAvoidPressed;
     private String collisionAvoidText = "";
-    // GP2 right-stick click: re-zero x/y to the Limelight after every shot. Manual rezero (GP2 left-stick click) works either way.
-    private boolean autoReZeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
-    private boolean toggleAutoReZeroPressed = false;
+    // Re-zero x/y to the Limelight after every shot. Set only by the config: no button changes it. Manual rezero (GP2 either stick click) works either way.
+    private final boolean autoReZeroEnabled = TELEOP_AUTO_REZERO_DEFAULT;
 
     // Auto fire (GP1 Y toggles): shoots by itself when AutoFireGate allows it, see updateAutoFire()
     private boolean autoFireEnabled = AutoFireConfig.ENABLED_DEFAULT;
@@ -293,8 +292,8 @@ public class TeleOpRed extends KOpMode {
             decrementHoodPressed = kGamepad2IsDpadLeftFirstPressed && kGamePad2.isLeftBumperPressed();
 
 
-            zeroLimelightPressed = kGamePad2.isLeftStickButtonFirstPressed();
-            toggleAutoReZeroPressed = kGamePad2.isRightStickButtonFirstPressed();
+            // Either stick click = one Limelight rezero try. Both are read every loop (| not ||) so neither press is missed.
+            zeroLimelightPressed = kGamePad2.isLeftStickButtonFirstPressed() | kGamePad2.isRightStickButtonFirstPressed();
             // Robot parked in the loading-zone corner, facing +x. Not while Start is held: Start+B pairs a controller.
             zeroCornerPressed = kGamePad2.isButtonBFirstPressed() && !kGamePad2.isStartButtonPressed();
             zeroFarYCornerPressed = kGamePad2.isBackButtonFirstPressed(); // low x, high y corner (FieldConfig.FAR_Y_CORNER_ZERO_POSITION), robot facing +x
@@ -398,7 +397,7 @@ public class TeleOpRed extends KOpMode {
         telemetry.addData("Hive Cell ", hiveTarget == TARGET_POINT_1 ? "A" : "B");
         telemetry.addData("Up CELL (seen) ", upCellText());
         telemetry.addData("Hive tipping ", SharedData.isHiveTipping());
-        telemetry.addData("Auto rezero ", (autoReZeroEnabled ? "ON" : "OFF") + " (GP2 R-stick)  manual: GP2 L-stick");
+        telemetry.addData("Auto rezero ", (autoReZeroEnabled ? "ON" : "OFF") + "  manual: GP2 L/R-stick click");
         telemetry.addData("Limelight fix ", limelightFixText());
         telemetry.addData("Distance ", "%.0f", shooterRun.getDistanceMM());
         telemetry.addData("Rps Offset ", "%.2f", ShooterInterpolationConfig.rpsOffset);
@@ -967,10 +966,6 @@ public class TeleOpRed extends KOpMode {
     }
 
     private void handleZeroing() {
-        if (toggleAutoReZeroPressed) {
-            autoReZeroEnabled = !autoReZeroEnabled;
-            KLog.d("TeleOp_Zeroing", () -> "event=autoRezeroToggle on=" + autoReZeroEnabled);
-        }
         if (zeroLimelightPressed && USE_LIMELIGHT) {
             if (!isPending(resetToLimelight)) {
                 // Skips on its own with no detection or a moving turret, so it never snaps odometry to the origin.

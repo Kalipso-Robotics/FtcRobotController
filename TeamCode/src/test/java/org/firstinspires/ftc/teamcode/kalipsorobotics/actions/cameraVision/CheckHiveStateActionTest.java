@@ -78,6 +78,38 @@ public class CheckHiveStateActionTest {
     }
 
     @Test
+    public void tipEndsAt_beatsVisionsGuessOnlyWhileTipping() {
+        CheckHiveStateAction look = CheckHiveStateAction.untilKnown(Cell.A, 5000).setTipEndsAt(Cell.A);
+        SharedData.setHiveUpCell(Cell.B, SharedData.HiveUpCellSource.TIP);
+        SharedData.setHiveTipping(true);
+        assertTrue(look.updateCheckDone());
+        assertEquals(Cell.A, look.getActionResult().get());
+
+        SharedData.setHiveTipping(false);
+        look = CheckHiveStateAction.untilKnown(Cell.A, 5000).setTipEndsAt(Cell.A);
+        assertFalse(look.updateCheckDone());
+        SharedData.setHiveReadingNanos(System.nanoTime() + 1);
+        assertTrue(look.updateCheckDone());
+        assertEquals("not tipping: what vision sees counts", Cell.B, look.getActionResult().get());
+    }
+
+    @Test
+    public void secondLook_isSkippedOnlyWhenTheFirstSawTheCellUp() {
+        for (Cell seen : Cell.values()) {
+            SharedData.resetHiveState(seen);
+            CheckHiveStateAction first = CheckHiveStateAction.untilKnown(Cell.A, 5000);
+            first.updateCheckDone();
+            SharedData.setHiveReadingNanos(System.nanoTime() + 1);
+            assertTrue(first.updateCheckDone());
+
+            SharedData.setHiveUpCell(Cell.B, SharedData.HiveUpCellSource.SEEN); // no tags seen during the drive
+            CheckHiveStateAction second = CheckHiveStateAction.untilUp(Cell.A, 5000).setSkipIfSeenUpBy(first);
+            assertEquals("first look saw " + seen, seen == Cell.A, second.updateCheckDone());
+            if (seen == Cell.A) assertEquals(Cell.A, second.getActionResult().get());
+        }
+    }
+
+    @Test
     public void timeout_endsTheWait() throws InterruptedException {
         CheckHiveStateAction wait = CheckHiveStateAction.untilUp(Cell.B, 30);
         assertFalse(wait.updateCheckDone());

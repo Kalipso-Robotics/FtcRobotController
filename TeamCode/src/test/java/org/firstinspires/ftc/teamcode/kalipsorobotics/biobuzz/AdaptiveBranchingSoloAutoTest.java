@@ -604,11 +604,66 @@ public class AdaptiveBranchingSoloAutoTest {
                 routeOrder("decideShot2_check").subList(0, 5));
     }
 
-    /** Shot 5, on every branch: from the alliance balls always to Cell A, and it looks only there. A up = shoot, A down = drive to Cell B and shoot. */
+    /**
+     * Log 2026-12-31 18:32:47: at Flower 2, after both shots at B, Cell A was still on its way up. Vision had already seen A's
+     * tags, so it took the swing for A going down, said B, and the robot drove back to B. We shot at B, so A is what comes up.
+     */
+    @Test
+    public void aSlowTipAtFlower2MeansCellAIsComingUp() throws Exception {
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+        Field look = CheckHiveStateAction.class.getDeclaredField("lookCell");
+        look.setAccessible(true);
+        int found = 0;
+        try {
+            for (Object o : children(auto.auto)) {
+                Action check = (Action) o;
+                if (!"decideShot4_check".equals(check.getName()) || look.get(check) != HiveStateDetectionAction.Cell.A) continue;
+                found++;
+                SharedData.resetHiveState(HiveStateDetectionAction.Cell.A);
+                SharedData.setHiveUpCell(HiveStateDetectionAction.Cell.B, SharedData.HiveUpCellSource.TIP);
+                SharedData.setHiveTipping(true);
+                check.setDependentActions();
+                assertTrue("decides at once, no waiting", check.updateCheckDone());
+                assertEquals(HiveStateDetectionAction.Cell.A, check.getActionResult().get());
+            }
+        } finally {
+            SharedData.resetHiveState();
+        }
+        assertEquals("only the look at Flower 2 after the shots at B", 1, found);
+    }
+
+    private static final List<String> UP_TO_SHOT_4 = Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1", "shot3_B",
+            "flower2", "goToShot4_A");
+
+    /** Cell A not up yet at Flower 2: it drives to A anyway, sees it there, and goes on as if it had never been in doubt. */
+    @Test
+    public void drivesToAEvenWhenFlower2DoesNotSeeItUp() throws Exception {
+        assertEquals(routeOrder(""), routeOrder("decideShot4_check"));
+        assertEquals(UP_TO_SHOT_4, routeOrder("decideShot4_check").subList(0, 8));
+    }
+
+    /** Cell A is still down when we are there: shot 4 at B, the alliance balls and the push, and no shot 5. Then the match loop parks. */
+    @Test
+    public void aRealMissEndsWithThePushAndNoShot5() throws Exception {
+        List<String> expected = new ArrayList<>(UP_TO_SHOT_4);
+        expected.addAll(Arrays.asList("goToShot4_B", "shot4_B", "goToAllianceBalls", "pushAllianceRobot"));
+        assertEquals(expected, routeOrder("decideShot4_check|decideShot4_checkAtA"));
+    }
+
+    /** From Cell A back to B for shot 4. The teammate's robot is not pushed yet, and we still face the wall, as at Flower 2. */
+    @Test
+    public void shot4FromAToBHitsNothing() {
+        double front = 1857 - RobotFootprint.FRONT_MM; // where it stood in the log of 2026-12-30 14:22
+        Position from = AdaptiveBranchingSoloAuto.A_SHOOT_FROM_FLOWER_2_POS;
+        assertDriveClear("A to B for shot 4", from, 0, new double[][]{{0, front - 457, 457, front}, flower2Box()}, AdaptiveBranchingSoloAuto.A_TO_B);
+    }
+
+    /** Shot 5, on every branch that has one: from the alliance balls always to Cell A, and it looks only there. A up = shoot, A down = drive to Cell B and shoot. */
     @Test
     public void decidesShot5AtCellARightBeforeTheShot() throws Exception {
         String missed1 = "decideShot2_check|decideShot2_checkAgain";
-        String[][] routes = {{"", "shot4_A"}, {"decideShot4_check", "shot4_B"}, // 1 tip after shot 1
+        String[][] routes = {{"", "shot4_A"}, {"decideShot4_check", "shot4_A"}, // 1 tip after shot 1
                 {missed1, "shot4_A|shot4_B"}, {missed1 + "|decideShot3_check", "shot4_A|shot4_B"}, {missed1 + "|decideShot4_check", "shot4_A|shot4_B"}};
         for (String[] route : routes) {
             String notUp = route[0].isEmpty() ? "" : route[0] + "|";
@@ -824,7 +879,12 @@ public class AdaptiveBranchingSoloAutoTest {
             @Override protected void update() { }
         };
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
-        for (Action last : auto.lastShots) assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
+        int withoutShot5 = 0;
+        for (Action last : auto.lastShots) {
+            if (last.getName().equals("stayAtAllianceBalls")) withoutShot5++;
+            else assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
+        }
+        assertEquals("only the branch where Cell B needed a third shot has no shot 5", 1, withoutShot5);
         stopperServo.setPosition(ModuleConfig.STOPPER_SERVO_OPEN_POS);
         run(auto).setShooterRunMode(ShooterRunMode.SHOOT_USING_FIXED_POINT); // spinning, as after a shot
         assertTrue(run(auto).getTargetRPS() > 0);

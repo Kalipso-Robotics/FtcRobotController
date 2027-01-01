@@ -38,6 +38,8 @@ public class CheckHiveStateAction extends Action {
     private long startNanos;
     private boolean timedOut = false;
     private boolean knownEndsOnTip = true;
+    private Cell tipEndsAt = null;                         // null = believe vision about where a swing ends
+    private CheckHiveStateAction earlierLook = null;       // it already saw lookCell up = nothing left to check
     private double lastLogMs = -1e9;
     private double delayMS = 0;                            // wait this long before checking (0 = check at once)
     private final ElapsedTime delayTime = new ElapsedTime();
@@ -82,6 +84,22 @@ public class CheckHiveStateAction extends Action {
     }
 
     /**
+     * The Cell that is up after a tip, when the auto knows it: the other one than the Cell it just shot at. If the Hive is
+     * tipping when this ends, that is the result. Vision can get it wrong: once it has seen the tags of a Cell on its way up,
+     * it takes the swing for that Cell going down.
+     */
+    public CheckHiveStateAction setTipEndsAt(Cell cell) {
+        this.tipEndsAt = cell;
+        return this;
+    }
+
+    /** Does not look at all if this earlier look already found lookCell up: done at once, with that answer. */
+    public CheckHiveStateAction setSkipIfSeenUpBy(CheckHiveStateAction earlierLook) {
+        this.earlierLook = earlierLook;
+        return this;
+    }
+
+    /**
      * Waits delayMS before it starts checking: no look, no answers count, and the timeout only starts after it.
      * Default 0 (checks at once).
      */
@@ -97,6 +115,14 @@ public class CheckHiveStateAction extends Action {
     @Override
     protected void update() {
         if (isDone) return;
+
+        if (earlierLook != null && earlierLook.getIsDone() && earlierLook.getActionResult().get() == lookCell) {
+            hasStarted = true;
+            actionResult = new ActionResult<>(lookCell);
+            isDone = true;
+            KLog.d(TAG, () -> "name=" + getName() + " event=skipped look=" + lookCell + " seenUpBy=" + earlierLook.getName());
+            return;
+        }
 
         // Delay: do nothing until it is over.
         if (!delayStarted) {
@@ -143,19 +169,20 @@ public class CheckHiveStateAction extends Action {
         }
 
         if (ready) {
-            finish(freshAnswer ? "ready" : "readyOnTip");
+            finish(freshAnswer ? "ready" : "readyOnTip", tipping);
         } else if (actionTime.milliseconds() > timeoutMS) { // not when it just became ready: that is not a timeout
             timedOut = true;
-            finish("timeout");
+            finish("timeout", tipping);
         }
     }
 
-    private void finish(String event) {
-        actionResult = new ActionResult<>(SharedData.getHiveUpCell());
+    private void finish(String event, boolean tipping) {
+        Cell result = tipping && tipEndsAt != null ? tipEndsAt : SharedData.getHiveUpCell();
+        actionResult = new ActionResult<>(result);
         isDone = true;
         SharedData.stopHiveLook();
-        KLog.d(TAG, () -> "name=" + getName() + " event=" + event + " mode=" + mode + " look=" + lookCell
+        KLog.d(TAG, () -> "name=" + getName() + " event=" + event + " mode=" + mode + " look=" + lookCell + " result=" + result
                 + " upCell=" + SharedData.getHiveUpCell() + " source=" + SharedData.getHiveUpCellSource()
-                + " tipping=" + SharedData.isHiveTipping() + " elapsedMs=" + Math.round(actionTime.milliseconds()));
+                + " tipping=" + tipping + " elapsedMs=" + Math.round(actionTime.milliseconds()));
     }
 }

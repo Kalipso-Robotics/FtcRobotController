@@ -98,7 +98,7 @@ public class ShootAllAction extends KActionSet {
     private int ballsAtStart = 0;
     private double firedAtMs = 0, rpsMin = Double.NaN, rpsMax = Double.NaN, worstRpsBelow = 0, worstTurretDeg = 0;
 
-    private boolean enableLimelightZeroing = false; // TeleOp's auto-rezero toggle sets this; autos never rezero
+    private boolean enableLimelightZeroing = false; // TeleOp's TELEOP_AUTO_REZERO_DEFAULT sets this; autos never rezero
 
 
     public ShootAllAction(Turret turret, Stopper stopper, Intake intake, Shooter shooter, ShooterRun shooterRun, TurretAutoAlign turretAutoAlign, double targetRPS, double targetHoodPos) {
