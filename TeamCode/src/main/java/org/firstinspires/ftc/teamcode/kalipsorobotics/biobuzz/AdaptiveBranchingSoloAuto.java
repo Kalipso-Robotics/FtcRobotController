@@ -36,6 +36,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.intake.IntakeSide;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.SOTM;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.shooter.ShooterRunMode;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.DriveConstants;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.FollowPathAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFollower;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.pursuit.KalipsoFrame;
@@ -139,9 +140,12 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ---------- Shot 2: Garden balls ----------
     static final double SHOT_2_FEED_MS = 650;            // video 2026-12-28: the balls are out after 0.5 s
 
+    // Every spot in front of Flower 1 uses this x, so every branch goes into it at the same place. The Flower is at 1200.
+    static final double FLOWER_1_X = 1202.3;
+
     // One curve from the Garden to here, straight in front of Flower 1. Here it looks at Cell B: up = shot 2 from here,
     // not up = back to Cell A for shot 2.
-    static final Position B_SHOOT_FROM_GARDEN_POS = at(1202.3, 480, -90);
+    static final Position B_SHOOT_FROM_GARDEN_POS = at(FLOWER_1_X, 480, -90);
     static final double GARDEN_TO_B_TIMEOUT_MS = 3500;   // it is there after 3.3 s. With 5000 it wiggled on the spot for 1.7 s more (2026-12-29)
     // Cell B not up yet: keep looking at most this long, the Hive tips slowly. Up = shoot at once.
     // Log 2026-12-31 14:15: B was up and still 1.4 s into this look. At 500 it had already left for Cell A.
@@ -149,12 +153,12 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double GARDEN_LOWER_ARM_MS = 500;       // lower the Flower arm this long into the drive
 
     // ---------- Flower 1 ----------
-    static final Position FLOWER_1_POS = at(1100, 610, -90); // the push starts here
+    static final Position FLOWER_1_POS = at(FLOWER_1_X, 610, -90); // the push starts here
     static final double FLOWER_PUSH_IN_MM = 300;         // both Flowers: drive this far forward into the Flower
 
     // Shots at Cell B from in front of Flower 1, a bit closer to it than FLOWER_1_POS. TODO-check on the robot: the turret
     // has to turn about 168 deg to the right here
-    static final Position B_SHOOT_FACING_FLOWER_1_POS = at(1209, 551, -90);
+    static final Position B_SHOOT_FACING_FLOWER_1_POS = at(FLOWER_1_X, 551, -90);
 
     // Shooting inside Flower 1: push in with the intake on for PUSH_IN_MS, then shoot. The robot was in after 0.6 s, and the
     // balls came in 1.1 to 1.8 s after it started to drive. At 1300 it shot while they were still coming in (2026-12-30).
@@ -203,7 +207,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position ALLIANCE_PUSH_END_POS = at(203.2, 1500, -90); // TODO-tune on the robot: lower y = pushes farther
     static final double ALLIANCE_PUSH_KP = 1.0 / 50;     // TODO-tune on the robot
     static final double ALLIANCE_PUSH_MAX_POWER = 1.0;
-    static final double ALLIANCE_PUSH_TIMEOUT_MS = 800; // TODO-tune on the robot
+    static final double ALLIANCE_PUSH_TIMEOUT_MS = 400; // TODO-tune on the robot
 
     // When every shot goes in, another way: beside the balls, sideways to the wall, then the push backward along the wall.
     // Shot 5 is then from A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straight ahead.
@@ -214,10 +218,12 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // ---------- Park ----------
     static final double AUTO_LENGTH_MS = 30000;
-    static final double FORCE_PARK_MS_LEFT = 1000;       // parks at 29 s. Parks too late: up
-    // The park zone is x 0 to 305, y 610 to 1219. The pushed robot fills it from about y 800 up, so we go in sideways below it.
-    static final Position BEFORE_PARK = at(910, 430, -90);
-    static final Position PARK_POS = at(200, 500, -90);  // TODO-measure
+    static final double FORCE_PARK_MS_LEFT = 2000;       // parks at 28 s. Parks too late: up
+    // The park zone is x 0 to 305, y 610 to 1219. The pushed robot fills it from about y 800 up, so we go in below it.
+    // A curve from PAST_ALLIANCE_END, facing the way it drives. The PULL points only bend it. Headings not used.
+    static final Position PARK_PULL_1 = at(910, 400, 0);
+    static final Position PARK_PULL_2 = at(550, 520, 0);
+    static final Position PARK_POS = at(300, 520, 0);    // TODO-measure
     // When every shot goes in: one curve instead, driving backward. PULL only bends it. Headings not used.
     static final Position PARK_CURVE_PULL = at(1202.3, 1454.6, 0);
     static final Position PARK_CURVE_END = at(334.2, 538.7, 0);
@@ -226,7 +232,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // ---------- Points on the way, so the robot hits nothing ----------
     // Careful with the headings: a wrong one makes the turret swing all the way round.
     static final Position FLOWER_1_BACK_OUT = FLOWER_1_POS;               // straight out of Flower 1 first
-    static final Position BEFORE_FLOWER_1 = at(1209, 660, -90);
+    static final Position BEFORE_FLOWER_1 = at(FLOWER_1_X, 660, -90);
     static final Position BEFORE_FLOWER_2 = at(482, 2492, 180);
     static final Position FLOWER_2_BACK_OUT = at(500, 2400, 180);         // straight out of Flower 2 first
     static final Position HIVE_CLEAR_POS = at(809, 1037, -90);            // between the Hive leg and the teammate's robot
@@ -243,7 +249,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     static final Position[] FLOWER_2_TO_A = {FLOWER_2_BACK_OUT, A_SHOOT_FROM_FLOWER_2_POS};
     static final Position[] FLOWER_2_TO_B = {FLOWER_2_BACK_OUT, BESIDE_ALLIANCE_BALLS, HIVE_CLEAR_POS, B_SHOOT_FACING_FLOWER_1_POS};
-    static final Position[] FLOWER_1_TO_A = {FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, A_SHOOT_FROM_BALLS_POS};
+    static final Position[] FLOWER_1_TO_A = {FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, at(787, 3200, -90)};
 
     static final Position[] A_TO_BALLS = {BESIDE_ALLIANCE_BALLS, ALLIANCE_BALLS_POS};
     static final Position[] B_TO_BALLS = {HIVE_CLEAR_POS, BESIDE_ALLIANCE_BALLS, ALLIANCE_BALLS_POS};
@@ -255,7 +261,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position[] A_TO_B = {HIVE_LEG_CLEAR_FROM_A, PAST_ALLIANCE_START, PAST_ALLIANCE_END, B_SHOOT_FACING_FLOWER_1_POS};
 
     // Garden to B, straight from the wall. A curve: three points that bend it, then its end.
-    static final Position[] GARDEN_TO_B = {at(750, 3378, 0), at(529.8, 1278.1, 0), at(1202.3, 1242.6, 0), B_SHOOT_FROM_GARDEN_POS};
+    static final Position[] GARDEN_TO_B = {at(750, 3378, 0), at(529.8, 1278.1, 0), at(FLOWER_1_X, 1242.6, 0), B_SHOOT_FROM_GARDEN_POS};
 
     // =====================================================================================================================
     // 2. RUNNING THE AUTO
@@ -433,37 +439,51 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         SharedData.stopHiveLook(); // a Hive check cut off by the park must not keep looking
     }
 
-    /** One curve from the last spot of the route where every shot goes in, else through parkPoints. */
+    /** Every park faces the way it drives: one curve from the last spot of the route where every shot goes in, else parkPath. */
     FollowPathAction newGoToPark(Position robot) {
-        if (robot.toPoint().distanceTo(A_SHOOT_AFTER_SIDEWAYS_PUSH_POS.toPoint()) < PARK_CURVE_WITHIN_MM) {
-            return newPath(AdaptiveBranchingSoloAuto::parkCurve);
-        }
-        return newGoTo(parkPoints(robot));
+        boolean atCurveStart = robot.toPoint().distanceTo(A_SHOOT_AFTER_SIDEWAYS_PUSH_POS.toPoint()) < PARK_CURVE_WITHIN_MM;
+        return newPath(atCurveStart ? AdaptiveBranchingSoloAuto::parkCurve : AdaptiveBranchingSoloAuto::parkPath);
     }
 
-    /** From anywhere: out of a Flower first if it is in one, then around the teammate's robot, and into the open end of the park zone. */
-    static Position[] parkPoints(Position robot) {
-        List<Position> points = new ArrayList<>();
+    /**
+     * From anywhere: past the teammate's robot and into the open end of the park zone, facing the way it drives. Backward if
+     * the robot faces up the field, so it does not have to turn round. Only the way out of a tight spot keeps its own heading.
+     */
+    static Path parkPath(Pose2d start) {
+        Position robot = KalipsoFrame.toKalipso(start);
         double x = robot.getX(), y = robot.getY();
         boolean inFlower1 = x > 1000 && y < 450;
         boolean inFlower2 = x < 480 && y > 2200 && y < 2600;
         boolean behindHiveLeg = x > 1000 && y > 2300;       // on the Hive side of Cell A
         boolean beforeAllianceRobot = y > 1300;             // it is between us and the park zone
         boolean pushingAllianceRobot = beforeAllianceRobot && x < 400 && y < 1950; // also when that robot did not move
+        boolean backward = Math.sin(robot.getTheta()) > 0.5;
 
-        if (inFlower1) points.add(FLOWER_1_BACK_OUT);
-        if (inFlower2) points.add(FLOWER_2_BACK_OUT);
-        if (behindHiveLeg) points.add(HIVE_LEG_CLEAR_FROM_A);
-        if (pushingAllianceRobot) points.add(ALLIANCE_PUSH_BACK_OUT);
-        if (beforeAllianceRobot) {
-            // Already beside that robot: straight across to the lane, not back up to its start
-            boolean besideIt = x > 650 && y < PAST_ALLIANCE_START.getY();
-            points.add(besideIt ? new Position(PAST_ALLIANCE_START.getX(), y, PAST_ALLIANCE_START.getTheta()) : PAST_ALLIANCE_START);
-            points.add(PAST_ALLIANCE_END);
+        List<Position> wayOut = new ArrayList<>();
+        if (inFlower1) wayOut.add(FLOWER_1_BACK_OUT);
+        if (inFlower2) wayOut.add(FLOWER_2_BACK_OUT);
+        if (behindHiveLeg) wayOut.add(HIVE_LEG_CLEAR_FROM_A);
+        if (pushingAllianceRobot) {
+            wayOut.add(ALLIANCE_PUSH_BACK_OUT);
+            wayOut.add(PAST_ALLIANCE_START);
+            wayOut.add(PAST_ALLIANCE_END);
         }
-        points.add(BEFORE_PARK);
-        points.add(PARK_POS);
-        return points.toArray(new Position[0]);
+        Pose2d[] points = new Pose2d[wayOut.size()];
+        for (int i = 0; i < points.length; i++) {
+            Position point = wayOut.get(i);
+            points[i] = KalipsoFrame.toPedro(point.getX(), point.getY(), backward ? Math.toRadians(90) : point.getTheta());
+        }
+        Path path = Path.from(start).waypoints(DriveConstants.FOLLOWER.lookahead, points);
+
+        Heading heading = backward ? Heading.tangent().plus(Math.PI) : Heading.tangent();
+        if (beforeAllianceRobot && !pushingAllianceRobot) {
+            // Pulled into the lane beside the teammate's robot, halfway down from where we are now
+            double halfwayY = (KalipsoFrame.toKalipso(path.end()).getY() + PAST_ALLIANCE_END.getY()) / 2;
+            path = path.bezierTo(heading, KalipsoFrame.toPedro(PAST_ALLIANCE_END.getX(), halfwayY, 0).position(),
+                    KalipsoFrame.toPedro(PAST_ALLIANCE_END).position());
+        }
+        return path.bezierTo(heading, KalipsoFrame.toPedro(PARK_PULL_1).position(),
+                KalipsoFrame.toPedro(PARK_PULL_2).position(), KalipsoFrame.toPedro(PARK_POS).position());
     }
 
     /** Drives backward, so the robot does not have to turn round first. */

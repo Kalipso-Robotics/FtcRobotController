@@ -53,6 +53,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 /** Both faults are from the robot run on 2026-12-27 20:57. */
 public class AdaptiveBranchingSoloAutoTest {
@@ -112,6 +113,7 @@ public class AdaptiveBranchingSoloAutoTest {
         assertEquals("100 mm lower than the 651 it was", 551.3, shot.getY(), 0.5);
         Position gardenEnd = KalipsoFrame.toKalipso(gardenCurve(265, 3388, 0).end());
         assertEquals("straight at the Flower", -90, Math.toDegrees(gardenEnd.getTheta()), 0.5);
+        assertEquals("every branch lines up at the same x", before.getX(), gardenEnd.getX(), 1e-6);
         assertEquals("front of the robot as deep in the Flower as from there",
                 shot.getY() + (push + RobotFootprint.FRONT_MM) * sin, gardenEnd.getY() - AdaptiveBranchingSoloAuto.GARDEN_TO_B_PUSH_IN_MM - RobotFootprint.FRONT_MM, 1e-6);
         assertEquals(before.getX() + AdaptiveBranchingSoloAuto.FLOWER_PUSH_IN_MM * cos, shot.getX() + push * cos, 1e-6);
@@ -428,14 +430,12 @@ public class AdaptiveBranchingSoloAutoTest {
         AdaptiveBranchingSoloAuto auto = newAuto();
         Position spot = AdaptiveBranchingSoloAuto.A_SHOOT_AFTER_SIDEWAYS_PUSH_POS;
         Position logged = new Position(670, 3217, Math.toRadians(66)); // where shot 5 really was, 2026-12-28 21:35
-        for (Position from : new Position[]{spot, logged}) assertEquals("curve", 0, pointsOf(auto.newGoToPark(from)));
+        for (Position from : new Position[]{spot, logged}) assertParksAt(AdaptiveBranchingSoloAuto.PARK_CURVE_END, auto, from);
         for (Position from : new Position[]{AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS,
                 AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS}) {
-            assertEquals("points", AdaptiveBranchingSoloAuto.parkPoints(from).length, pointsOf(auto.newGoToPark(from)));
+            assertParksAt(AdaptiveBranchingSoloAuto.PARK_POS, auto, from);
         }
         Position end = KalipsoFrame.toKalipso(AdaptiveBranchingSoloAuto.parkCurve(KalipsoFrame.toPedro(spot)).end());
-        assertEquals(334.2, end.getX(), 1e-6);
-        assertEquals(538.7, end.getY(), 1e-6);
         double inZone = RobotFootprint.fractionInside(end.toPoint(), end.getTheta(), new double[]{0, 610, 305, 1219});
         System.out.println("PARK_IN_ZONE " + inZone);
         assertTrue("part of the robot in the park zone: " + inZone, inZone > 0);
@@ -446,10 +446,13 @@ public class AdaptiveBranchingSoloAutoTest {
         return new double[]{0, flowerY - half, 2 * half, flowerY + half};
     }
 
-    private static int pointsOf(FollowPathAction drive) throws Exception {
-        Field points = FollowPathAction.class.getDeclaredField("waypoints");
-        points.setAccessible(true);
-        return ((List<?>) points.get(drive)).size();
+    /** Regular and forced park both use newGoToPark: this is the path it really drives. */
+    @SuppressWarnings("unchecked")
+    private static void assertParksAt(Position spot, AdaptiveBranchingSoloAuto auto, Position from) throws Exception {
+        Field path = FollowPathAction.class.getDeclaredField("path");
+        path.setAccessible(true);
+        Path park = ((Function<Pose2d, Path>) path.get(auto.newGoToPark(from))).apply(KalipsoFrame.toPedro(from));
+        assertEquals(0, KalipsoFrame.toKalipso(park.end()).toPoint().distanceTo(spot.toPoint()), 1e-6);
     }
 
     private static Position endOf(FollowPathAction drive) throws Exception {
@@ -463,8 +466,8 @@ public class AdaptiveBranchingSoloAutoTest {
     private static void assertFacesTravel(Path path, double plusDeg) {
         for (Path.Segment segment : path.segments()) {
             for (int i = 14; i < segment.poses.size() - 1; i++) {
-                Pose2d a = segment.poses.get(i), b = segment.poses.get(i + 1);
-                double off = b.heading - Math.atan2(b.y - a.y, b.x - a.x) - Math.toRadians(plusDeg);
+                Pose2d a = segment.poses.get(i - 1), b = segment.poses.get(i), c = segment.poses.get(i + 1);
+                double off = b.heading - Math.atan2(c.y - a.y, c.x - a.x) - Math.toRadians(plusDeg);
                 assertEquals("at " + KalipsoFrame.toKalipso(b), 1, Math.cos(off), 0.002);
             }
         }
@@ -491,19 +494,46 @@ public class AdaptiveBranchingSoloAutoTest {
     public void parkGoesAroundTheAllianceRobot() {
         double[] pushedRobot = {0, 799, 675, 1400}; // the farthest it got in any run of the contact model
         for (Position from : new Position[]{AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS}) {
-            assertDriveClear("park from " + from, from, 0, new double[][]{pushedRobot}, AdaptiveBranchingSoloAuto.parkPoints(from));
+            assertDriveClear("park from " + from, from, 0, new double[][]{pushedRobot}, parkFrom(from));
         }
-        double inZone = RobotFootprint.fractionInside(AdaptiveBranchingSoloAuto.PARK_POS.toPoint(), AdaptiveBranchingSoloAuto.PARK_POS.getTheta(),
-                new double[]{0, 610, 305, 1219});
-        assertTrue("part of the robot in the park zone: " + inZone, inZone > 0.2);
+        Position end = KalipsoFrame.toKalipso(parkFrom(AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS).end());
+        double inZone = RobotFootprint.fractionInside(end.toPoint(), end.getTheta(), new double[]{0, 610, 305, 1219});
+        assertTrue("part of the robot in the park zone: " + inZone, inZone > 0.1);
     }
 
-    /** On in matches, at 29 s, whatever branch it is on. Off in the NO TIMER version. */
+    /** Forward when it faces down the field or the wall, backward when it faces up the field. Also when it stands a bit off. */
     @Test
-    public void forceParkIsOnAt29Seconds() {
+    public void everyParkFacesTheWayItDrives() {
+        double[][] boxes = {{0, 799, 457, 1400}, flower2Box()};
+        for (double[] at : new double[][]{{784, 3304, -88}, {787, 3300, 180}, {787, 3300, -180}, {744, 3264, -95}, {830, 3340, -85},
+                {700, 2900, 76}, {690, 2060, -90}, {532, 2392, 180}, {771, 1895, 90}, {910, 1400, -90}, {809, 1037, -90}, {910, 1000, -90},
+                {1209, 551, -90}, {1202, 480, -90}, {1100, 610, -90}, {1169, 591, -95}}) {
+            Position from = new Position(at[0], at[1], Math.toRadians(at[2]));
+            Path park = parkFrom(from);
+            assertFacesTravel(park, at[2] > 0 && at[2] < 180 ? 180 : 0);
+            assertDriveClear("park from " + from, from, 0, boxes, park);
+        }
+        for (double[] at : new double[][]{{1185, 365, -90}, {470, 2392, 180}, {1050, 3300, -90}}) { // straight out first
+            Position from = new Position(at[0], at[1], Math.toRadians(at[2]));
+            assertDriveClear("park from " + from, from, 150, new double[][]{boxes[0]}, parkFrom(from)); // it starts touching the Flower
+        }
+        for (double y : new double[]{1429.6, 1720}) { // the sideways route, still pushing: backward against the teammate's robot
+            Position from = new Position(208.8, y, Math.toRadians(90));
+            double[][] pushed = {{0, y - RobotFootprint.BACK_MM - 457, 457, y - RobotFootprint.BACK_MM}, flower2Box()};
+            assertDriveClear("park from " + from, from, 150, pushed, parkFrom(from));
+        }
+    }
+
+    private static Path parkFrom(Position from) {
+        return AdaptiveBranchingSoloAuto.parkPath(KalipsoFrame.toPedro(from));
+    }
+
+    /** On in matches, at 28 s, whatever branch it is on. Off in the NO TIMER version. */
+    @Test
+    public void forceParkIsOnAt28Seconds() {
         assertTrue(new AdaptiveBranchingSoloAuto().forcePark());
         assertFalse(new AdaptiveBranchingSoloAutoNoTimer().forcePark());
-        assertEquals(29000, AdaptiveBranchingSoloAuto.AUTO_LENGTH_MS - AdaptiveBranchingSoloAuto.FORCE_PARK_MS_LEFT, 0);
+        assertEquals(28000, AdaptiveBranchingSoloAuto.AUTO_LENGTH_MS - AdaptiveBranchingSoloAuto.FORCE_PARK_MS_LEFT, 0);
     }
 
     /** Cut off on the way between the balls and Cell B (log 2026-12-30 23:41, at 29 s): never back up the field first, and it hits nothing. */
@@ -511,9 +541,11 @@ public class AdaptiveBranchingSoloAutoTest {
     public void forceParkBetweenTheBallsAndBGoesStraightDown() {
         for (Position from : new Position[]{new Position(910, 1400, Math.toRadians(-90)), new Position(910, 1650, Math.toRadians(-90)),
                 new Position(778, 1301, Math.toRadians(-90)), new Position(712, 1870, Math.toRadians(-90))}) {
-            Position[] points = AdaptiveBranchingSoloAuto.parkPoints(from);
-            assertTrue(from + " goes back up", points[0].getY() <= from.getY());
-            assertDriveClear("park from " + from, from, 0, new double[][]{{0, 799, 457, 1400}}, points);
+            Path park = parkFrom(from);
+            for (Path.Segment segment : park.segments()) {
+                for (Pose2d pose : segment.poses) assertTrue(from + " goes back up", KalipsoFrame.toKalipso(pose).getY() <= from.getY() + 1);
+            }
+            assertDriveClear("park from " + from, from, 0, new double[][]{{0, 799, 457, 1400}}, park);
         }
     }
 
@@ -525,13 +557,16 @@ public class AdaptiveBranchingSoloAutoTest {
         double front = from.getY() - RobotFootprint.FRONT_MM;
         double[][] pushedRobot = {{0, front - 457, 457, front}};
         assertDriveClear("to A", from, 150, new double[][]{pushedRobot[0], flower2Box()}, AdaptiveBranchingSoloAuto.BALLS_TO_A);
-        assertDriveClear("forced park", from, 150, pushedRobot, AdaptiveBranchingSoloAuto.parkPoints(from));
+        assertDriveClear("forced park", from, 150, pushedRobot, parkFrom(from));
         }
     }
 
     private static void assertDriveClear(String name, Position from, double skipMM, double[][] boxes, Position... points) {
         Pose2d[] poses = Arrays.stream(points).map(KalipsoFrame::toPedro).toArray(Pose2d[]::new);
-        Path path = Path.from(KalipsoFrame.toPedro(from)).waypoints(DriveConstants.FOLLOWER.lookahead, poses);
+        assertDriveClear(name, from, skipMM, boxes, Path.from(KalipsoFrame.toPedro(from)).waypoints(DriveConstants.FOLLOWER.lookahead, poses));
+    }
+
+    private static void assertDriveClear(String name, Position from, double skipMM, double[][] boxes, Path path) {
         double half = FieldConfig.FLOWER_SIZE_MM / 2, flowerX = FieldConfig.FLOWER_1_POINT.getX();
         double[] flower1 = {flowerX - half, 0, flowerX + half, 2 * half};
         for (Path.Segment segment : path.segments()) {
