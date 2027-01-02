@@ -164,7 +164,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // Shooting inside Flower 1: push in with the intake on for PUSH_IN_MS, then shoot. The robot was in after 0.6 s, and the
     // balls came in 1.1 to 1.8 s after it started to drive. At 1300 it shot while they were still coming in (2026-12-30).
-    static final double FLOWER_1_SHOT_PUSH_IN_MS = 1200;
+    static final double FLOWER_1_SHOT_PUSH_IN_MS = 1000;
     static final double FLOWER_1_SHOT_FEED_MS = 700;     // TODO-check on the robot: do all balls get out? The last one left 0.5 s into the feed (video 2026-12-29)
     static final Position IN_FLOWER_1_POS = at(1185, 365, -90); // where it really stands then (measured). Only sets the shooter speed
 
@@ -178,7 +178,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // ---------- Flower 2 ----------
     static final Position FLOWER_2_POS = at(532, 2392, 180);
-    static final double FLOWER_2_PUSH_IN_MS = 1300;      // 800 was too short, 1800 too long
+    static final double FLOWER_2_PUSH_IN_MS = 1000;      // 800 was too short, 1800 too long
     static final double FLOWER_2_INTAKE_AFTER_MS = 1000; // intake on this long while leaving
 
     // ---------- Flower arm ----------
