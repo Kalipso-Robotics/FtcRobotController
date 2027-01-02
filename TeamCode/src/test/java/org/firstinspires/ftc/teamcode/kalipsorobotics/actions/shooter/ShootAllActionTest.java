@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.intake.IntakeConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretRunMode;
@@ -157,10 +159,26 @@ public class ShootAllActionTest {
             for (String part : new String[]{"event=fire shot=shot" + i + " ", " cell=B ", " targetRps=40.00 ", " turretTargetDeg=", " cameraOffX=", " balls=", " hoodServo="}) {
                 assertTrue(part + " in " + line, line.contains(part));
             }
+            String detail = shot.detailLine("fire");
+            for (String part : new String[]{"event=fire shot=shot" + i + " ", " cell=B ", " odoMissMm=", " camMissMm=", " camAgeMs="}) {
+                assertTrue(part + " in " + detail, detail.contains(part));
+            }
             numbers[i] = Integer.parseInt(line.replaceAll(".* shotNum=(\\d+) .*", "$1"));
             shot.setIsDone(true);
         }
         assertEquals(numbers[0] + 1, numbers[1]);
+    }
+
+    /** At Cell B, aimed right from where odometry says: if the robot really is 60 mm lower in x, the shot goes about 58 mm to the left or right. */
+    @Test
+    public void detailShowsTheMissWhenOdometryIsWrong() {
+        Point b = ShooterConfig.TARGET_POINT_2;
+        Position odo = new Position(1202.3, 430, Math.toRadians(-90)), real = new Position(1142.3, 430, Math.toRadians(-90));
+        double points = Math.toDegrees(Math.atan2(b.getY() - 430, b.getX() - 1202.3));
+        String right = ShootAllAction.aimFrom("odo", odo, b, points), wrong = ShootAllAction.aimFrom("cam", real, b, points);
+        assertTrue(right, right.matches(".* odoMissMm=-?0$"));
+        int miss = Integer.parseInt(wrong.replaceAll(".* camMissMm=(-?\\d+)$", "$1"));
+        assertEquals(wrong, 58, miss, 2); // + = right of the goal, toward low x
     }
 
     /** The shot log's times count from the start of the shot, and stay NaN for what never got in tolerance. */

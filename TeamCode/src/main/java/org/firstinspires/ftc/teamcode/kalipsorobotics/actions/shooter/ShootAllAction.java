@@ -23,6 +23,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.beambreak.BeamBreakData;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.rezero.ResetOdometryToLimelight;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Point;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.dataTypes.Position;
@@ -437,6 +438,7 @@ public class ShootAllAction extends KActionSet {
         if (!KLog.isDebug()) return;
         try {
             KLog.d(tag, shotLine(event));
+            KLog.d("Shot_Detail", detailLine(event.split(" ")[0]));
         } catch (RuntimeException e) {
             KLog.e(TAG, "event=shotLogFailed", e); // a log line must never stop a shot
         }
@@ -491,6 +493,44 @@ public class ShootAllAction extends KActionSet {
                 SharedData.getOdometryJumpCount(),
                 balls.getCount(), balls.isReliable(), shooterReady.timedOut(), turretReady.timedOut(),
                 intake.getModule(IntakeSide.FRONT).getRPS(), intake.getModule(IntakeSide.BACK).getRPS());
+    }
+
+    /**
+     * To find out if a miss comes from odometry: where this shot points if odometry is right, and if the camera is right.
+     * aimErr + = points too far right (looking at the goal), miss = that error in mm at the goal. cam = odometry x/y moved by the last
+     * camera offset (check camAgeMs), same heading. NaN = no camera fix yet. Also the raw odometry sensors, to compare between shots.
+     * The turret has no encoder: both errors use its estimated angle, so a turret that is really off does not show here.
+     */
+    String detailLine(String event) {
+        Position pose = SharedData.getOdometryWheelIMUPosition();
+        Point target = turretAutoAlign.getTargetPoint();
+        Turret t = turretAutoAlign.getTurret();
+        double trimDeg = TurretConfig.TURRET_OFFSET_DEG + TurretAutoAlign.bearingTurretOffsetDeg(target, SharedData.getAimPosition().toPoint());
+        double pointsDeg = Math.toDegrees(pose.getTheta()) + (t != null ? t.getAngleDeg() : Double.NaN) - trimDeg;
+        double camAgeMs = SharedData.getLimelightFixAgeMs();
+        double[] offset = SharedData.getLimelightOffset();
+        boolean hasCam = !Double.isInfinite(camAgeMs);
+        Position cam = new Position(hasCam ? pose.getX() + offset[0] : Double.NaN, hasCam ? pose.getY() + offset[1] : Double.NaN, pose.getTheta());
+        RawSensors.OctoImu imu = SharedData.getOctoImu();
+        RawSensors.PodCounts pods = SharedData.getPodCounts();
+        return String.format(Locale.US, "event=%s shot=%s shotNum=%d cell=%s ms=%.0f pointsDeg=%.2f", event, getName(), shotNumber,
+                target.distanceTo(ShooterConfig.TARGET_POINT_1) < 1 ? "A" : target.distanceTo(ShooterConfig.TARGET_POINT_2) < 1 ? "B" : "other",
+                sotmShotTimer.milliseconds(), pointsDeg)
+                + aimFrom("odo", pose, target, pointsDeg) + aimFrom("cam", cam, target, pointsDeg)
+                + String.format(Locale.US, " camAgeMs=%.0f", camAgeMs)
+                + (imu == null ? " imu=none" : String.format(Locale.US, " imuDeg=%.2f imuRateDegS=%.2f imuValid=%b",
+                        -Math.toDegrees(imu.headingRad), -Math.toDegrees(imu.turnRateRadS), imu.valid))
+                + (pods == null ? " pods=none" : String.format(Locale.US, " podX=%d podX2=%d podY=%d podValid=%b", pods.x, pods.x2, pods.y, pods.valid));
+    }
+
+    /** Distance and aim error to the target if the robot really is at pose. */
+    static String aimFrom(String name, Position pose, Point target, double pointsDeg) {
+        Point pivot = Turret.launcherPoint(pose);
+        double dist = pivot.distanceTo(target);
+        double errDeg = Math.toDegrees(MathFunctions.angleWrapRad(Math.toRadians(pointsDeg)
+                - Math.atan2(target.getY() - pivot.getY(), target.getX() - pivot.getX())));
+        return String.format(Locale.US, " %sX=%.1f %sY=%.1f %sDist=%.0f %sAimErrDeg=%.2f %sMissMm=%.0f",
+                name, pose.getX(), name, pose.getY(), name, dist, name, errDeg, name, dist * Math.sin(Math.toRadians(errDeg)));
     }
 
     /** One line when the shot is over: how the flywheel and turret did while the balls left. aborted = cancelled before the stopper closed again. */

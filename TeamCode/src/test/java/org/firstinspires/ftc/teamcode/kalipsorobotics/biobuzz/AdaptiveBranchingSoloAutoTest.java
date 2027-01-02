@@ -107,10 +107,10 @@ public class AdaptiveBranchingSoloAutoTest {
         auto.addFlower1AndShot("shot3_B", AdaptiveBranchingSoloAuto.GARDEN_TO_B_PUSH_IN_MM, null);
         for (Object action : children(child(auto.auto, "flower1"))) assertFalse(action instanceof FollowPathAction);
 
-        Position shot = AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS, before = AdaptiveBranchingSoloAuto.FLOWER_1_POS;
+        Position shot = AdaptiveBranchingSoloAuto.B_SHOOT_FROM_FLOWER_2_POS, before = AdaptiveBranchingSoloAuto.FLOWER_1_POS;
         double push = AdaptiveBranchingSoloAuto.B_SHOOT_PUSH_IN_MM;
         double cos = Math.cos(shot.getTheta()), sin = Math.sin(shot.getTheta());
-        assertEquals("100 mm lower than the 651 it was", 551.3, shot.getY(), 0.5);
+        assertEquals("75 mm closer to Flower 1 than the spot after the alliance balls", AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS.getY() - 75, shot.getY(), 1e-6);
         Position gardenEnd = KalipsoFrame.toKalipso(gardenCurve(265, 3388, 0).end());
         assertEquals("straight at the Flower", -90, Math.toDegrees(gardenEnd.getTheta()), 0.5);
         assertEquals("every branch lines up at the same x", before.getX(), gardenEnd.getX(), 1e-6);
@@ -367,6 +367,24 @@ public class AdaptiveBranchingSoloAutoTest {
         assertEquals("off before shot 2", 0, back.getPower(), 0);
     }
 
+    /** Video 2027-01-01: from Cell B it stopped beside the teammate's robot, then strafed in front of it. Now one curve, straight into the push. */
+    @Test
+    public void curveFromBToTheAllianceBallsNeverStopsAndHitsNothing() {
+        double front = 1857 - RobotFootprint.FRONT_MM; // where it stood in the log of 2026-12-30 14:22
+        double[][] boxes = {{0, front - 457, 457, front}, flower2Box()};
+        for (double[] at : new double[][]{{1202.3, 551, -90}, {1202.3, 476, -90}, {1185, 365, -90}, {1202, 310, -90}, {1169, 591, -95}, {1230, 520, -87}}) {
+            Position from = new Position(at[0], at[1], Math.toRadians(at[2]));
+            Path path = AdaptiveBranchingSoloAuto.curveFromBToBalls(KalipsoFrame.toPedro(from));
+            assertDriveClear("B to balls", from, 150, boxes, path);
+            for (int i = 1; i < path.segments().size(); i++) assertFalse("stops on the way", path.segments().get(i).fromRest);
+            List<Pose2d> last = path.segments().get(path.segments().size() - 1).poses;
+            Position end = KalipsoFrame.toKalipso(path.end()), before = KalipsoFrame.toKalipso(last.get(last.size() - 2)); // 1 in before the end
+            assertEquals("faces the teammate's robot", -1, Math.sin(end.getTheta()), 1e-9);
+            assertEquals("comes in straight", 0, end.getX() - before.getX(), 5);
+            assertTrue("toward the teammate's robot", end.getY() < before.getY() - 20);
+        }
+    }
+
     /** The route where every shot goes in: down beside the balls, sideways to the wall, and backward along it (KAutos V13). */
     @Test
     public void sidewaysToTheAllianceBallsHitsNothing() {
@@ -394,12 +412,11 @@ public class AdaptiveBranchingSoloAutoTest {
             assertFacesTravel(toA, 0);
             Position end = KalipsoFrame.toKalipso(toA.end());
             assertEquals(660.9, end.getX(), 1e-6);
-            assertEquals(3184.9, end.getY(), 1e-6);
+            assertEquals(2934.9, end.getY(), 1e-6);
             assertTurretReaches("shot 5", ShooterConfig.TARGET_POINT_1, end);
             for (double[] off : new double[][]{{0, 0, 0}, {40, 40, 5}, {40, -40, -5}, {-40, 40, 5}, {-40, -40, -5}}) { // it stops a bit off, or is still turning
                 Position from = new Position(end.getX() + off[0], end.getY() + off[1], end.getTheta() + Math.toRadians(off[2]));
-                Path park = AdaptiveBranchingSoloAuto.parkCurve(KalipsoFrame.toPedro(from));
-                assertFacesTravel(park, 180);
+                Path park = parkFrom(from);
                 assertClearOf("park", park, FieldConfig.HIVE_LEG_LOW_X, 50);
                 assertClearOf("park", park, flower2Box(), 20);
             }
@@ -426,35 +443,33 @@ public class AdaptiveBranchingSoloAutoTest {
         assertTrue(pushes >= 4);
     }
 
-    /** The park curve is only for the spot it was drawn from. */
+    /** The arm is up on the way, hovers close to the zone, and only touches the floor at the end. Also when it was still down from a Flower. */
     @Test
-    public void parkCurveOnlyFromItsOwnSpot() throws Exception {
+    public void armTouchesTheFloorOnlyAtTheEndOfThePark() throws Exception {
         AdaptiveBranchingSoloAuto auto = newAuto();
-        Position spot = AdaptiveBranchingSoloAuto.A_SHOOT_AFTER_SIDEWAYS_PUSH_POS;
-        Position logged = new Position(670, 3217, Math.toRadians(66)); // where shot 5 really was, 2026-12-28 21:35
-        for (Position from : new Position[]{spot, logged}) assertParksAt(AdaptiveBranchingSoloAuto.PARK_CURVE_END, auto, from);
-        for (Position from : new Position[]{AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS,
-                AdaptiveBranchingSoloAuto.ALLIANCE_PUSH_END_POS}) {
-            assertParksAt(AdaptiveBranchingSoloAuto.PARK_POS, auto, from);
+        flowerServo.setPosition(FlowerMech.DOWN_POS);
+        FollowPathAction drive = new FollowPathAction(null) {
+            @Override protected void update() { } // no drivetrain here: the pose is set below
+        };
+        KActionSet park = auto.newPark(drive);
+        Position end = AdaptiveBranchingSoloAuto.PARK_POS;
+        Position before = SharedData.getOdometryWheelIMUPosition();
+        try {
+            double[] awayMM = {2000, 300, 50};
+            double[] arm = {FlowerMech.UP_POS, FlowerMech.HOVER_POS, FlowerMech.DOWN_POS};
+            for (int i = 0; i < awayMM.length; i++) {
+                SharedData.setOdometryWheelIMUPosition(new Position(end.getX() + awayMM[i], end.getY(), 0));
+                runFor(park, 1500, () -> { });
+                assertEquals(awayMM[i] + " mm away", arm[i], flowerServo.getPosition(), 1e-9);
+            }
+        } finally {
+            SharedData.setOdometryWheelIMUPosition(before);
         }
-        Position end = KalipsoFrame.toKalipso(AdaptiveBranchingSoloAuto.parkCurve(KalipsoFrame.toPedro(spot)).end());
-        double inZone = RobotFootprint.fractionInside(end.toPoint(), end.getTheta(), new double[]{0, 610, 305, 1219});
-        System.out.println("PARK_IN_ZONE " + inZone);
-        assertTrue("part of the robot in the park zone: " + inZone, inZone > 0);
     }
 
     private static double[] flower2Box() {
         double half = FieldConfig.FLOWER_SIZE_MM / 2, flowerY = FieldConfig.FLOWER_2_POINT.getY();
         return new double[]{0, flowerY - half, 2 * half, flowerY + half};
-    }
-
-    /** Regular and forced park both use newGoToPark: this is the path it really drives. */
-    @SuppressWarnings("unchecked")
-    private static void assertParksAt(Position spot, AdaptiveBranchingSoloAuto auto, Position from) throws Exception {
-        Field path = FollowPathAction.class.getDeclaredField("path");
-        path.setAccessible(true);
-        Path park = ((Function<Pose2d, Path>) path.get(auto.newGoToPark(from))).apply(KalipsoFrame.toPedro(from));
-        assertEquals(0, KalipsoFrame.toKalipso(park.end()).toPoint().distanceTo(spot.toPoint()), 1e-6);
     }
 
     private static Position endOf(FollowPathAction drive) throws Exception {
@@ -498,35 +513,37 @@ public class AdaptiveBranchingSoloAutoTest {
         for (Position from : new Position[]{AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS, AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS}) {
             assertDriveClear("park from " + from, from, 0, new double[][]{pushedRobot}, parkFrom(from));
         }
+        // The arm's reach is not measured: from the front of the robot to 150 mm past it must be in the zone, and off the wall
         Position end = KalipsoFrame.toKalipso(parkFrom(AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS).end());
-        double inZone = RobotFootprint.fractionInside(end.toPoint(), end.getTheta(), new double[]{0, 610, 305, 1219});
-        assertTrue("part of the robot in the park zone: " + inZone, inZone > 0.1);
+        for (double reach = RobotFootprint.FRONT_MM; reach <= RobotFootprint.FRONT_MM + 150; reach += 10) {
+            double x = end.getX() + reach * Math.cos(end.getTheta()), y = end.getY() + reach * Math.sin(end.getTheta());
+            assertTrue("arm in the park zone at " + x + ", " + y, x > 50 && x < 305 && y > 610 && y < 1219);
+        }
     }
 
-    /** Every park ends with the back to the wall, so the Flower arm points away from it, and hits nothing. Also when it stands a bit off. */
+    /** Every park ends at PARK_POS with the Flower arm pointing into the zone, and hits nothing. Also when it stands a bit off. */
     @Test
-    public void everyParkEndsWithTheArmAwayFromTheWall() {
+    public void everyParkEndsWithTheArmIntoTheZone() {
         double[][] boxes = {{0, 799, 457, 1400}, flower2Box()};
         for (double[] at : new double[][]{{784, 3304, -88}, {787, 3300, 180}, {787, 3300, -180}, {787, 3200, -90}, {744, 3264, -95}, {830, 3340, -85},
-                {700, 2900, 76}, {690, 2060, -90}, {532, 2392, 180}, {771, 1895, 90}, {910, 1400, -90}, {809, 1037, -90}, {910, 1000, -90},
+                {700, 2900, 76}, {660.9, 3184.9, 76}, {701, 3145, 71}, {621, 3225, 81}, {787, 3260, -90}, {787, 3050, -90}, {660.9, 2934.9, 73}, {701, 2895, 68}, {1202, 405, -90}, {1202, 476, -90}, {690, 2060, -90}, {532, 2392, 180}, {771, 1895, 90}, {910, 1400, -90}, {809, 1037, -90}, {910, 1000, -90},
                 {1209, 551, -90}, {1202, 480, -90}, {1100, 610, -90}, {1169, 591, -95}}) {
-            assertParksArmOut(new Position(at[0], at[1], Math.toRadians(at[2])), 0, boxes);
+            assertParksArmIn(new Position(at[0], at[1], Math.toRadians(at[2])), 0, boxes);
         }
         for (double[] at : new double[][]{{1185, 365, -90}, {470, 2392, 180}, {1050, 3300, -90}}) { // straight out first
-            assertParksArmOut(new Position(at[0], at[1], Math.toRadians(at[2])), 150, boxes[0]); // it starts touching the Flower
+            assertParksArmIn(new Position(at[0], at[1], Math.toRadians(at[2])), 150, boxes[0]); // it starts touching the Flower
         }
         for (double y : new double[]{1429.6, 1720}) { // the sideways route, still pushing: backward against the teammate's robot
-            assertParksArmOut(new Position(208.8, y, Math.toRadians(90)), 150,
+            assertParksArmIn(new Position(208.8, y, Math.toRadians(90)), 150,
                     new double[]{0, y - RobotFootprint.BACK_MM - 457, 457, y - RobotFootprint.BACK_MM}, flower2Box());
         }
-        // the best branch has its own curve, which ends at an angle
-        Path curve = AdaptiveBranchingSoloAuto.parkCurve(KalipsoFrame.toPedro(AdaptiveBranchingSoloAuto.A_SHOOT_AFTER_SIDEWAYS_PUSH_POS));
-        assertTrue("the arm points away from the wall", Math.cos(KalipsoFrame.toKalipso(curve.end()).getTheta()) > 0.6);
     }
 
-    private static void assertParksArmOut(Position from, double skipMM, double[]... boxes) {
+    private static void assertParksArmIn(Position from, double skipMM, double[]... boxes) {
         Path park = parkFrom(from);
-        assertEquals("from " + from, 1, Math.cos(KalipsoFrame.toKalipso(park.end()).getTheta()), 0.001);
+        Position end = KalipsoFrame.toKalipso(park.end());
+        assertEquals("from " + from, 0, end.toPoint().distanceTo(AdaptiveBranchingSoloAuto.PARK_POS.toPoint()), 1e-6);
+        assertEquals("from " + from, 1, Math.cos(end.getTheta() - AdaptiveBranchingSoloAuto.PARK_POS.getTheta()), 1e-6);
         assertDriveClear("park from " + from, from, skipMM, boxes, park);
     }
 
@@ -600,14 +617,32 @@ public class AdaptiveBranchingSoloAutoTest {
     @Test
     public void goesBackToAWhenShot1Missed() throws Exception {
         assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "goToShot2_A", "shot2_A", "flower2"),
-                routeOrder("decideShot2_check|decideShot2_checkAgain").subList(0, 6));
+                routeOrder("decideShot2_check").subList(0, 6));
     }
 
-    /** The Hive tips slowly: Cell B was not up at the first look, but it was at the second. */
+    /** Shot 2 at Cell B: already seen up on the way = shoot at once. Down = look 500 ms longer, up in that time = shoot, else Cell A. */
     @Test
-    public void shootsAtBWhenTheHiveIsUpAtTheSecondLook() throws Exception {
-        assertEquals(Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1"),
-                routeOrder("decideShot2_check").subList(0, 5));
+    public void shoots2AtOnceWhenBIsUpAndLooksHalfASecondWhenItIsNot() throws Exception {
+        HiveStateDetectionAction.Cell a = HiveStateDetectionAction.Cell.A, b = HiveStateDetectionAction.Cell.B;
+        try {
+            for (int upAfterMs : new int[]{0, 200, -1}) { // -1 = never
+                AdaptiveBranchingSoloAuto auto = newAuto();
+                auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+                Action check = child(auto.auto, "decideShot2_check");
+                check.setDependentActions();
+                SharedData.resetHiveState(a);
+                if (upAfterMs == 0) SharedData.setHiveUpCell(b, SharedData.HiveUpCellSource.SEEN);
+                long start = System.currentTimeMillis();
+                while (!check.updateCheckDone() && System.currentTimeMillis() - start < 3000) {
+                    if (upAfterMs > 0 && System.currentTimeMillis() - start >= upAfterMs) SharedData.setHiveUpCell(b, SharedData.HiveUpCellSource.SEEN);
+                    Thread.sleep(2);
+                }
+                assertEquals("up after " + upAfterMs, upAfterMs < 0 ? 500 : upAfterMs, System.currentTimeMillis() - start, 60);
+                assertEquals(upAfterMs < 0 ? a : b, check.getActionResult().get());
+            }
+        } finally {
+            SharedData.resetHiveState();
+        }
     }
 
     /**
@@ -645,11 +680,11 @@ public class AdaptiveBranchingSoloAutoTest {
     private static final List<String> UP_TO_SHOT_4 = Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "shot2_B", "flower1", "shot3_B",
             "flower2", "goToShot4_B");
 
-    /** Cell B is still up after both shots: shot 4 right there, the alliance balls and the push, and no shot 5. Then the match loop parks. */
+    /** Cell B is still up after both shots: shot 4 right there, the alliance balls and the push, and those at Cell A. */
     @Test
     public void shootsAtBWhenTheSecondTipDidNotHappen() throws Exception {
         List<String> expected = new ArrayList<>(UP_TO_SHOT_4);
-        expected.addAll(Arrays.asList("shot4_B", "goToAllianceBalls", "pushAllianceRobot"));
+        expected.addAll(Arrays.asList("shot4_B", "goToAllianceBalls", "pushAllianceRobot", "goToShot5_A", "shot5_A"));
         assertEquals(expected, routeOrder(""));
     }
 
@@ -678,37 +713,23 @@ public class AdaptiveBranchingSoloAutoTest {
         double front = 1857 - RobotFootprint.FRONT_MM; // where it stood in the log of 2026-12-30 14:22
         double[] teammate = {0, front - 457, 457, front};
         assertDriveClear("Flower 2 to B", AdaptiveBranchingSoloAuto.FLOWER_2_POS, 150, new double[][]{teammate}, AdaptiveBranchingSoloAuto.FLOWER_2_TO_B);
-        assertDriveClear("B to A for shot 4", AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS, 0, new double[][]{teammate, flower2Box()}, AdaptiveBranchingSoloAuto.B_TO_A);
+        assertDriveClear("B to A for shot 4", AdaptiveBranchingSoloAuto.B_SHOOT_FROM_FLOWER_2_POS, 0, new double[][]{teammate, flower2Box()}, AdaptiveBranchingSoloAuto.B_TO_A);
     }
 
-    /** Shot 5, when shot 1 tipped or shots 1 to 3 all missed: from the alliance balls to Cell A, and it looks only there. A up at the first or second look = shoot, still down = no shot 5, so it parks. */
+    /** Shot 5 never looks at the Hive: every route drives there and shoots. At Cell B when shot 1 missed and shot 2 or 3 tipped, else at Cell A. */
     @Test
-    public void decidesShot5AtCellARightBeforeTheShot() throws Exception {
-        String missed3 = "decideShot2_check.*|decideShot3_check.*|decideShot4_check"; // Cell B is found down every time
-        String[][] routes = {{"decideShot4_check", "shot4_A"}, // 2 tips
-                {missed3, "shot4_A"}};
+    public void shot5ShootsWithoutLooking() throws Exception {
+        String missed1 = "decideShot2_check";
+        String[][] routes = {{"decideShot4_check", "A"}, {"", "A"}, {missed1 + "|decideShot3_check.*|decideShot4_check", "A"},
+                {missed1, "B"}, {missed1 + "|decideShot3_check.*", "B"}};
         for (String[] route : routes) {
-            String notUp = route[0].isEmpty() ? "" : route[0] + "|";
-            List<String> up = routeOrder(route[0]), down = routeOrder(notUp + "decideShot5_check.*");
-            assertTrue(up + "", up.get(up.size() - 5).matches(route[1]));
-            assertEquals(Arrays.asList("goToAllianceBalls", "pushAllianceRobot", "goToShot5_A", "shot5_A"), up.subList(up.size() - 4, up.size()));
-            assertEquals("up at the second look", up, routeOrder(notUp + "decideShot5_check"));
-            assertEquals(up.subList(0, up.size() - 1), down);
+            List<String> order = routeOrder(route[0]);
+            assertEquals(route[0], Arrays.asList("goToAllianceBalls", "pushAllianceRobot", "goToShot5_" + route[1], "shot5_" + route[1]),
+                    order.subList(order.size() - 4, order.size()));
         }
-    }
-
-    /** Shot 1 missed, and shot 2 or 3 tipped: from the alliance balls to Cell B, never to A. B up = shoot, B down = no shot 5, so it parks. */
-    @Test
-    public void decidesShot5AtCellBWhenShot1Missed() throws Exception {
-        String missed1 = "decideShot2_check|decideShot2_checkAgain";
-        List<String> toB = Arrays.asList("shot4_B", "goToAllianceBalls", "pushAllianceRobot", "goToShot5_B");
-        for (String route : new String[]{missed1, missed1 + "|decideShot3_check.*"}) {
-            List<String> up = routeOrder(route), down = routeOrder(route + "|decideShot5_check.*");
-            assertEquals("shot5_B", up.get(up.size() - 1));
-            assertEquals(toB, up.subList(up.size() - 5, up.size() - 1));
-            assertEquals(up.subList(0, up.size() - 1), down);
-            assertEquals("up at the second look", up, routeOrder(route + "|decideShot5_check"));
-        }
+        AdaptiveBranchingSoloAuto auto = newAuto();
+        auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
+        for (Object o : children(auto.auto)) assertFalse(((Action) o).getName().startsWith("decideShot5"));
     }
 
     private static final List<String> MISSED_1_UP_TO_SHOT_3 = Arrays.asList("shot1_A", "goToGarden", "goToShot2_B", "goToShot2_A", "shot2_A",
@@ -740,7 +761,7 @@ public class AdaptiveBranchingSoloAutoTest {
         assertDriveClear("Flower 2 to B", AdaptiveBranchingSoloAuto.FLOWER_2_POS, 150, new double[][]{teammate}, AdaptiveBranchingSoloAuto.FLOWER_2_TO_B);
         Position[] toA = AdaptiveBranchingSoloAuto.FLOWER_1_TO_A;
         double[][] both = {teammate, flower2Box()};
-        assertDriveClear("B back to A", AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS, 0, both, toA);
+        assertDriveClear("B back to A", AdaptiveBranchingSoloAuto.B_SHOOT_FROM_FLOWER_2_POS, 0, both, toA);
         assertDriveClear("A to Flower 1", toA[toA.length - 1], 0, both, AdaptiveBranchingSoloAuto.A_TO_FLOWER_1);
     }
 
@@ -811,7 +832,7 @@ public class AdaptiveBranchingSoloAutoTest {
                 "shot2_B B " + distanceMM(AdaptiveBranchingSoloAuto.B_SHOOT_FROM_GARDEN_POS, ShooterConfig.TARGET_POINT_2),
                 "shot3_B B " + distanceMM(AdaptiveBranchingSoloAuto.IN_FLOWER_1_POS, ShooterConfig.TARGET_POINT_2),
                 "shot4_A A " + distanceMM(AdaptiveBranchingSoloAuto.A_SHOOT_FROM_FLOWER_2_POS, ShooterConfig.TARGET_POINT_1),
-                "shot5_A A " + distanceMM(new Position(660.9, 3184.9, Math.toRadians(76)), ShooterConfig.TARGET_POINT_1)), readyFor);
+                "shot5_A A " + distanceMM(AdaptiveBranchingSoloAuto.A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, ShooterConfig.TARGET_POINT_1)), readyFor);
     }
 
     /** Every drive to a shot, in every branch, sets the shooter for that shot's Cell: it corrects a wrong guess made before a decision. */
@@ -949,14 +970,8 @@ public class AdaptiveBranchingSoloAutoTest {
             @Override protected void update() { }
         };
         auto.addShot1(auto.add(new WaitAction(0), "startDelay"));
-        int withoutShot5 = 0, parksInsteadOfShot5 = 0;
-        for (Action last : auto.lastShots) {
-            if (last.getName().equals("stayAtAllianceBalls")) withoutShot5++;
-            else if (last.getName().equals("noShot5")) parksInsteadOfShot5++;
-            else assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
-        }
-        assertEquals("only the branch where Cell B needed a third shot has no shot 5", 1, withoutShot5);
-        assertEquals("every other branch: parks when the Cell for shot 5 is down", 4, parksInsteadOfShot5);
+        assertEquals("one end per branch", 5, auto.lastShots.size());
+        for (Action last : auto.lastShots) assertTrue(last.getName(), last.getName().matches("feedOver_shot5_[AB]"));
         stopperServo.setPosition(ModuleConfig.STOPPER_SERVO_OPEN_POS);
         run(auto).setShooterRunMode(ShooterRunMode.SHOOT_USING_FIXED_POINT); // spinning, as after a shot
         assertTrue(run(auto).getTargetRPS() > 0);
@@ -1115,6 +1130,8 @@ public class AdaptiveBranchingSoloAutoTest {
                     flower.getY() + pushed * Math.sin(flower.getTheta()), flower.getTheta()));
         }
         assertTurretReachesCellB("B", AdaptiveBranchingSoloAuto.B_SHOOT_FACING_FLOWER_1_POS);
+        assertTurretReaches("last shot at A", ShooterConfig.TARGET_POINT_1, AdaptiveBranchingSoloAuto.A_SHOOT_FROM_BALLS_POS);
+        assertTurretReachesCellB("B after Flower 2", AdaptiveBranchingSoloAuto.B_SHOOT_FROM_FLOWER_2_POS);
     }
 
     private static Path gardenCurve(double x, double y, double headingDeg) {
