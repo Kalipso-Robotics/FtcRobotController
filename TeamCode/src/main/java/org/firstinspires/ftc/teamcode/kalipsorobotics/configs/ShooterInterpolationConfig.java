@@ -16,6 +16,8 @@ public class ShooterInterpolationConfig {
     public static final double MAX_RPS = 70; // TODO-measure
     // Used when shooterData is empty so the shooter still spins to something sane.
     public static final double DEFAULT_RPS = 40; // TODO-measure
+    /** Both shooter encoders dead (KMotor.hasNoEncoderSignal): RPS and hood stay at this distance's, wherever the robot is. */
+    public static double NO_ENCODER_DISTANCE_MM = 1331;
     // Time of flight used when shooterData is empty.
     public static final double DEFAULT_TOF_MS = 400;
 

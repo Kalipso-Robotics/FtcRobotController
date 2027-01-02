@@ -170,6 +170,12 @@ public class ShooterRun extends Action {
                 }
                 break;
         }
+        boolean noEncoderSignal = shooter.hasNoEncoderSignal();
+        if (noEncoderSignal && targetRPS > 0) { // the fixed backup shot, whatever the mode and distance
+            params = shooter.getPrediction(NO_ENCODER_DISTANCE_MM);
+            this.targetRPS = params.shooterRPS;
+            this.targetHoodPosition = params.hoodPosition;
+        }
         shooter.setTargetRPS(targetRPS);
         KLog.d("ShooterRun_RunModeData", () -> "Running mode " + shooterRunMode + " targetRPS: " + targetRPS + " distance: " + distanceMM);
 
@@ -214,7 +220,7 @@ public class ShooterRun extends Action {
                 shooter.getShooterMotor().setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
                 prevMode = DcMotor.ZeroPowerBehavior.FLOAT;
             }
-            if (shooterRunMode == ShooterRunMode.SHOOT_USING_CURRENT_POINT && distanceMM != -1) {
+            if (shooterRunMode == ShooterRunMode.SHOOT_USING_CURRENT_POINT && distanceMM != -1 && !noEncoderSignal) {
                 shooter.goToRPS(targetRPS, shooter.getTargetAcceleration(distanceMM, targetPoint));
             } else {
                 shooter.goToRPS(targetRPS);

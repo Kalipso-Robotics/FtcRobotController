@@ -374,6 +374,7 @@ public class TeleOpRed extends KOpMode {
 
     /** The driver's screen, once per loop. Test OpModes override it with a shorter one. */
     protected void showTelemetry() {
+        addShooterEncoderTelemetry();
         telemetry.addData("Wall square ", wallSquareText);
         telemetry.addData("Hive avoid ", collisionAvoidText);
         telemetry.addData("Odometry: ", SharedData.getOdometryWheelIMUPosition().toCompactString());

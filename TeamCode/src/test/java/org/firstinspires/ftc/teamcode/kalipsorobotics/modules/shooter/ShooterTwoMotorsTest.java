@@ -180,6 +180,45 @@ public class ShooterTwoMotorsTest {
         RobotLog.clearGlobalWarningMsg();
     }
 
+    /** Both dead: the 1331 mm shot from anywhere, at a steady power instead of full power, ready after the spin-up time. */
+    @Test
+    public void bothEncodersDeadUsesTheBackupShot() throws Exception {
+        RobotLog.clearGlobalWarningMsg();
+        ShooterRun run = new ShooterRun(utilities, shooter, ShooterConfig.TARGET_POINT_1, new Point(400, 2100));
+        run.setShooterRunMode(ShooterRunMode.SHOOT_USING_FIXED_POINT);
+        rps(0, 0.71);
+        run.updateCheckDone();
+        assertTrue("a normal spin-up is not a dead encoder", !shooter.hasNoEncoderSignal());
+        Thread.sleep(600);
+        run.updateCheckDone(); // notices
+        run.updateCheckDone(); // uses the backup shot
+        assertTrue(shooter.hasNoEncoderSignal());
+        IShooterPredictor.ShooterParams backup = shooter.getPrediction(1331);
+        assertEquals(backup.shooterRPS, run.getTargetRPS(), 1e-9);
+        assertEquals(backup.hoodPosition, run.getTargetHoodPosition(), 1e-9);
+        double steady = org.firstinspires.ftc.teamcode.kalipsorobotics.utilities.KMotor.shapePower(
+                ShooterConfig.ks + ShooterConfig.kV * backup.shooterRPS, SharedData.getVoltage());
+        assertEquals(steady, one.power, 1e-6);
+        assertEquals(steady, two.power, 1e-6);
+        assertTrue("not ready yet", !shooter.isAtTargetRPS(1));
+        assertTrue(RobotLog.getGlobalWarningMessage().message.contains("BOTH SHOOTER ENCODERS"));
+        Thread.sleep(2100);
+        run.updateCheckDone();
+        assertTrue("ready", shooter.isAtTargetRPS(1));
+
+        run.setShooterRunMode(ShooterRunMode.STOP);
+        assertEquals(0, one.power, 0);
+        assertTrue("stopped is not ready", !shooter.isAtTargetRPS(1));
+
+        run.setShooterRunMode(ShooterRunMode.SHOOT_USING_FIXED_POINT);
+        rps(0, 50); // one is back
+        run.updateCheckDone();
+        run.updateCheckDone();
+        assertTrue(!shooter.hasNoEncoderSignal());
+        assertTrue("normal shot again", Math.abs(run.getTargetRPS() - backup.shooterRPS) > 0.1);
+        RobotLog.clearGlobalWarningMsg();
+    }
+
     @Test
     public void setPowerAndStopReachBoth() {
         shooter.setPower(0.6);

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
 import android.os.Process;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterInterpolationConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ThreadConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.beambreak.BallCountAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.modules.Stopper;
@@ -85,8 +86,18 @@ public abstract class KOpMode extends LinearOpMode {
     protected void initializeRobotConfig() {
     }
 
+    /** A line only while both shooter encoders are dead; the caller sends the telemetry. */
+    protected void addShooterEncoderTelemetry() {
+        if (shooterRun != null && shooterRun.getShooter().hasNoEncoderSignal()) {
+            telemetry.addLine(String.format(java.util.Locale.US,
+                    "!! BOTH SHOOTER ENCODERS: NO SIGNAL !! Backup shot: %.1f RPS, hood %.3f. Shoot from about %.0f mm",
+                    shooterRun.getTargetRPS(), shooterRun.getTargetHoodPosition(), ShooterInterpolationConfig.NO_ENCODER_DISTANCE_MM));
+        }
+    }
+
     /** Goal state the Limelight tracks (up Cell, tipping) as telemetry lines; the caller sends the telemetry. */
     protected void addGoalStateTelemetry() {
+        addShooterEncoderTelemetry(); // here, so every auto shows it
         if (aprilTagDetectionAction == null) {
             telemetry.addLine("Goal state: Limelight off");
             return;

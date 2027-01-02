@@ -87,6 +87,11 @@ public class Shooter {
         return shooterMotor.getRPS();
     }
 
+    /** Both shooter encoders are dead: see KMotor.hasNoEncoderSignal. */
+    public boolean hasNoEncoderSignal() {
+        return shooterMotor.hasNoEncoderSignal();
+    }
+
     public boolean isAtTargetRPS(double effectiveTolerance) {
         boolean isWithinTarget = shooterMotor.isAtTargetRPS(effectiveTolerance);
         if (KLog.isDebug()) {

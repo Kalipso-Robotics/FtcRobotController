@@ -35,6 +35,15 @@ public class KMotor {
     private boolean mismatch = false;
     private boolean encoderWarned = false;
 
+    // Every encoder on the shaft dead: power on, but none of them turns. Then the PID would run at full power for ever.
+    private static final double NO_SIGNAL_RPS = 2; // above the 0.71 RPS noise of an unplugged encoder
+    private static final double NO_SIGNAL_MIN_POWER = 0.3; // enough power to turn the wheel
+    private static final long NO_SIGNAL_NS = 500_000_000L;
+    private static final long BLIND_SPIN_UP_NS = 2_000_000_000L; // TODO-measure: nobody sees the speed, so wait this long
+    private long stillSinceNs = 0;      // 0 = it turns, or has no power
+    private long blindSpinUpStartNs = 0; // 0 = not spinning up without encoders
+    private volatile boolean noEncoderSignal = false;
+
     // RPS tracking
     private double prevTicks = 0;
     private double prevTimeMS;
@@ -176,12 +185,14 @@ public class KMotor {
 
         // Get current RPS
         double currentRPS = getRPS();
+        checkEncoderSignal(currentRPS, targetRPS);
 
         double voltage = SharedData.getVoltage();
         // Scale power up as the battery sags so the same target RPS gets the same effective power.
         double scale = voltageScale(voltage);
+        // No encoder signal: no error, so only kV and ks are left, the power that holds targetRPS.
         // The limits are the raw powers that give motor power 0 and 1, shifted so they apply to PIDF + extraPower together.
-        double rawPower = pidfController.calculate(currentRPS, targetRPS, -extraPower, MAX_POWER / scale - extraPower) + extraPower;
+        double rawPower = pidfController.calculate(noEncoderSignal ? targetRPS : currentRPS, targetRPS, -extraPower, MAX_POWER / scale - extraPower) + extraPower;
         double newPower = shapePower(rawPower, voltage);
         setPower(newPower);
         lastRawPower = rawPower;
@@ -195,6 +206,37 @@ public class KMotor {
                     scale));
         }
         return currentRPS;
+    }
+
+    /** Sets noEncoderSignal. Only for motors that share a shaft (the flywheel). Any encoder that turns again ends it. */
+    private synchronized void checkEncoderSignal(double currentRPS, double targetRPS) {
+        if (followers.isEmpty()) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (Math.abs(currentRPS) >= NO_SIGNAL_RPS) {
+            noEncoderSignal = false;
+            stillSinceNs = 0;
+        } else if (lastPower < NO_SIGNAL_MIN_POWER) {
+            stillSinceNs = 0;
+        } else if (stillSinceNs == 0) {
+            stillSinceNs = now;
+        } else if (!noEncoderSignal && now - stillSinceNs > NO_SIGNAL_NS) {
+            noEncoderSignal = true;
+            blindSpinUpStartNs = 0;
+            KLog.e(TAG, "event=noEncoderSignal power=" + lastPower);
+            RobotLog.addGlobalWarningMessage("BOTH SHOOTER ENCODERS: NO SIGNAL. Check both cables. Using the fixed backup shot.");
+        }
+        if (!noEncoderSignal || targetRPS <= 0) {
+            blindSpinUpStartNs = 0;
+        } else if (blindSpinUpStartNs == 0) {
+            blindSpinUpStartNs = now;
+        }
+    }
+
+    /** True while the motor has power but no encoder on its shaft turns. */
+    public boolean hasNoEncoderSignal() {
+        return noEncoderSignal;
     }
 
     /** Raw power to motor power: voltage compensation first, then the 0 to 1 limit, so full power is full at any battery voltage. */
@@ -238,7 +280,10 @@ public class KMotor {
      * @param tolerance acceptable error in RPS
      * @return true if current RPS is within tolerance of target
      */
-    public boolean isAtTargetRPS(double tolerance) {
+    public synchronized boolean isAtTargetRPS(double tolerance) {
+        if (noEncoderSignal) { // the speed is unknown: ready after a fixed spin-up time
+            return blindSpinUpStartNs != 0 && System.nanoTime() - blindSpinUpStartNs > BLIND_SPIN_UP_NS;
+        }
         double currentRPS = getRPS();
         KLog.d("KMotor", () -> "Current RPS: " + currentRPS + " Target RPS: " + targetRPS);
         boolean isAtTarget = (Math.abs(currentRPS - targetRPS) < tolerance); // changed <= to < (11/21)
@@ -288,8 +333,11 @@ public class KMotor {
     /**
      * Stop the motor
      */
-    public void stopAndResetPID() {
+    public synchronized void stopAndResetPID() {
         setPower(0);
+        lastPower = 0;
+        stillSinceNs = 0;
+        blindSpinUpStartNs = 0;
         resetPID();
     }
 
