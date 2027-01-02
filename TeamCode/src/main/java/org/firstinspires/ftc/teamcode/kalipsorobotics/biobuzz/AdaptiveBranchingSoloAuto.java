@@ -131,7 +131,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double SHOT_1_FEED_MS = 900;
 
     // ---------- Garden ----------
-    static final Position GARDEN_POS = at(170  , 3378, 0); // it touches the Garden at about x 252. At x 210 it always waited for the timeout
+    static final Position GARDEN_POS = at(250  , 3378, 0); // it touches the Garden at about x 252. At x 210 it always waited for the timeout
     static final double GARDEN_SPEED_SCALE = 0.7;        // 0.3 = 30% of the usual speed
     static final double GARDEN_TIMEOUT_MS = 700;        // it touched the Garden after 1.1 s, so it leaves right away (2026-12-29)
 
@@ -145,7 +145,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // One curve from the Garden to here, straight in front of Flower 1. Here it looks at Cell B: up = shot 2 from here,
     // not up = back to Cell A for shot 2.
-    static final Position B_SHOOT_FROM_GARDEN_POS = at(FLOWER_1_X, 480, -90);
+    static final Position B_SHOOT_FROM_GARDEN_POS = at(FLOWER_1_X, 430, -90);
     static final double GARDEN_TO_B_TIMEOUT_MS = 3500;   // it is there after 3.3 s. With 5000 it wiggled on the spot for 1.7 s more (2026-12-29)
     // Cell B not up yet: keep looking at most this long, the Hive tips slowly. Up = shoot at once.
     // Log 2026-12-31 14:15: B was up and still 1.4 s into this look. At 500 it had already left for Cell A.
@@ -222,7 +222,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // When every shot goes in, another way: beside the balls, sideways to the wall, then the push backward along the wall.
     // Shot 5 is then from A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straight ahead.
-    static final Position[] BALLS_SIDEWAYS_FROM_A = {at(771.5, 1895.3, 90), at(208.8, 1977, 90)};
+    static final Position[] BALLS_SIDEWAYS_FROM_A = {at(771.5, 1895.3, 90), at(158.8, 1977, 90)};
     static final Position SIDEWAYS_PUSH_END_POS = at(208.8, 1429.6, 90);
     static final double ALLIANCE_SIDEWAYS_TIMEOUT_MS = 4000; // only to the wall, that took 3 s. The push has its own timeout
     static final Position A_SHOOT_AFTER_SIDEWAYS_PUSH_POS = at(660.9, 3184.9, 76);

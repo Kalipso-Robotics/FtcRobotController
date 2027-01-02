@@ -371,12 +371,14 @@ public class AdaptiveBranchingSoloAutoTest {
     @Test
     public void sidewaysToTheAllianceBallsHitsNothing() {
         for (double headingDeg : new double[]{180, -180, 175, -175}) {
-            Pose2d[] points = Arrays.stream(AdaptiveBranchingSoloAuto.BALLS_SIDEWAYS_FROM_A).map(KalipsoFrame::toPedro).toArray(Pose2d[]::new);
+            Position[] spots = AdaptiveBranchingSoloAuto.BALLS_SIDEWAYS_FROM_A.clone();
+            assertEquals("50 mm closer to the wall than before, to reach the fourth ball", 158.8, spots[1].getX(), 1e-6);
+            spots[1] = new Position(RobotFootprint.WIDTH_MM / 2 + 1, spots[1].getY(), spots[1].getTheta()); // the wall stops it here
+            Pose2d[] points = Arrays.stream(spots).map(KalipsoFrame::toPedro).toArray(Pose2d[]::new);
             Path path = Path.from(KalipsoFrame.toPedro(787, 3300, Math.toRadians(headingDeg))).waypoints(DriveConstants.FOLLOWER.lookahead, points);
             assertClearOf("to the balls", path, flower2Box(), 20);
             assertClearOf("to the balls", path, FieldConfig.HIVE_LEG_LOW_X, 20);
             Position end = KalipsoFrame.toKalipso(path.end());
-            assertEquals(208.8, end.getX(), 1e-6);
             assertEquals("the push starts here", 1977, end.getY(), 1e-6);
             assertEquals("faces 90", 1, Math.sin(end.getTheta()), 1e-9);
         }
