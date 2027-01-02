@@ -70,11 +70,11 @@ import java.util.function.Function;
  *   shot 1: A  (preload), Garden, drive to Flower 1 and look at Cell B from there
  *   |- A still up -> shot 2: back to A, Flower 2, always drive to B, decide there
  *   |                |- B is down  -> shot 3: back to A, Flower 1
- *   |                |                |- A still up -> shot 4: A, alliance balls, drive to A, decide -> shot 5: A, or B
+ *   |                |                |- A still up -> shot 4: A, alliance balls, drive to A, decide -> shot 5: A, or park
  *   |                |                '- tipped     -> shot 4: B, alliance balls, drive to B, decide -> shot 5: B, or park
  *   |                '- B is up    -> shot 3: B, Flower 1, shot 4: B, alliance balls, drive to B, decide -> shot 5: B, or park
  *   '- tipped     -> shot 2: B, Flower 1, shot 3: B, Flower 2, always drive to A, decide there
- *                    |- A is up    -> shot 4: A, alliance balls, drive to A, decide -> shot 5: A, or B
+ *                    |- A is up    -> shot 4: A, alliance balls, drive to A, decide -> shot 5: A, or park
  *                    '- A is down  -> shot 4: B, alliance balls, no shot 5 (3 tips are not possible any more)
  *
  * The alliance balls are the teammate's preload, in front of the teammate's robot. We intake them and push that robot a bit.
@@ -203,6 +203,10 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     // Shot 4 after both shots at Cell B: Cell A was not up yet when we left Flower 2, so look again at Cell A, at most this long.
     // A up = shoot at once. Shot 5's look from there took 0.5 s (log 2026-12-31 18:32). Longer = no time for the alliance push.
     static final double SHOT_4_CHECK_AT_A_MS = 800;      // TODO-tune on the robot
+
+    // Shot 5: the Cell was not up at the first look, so keep looking at most this long. Up = shoot at once, still down = park.
+    // Log 2027-01-01 15:51: the turret was still swinging round, no tags = "down". It saw Cell A's tags 0.5 s after the look started.
+    static final double SHOT_5_CHECK_AGAIN_MS = 1000;
 
     // ---------- Alliance balls ----------
     static final Position ALLIANCE_BALLS_POS = at(203.2, 1955.8, -90); // x 8 in, y 77 in
@@ -643,19 +647,19 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls, BALLS_SIDEWAYS_FROM_A[1].getY() - SIDEWAYS_PUSH_END_POS.getY(), true);
 
         FollowPathAction straightToA = newPath(AdaptiveBranchingSoloAuto::forwardToA);
-        addShot5AtTheUpCell(allianceBalls, newGoToShoot(Cell.A, A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straightToA));
+        addShot5(Cell.A, allianceBalls, newGoToShoot(Cell.A, A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straightToA));
         return shot4;
     }
 
     /**
      * Gets the alliance balls, then shot 5. Every branch ends this way, but not addShot4AtB
      * and the ones with addBallsThenShot5AtB. It does not look at the Hive at the balls: it always
-     * drives to Cell A and looks there, right before the shot. A is up: shoot from here. A is down: drive to Cell B and shoot there.
+     * drives to Cell A and looks there, right before the shot. A is up: shoot from here. A is down: park.
      */
     private void addBallsThenShot5(Action shot4, FollowPathAction goToBalls) {
         addSpinUp("shot5", Cell.A, A_SHOOT_FROM_BALLS_POS, shot4);
         Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
-        addShot5AtTheUpCell(allianceBalls, newGoToShoot(Cell.A, BALLS_TO_A));
+        addShot5(Cell.A, allianceBalls, newGoToShoot(Cell.A, BALLS_TO_A));
     }
 
     /**
@@ -665,26 +669,16 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     private void addBallsThenShot5AtB(Action shot4, FollowPathAction goToBalls) {
         addSpinUp("shot5", Cell.B, B_SHOOT_FACING_FLOWER_1_POS, shot4);
         Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls);
-        Action goToB = add(newGoToShoot(Cell.B, BALLS_TO_B), "goToShot5_B", allianceBalls);
-        Action bIsUp = addLastShot(Cell.B);
-        Action bIsDown = add(new WaitAction(0), "noShot5");
-        lastShots.add(bIsDown); // done at once, so the match loop parks
-        addDecision("decideShot5", goToB, Cell.B, Cell.B, bIsDown, bIsUp);
+        addShot5(Cell.B, allianceBalls, newGoToShoot(Cell.B, BALLS_TO_B));
     }
 
-    private void addShot5AtTheUpCell(Action allianceBalls, KActionSet driveToA) {
-        Action goToA = add(driveToA, "goToShot5_A", allianceBalls);
-        Action aIsUp = addLastShot(Cell.A);
-        Action aIsDown = addShot5(Cell.B, newGoToShoot(Cell.B, A_TO_B));
-        // One look is enough: shot 4 was long ago, so the Hive is not still tipping.
-        addDecision("decideShot5", goToA, Cell.B, Cell.A, aIsUp, aIsDown);
-    }
-
-    /** Drives to the last shot and takes it. Returns the drive. */
-    private Action addShot5(Cell cell, KActionSet goToShoot) {
-        add(goToShoot, "goToShot5_" + cell);
-        addLastShot(cell).setDependentActions(goToShoot);
-        return goToShoot;
+    /** Drives to this Cell and looks at it. Up: the last shot. Still down after SHOT_5_CHECK_AGAIN_MS: no shot, park. */
+    private void addShot5(Cell cell, Action allianceBalls, KActionSet goToShoot) {
+        add(goToShoot, "goToShot5_" + cell, allianceBalls);
+        Action isUp = addLastShot(cell);
+        Action isDown = add(new WaitAction(0), "noShot5");
+        lastShots.add(isDown); // done at once, so the match loop parks
+        addDecision("decideShot5", goToShoot, cell.other(), cell, isUp, isDown, SHOT_5_CHECK_AGAIN_MS); // other(): up = ifTipped = shoot
     }
 
     /** The last shot, from where the robot is. The match loop parks when it is done. */
