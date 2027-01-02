@@ -163,6 +163,26 @@ public class ShootAllActionTest {
         assertEquals(numbers[0] + 1, numbers[1]);
     }
 
+    /** The shot log's times count from the start of the shot, and stay NaN for what never got in tolerance. */
+    @Test
+    public void toleranceTimesCountFromTheStartOfTheShot() throws Exception {
+        ShootAllAction shot = newShot();
+        shot.updateCheckDone();
+        assertEquals(" shooterInTolMs=NaN shooterReadyMs=NaN turretReadyMs=NaN bothReadyMs=NaN", shot.toleranceTimes());
+        Thread.sleep(100);
+        ready = true;
+        shot.updateCheckDone();
+        String times = shot.toleranceTimes();
+        for (String name : new String[]{"shooterInTolMs", "shooterReadyMs", "turretReadyMs", "bothReadyMs"}) {
+            int ms = Integer.parseInt(times.replaceAll(".* " + name + "=(\\d+).*", "$1"));
+            assertTrue(times, ms >= 95 && ms < 1000);
+        }
+        Thread.sleep(20);
+        shot.updateCheckDone();
+        assertEquals("the first time counts", times, shot.toleranceTimes());
+        shot.setIsDone(true);
+    }
+
     private ShootAllAction newShot() throws Exception {
         IntakeModule sideFront = new IntakeModule(FRONT, front, instantServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_FRONT);
         IntakeModule sideBack = new IntakeModule(BACK, back, instantServo(FlowerMechInterlockTest.fakeServo()), IntakeConfig.SIDE_BACK);
@@ -177,6 +197,7 @@ public class ShootAllActionTest {
         aim = new TurretAutoAlign(null, null, ShooterConfig.TARGET_POINT_1) {
             @Override protected void update() { }
             @Override public boolean isWithinRange() { return ready; }
+            @Override public boolean isAimedAtTarget() { return ready; }
         };
         ShootAllAction shot = new ShootAllAction(null, stopper, intake, shooter, shooterRun, aim, 40, 0.2);
         shot.setShootTimeMs(SHOOT_MS);

@@ -49,6 +49,31 @@ the driver's screen says why; logcat has `TeleOp_SotmGuard`.
 - `stopSpray = false` turns all of this off.
 - Measure `GUARD_TURRET_SPEED_DEG_S` first: there is no encoder, so "swinging" is worked out from it.
 
+## Predicted pose (`OdometryConfig`), with SOTM off
+
+`USE_PREDICTED_POSE = true`: the turret and the flywheel / hood aim from where the robot will be `PREDICTION_MS` after the latest odometry
+sample (pose + velocity * time). It makes up for the turret and flywheel being late. It does not lead for the ball's flight: that is SOTM,
+and while SOTM is on its own aim is used instead.
+
+To compare: same drive, same spot, a few shots each with it off and on. Then `adb logcat -d | grep Shot_Tolerance`; `predictMs=0` = off.
+
+To graph it: every OpMode that aims the turret writes `RobotLogs/AimLog_<date>.csv` (`OdometryConfig.AIM_LOG`), a row per turret update
+(at most one every 20 ms). `./gradlew kloadFreshLogs` copies it to the folder in `kload-logs/` that it names.
+
+| Column | What |
+|---|---|
+| `t_ms` | clock time, the same as in ShooterLog |
+| `predict_ms` | how far ahead, 0 = prediction off (the `predicted_x / y / heading_deg` columns are then empty) |
+| `current_x / y / heading_deg`, `predicted_x / y / heading_deg` | mm and degrees |
+| `predicted_rps`, `current_rps` | the RPS asked for (from the predicted position while that is on), and the measured one |
+| `predicted_turret_deg`, `current_turret_deg` | the angle asked for, and where the turret should be by now. ESTIMATED from `GUARD_TURRET_SPEED_DEG_S`: it has no encoder |
+| `turret_running` | 0 = held still, e.g. while balls feed: `predicted_turret_deg` is then the last one |
+| `sotm` | 1 = shoot-on-the-move did the aiming, not the predicted position |
+
+Where the robot was and where it was predicted to be: `adb logcat -d | grep Odometry_Prediction`, every 50 ms, as (x mm, y mm, heading deg).
+A prediction was good if it matches `currentOdometryPosition` on the line whose `sampleMs` is `predictMs` later. In the shot lines:
+`poseX / poseY / headingDeg` (real) and `aimX / aimY / aimHeadingDeg` (what the turret and shooter used while SOTM is off).
+
 ## Logs
 
 `adb logcat -d | grep -E "SOTM_|Shot_|BadShot|event=dip"`
@@ -60,6 +85,9 @@ Every shot in auto and TeleOp, moving or not. Lines of one shot have the same `s
 - `SOTM_Fire`: the stopper opens
 - `SOTM_Feed`: every 50 ms while the balls feed, to see what changed between ball 1 and ball 4
 - `Shot_End`: the shot is over (`event=end`) or was cancelled (`event=aborted`). Adds `rpsMin`, `worstRpsBelow` and `worstTurretDeg` over the feed
+- `Shot_Tolerance`: how long the shooter and turret took, `ms` from the start of the shot. One line the first time each is in tolerance:
+  `shooterInTol` (RPS), `shooterReady` (RPS held for `timeToStabilize`), `turretReady`, `bothReady` (at the same moment). `Shot_End` has all
+  four (`NaN` = never). The turret's is the servo's estimated travel time, not measured
 - `event=dip`: one per flywheel dip, so about one per ball (two quick balls can be one dip). Every flywheel loop is in RobotLogs/ShooterLog_<date>.csv. `ShooterConfig.SHOT_LOG` turns both off
 
 Which field answers what:

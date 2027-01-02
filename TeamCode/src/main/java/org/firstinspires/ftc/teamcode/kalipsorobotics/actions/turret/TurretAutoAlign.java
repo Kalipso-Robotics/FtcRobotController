@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Ac
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.DoneStateAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.ShooterConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretAimingOffsetConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.TurretConfig;
@@ -33,6 +34,8 @@ public class TurretAutoAlign extends Action {
     private volatile double targetAngleRad = 0;
     private volatile double toleranceDeg = 1.5; // TODO-measure
     private volatile boolean isWithinRange = false;
+    private final AimLog aimLog;
+    private volatile Point checkedTarget = null; // what isWithinRange was worked out for, null while stopped
     private volatile double deltaAngleDeg;
     private volatile double maxJumpDeg = Double.POSITIVE_INFINITY; // see setMaxJumpDeg
 
@@ -47,6 +50,7 @@ public class TurretAutoAlign extends Action {
         this.turret = turret;
         this.dependentActions.add(new DoneStateAction());
         this.targetPoint = target;
+        this.aimLog = new AimLog(opModeUtilities);
     }
 
     /** Aim at a different field point from the next update on; null = SharedData.getTargetPoint(). */
@@ -65,9 +69,18 @@ public class TurretAutoAlign extends Action {
         return fixed != null ? fixed : SharedData.getTargetPoint();
     }
 
-    /** STOP: always true. RUN_USING_ODOMETRY: servo finished its estimated travel last loop, and the new target is within tolerance of where it is. */
+    /** STOP: always true. RUN_USING_ODOMETRY: servo finished its estimated travel last loop, and the new target is within tolerance of where it is.
+     *  False from a switch to another target until update() has aimed at it: the old target's answer must not let a shot go. */
     public boolean isWithinRange() {
-        return isWithinRange;
+        if (turretRunMode == TurretRunMode.STOP) return isWithinRange;
+        Point checked = checkedTarget; // read before isWithinRange, which is written first
+        // By distance: autos pass new Points for the same Cell.
+        return checked != null && MathFunctions.distance(checked, getTargetPoint()) < 1 && isWithinRange;
+    }
+
+    /** isWithinRange(), but false while stopped. For the shot log. */
+    public boolean isAimedAtTarget() {
+        return turretRunMode != TurretRunMode.STOP && isWithinRange();
     }
 
     public Turret getTurret() {
@@ -106,14 +119,22 @@ public class TurretAutoAlign extends Action {
             KLog.d(TAG, () -> "event=start mode=" + turretRunMode + " offsetDeg=" + TurretConfig.TURRET_OFFSET_DEG);
         }
 
+        boolean logging = OdometryConfig.AIM_LOG && opModeUtilities.getOpMode().isStarted();
+        double turretDeg = logging ? turret.getEstimatedAngleDeg() : 0; // before this update moves it
         switch (turretRunMode) {
             case STOP:
                 turret.stop();
+                checkedTarget = null;
                 isWithinRange = true;
                 break;
             case RUN_USING_ODOMETRY:
                 alignToTarget();
                 break;
+        }
+        if (logging) {
+            aimLog.record(System.currentTimeMillis(), SharedData.getOdometryWheelIMUPosition(), SharedData.getPredictedPosition(),
+                    SharedData.getShooterTargetRPS(), SharedData.getShooterRPS(), Math.toDegrees(targetAngleRad), turretDeg,
+                    turretRunMode == TurretRunMode.RUN_USING_ODOMETRY, SOTM.usableSolution() != null);
         }
     }
 
@@ -122,7 +143,8 @@ public class TurretAutoAlign extends Action {
         // Copy, not peek: odometry runs on its own thread and rewrites the shared pose field by field, so a peeked
         // pose can mix x/y from one sample with theta from the next (worst while spinning), and the log lambda
         // below could print a different pose than the one the aim used.
-        Position pose = SharedData.getOdometryWheelIMUPosition();
+        // Predicted while OdometryConfig.USE_PREDICTED_POSE is on.
+        Position pose = SharedData.getAimPosition();
         double offsetDeg = TurretConfig.TURRET_OFFSET_DEG + bearingTurretOffsetDeg(target, pose.toPoint());
         targetAngleRad = calculateTargetAngleRad(target, pose, offsetDeg);
         SOTM.Solution sotm = SOTM.usableSolution();
@@ -145,6 +167,7 @@ public class TurretAutoAlign extends Action {
 
         boolean wasWithinRange = isWithinRange;
         isWithinRange = !wasMoving && Math.abs(deltaAngleDeg) < Math.abs(toleranceDeg);
+        checkedTarget = target; // after isWithinRange: whoever sees the new target sees its answer
         if (isWithinRange != wasWithinRange) {
             KLog.d(TAG, () -> String.format("event=%s targetDeg=%.1f deltaDeg=%.1f",
                     isWithinRange ? "aligned" : "notAligned", Math.toDegrees(targetAngleRad), deltaAngleDeg));
@@ -170,6 +193,7 @@ public class TurretAutoAlign extends Action {
         lastTraceTarget = target;
         lastTraceDeg = deg;
         lastTraceOffsetDeg = offsetDeg;
+        boolean predicted = SharedData.getPredictedPosition() != null;
         KLog.d(TAG, () -> {
             Point pivot = Turret.launcherPoint(pose);
             String cell = MathFunctions.distance(target, ShooterConfig.TARGET_POINT_1) < 1e-6 ? "A"
@@ -181,10 +205,10 @@ public class TurretAutoAlign extends Action {
             double servoPos = Turret.servoPosFromTurretDeg(Turret.clampTurretDeg(deg));
             return String.format("event=aimTrace cell=%s targetX=%.1f targetY=%.1f poseX=%.1f poseY=%.1f headingDeg=%.2f"
                             + " pivotX=%.1f pivotY=%.1f bearingDeg=%.1f centerDeg=%.2f distMm=%.0f inPerDeg=%.2f"
-                            + " offsetDeg=%.1f bearingOffsetDeg=%.2f sotm=%b turretDeg=%.2f servoPos=%.4f servoBackDeg=%.2f clamped=%b",
+                            + " offsetDeg=%.1f bearingOffsetDeg=%.2f sotm=%b predicted=%b turretDeg=%.2f servoPos=%.4f servoBackDeg=%.2f clamped=%b",
                     cell, target.getX(), target.getY(), pose.getX(), pose.getY(), Math.toDegrees(pose.getTheta()),
                     pivot.getX(), pivot.getY(), hiveBearingDeg(target, pose.toPoint()),
-                    centerDeg, distMm, inPerDeg, offsetDeg, bearingTurretOffsetDeg(target, pose.toPoint()), usedSotm, deg,
+                    centerDeg, distMm, inPerDeg, offsetDeg, bearingTurretOffsetDeg(target, pose.toPoint()), usedSotm, predicted, deg,
                     servoPos, Turret.turretDegFromServoPos(servoPos), Turret.clampTurretDeg(deg) != deg);
         });
         // The target crossed the dead zone, so the turret swings the long way round to the other side.

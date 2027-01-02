@@ -133,6 +133,7 @@ public class ShooterRun extends Action {
                 // flywheel stopped instead of spinning it back up to the last shooting target.
                 shooter.setTargetRPS(0);
                 targetRPS = 0;
+                SharedData.setShooterRPS(0, currentRPS);
                 logPowerIfZero();
                 return;
             case SHOOT_USING_TARGET_RPS_HOOD:
@@ -177,6 +178,7 @@ public class ShooterRun extends Action {
             this.targetHoodPosition = params.hoodPosition;
         }
         shooter.setTargetRPS(targetRPS);
+        SharedData.setShooterRPS(targetRPS, currentRPS);
         KLog.d("ShooterRun_RunModeData", () -> "Running mode " + shooterRunMode + " targetRPS: " + targetRPS + " distance: " + distanceMM);
 
         double deltaRPS = targetRPS - currentRPS;
@@ -337,13 +339,14 @@ public class ShooterRun extends Action {
         this.targetRPS = targetRPS;
     }
 
+    /** From the predicted pose while OdometryConfig.USE_PREDICTED_POSE is on. */
     public static double getDistanceToTargetFromCurrentPos(Point targetPoint) {
         SOTM.Solution sotm = SOTM.usableSolution();
         if (sotm != null) {
             return sotm.shotDistanceMM;
         }
         // From the turret pivot, like SOTM, so the distance table means the same thing with SOTM on or off.
-        return Turret.launcherPoint(SharedData.peekOdometryWheelIMUPosition()).distanceTo(targetPoint);
+        return Turret.launcherPoint(SharedData.getAimPosition()).distanceTo(targetPoint);
     }
 
     public void setUseOdometry(boolean useOdometry) {
@@ -368,6 +371,11 @@ public class ShooterRun extends Action {
         } else {
             return ShooterConfig.BANG_POWER_NEAR;
         }
+    }
+
+    /** RPS in tolerance on the last update. isWithinRange() also wants it held for ShooterConfig.timeToStabilize. */
+    public boolean isAtTargetRPS() {
+        return atTargetRPS;
     }
 
     public double getCurrentRPS() {

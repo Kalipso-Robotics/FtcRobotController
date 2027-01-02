@@ -7,6 +7,8 @@ import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PosePredictor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.dataCollection.PositionHistory;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.RawSensors;
@@ -289,8 +291,14 @@ public class OctoQuadOdo {
         wheelIMUSnapshot.setCurrentPosition(pos);
         wheelIMUSnapshot.setCurrentVelocity(relDelta, timeElapsedMS);
 
-        SharedData.setOdometryWheelIMUPosition(pos, sampleNanos);
         publishShotMotion(pos, sampleNanos);
+        Position predicted = null;
+        if (OdometryConfig.USE_PREDICTED_POSE) {
+            PositionHistory.Motion m = SharedData.getShotMotion(); // the board's own velocity, just published
+            predicted = PosePredictor.predict(pos, m.vx, m.vy, m.omega);
+        }
+        SharedData.setOdometryWheelIMUPosition(pos, sampleNanos, predicted);
+        PosePredictor.log(pos, predicted, sampleNanos);
         lastWritten = pos;
         SharedData.setOdometryPositionMap(odometrySnapshotMap);
         SharedData.setUnhealthyCounter(unhealthyCounter);

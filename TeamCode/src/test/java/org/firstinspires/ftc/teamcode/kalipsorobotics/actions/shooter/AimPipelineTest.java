@@ -17,6 +17,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.AngularVelocity;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretAutoAlign;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.turret.TurretReady;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.FieldConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.actionUtilities.Action;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.actions.cameraVision.AprilTagDetectionAction;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OctoConfig;
@@ -70,6 +72,7 @@ public class AimPipelineTest {
     private final double savedK = SOTMConfig.K, savedKFlywheel = SOTMConfig.K_FLYWHEEL, savedKa = ShooterConfig.kA;
     private final boolean savedStopSpray = SOTMConfig.stopSpray;
     private final boolean savedUseHubImu = OdometryConfig.USE_HUB_IMU;
+    private final boolean savedPredict = OdometryConfig.USE_PREDICTED_POSE;
     private final ExecutorService odoExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService sotmExecutor = Executors.newSingleThreadExecutor();
 
@@ -164,6 +167,7 @@ public class AimPipelineTest {
             @Override public void runOpMode() {}
         };
         press("isStarted");
+        OdometryConfig.USE_PREDICTED_POSE = false; // the expected aims are from the real pose; the prediction test turns it on
         IMUModule.setInstanceNull();
         Turret.setInstanceNull();
         SharedData.setSOTMSolution(null);
@@ -184,6 +188,7 @@ public class AimPipelineTest {
         SOTMConfig.stopSpray = savedStopSpray;
         ShooterConfig.kA = savedKa;
         OdometryConfig.USE_HUB_IMU = savedUseHubImu;
+        OdometryConfig.USE_PREDICTED_POSE = savedPredict;
         SharedData.setSOTMSolution(null);
         SharedData.resetRawSensors();
         SharedData.resetOdometryWheelIMUPosition();
@@ -252,6 +257,72 @@ public class AimPipelineTest {
         Thread.sleep(300);
         assertEquals(led, turret.getAngleRad(), Math.toRadians(0.5));
         assertEquals(realDistance, shooterRun.getDistanceMM(), 2);
+    }
+
+    /** The turret and the flywheel both aim from the predicted pose, and go back live. SOTM is off. */
+    @Test
+    public void predictedPoseMovesTheTurretAndTheShooter() throws Exception {
+        boolean saved = OdometryConfig.USE_PREDICTED_POSE;
+        SOTMConfig.ENABLED = false;
+        OdometryConfig.USE_PREDICTED_POSE = true;
+        try {
+            forwardMmS = 1000;
+            rightwardMmS = 800;
+            run(false);
+            double ahead = OdometryConfig.PREDICTION_MS / 1000;
+            double dx = 1500 - TurretConfig.ROBOT_REL_TURRET_POINT.getX(), dy = 700 - TurretConfig.ROBOT_REL_TURRET_POINT.getY();
+            double aimedDeg = turret.getAngleDeg();
+            assertEquals("for the aim log", shooterRun.getTargetRPS(), SharedData.getShooterTargetRPS(), 0.01);
+            assertEquals("the turret has had time to arrive", aimedDeg, turret.getEstimatedAngleDeg(), 0.5);
+            assertEquals(Math.hypot(dx - 1000 * ahead, dy - 800 * ahead), shooterRun.getDistanceMM(), 2);
+            OdometryConfig.USE_PREDICTED_POSE = false;
+            Thread.sleep(300);
+            assertEquals(Math.hypot(dx, dy), shooterRun.getDistanceMM(), 2);
+            double leadDeg = Math.toDegrees(Math.atan2(dy - 800 * ahead, dx - 1000 * ahead) - Math.atan2(dy, dx));
+            assertEquals(leadDeg, aimedDeg - turret.getAngleDeg(), 0.3);
+        } finally {
+            OdometryConfig.USE_PREDICTED_POSE = saved;
+        }
+    }
+
+    /** A shot at the other Cell must wait for the turret, not go on the "aligned" left over from the Cell before. */
+    @Test
+    public void turretReadyWaitsAfterASwitchToTheOtherCell() throws Exception {
+        SOTMConfig.ENABLED = false;
+        SharedData.setOdometryWheelIMUPosition(new Position(GOAL.getX() - 1500, FieldConfig.FIELD_MM / 2, 0));
+        turret = Turret.getInstance(utilities);
+        TurretAutoAlign aim = new TurretAutoAlign(utilities, turret, ShooterConfig.TARGET_POINT_1);
+        waitUntilAligned(aim);
+
+        aim.setTargetPoint(new Point(ShooterConfig.TARGET_POINT_1.getX(), ShooterConfig.TARGET_POINT_1.getY()));
+        assertTrue("a new Point for the same Cell changes nothing", aim.isWithinRange());
+
+        aim.setTargetPoint(ShooterConfig.TARGET_POINT_2);
+        TurretReady ready = new TurretReady(aim);
+        ready.updateCheckDone(); // ShootAllAction: same loop as the switch, before the turret's own update
+        assertFalse("went on the old Cell's answer", ready.getIsDone());
+        aim.updateCheckDone();
+        ready.updateCheckDone();
+        assertFalse("still swinging", ready.getIsDone());
+        waitUntilAligned(aim);
+        ready.updateCheckDone();
+        assertTrue(ready.getIsDone());
+        assertFalse(ready.timedOut());
+
+        aim.setTargetPoint(ShooterConfig.TARGET_POINT_1);
+        aim.stop();
+        TurretReady stopped = new TurretReady(aim);
+        stopped.updateCheckDone();
+        assertTrue("a stopped turret does not hold up the shot", stopped.getIsDone());
+    }
+
+    private static void waitUntilAligned(TurretAutoAlign aim) throws Exception {
+        long deadline = System.currentTimeMillis() + 2500;
+        do {
+            aim.updateCheckDone();
+            Thread.sleep(5);
+        } while (!aim.isWithinRange() && System.currentTimeMillis() < deadline);
+        assertTrue("aligned", aim.isWithinRange());
     }
 
     /** Whether anything asked for the robot velocity of the latest odometry read. */

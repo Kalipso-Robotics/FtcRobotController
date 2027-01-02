@@ -175,6 +175,14 @@ public class Turret {
         }
     }
 
+    /** Where the turret should really be right now, degrees: it follows the command at GUARD_TURRET_SPEED_DEG_S. Not measured. */
+    public double getEstimatedAngleDeg() {
+        synchronized (lagLock) {
+            advanceEstimate(System.nanoTime());
+            return estimatedDeg;
+        }
+    }
+
     private void advanceEstimate(long nanos) {
         double maxStepDeg = SOTMConfig.GUARD_TURRET_SPEED_DEG_S * Math.max(0, nanos - estimatedNanos) / 1e9;
         estimatedDeg += MathFunctions.clamp(commandedDeg - estimatedDeg, -maxStepDeg, maxStepDeg);

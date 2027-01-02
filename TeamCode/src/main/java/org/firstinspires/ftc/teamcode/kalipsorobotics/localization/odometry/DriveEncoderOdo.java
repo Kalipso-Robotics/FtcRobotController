@@ -6,6 +6,8 @@ import static org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryCon
 
 import android.os.SystemClock;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
+import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.PosePredictor;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.sensors.OdometrySensorCombinations;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.localization.filters.ExponentialVelocityFiltering;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.math.MathFunctions;
@@ -399,7 +401,11 @@ public class DriveEncoderOdo {
         KLog.d("Odometry_IMU_Position", () -> wheelIMUPosition.toString() + " UnhealthyCounter " + unhealthyCounter);
         KLog.d("Odometry_Wheel_Position", () -> wheelPosition.toString() + " UnhealthyCounter " + unhealthyCounter);
         prevImuHeading = currentImuHeading;
-        SharedData.setOdometryWheelIMUPosition(wheelIMUPosition, currentSampleNanos);
+        // Not SharedData.getShotMotion(): without the OctoQuad it is fitted over past poses, so a rezero looks like speed.
+        Position predicted = OdometryConfig.USE_PREDICTED_POSE ? PosePredictor.predict(wheelIMUPosition,
+                robotWheelIMUVelocity.getX(), robotWheelIMUVelocity.getY(), robotWheelIMUVelocity.getTheta()) : null;
+        SharedData.setOdometryWheelIMUPosition(wheelIMUPosition, currentSampleNanos, predicted);
+        PosePredictor.log(wheelIMUPosition, predicted, currentSampleNanos);
         SharedData.setOdometryWheelPosition(wheelPosition);
 
         SharedData.setOdometryPositionMap(odometrySnapshotMap);

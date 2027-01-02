@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.kalipsorobotics.utilities;
 
+import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.OdometryConfig;
 import org.firstinspires.ftc.teamcode.kalipsorobotics.configs.SOTMConfig;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -47,13 +48,37 @@ public class SharedData {
 
     /** sampleNanos is when the sensors behind this pose were read (System.nanoTime()). */
     public static void setOdometryWheelIMUPosition(Position position, long sampleNanos) {
+        setOdometryWheelIMUPosition(position, sampleNanos, null);
+    }
+
+    /**
+     * Odometry thread: the pose and its prediction (PosePredictor) together. Every other writer (rezero, start pose) goes
+     * through the overloads above, which drop the prediction: it was made from the pose before the jump.
+     */
+    public static void setOdometryWheelIMUPosition(Position position, long sampleNanos, Position predicted) {
         odometryWheelIMUPosition.reset(position);
+        predictedPosition = predicted;
         odometryWheelIMUPositionHistory.record(sampleNanos, position);
         targetCheckCounter++;
         if (targetCheckCounter >= ShooterConfig.TARGET_CHECK_EVERY_N_LOOPS) {
             targetCheckCounter = 0;
             targetPoint = pickTargetPoint(position.getY(), targetPoint);
         }
+    }
+
+    // Replaced whole, never changed, so a reader never mixes two samples. null = no prediction for the latest pose.
+    private static volatile Position predictedPosition = null;
+
+    /** Where the robot will be OdometryConfig.PREDICTION_MS after the latest sample (a copy), or null: switched off, or none yet. */
+    public static Position getPredictedPosition() {
+        Position predicted = predictedPosition;
+        return OdometryConfig.USE_PREDICTED_POSE && predicted != null ? new Position(predicted) : null;
+    }
+
+    /** The pose the turret and shooter aim from: the predicted one while OdometryConfig.USE_PREDICTED_POSE is on, else the real one. A copy. */
+    public static Position getAimPosition() {
+        Position predicted = getPredictedPosition();
+        return predicted != null ? predicted : getOdometryWheelIMUPosition();
     }
 
     // ---- Hive Cell target: the one place that picks which Cell the shooter and turret aim at ----
@@ -159,6 +184,7 @@ public class SharedData {
 
     public static void resetOdometryWheelIMUPosition() {
         odometryWheelIMUPosition.reset(new Position(0, 0, 0));
+        predictedPosition = null;
         targetPoint = null; // re-picked from the new pose on the next getTargetPoint()
     }
 
@@ -428,6 +454,20 @@ public class SharedData {
         odometryWheelIMUVelocity.reset(new Velocity(0, 0, 0));
     }
 
+    // Flywheel, for the aim log (AimLog). NaN until ShooterRun has run in this OpMode.
+    private static volatile double shooterTargetRPS = Double.NaN, shooterRPS = Double.NaN;
+
+    public static void setShooterRPS(double targetRPS, double currentRPS) {
+        shooterTargetRPS = targetRPS;
+        shooterRPS = currentRPS;
+    }
+    public static double getShooterTargetRPS() {
+        return shooterTargetRPS;
+    }
+    public static double getShooterRPS() {
+        return shooterRPS;
+    }
+
     private static volatile double voltage = ShooterInterpolationConfig.DEFAULT_VOLTAGE;
     public static double getVoltage() {
         return voltage;
@@ -617,5 +657,7 @@ public class SharedData {
         octoLocalizer = RawSensors.OctoLocalizer.EMPTY;
         hubImu = RawSensors.HubImu.EMPTY;
         shotMotion = null;
+        predictedPosition = null; // the last OpMode's speed
+        setShooterRPS(Double.NaN, Double.NaN);
     }
 }

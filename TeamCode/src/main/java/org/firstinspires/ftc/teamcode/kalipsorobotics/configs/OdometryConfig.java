@@ -17,4 +17,14 @@ public class OdometryConfig {
      * The odometry comparison test reads it either way. Takes effect at the next init.
      */
     public static boolean USE_HUB_IMU = false;
+
+    /**
+     * true = the turret and the flywheel / hood aim from where the robot will be PREDICTION_MS from now (PosePredictor).
+     * false = from where it is. Live on the dashboard. No effect on a robot standing still, or while SOTM is on (it has its own lead).
+     */
+    public static boolean USE_PREDICTED_POSE = true;
+    /** How far ahead, ms. Should match how late the turret and flywheel are. Too high: the aim overshoots when the robot brakes or turns. */
+    public static double PREDICTION_MS = 50; // TODO-measure
+    /** Write predicted and current position, RPS and turret angle to RobotLogs/AimLog_<date>.csv (actions/turret/AimLog). */
+    public static boolean AIM_LOG = true;
 }
