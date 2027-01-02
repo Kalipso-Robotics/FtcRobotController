@@ -145,7 +145,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
 
     // One curve from the Garden to here, straight in front of Flower 1. Here it looks at Cell B: up = shot 2 from here,
     // not up = back to Cell A for shot 2.
-    static final Position B_SHOOT_FROM_GARDEN_POS = at(FLOWER_1_X, 405, -90); // lower y = closer to Flower 1. Also sets the spin up and the push into the Flower
+    static final Position B_SHOOT_FROM_GARDEN_POS = at(FLOWER_1_X, 455, -90); // lower y = closer to Flower 1. Also sets the spin up and the push into the Flower
     static final double GARDEN_TO_B_TIMEOUT_MS = 3500;   // it is there after 3.3 s. With 5000 it wiggled on the spot for 1.7 s more (2026-12-29)
     // Cell B already seen up on the way: shoot at once. Not up yet: keep looking at most this long, then back to Cell A.
     // Careful: in the log of 2026-12-31 14:15 B was only seen up 1.4 s into this look. At 500 it goes to Cell A then.
@@ -191,10 +191,8 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double FLOWER_1_SHAKE_WAIT_MS = 500;
 
     // ---------- Shots at Cell A from the field ----------
-    static final Position A_SHOOT_POS = at(787, 3300, 90); // TODO-measure. The spots below use its x, and the first one its y
-    // The heading we already have there: turning would swing the turret all the way round just before the shot.
-    static final Position A_SHOOT_FROM_FLOWER_2_POS = at(A_SHOOT_POS.getX(), A_SHOOT_POS.getY(), 180);
-    static final Position A_SHOOT_FROM_BALLS_POS = at(A_SHOOT_POS.getX(), 3050, -90); // last shot: 250 mm less far up, so it is there and parked sooner
+    static final Position A_SHOOT_POS = at(787, 3300, 90); // TODO-measure. The spot below uses its x
+    static final Position A_SHOOT_FROM_BALLS_POS = at(A_SHOOT_POS.getX(), 3050, -90); // the last shot, and shot 4 after 2 tips. 250 mm less far up: there and parked sooner
 
     // ---------- Looking at the Hive ----------
     static final double CHECK_HIVE_TIMEOUT_MS = 650;     // every look at the Hive: at most this long
@@ -218,16 +216,9 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final double ALLIANCE_PUSH_MAX_POWER = 1.0;
     static final double ALLIANCE_PUSH_TIMEOUT_MS = 450; // TODO-tune on the robot
 
-    // When every shot goes in, another way: beside the balls, sideways to the wall, then the push backward along the wall.
-    // Shot 5 is then from A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straight ahead.
-    static final Position[] BALLS_SIDEWAYS_FROM_A = {at(771.5, 1895.3, 90), at(158.8, 1977, 90)};
-    static final Position SIDEWAYS_PUSH_END_POS = at(208.8, 1429.6, 90);
-    static final double ALLIANCE_SIDEWAYS_TIMEOUT_MS = 4000; // only to the wall, that took 3 s. The push has its own timeout
-    static final Position A_SHOOT_AFTER_SIDEWAYS_PUSH_POS = at(660.9, 2934.9, 73); // heading = the line from the push to here
-
     // ---------- Park ----------
     static final double AUTO_LENGTH_MS = 30000;
-    static final double FORCE_PARK_MS_LEFT = 2000;       // parks at 28 s. Parks too late: up
+    static final double FORCE_PARK_MS_LEFT = 3000;       // parks at 27 s: from Cell A it takes 2.8 s (log 2027-01-02). Parks too late: up
     // The park zone is x 0 to 305, y 610 to 1219. The pushed robot fills it from about y 800 up, so we reach in below it.
     // Down the lane to PARK_LANE_END, then one swerve without a stop to PARK_POS. It turns on the way, so it ends with the Flower
     // arm pointing into the zone, and the arm then touches the floor there. Before, it drove down to y 312 first (log 2027-01-02).
@@ -256,7 +247,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position[] A_TO_FLOWER_1 = {HIVE_CLEAR_POS, BEFORE_FLOWER_1, FLOWER_1_POS};
     static final Position[] FLOWER_1_TO_FLOWER_2 = {FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, BESIDE_ALLIANCE_BALLS, FLOWER_2_POS};
 
-    static final Position[] FLOWER_2_TO_A = {FLOWER_2_BACK_OUT, A_SHOOT_FROM_FLOWER_2_POS};
+    static final Position[] FLOWER_2_TO_A = {FLOWER_2_BACK_OUT, A_SHOOT_FROM_BALLS_POS};
     static final Position[] FLOWER_2_TO_B = {FLOWER_2_BACK_OUT, BESIDE_ALLIANCE_BALLS, HIVE_CLEAR_POS, B_SHOOT_FROM_FLOWER_2_POS};
     static final Position[] FLOWER_1_TO_A = {FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, at(787, 3200, -90)};
 
@@ -271,11 +262,15 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     static final Position B_TO_BALLS_PULL_4 = at(203.2, 2100, -90);       // right above the end, so it comes in straight
     static final Position B_TO_BALLS_END = at(203.2, 1895, -90);          // the drive is done about 45 mm before this, still moving
 
+    // From Cell A, shot 4 after 2 tips: one curve that ends at B_TO_BALLS_END too, moving into the push. Faces -90 all the way, so it
+    // never turns or stops first (video 2027-01-02). These two only bend it. Lower x or higher y on PULL_2: closer to Flower 2.
+    static final Position A_TO_BALLS_PULL_1 = at(600, 2300, -90);
+    static final Position A_TO_BALLS_PULL_2 = at(380, 2100, -90);
+
     static final Position[] BALLS_TO_A = {ALLIANCE_PUSH_BACK_OUT, BESIDE_ALLIANCE_BALLS, A_SHOOT_FROM_BALLS_POS};
     // Shot 1 missed, and the last shots were at Cell B: past the pushed robot to B, without going up to Cell A
     static final Position[] BALLS_TO_B = {ALLIANCE_PUSH_BACK_OUT, PAST_ALLIANCE_START, PAST_ALLIANCE_END, B_SHOOT_FACING_FLOWER_1_POS};
-    // Shot 4, Cell B is down: with the heading of A_SHOOT_FROM_FLOWER_2_POS, because BALLS_SIDEWAYS_FROM_A starts there
-    static final Position[] B_TO_A = {FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, A_SHOOT_FROM_FLOWER_2_POS};
+    static final Position[] B_TO_A = {FLOWER_1_BACK_OUT, HIVE_CLEAR_POS, A_SHOOT_FROM_BALLS_POS}; // shot 4, Cell B is down. Faces -90 all the way
 
     // Garden to B, straight from the wall. A curve: three points that bend it, then its end.
     static final Position[] GARDEN_TO_B = {at(750, 3378, 0), at(529.8, 1278.1, 0), at(FLOWER_1_X, 1242.6, 0), B_SHOOT_FROM_GARDEN_POS};
@@ -480,7 +475,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         boolean inFlower2 = x < 480 && y > 2200 && y < 2600;
         boolean behindHiveLeg = x > 1000 && y > 2300;       // on the Hive side of Cell A
         boolean beforeAllianceRobot = y > 1300;             // it is between us and the park zone
-        boolean pushingAllianceRobot = beforeAllianceRobot && x < 400 && y < 1950; // also when that robot did not move
+        boolean pushingAllianceRobot = beforeAllianceRobot && x < 500 && y < 2200; // or just about to. Also when that robot did not move
         boolean backward = Math.sin(robot.getTheta()) > 0.5;
 
         List<Position> wayOut = new ArrayList<>();
@@ -568,7 +563,7 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
         shot2.setShootTimeMs(SHOT_2_FEED_MS);
         Action shot3 = addFlower1AndShot("shot3_B", GARDEN_TO_B_PUSH_IN_MM, shot2);
         if (USE_HIVE_DETECTION) addSpinUp("shot4", Cell.B, B_SHOOT_FROM_FLOWER_2_POS, shot3);
-        else addSpinUp("shot4", Cell.A, A_SHOOT_FROM_FLOWER_2_POS, shot3);
+        else addSpinUp("shot4", Cell.A, A_SHOOT_FROM_BALLS_POS, shot3);
         Action flower2 = addFlower2Pickup(true, shot3, FLOWER_1_TO_FLOWER_2);
 
         addShot4AfterBothShotsAtB(flower2);
@@ -647,18 +642,13 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
     }
 
     /**
-     * 2 tips: the route where every shot goes in. Flower 2 balls at Cell A, empty again, then the alliance balls sideways.
-     * The first load can't tip it, so Cell A should still be up for shot 5. toA = the way to Cell A, ends at A_SHOOT_FROM_FLOWER_2_POS.
+     * 2 tips: the route where every shot goes in. Flower 2 balls at Cell A, empty again, then the alliance balls.
+     * The first load can't tip it, so Cell A should still be up for shot 5. toA = the way to Cell A, ends at A_SHOOT_FROM_BALLS_POS.
      */
     private Action addShot4AtAAfterTwoTips(Position... toA) {
         Action goToA = add(newGoToShoot(Cell.A, toA), "goToShot4_A");
         Action shot4 = add(newShot(Cell.A), "shot4_A", goToA);
-        addSpinUp("shot5", Cell.A, A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, shot4);
-        FollowPathAction goToBalls = newGoTo(BALLS_SIDEWAYS_FROM_A).setTimeoutMs(ALLIANCE_SIDEWAYS_TIMEOUT_MS);
-        Action allianceBalls = addAllianceBallsPickup(shot4, goToBalls, BALLS_SIDEWAYS_FROM_A[1].getY() - SIDEWAYS_PUSH_END_POS.getY(), true);
-
-        FollowPathAction straightToA = newPath(AdaptiveBranchingSoloAuto::forwardToA);
-        addShot5(Cell.A, allianceBalls, newGoToShoot(Cell.A, A_SHOOT_AFTER_SIDEWAYS_PUSH_POS, straightToA));
+        addBallsThenShot5(shot4, newPath(AdaptiveBranchingSoloAuto::curveFromAToBalls));
         return goToA;
     }
 
@@ -825,15 +815,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
      * intakes on. After the push it stays for ALLIANCE_STAY_MS, then leaves with the intakes still on.
      */
     Action addAllianceBallsPickup(Action after, FollowPathAction pathToBalls) {
-        return addAllianceBallsPickup(after, pathToBalls, ALLIANCE_BALLS_POS.getY() - ALLIANCE_PUSH_END_POS.getY(), false);
-    }
-
-    private Action addAllianceBallsPickup(Action after, FollowPathAction pathToBalls, double pushMM, boolean pushBackward) {
         add(new FlowerMoveAction(intake, FLOWER_LIFT_WAIT_MS, FlowerMech.UP_POS), "liftFlower", after);
         IntakeFullAction intakeFront = add(newIntake(IntakeSide.FRONT), "intakeAllianceBallsFront", after);
         IntakeFullAction intakeBack = add(newIntake(IntakeSide.BACK), "intakeAllianceBallsBack", after);
         Action goToAllianceBalls = add(pathToBalls, "goToAllianceBalls", addFeedOver(after));
-        MoveStraightPIDAction push = newPushForward(pushBackward ? -pushMM : pushMM, ALLIANCE_PUSH_TIMEOUT_MS);
+        MoveStraightPIDAction push = newPushForward(ALLIANCE_BALLS_POS.getY() - ALLIANCE_PUSH_END_POS.getY(), ALLIANCE_PUSH_TIMEOUT_MS);
         push.setDriveKp(ALLIANCE_PUSH_KP);
         push.setMaxPower(ALLIANCE_PUSH_MAX_POWER);
         add(push, "pushAllianceRobot", goToAllianceBalls);
@@ -1027,9 +1013,11 @@ public class AdaptiveBranchingSoloAuto extends KOpMode {
                         KalipsoFrame.toPedro(B_TO_BALLS_END).position());
     }
 
-    /** From the end of the push along the wall: forward all the way. */
-    static Path forwardToA(Pose2d robot) {
-        return Path.from(robot).lineTo(Heading.tangent(), KalipsoFrame.toPedro(A_SHOOT_AFTER_SIDEWAYS_PUSH_POS).position());
+    /** From Cell A to the alliance balls, ready to push: one curve. */
+    static Path curveFromAToBalls(Pose2d robot) {
+        return Path.from(robot).bezierTo(Heading.linearTo(KalipsoFrame.toPedro(B_TO_BALLS_END).heading),
+                KalipsoFrame.toPedro(A_TO_BALLS_PULL_1).position(), KalipsoFrame.toPedro(A_TO_BALLS_PULL_2).position(),
+                KalipsoFrame.toPedro(B_TO_BALLS_END).position());
     }
 
     /** Straight forward (negative = backward) from where the robot is, into a Flower or the teammate's robot. */
